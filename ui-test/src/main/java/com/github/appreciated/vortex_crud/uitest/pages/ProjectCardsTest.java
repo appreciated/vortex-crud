@@ -5,24 +5,22 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.remote.RemoteWebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class ProjectCardsTest extends BaseUITest {
 
     @Test
     void checkIfListingVisible() {
-        navigateTo("");
-        WebElement card = waitForElement(By.tagName("vaadin-card"));
-        String text = card.getAttribute("innerText");
-        Assertions.assertTrue(text.startsWith("Project Alpha"));
+        navigateTo("projects-cards");
+        WebElement webElement = waitForElement(By.xpath("//*[contains(text(), 'Project Alpha')]"));
+        assertEquals("h4", webElement.getTagName());
     }
 
     @Test
     void checkIfNavigationPossible() {
-        navigateTo("");
-        WebElement card = waitForElement(By.tagName("vaadin-card"));
-        card.click();
+        navigateTo("projects-cards");
+        waitForElement(By.xpath("//*[contains(text(), 'Project Alpha')]")).click();
         waitForUrlToBe("projects-cards/1");
         WebElement inputField = waitForElement(By.tagName("vaadin-text-field"));
         String value = inputField.getAttribute("value");
