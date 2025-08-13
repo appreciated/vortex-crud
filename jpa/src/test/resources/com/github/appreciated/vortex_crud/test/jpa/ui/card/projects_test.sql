@@ -1,8 +1,25 @@
 -- Seed data for JPA projects tests
-DELETE
-FROM projects;
-DELETE
-FROM users;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS projects;
+
+CREATE TABLE users
+(
+    id            INTEGER PRIMARY KEY,
+    username      VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255),
+    created_at    TIMESTAMP
+);
+
+CREATE TABLE projects
+(
+    id          INTEGER PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    description VARCHAR(500),
+    start_date  DATE,
+    end_date    DATE,
+    created_at  TIMESTAMP,
+    updated_at  TIMESTAMP
+);
 
 INSERT INTO users (id, username)
 VALUES (1, 'max@mustermann.de'),
