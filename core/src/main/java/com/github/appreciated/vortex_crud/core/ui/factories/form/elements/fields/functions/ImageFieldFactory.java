@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions;
 
 import com.github.appreciated.vortex_crud.core.config.model.Field;
+import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudFileProviderRegistry;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.ImageHasValue;
@@ -19,7 +20,8 @@ public class ImageFieldFactory<DataStoreId, FieldId, KeyType> implements VortexC
 
     @Override
     public Component createComponent(KeyType table, FieldId field, Field<DataStoreId, FieldId, KeyType> dataStoreField) {
-        return new ImageHasValue(fileProviderRegistry.getFactory(dataStoreField.getConfiguration().getImageFactory()));
+        ImageField<DataStoreId, FieldId, KeyType> imageField = (ImageField<DataStoreId, FieldId, KeyType>) dataStoreField;
+        return new ImageHasValue(fileProviderRegistry.getFactory(imageField.getConfiguration().getImageFactory()));
     }
 
     @Override
