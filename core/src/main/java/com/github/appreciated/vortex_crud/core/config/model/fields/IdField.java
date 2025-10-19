@@ -15,11 +15,17 @@ public class IdField<DataStoreId, FieldId, KeyType> implements Field<DataStoreId
     private boolean required = false;
 
     public IdField() {
-        this.factory = IdFieldFactory.class;
+        this(IdFieldFactory.class, false, null);
     }
 
     public IdField(boolean required, Validation validation) {
-        this();
+        this(IdFieldFactory.class, required, validation);
+        this.validation = validation;
+        this.required = required;
+    }
+
+    public IdField(Class<? extends VortexCrudFieldFactory> factory, boolean required, Validation validation) {
+        this.factory = factory;
         this.validation = validation;
         this.required = required;
     }
