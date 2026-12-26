@@ -13,6 +13,7 @@
 - Look at existing implementations: `FormRouteFactory`, `FormDialogFactory`, `SignUpView`
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**
 - Use `ReflectionService` for field access, not direct field manipulation
+- For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 
 ---
 

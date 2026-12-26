@@ -26,6 +26,9 @@ import com.github.appreciated.vortex_crud.security.core.strategy.JoinTableRoleRe
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -290,6 +293,14 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
 
         // Routes map can accept any RouteRenderer type (jOOQ, JPA, or custom)
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
+        routes.put("overview", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.overview.title")
+                .iconFactory(DASHBOARD::create)
+                .section((context, query) -> new Div(new Anchor("projects-list",
+                        UI.getCurrent().getTranslation("route.overview.projects", projectsConfig.dataStoreInstance().count()))))
+                .section((context, query) -> new Div(new Anchor("open-tasks",
+                        UI.getCurrent().getTranslation("route.overview.tasks", tasksConfig.dataStoreInstance().count()))))
+                .build());
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
                 .iconFactory(SEARCH::create)

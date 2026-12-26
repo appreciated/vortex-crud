@@ -55,7 +55,8 @@ public abstract class VortexCrudRoute<ModelClass, FieldType, RepositoryType> ext
          VortexCrudPathToRouteResolver pathRoutes = new VortexCrudPathToRouteResolver(
                 "%s%s".formatted(event.getLocation().getFirstSegment(), path),
                 Map.of(routePattern, configuration()),
-                context.dataStoreUtil()
+                context.dataStoreUtil(),
+                event.getLocation().getQueryParameters()
         );
 
         RouteRenderer<?, ?, ?> currentRouteRenderer = pathRoutes.getCurrentRoute();

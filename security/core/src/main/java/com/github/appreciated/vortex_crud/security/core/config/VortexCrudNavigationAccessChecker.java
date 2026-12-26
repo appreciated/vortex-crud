@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermission
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudPermissionResolutionService;
 import com.vaadin.flow.server.auth.AccessCheckResult;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.server.auth.NavigationAccessChecker;
 import com.vaadin.flow.server.auth.NavigationContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,11 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
             }
 
             // Check if user is authenticated
+            Class<?> target = context.getNavigationTarget();
+            if (target != null && target.isAnnotationPresent(AnonymousAllowed.class)
+                    && configService.configuration().publicViews().contains(target)) {
+                return context.allow();
+            }
             if (!permissionChecker.isAuthenticated()) {
                 return context.deny("Not authenticated");
             }

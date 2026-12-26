@@ -1,14 +1,15 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.vaadin.flow.component.Component;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Accessors(fluent = true)
 @NoArgsConstructor
@@ -34,9 +35,24 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private Map<String, RouteRenderer<?, ?, ?>> routes;
 
+    /** Standalone Vaadin views explicitly open to visitors even when IAM is enabled. */
+    @Builder.Default
+    @lombok.NonNull
+    private Set<Class<? extends Component>> publicViews = Set.of();
+
     /**
      * Optional notification panel configuration.
      * When provided, a notification bell icon will be displayed in the application header.
      */
     private NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration;
+
+    /** Retain the constructor used by applications without guest views. */
+    public Application(String applicationName, String i18nBundlePrefix,
+                       IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
+                       Selects selects, Versioning<RepositoryType> versioning, Auditing auditing,
+                       Map<String, RouteRenderer<?, ?, ?>> routes,
+                       NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
+        this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects, versioning, auditing,
+                routes, Set.of(), notificationPanelConfiguration);
+    }
 }

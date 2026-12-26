@@ -1,0 +1,34 @@
+package com.github.appreciated.vortex_crud.ui_test_base;
+
+import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.LoadState;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.nio.file.Path;
+
+/** Capture documentation against an isolated, seeded application on a random port. */
+public abstract class ReadmeScreenshots {
+    @LocalServerPort
+    private int port;
+
+    protected void capture(String route, String file, String readySelector, boolean staff) {
+        Path imgDir = Path.of("").toAbsolutePath().getParent().getParent().resolve("img");
+        try (Playwright playwright = Playwright.create();
+             Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {
+            BrowserContext context = browser.newContext(new Browser.NewContextOptions()
+                    .setViewportSize(1440, 960)
+                    .setLocale("en-US"));
+            Page page = context.newPage();
+            String base = "http://localhost:" + port + "/";
+            if (staff) {
+                page.navigate(base + "login");
+                page.waitForSelector("vaadin-app-layout");
+                page.waitForLoadState(LoadState.NETWORKIDLE);
+            }
+            page.navigate(base + route);
+            page.waitForSelector(readySelector);
+            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve(file)));
+        }
+    }
+}

@@ -45,6 +45,10 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
 
     private FieldType searchField;
 
+    /** Optional parent from the URL, used for both list filtering and create dialogs. */
+    private String parentRouteName;
+    private FieldType parentRouteField;
+
     private SerializableSupplier<Component> iconFactory;
 
     private List<String> writeRoles;
@@ -61,6 +65,31 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     @lombok.Singular
     private List<RouteFilter<FieldType>> filters;
 
+    /** Retain the constructor used by unscoped lists. */
+    public ListRoute(
+            @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
+            @lombok.NonNull String title,
+            boolean defaultRoute,
+            VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> factory,
+            VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory,
+            boolean hiddenInMenu,
+            VortexCrudItemFactory<FieldType> itemFactory,
+            VortexCrudResourceProvider resourceProvider,
+            boolean inlineEdit,
+            FieldType searchField,
+            SerializableSupplier<Component> iconFactory,
+            List<String> writeRoles,
+            List<String> readOnlyRoles,
+            FormRouteProvider<ModelClass, FieldType, RepositoryType> form,
+            @lombok.NonNull List<InternalFormElement<FieldType>> columns,
+            List<RouteAction<FieldType, ModelClass>> actions,
+            List<RouteFilter<FieldType>> filters
+    ) {
+        this(dataStoreConfig, title, defaultRoute, factory, dialogFactory, hiddenInMenu, itemFactory,
+                resourceProvider, inlineEdit, searchField, null, null, iconFactory, writeRoles, readOnlyRoles,
+                form, columns, actions, filters);
+    }
+
     @Builder
     public ListRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
@@ -73,6 +102,8 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             VortexCrudResourceProvider resourceProvider,
             boolean inlineEdit,
             FieldType searchField,
+            String parentRouteName,
+            FieldType parentRouteField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
             List<String> readOnlyRoles,
@@ -91,6 +122,11 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.resourceProvider = resourceProvider;
         this.inlineEdit = inlineEdit;
         this.searchField = searchField;
+        if ((parentRouteName == null) != (parentRouteField == null)) {
+            throw new IllegalArgumentException("List routes require both parentRouteName and parentRouteField when scoped");
+        }
+        this.parentRouteName = parentRouteName;
+        this.parentRouteField = parentRouteField;
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;
         this.readOnlyRoles = readOnlyRoles;

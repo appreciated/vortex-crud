@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipl
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
+import com.vaadin.flow.router.QueryParameters;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -15,6 +16,7 @@ public class VortexCrudPathToRouteResolver {
 
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final String path;
+    private final QueryParameters queryParameters;
     private String[] sections;
     private final Map<Integer, RouteRenderer<?, ?, ?>> pathRoutes;
     private final Map<String, RouteRenderer<?, ?, ?>> routesConfig;
@@ -26,6 +28,12 @@ public class VortexCrudPathToRouteResolver {
                                          Map<String, RouteRenderer<?, ?, ?>> routesConfig,
                                          VortexCrudDataStoreUtilStrategy dataStoreUtil
     ) {
+        this(path, routesConfig, dataStoreUtil, QueryParameters.empty());
+    }
+
+    public VortexCrudPathToRouteResolver(String path, Map<String, RouteRenderer<?, ?, ?>> routesConfig,
+                                         VortexCrudDataStoreUtilStrategy dataStoreUtil, QueryParameters queryParameters) {
+        this.queryParameters = queryParameters;
         this.path = path;
         this.dataStoreUtil = dataStoreUtil;
         this.pathRoutes = new HashMap<>();
@@ -137,6 +145,10 @@ public class VortexCrudPathToRouteResolver {
 
     public String getPath() {
         return path;
+    }
+
+    public QueryParameters getQueryParameters() {
+        return queryParameters;
     }
 
     public String getLastSegment() {

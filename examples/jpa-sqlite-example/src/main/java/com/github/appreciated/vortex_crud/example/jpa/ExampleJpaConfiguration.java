@@ -25,6 +25,9 @@ import com.github.appreciated.vortex_crud.security.core.strategy.FieldBasedRoleR
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.server.VaadinServletRequest;
@@ -232,6 +235,14 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
+        routes.put("overview", PageRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                .title("route.overview.title")
+                .iconFactory(DASHBOARD::create)
+                .section((context, query) -> new Div(new Anchor("projects-list",
+                        UI.getCurrent().getTranslation("route.overview.projects", projectConfig.dataStoreInstance().count()))))
+                .section((context, query) -> new Div(new Anchor("open-tasks",
+                        UI.getCurrent().getTranslation("route.overview.tasks", taskConfig.dataStoreInstance().count()))))
+                .build());
         routes.put("search", SearchRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                 .title("route.search.title")
                 .iconFactory(SEARCH::create)

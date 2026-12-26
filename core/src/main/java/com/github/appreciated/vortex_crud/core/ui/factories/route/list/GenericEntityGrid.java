@@ -36,7 +36,16 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         VortexCrudDataStore<FieldType, ?> dataStore = (VortexCrudDataStore<FieldType, ?>) tables.dataStoreInstance();
         // Set up the data provider with lazy loading and filtering
 
-        com.vaadin.flow.data.provider.DataProvider<Object, Void> dataProvider = new GenericFilterableDataProvider<>(dataStore, typedRouteRenderer.searchField(), typedRouteRenderer.filters()).withConfigurableFilter();
+        var filters = new java.util.ArrayList<RouteFilter<FieldType>>();
+        if (typedRouteRenderer.filters() != null) filters.addAll(typedRouteRenderer.filters());
+        if (typedRouteRenderer.parentRouteField() != null) {
+            Object parentId = routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+                    .getIdForRoute(typedRouteRenderer.parentRouteName());
+            filters.add(new StaticRouteFilter<>(typedRouteRenderer.parentRouteField(),
+                    java.util.Objects.requireNonNull(parentId, "Missing list parent")));
+        }
+        var dataProvider = new GenericFilterableDataProvider<>(dataStore, typedRouteRenderer.searchField(), filters)
+                .withConfigurableFilter();
 
         Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
 

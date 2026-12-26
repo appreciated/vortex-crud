@@ -9,6 +9,8 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudPermissionResolutionService;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.server.auth.NavigationContext;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
+import com.vaadin.flow.component.html.Div;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -55,6 +57,26 @@ class VortexCrudNavigationAccessCheckerTest {
     }
 
     // ========== Public Routes Tests ==========
+
+    @AnonymousAllowed
+    static class GuestBooking extends Div {}
+
+    @Test
+    void guestViewRequiresExplicitOptInAndAnnotation() {
+        when(location.getPath()).thenReturn("booking");
+        when(application.identityAndAccessManagement()).thenReturn(mock(IdentityAndAccessManagement.class));
+        doReturn(GuestBooking.class).when(context).getNavigationTarget();
+        accessChecker.check(context);
+        verify(context).deny("Not authenticated");
+
+        when(application.publicViews()).thenReturn(java.util.Set.of(GuestBooking.class, Div.class));
+        accessChecker.check(context);
+        verify(context).allow();
+
+        doReturn(Div.class).when(context).getNavigationTarget();
+        accessChecker.check(context);
+        verify(context, times(2)).deny("Not authenticated");
+    }
 
     @Test
     void testCheck_LoginRoute_AllowsAccess() {

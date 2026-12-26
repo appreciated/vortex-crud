@@ -61,7 +61,8 @@ public class InternalDynamicRoute<ModelClass, FieldType, RepositoryType> extends
          VortexCrudPathToRouteResolver pathRoutes = new VortexCrudPathToRouteResolver(
                 "%s%s".formatted(event.getLocation().getFirstSegment(), path),
                 context.configService().configuration().routes(),
-                context.dataStoreUtil()
+                context.dataStoreUtil(),
+                event.getLocation().getQueryParameters()
         );
         RouteRenderer<?, ?, ?> currentRouteRenderer = pathRoutes.getCurrentRoute();
         Integer currentIndex = pathRoutes.determineActiveRouteIndex();

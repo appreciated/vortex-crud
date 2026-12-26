@@ -28,7 +28,7 @@ import org.vaadin.stefan.fullcalendar.dataprovider.InMemoryEntryProvider;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.*;
 
 public class CalendarView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
@@ -62,6 +62,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         // Create the FullCalendar instance
         FullCalendar calendar = FullCalendarBuilder.create().build();
+        calendar.setLocale(getLocale());
         calendar.setSizeFull();
         calendar.setMinHeight("540px");
         calendar.getStyle()
@@ -167,7 +168,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         String title = titleValue.toString();
-        Instant start = convertToInstant(startValue);
+        LocalDateTime start = calendarTime(startValue);
 
         if (start == null) {
             return null;
@@ -181,7 +182,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (calendarRoute.endDateField() != null) {
             Object endValue = reflectionService.getValue(entity, calendarRoute.endDateField());
             if (endValue != null) {
-                Instant end = convertToInstant(endValue);
+                LocalDateTime end = calendarTime(endValue);
                 if (end != null) {
                     entry.setEnd(end);
                 }
@@ -215,16 +216,12 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         return entry;
     }
 
-    private Instant convertToInstant(Object value) {
-        if (value instanceof Instant) {
-            return (Instant) value;
-        } else if (value instanceof LocalDateTime) {
-            return ((LocalDateTime) value).atZone(ZoneId.systemDefault()).toInstant();
-        } else if (value instanceof LocalDate) {
-            return ((LocalDate) value).atStartOfDay(ZoneId.systemDefault()).toInstant();
-        } else if (value instanceof Date) {
-            return ((Date) value).toInstant();
-        }
+    // FullCalendar displays local fields as supplied and converts absolute instants to UTC.
+    static LocalDateTime calendarTime(Object value) {
+        if (value instanceof LocalDateTime time) return time;
+        if (value instanceof LocalDate day) return day.atStartOfDay();
+        if (value instanceof Instant instant) return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+        if (value instanceof Date date) return LocalDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
         return null;
     }
 
