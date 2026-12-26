@@ -59,6 +59,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         RepositoryType dataStoreKey = tables.factory();
 
         Component formContent;
+        java.util.Map<FieldType, Component> components = new java.util.HashMap<>();
         if (formRouteRenderer instanceof MultiFormRoute<?, ?, ?>) {
             @SuppressWarnings("unchecked")
             MultiFormRoute<ModelClass, FieldType, RepositoryType> multiFormRoute =
@@ -71,20 +72,29 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 childFormLayout.setResponsiveSteps(
                         new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP)
                 );
-                formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, childForm.fields(), recordById,
-                        context, tables, binder, childFormLayout);
+                components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, childForm.fields(), recordById,
+                        context, tables, binder, childFormLayout));
                 formsContainer.add(childFormLayout);
             }
             formContent = formsContainer;
         } else {
             FormLayout layout = new FormLayout();
-            formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, formRouteRenderer.fields(), recordById,
-                    context, tables, binder, layout);
+            components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, formRouteRenderer.fields(), recordById,
+                    context, tables, binder, layout));
+            if (formRouteRenderer instanceof FormRoute<?, ?, ?>) {
+                @SuppressWarnings("unchecked")
+                FormRoute<ModelClass, FieldType, RepositoryType> formRoute =
+                        (FormRoute<ModelClass, FieldType, RepositoryType>) formRouteRenderer;
+                if (formRoute.dynamicFields() != null) {
+                    new com.github.appreciated.vortex_crud.core.ui.factories.form.DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>()
+                            .bindAndAddToLayout(formRoute.dynamicFields(), dataStoreKey, recordById, context, binder, layout);
+                }
+            }
             formContent = layout;
         }
 
         binder.setBean(recordById);
-        createFooter(foreignKeyValue, foreignKeyField, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore);
+        createFooter(foreignKeyValue, foreignKeyField, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components);
 
         dialog.add(formContent);
         return dialog;
@@ -95,7 +105,8 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
     private void createFooter(Object foreignKeyValue, FieldType foreignKeyField, Binder<Object> binder, ModelClass entity, Dialog dialog,
                               OnStoreListener listener, OnCancelListener onCancelListener,
                               VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
-                              VortexCrudDataStore<FieldType, ModelClass> dataStore) {
+                              VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                              java.util.Map<FieldType, Component> components) {
 
         VortexCrudForeignKeyResolutionStrategy<FieldType> foreignKeyResolutionStrategy = context.foreignKeyResolutionStrategy();
         VortexCrudDataStoreFieldNameResolver<FieldType> fieldNameResolver = context.fieldNameResolver();
@@ -107,6 +118,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         });
         Button saveButton = new Button(dialog.getTranslation("button.save.title"), event -> {
             try {
+                com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
                 foreignKeyResolutionStrategy.resolveForeignKey(entity, foreignKeyField, foreignKeyValue, dataStore, fieldNameResolver);
 
@@ -119,6 +131,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 listener.onStore();
             } catch (ValidationException e) {
                 Notification notification = Notification.show(cancelButton.getTranslation("form.notification.failed-to-save", e.getMessage()));
+                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
+                e.applyToComponents(components);
+                Notification notification = Notification.show(e.getMessage());
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });

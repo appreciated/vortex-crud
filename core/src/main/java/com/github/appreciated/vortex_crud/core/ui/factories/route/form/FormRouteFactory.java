@@ -124,6 +124,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         // Generic Save button
         ComponentEventListener<ClickEvent<Button>> onSave = event -> {
             try {
+                com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
                 if (!creationMode) {
                     dataStore.updateRecord(entity);
@@ -137,6 +138,10 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 UI.getCurrent().getPage().getHistory().back();
             } catch (ValidationException e) {
                 Notification notification = Notification.show(layout.getTranslation("form.notification.failed-to-save", e.getMessage()));
+                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
+                e.applyToComponents(components);
+                Notification notification = Notification.show(e.getMessage());
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         };

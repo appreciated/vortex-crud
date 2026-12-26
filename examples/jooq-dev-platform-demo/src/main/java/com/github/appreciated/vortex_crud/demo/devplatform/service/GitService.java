@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.demo.devplatform.service;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectLoader;
+import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevTree;
@@ -13,16 +14,29 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class GitService {
 
-    private static final String REPO_ROOT = "repositories";
+    private final Path repoRoot;
+
+    public GitService() {
+        this(Path.of("repositories"));
+    }
+
+    public GitService(Path repoRoot) {
+        this.repoRoot = repoRoot;
+    }
+
+    public Path getRepositoryDir(String slug) {
+        return repoRoot.resolve(slug);
+    }
 
     public void initRepository(String slug) {
-        File repoDir = new File(REPO_ROOT, slug);
+        File repoDir = getRepositoryDir(slug).toFile();
         if (!repoDir.exists()) {
             try {
                 Git.init().setDirectory(repoDir).call();
@@ -31,6 +45,58 @@ public class GitService {
                 throw new RuntimeException("Failed to init repository", e);
             }
         }
+    }
+
+    public Path initBareRepository(String slug) {
+        File repoDir = getRepositoryDir(slug).toFile();
+        if (!repoDir.exists()) {
+            try (Git ignored = Git.init().setDirectory(repoDir).setBare(true).call()) {
+                // initialized bare repository for remote clone/push
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to init bare repository", e);
+            }
+        }
+        return repoDir.toPath();
+    }
+
+    public List<CommitEntry> listCommits(String slug) {
+        File repoDir = getRepositoryDir(slug).toFile();
+        List<CommitEntry> commits = new ArrayList<>();
+        if (!repoDir.exists()) {
+            return commits;
+        }
+        try (Git git = Git.open(repoDir)) {
+            ObjectId head = git.getRepository().resolve("HEAD");
+            if (head == null) {
+                return commits;
+            }
+            for (RevCommit commit : git.log().add(head).call()) {
+                commits.add(new CommitEntry(
+                        commit.getName(),
+                        commit.getShortMessage(),
+                        commit.getAuthorIdent() != null ? commit.getAuthorIdent().getName() : ""
+                ));
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to list commits for " + slug, e);
+        }
+        return commits;
+    }
+
+    public List<String> listBranches(String slug) {
+        File repoDir = getRepositoryDir(slug).toFile();
+        List<String> branches = new ArrayList<>();
+        if (!repoDir.exists()) {
+            return branches;
+        }
+        try (Git git = Git.open(repoDir)) {
+            for (Ref ref : git.branchList().call()) {
+                branches.add(Repository.shortenRefName(ref.getName()));
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to list branches for " + slug, e);
+        }
+        return branches;
     }
 
     private void createDummyFiles(File repoDir) throws Exception {
@@ -50,7 +116,7 @@ public class GitService {
     }
 
     public List<FileEntry> listFiles(String slug, String path) {
-        File repoDir = new File(REPO_ROOT, slug);
+        File repoDir = getRepositoryDir(slug).toFile();
         List<FileEntry> files = new ArrayList<>();
 
         if (!repoDir.exists()) {
@@ -100,7 +166,7 @@ public class GitService {
     }
 
     public String getFileContent(String slug, String path) {
-         File repoDir = new File(REPO_ROOT, slug);
+         File repoDir = getRepositoryDir(slug).toFile();
          if (!repoDir.exists()) return null;
 
          try (Git git = Git.open(repoDir)) {
@@ -128,4 +194,6 @@ public class GitService {
     }
 
     public record FileEntry(String name, String path, boolean isDirectory) {}
+
+    public record CommitEntry(String hash, String message, String author) {}
 }

@@ -95,11 +95,12 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         }
 
         Div Forms = new Div();
+        java.util.Map<FieldType, Component> components = new java.util.HashMap<>();
         for (com.github.appreciated.vortex_crud.core.config.model.FormRoute<ModelClass, FieldType, RepositoryType> child : routeRenderer.forms()) {
             com.vaadin.flow.component.formlayout.FormLayout childFormLayout = new com.vaadin.flow.component.formlayout.FormLayout();
             childFormLayout.setMaxWidth("1000px");
             childFormLayout.setResponsiveSteps(new com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep("250px", 2, com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep.LabelsPosition.TOP));
-            formCreator.bindAndAddToLayout(table, routeRenderer, child.fields(), entity, context, tables, binder, childFormLayout);
+            components.putAll(formCreator.bindAndAddToLayout(table, routeRenderer, child.fields(), entity, context, tables, binder, childFormLayout));
             Forms.add(childFormLayout);
         }
 
@@ -108,6 +109,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         // Generic Save button
         ComponentEventListener<ClickEvent<Button>> onSave = event -> {
             try {
+                com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
                 if (!creationMode) {
                     dataStore.updateRecord(entity);
@@ -121,6 +123,10 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 UI.getCurrent().getPage().getHistory().back();
             } catch (ValidationException e) {
                 Notification notification = Notification.show(layout.getTranslation("form.notification.failed-to-save", e.getMessage()));
+                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
+                e.applyToComponents(components);
+                Notification notification = Notification.show(e.getMessage());
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         };

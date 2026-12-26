@@ -19,4 +19,21 @@ public class Selects implements ValidatableConfiguration {
     @I18nKey
     @lombok.NonNull
     private Map<String, LinkedHashMap<?, String>> configs;
+
+    /**
+     * Creates an ordered select-options map from all constants of an enum class,
+     * mapping each constant to {@code i18nPrefix + "." + constant.name().toLowerCase()}.
+     *
+     * @param enumClass  The enum class whose constants become the select values
+     * @param i18nPrefix The i18n key prefix (e.g., {@code "selects.priority"})
+     * @param <E>        The enum type
+     * @return LinkedHashMap preserving declaration order of enum constants
+     */
+    public static <E extends Enum<E>> LinkedHashMap<E, String> fromEnum(Class<E> enumClass, String i18nPrefix) {
+        LinkedHashMap<E, String> map = new LinkedHashMap<>();
+        for (E constant : enumClass.getEnumConstants()) {
+            map.put(constant, i18nPrefix + "." + constant.name().toLowerCase());
+        }
+        return map;
+    }
 }

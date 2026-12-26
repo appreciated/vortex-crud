@@ -1,0 +1,95 @@
+package com.github.appreciated.vortex_crud.demo.resourceplanner;
+
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.time.LocalDateTime;
+
+import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
+class AppointmentBusinessServiceTest {
+
+    @Autowired
+    private AppointmentBusinessService businessService;
+
+    @Autowired
+    private DSLContext dsl;
+
+    @Test
+    void rejectsEndTimeBeforeStartTime() {
+        AppointmentRecord record = dsl.newRecord(APPOINTMENT);
+        record.setStartTime(LocalDateTime.of(2026, 5, 10, 14, 0));
+        record.setEndTime(LocalDateTime.of(2026, 5, 10, 13, 0));
+
+        HookValidationException ex = assertThrows(
+                HookValidationException.class,
+                () -> businessService.availabilityCheck(record)
+        );
+        assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.END_TIME));
+    }
+
+    @Test
+    void rejectsAppointmentOutsideWorkingHours() {
+        var room = dsl.newRecord(ROOM);
+        room.setName("Test Room WH");
+        room.setWorkingHoursStart("09:00");
+        room.setWorkingHoursEnd("17:00");
+        room.setIsActive(true);
+        room.store();
+
+        AppointmentRecord record = dsl.newRecord(APPOINTMENT);
+        record.setRoomId(room.getId());
+        record.setStartTime(LocalDateTime.of(2026, 5, 10, 7, 0));
+        record.setEndTime(LocalDateTime.of(2026, 5, 10, 8, 0));
+
+        HookValidationException ex = assertThrows(
+                HookValidationException.class,
+                () -> businessService.availabilityCheck(record)
+        );
+        assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
+        assertTrue(ex.getFieldErrors().get(APPOINTMENT.ROOM_ID).contains("09:00 - 17:00"));
+    }
+
+    @Test
+    void rejectsDoubleBookedRoom() {
+        var room = dsl.newRecord(ROOM);
+        room.setName("Test Room Conflict");
+        room.setWorkingHoursStart("08:00");
+        room.setWorkingHoursEnd("18:00");
+        room.setIsActive(true);
+        room.store();
+
+        var type = dsl.newRecord(APPOINTMENT_TYPE);
+        type.setName("Consultation");
+        type.setDurationMinutes(60);
+        type.setIsActive(true);
+        type.store();
+
+        AppointmentRecord existing = dsl.newRecord(APPOINTMENT);
+        existing.setAppointmentTypeId(type.getId());
+        existing.setRoomId(room.getId());
+        existing.setStartTime(LocalDateTime.of(2026, 5, 11, 10, 0));
+        existing.setEndTime(LocalDateTime.of(2026, 5, 11, 11, 0));
+        existing.setStatus("CONFIRMED");
+        existing.store();
+
+        AppointmentRecord overlapping = dsl.newRecord(APPOINTMENT);
+        overlapping.setRoomId(room.getId());
+        overlapping.setStartTime(LocalDateTime.of(2026, 5, 11, 10, 30));
+        overlapping.setEndTime(LocalDateTime.of(2026, 5, 11, 11, 30));
+        overlapping.setStatus("CONFIRMED");
+
+        HookValidationException ex = assertThrows(
+                HookValidationException.class,
+                () -> businessService.availabilityCheck(overlapping)
+        );
+        assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
+    }
+}

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.service;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
@@ -61,6 +62,13 @@ public class AppointmentBusinessService {
             return;
         }
 
+        HookValidationException.Builder errors = HookValidationException.builder();
+
+        if (!end.isAfter(start)) {
+            errors.fieldError(APPOINTMENT.END_TIME, "End time must be after start time.");
+            throw errors.build();
+        }
+
         // Room Check
         if (record.getRoomId() != null) {
             var room = dsl.select(ROOM.WORKING_HOURS_START, ROOM.WORKING_HOURS_END)
@@ -69,7 +77,7 @@ public class AppointmentBusinessService {
                     .fetchOne();
 
             if (room != null) {
-                checkWorkingHours(start, end, room.value1(), room.value2(), "Room");
+                checkWorkingHours(start, end, room.value1(), room.value2(), "Room", APPOINTMENT.ROOM_ID, errors);
             }
 
             boolean roomBusy = dsl.fetchExists(dsl.selectFrom(APPOINTMENT)
@@ -80,7 +88,7 @@ public class AppointmentBusinessService {
                     .and(id != null ? APPOINTMENT.ID.ne(id) : org.jooq.impl.DSL.noCondition())
             );
             if (roomBusy) {
-                throw new RuntimeException("Room is not available for the selected time.");
+                errors.fieldError(APPOINTMENT.ROOM_ID, "Room is not available for the selected time.");
             }
         }
 
@@ -92,7 +100,7 @@ public class AppointmentBusinessService {
                     .fetchOne();
 
             if (person != null) {
-                checkWorkingHours(start, end, person.value1(), person.value2(), "Person");
+                checkWorkingHours(start, end, person.value1(), person.value2(), "Person", APPOINTMENT.PERSON_ID, errors);
             }
 
             boolean personBusy = dsl.fetchExists(dsl.selectFrom(APPOINTMENT)
@@ -103,25 +111,32 @@ public class AppointmentBusinessService {
                     .and(id != null ? APPOINTMENT.ID.ne(id) : org.jooq.impl.DSL.noCondition())
             );
             if (personBusy) {
-                throw new RuntimeException("Person is not available for the selected time.");
+                errors.fieldError(APPOINTMENT.PERSON_ID, "Person is not available for the selected time.");
             }
+        }
+
+        if (errors.hasErrors()) {
+            throw errors.build();
         }
     }
 
-    private void checkWorkingHours(LocalDateTime start, LocalDateTime end, String startStr, String endStr, String entityName) {
+    private void checkWorkingHours(LocalDateTime start, LocalDateTime end, String startStr, String endStr,
+                                   String entityName, Object fieldKey, HookValidationException.Builder errors) {
         if (startStr == null || endStr == null) {
             return;
         }
+        LocalTime workingStart;
+        LocalTime workingEnd;
         try {
-            LocalTime workingStart = LocalTime.parse(startStr, DateTimeFormatter.ofPattern("HH:mm"));
-            LocalTime workingEnd = LocalTime.parse(endStr, DateTimeFormatter.ofPattern("HH:mm"));
-
-            if (start.toLocalTime().isBefore(workingStart) || end.toLocalTime().isAfter(workingEnd)) {
-                throw new RuntimeException(entityName + " is not available during these hours (" + startStr + " - " + endStr + ").");
-            }
+            workingStart = LocalTime.parse(startStr, DateTimeFormatter.ofPattern("HH:mm"));
+            workingEnd = LocalTime.parse(endStr, DateTimeFormatter.ofPattern("HH:mm"));
         } catch (Exception e) {
-             // invalid format, ignore or log
             log.warn("Invalid working hours format for {}: {} - {}", entityName, startStr, endStr);
+            return;
+        }
+
+        if (start.toLocalTime().isBefore(workingStart) || end.toLocalTime().isAfter(workingEnd)) {
+            errors.fieldError(fieldKey, entityName + " is not available during these hours (" + startStr + " - " + endStr + ").");
         }
     }
 

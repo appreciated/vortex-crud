@@ -574,6 +574,23 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(milestoneForm)
                 .build();
 
+        var projectStoryMapRoute = JooqStoryMapRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .title("route.story-map.title")
+                .iconFactory(VaadinIcon.GRID_BIG_O::create)
+                .titleField(TASK.TITLE)
+                .descriptionField(TASK.DESCRIPTION)
+                .badgeField(TASK.STATUS)
+                .searchField(TASK.TITLE)
+                .backboneDataStoreConfig(milestoneConfig)
+                .backboneTitleField(MILESTONE.TITLE)
+                .columnField(TASK.MILESTONE_ID)
+                .sliceDataStoreConfig(sprintConfig)
+                .sliceTitleField(SPRINT.NAME)
+                .rowField(TASK.SPRINT_ID)
+                .form(taskForm)
+                .build();
+
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
@@ -625,6 +642,23 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(projectForm)
                 .build());
 
+        routes.put("story-map", JooqStoryMapRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .iconFactory(VaadinIcon.GRID_BIG_O::create)
+                .title("route.story-map.title")
+                .titleField(TASK.TITLE)
+                .descriptionField(TASK.DESCRIPTION)
+                .badgeField(TASK.STATUS)
+                .searchField(TASK.TITLE)
+                .backboneDataStoreConfig(milestoneConfig)
+                .backboneTitleField(MILESTONE.TITLE)
+                .columnField(TASK.MILESTONE_ID)
+                .sliceDataStoreConfig(sprintConfig)
+                .sliceTitleField(SPRINT.NAME)
+                .rowField(TASK.SPRINT_ID)
+                .form(taskForm)
+                .build());
+
         routes.put("projects", JooqGridRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .iconFactory(VaadinIcon.RECORDS::create)
@@ -638,6 +672,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .title("route.projects.title")
                         .routes(Map.of(
                                 "tasks", projectTasksRoute,
+                                "story-map", projectStoryMapRoute,
                                 "sprints", projectSprintsRoute,
                                 "milestones", projectMilestonesRoute,
                                 "edit", projectForm))
@@ -723,40 +758,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build());
 
         // Select Options
-        LinkedHashMap<ProjectStatus, String> projectStatuses = new LinkedHashMap<>();
-        projectStatuses.put(ProjectStatus.PLANNING, "selects.project-status.planning");
-        projectStatuses.put(ProjectStatus.ACTIVE, "selects.project-status.active");
-        projectStatuses.put(ProjectStatus.ON_HOLD, "selects.project-status.on_hold");
-        projectStatuses.put(ProjectStatus.COMPLETED, "selects.project-status.completed");
-        projectStatuses.put(ProjectStatus.CANCELLED, "selects.project-status.cancelled");
-
-        LinkedHashMap<TaskStatus, String> taskStatuses = new LinkedHashMap<>();
-        taskStatuses.put(TaskStatus.TODO, "selects.task-status.todo");
-        taskStatuses.put(TaskStatus.IN_PROGRESS, "selects.task-status.in_progress");
-        taskStatuses.put(TaskStatus.IN_REVIEW, "selects.task-status.in_review");
-        taskStatuses.put(TaskStatus.DONE, "selects.task-status.done");
-        taskStatuses.put(TaskStatus.BLOCKED, "selects.task-status.blocked");
-
-        LinkedHashMap<TaskType, String> taskTypes = new LinkedHashMap<>();
-        taskTypes.put(TaskType.TASK, "selects.task-type.task");
-        taskTypes.put(TaskType.BUG, "selects.task-type.bug");
-        taskTypes.put(TaskType.STORY, "selects.task-type.story");
-        taskTypes.put(TaskType.EPIC, "selects.task-type.epic");
-        taskTypes.put(TaskType.SUBTASK, "selects.task-type.subtask");
-
-        LinkedHashMap<Priority, String> priorities = new LinkedHashMap<>();
-        priorities.put(Priority.LOWEST, "selects.priority.lowest");
-        priorities.put(Priority.LOW, "selects.priority.low");
-        priorities.put(Priority.MEDIUM, "selects.priority.medium");
-        priorities.put(Priority.HIGH, "selects.priority.high");
-        priorities.put(Priority.HIGHEST, "selects.priority.highest");
-        priorities.put(Priority.CRITICAL, "selects.priority.critical");
-
-        LinkedHashMap<SprintStatus, String> sprintStatuses = new LinkedHashMap<>();
-        sprintStatuses.put(SprintStatus.PLANNED, "selects.sprint-status.planned");
-        sprintStatuses.put(SprintStatus.ACTIVE, "selects.sprint-status.active");
-        sprintStatuses.put(SprintStatus.COMPLETED, "selects.sprint-status.completed");
-        sprintStatuses.put(SprintStatus.CANCELLED, "selects.sprint-status.cancelled");
+        var projectStatuses = Selects.fromEnum(ProjectStatus.class, "selects.project-status");
+        var taskStatuses = Selects.fromEnum(TaskStatus.class, "selects.task-status");
+        var taskTypes = Selects.fromEnum(TaskType.class, "selects.task-type");
+        var priorities = Selects.fromEnum(Priority.class, "selects.priority");
+        var sprintStatuses = Selects.fromEnum(SprintStatus.class, "selects.sprint-status");
 
         LinkedHashMap<String, String> workflowStatuses = new LinkedHashMap<>();
         workflowStatuses.put("todo", "selects.task-status.todo");

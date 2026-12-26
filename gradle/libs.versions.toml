@@ -1,22 +1,19 @@
 [versions]
 java = "21"
-springBoot = "4.0.0"
+springBoot = "4.0.11"
 springDependencyManagement = "1.1.7"
-vaadin = "25.0.2"
-jooq = "3.19.28"
+vaadin = "25.4.1"
+jooq = "3.19.40"
 jacoco = "0.8.14"
-liquibase = "4.29.0"
 picocli = "4.7.6"
-sqliteJdbc = "3.47.1.0"
-hibernateCommunityDialects = "6.5.2.Final"
+sqliteJdbc = "3.55.0.0"
 fullcalendar = "7.0.0-alpha2"
 hugerte = "2.0.1"
-javaparser = "3.26.2"
+javaparser = "3.29.0"
 playwright = "1.57.0"
-junit = "5.11.4"
-junitPlatform = "1.13.4"
-gson = "2.11.0"
+gson = "2.15.0"
 jgit = "6.9.0.202403050737-r"
+sshd = "2.14.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
@@ -45,8 +42,8 @@ spring-security-test = { module = "org.springframework.security:spring-security-
 # Persistence & Codegen
 jooq-meta = { module = "org.jooq:jooq-meta" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
-hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects", version.ref = "hibernateCommunityDialects" }
-liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
+hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects" }
+liquibase-core = { module = "org.liquibase:liquibase-core" }
 picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
 
 # Jakarta / Jackson / Utilities
@@ -57,12 +54,13 @@ jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-dat
 lombok = { module = "org.projectlombok:lombok" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
+sshd-git = { module = "org.apache.sshd:sshd-git", version.ref = "sshd" }
 
 # Testing
 playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
 javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
-junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
-junit-platform-suite = { module = "org.junit.platform:junit-platform-suite", version.ref = "junitPlatform" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-suite = { module = "org.junit.platform:junit-platform-suite" }
 mockito-core = { module = "org.mockito:mockito-core" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter" }
 

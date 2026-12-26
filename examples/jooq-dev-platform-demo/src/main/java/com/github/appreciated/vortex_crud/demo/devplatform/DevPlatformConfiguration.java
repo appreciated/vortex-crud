@@ -145,6 +145,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<PullRequestLabelRecord> pullRequestLabelStore = new JooqDataStore<>(PULL_REQUEST_LABEL.getRecordType(), dsl);
         JooqDataStore<OrganizationMemberRecord> organizationMemberStore = new JooqDataStore<>(ORGANIZATION_MEMBER.getRecordType(), dsl);
         JooqDataStore<RepositoryCollaboratorRecord> repositoryCollaboratorStore = new JooqDataStore<>(REPOSITORY_COLLABORATOR.getRecordType(), dsl);
+        JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -319,6 +320,21 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         LABEL.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
+        var customFieldDefinitionConfig = JooqDataStoreConfig.of(CUSTOM_FIELD_DEFINITION)
+                .dataStoreInstance(customFieldDefinitionStore)
+                .fields(Map.ofEntries(
+                        Map.entry(CUSTOM_FIELD_DEFINITION.ID, JooqNumericIdField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, JooqSelectField.builder().required(true).values("custom-field-entity-types").build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, JooqSelectField.builder().required(true).values("custom-field-types").build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, JooqIntegerField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, JooqCheckboxField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.OPTIONS, JooqTextAreaField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.DESCRIPTION, JooqTextAreaField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqCheckboxField.builder().build())))
+                .build();
+
         var commentConfig = JooqDataStoreConfig.of(COMMENT)
                 .dataStoreInstance(commentStore)
                 .fields(Map.of(
@@ -382,6 +398,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .emptyMessage("route.issues.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
                                 .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "issue", ISSUE.CUSTOM_FIELDS))
                 .build();
 
         // Pull Request Form Configuration
@@ -410,6 +427,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .emptyMessage("route.pull-requests.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
                                 .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
                 .build();
 
         // Repository Form Configuration
@@ -489,6 +507,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         ))
                                         .build())
                                 .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "repository", REPOSITORY.CUSTOM_FIELDS))
                 .build();
 
         // Organization Form Configuration
@@ -515,6 +534,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         ))
                                         .build())
                                 .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "organization", ORGANIZATION.CUSTOM_FIELDS))
                 .build();
 
         // User Form Configuration
@@ -555,6 +575,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         ))
                                         .build())
                                 .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "organization", ORGANIZATION.CUSTOM_FIELDS))
                 .build();
 
         // Milestone Form Configuration
@@ -565,6 +586,22 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(MILESTONE.DESCRIPTION, "route.milestones.labels.description").build(),
                         JooqFormElement.of(MILESTONE.STATE, "route.milestones.labels.state").build(),
                         JooqFormElement.of(MILESTONE.DUE_DATE, "route.milestones.labels.due_date").build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "milestone", MILESTONE.CUSTOM_FIELDS))
+                .build();
+
+        // Custom Field Definition Form Configuration
+        var customFieldDefinitionForm = JooqFormRoute.builder()
+                .titleField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
+                .fields(List.of(
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, "route.custom-fields.labels.is_required").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.DESCRIPTION, "route.custom-fields.labels.description").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .build();
 
         // Repository Child Routes (project-scoped routes)
@@ -749,6 +786,21 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(organizationForm)
                 .build());
 
+        routes.put("custom-fields", JooqListRoute.builder()
+                .dataStoreConfig(customFieldDefinitionConfig)
+                .iconFactory(VaadinIcon.SLIDERS::create)
+                .title("route.custom-fields.title")
+                .searchField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
+                .columns(List.of(
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
+                .writeRoles(List.of("admin"))
+                .form(customFieldDefinitionForm)
+                .build());
+
         routes.put("users", JooqGridRoute.builder()
                 .dataStoreConfig(usersConfig)
                 .iconFactory(VaadinIcon.USERS::create)
@@ -781,25 +833,10 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         // Select Options
-        LinkedHashMap<RepositoryVisibility, String> repositoryVisibilities = new LinkedHashMap<>();
-        repositoryVisibilities.put(RepositoryVisibility.PUBLIC, "selects.repository-visibility.public");
-        repositoryVisibilities.put(RepositoryVisibility.PRIVATE, "selects.repository-visibility.private");
-        repositoryVisibilities.put(RepositoryVisibility.INTERNAL, "selects.repository-visibility.internal");
-
-        LinkedHashMap<IssueState, String> issueStates = new LinkedHashMap<>();
-        issueStates.put(IssueState.OPEN, "selects.issue-state.open");
-        issueStates.put(IssueState.CLOSED, "selects.issue-state.closed");
-
-        LinkedHashMap<PullRequestState, String> pullRequestStates = new LinkedHashMap<>();
-        pullRequestStates.put(PullRequestState.OPEN, "selects.pull-request-state.open");
-        pullRequestStates.put(PullRequestState.MERGED, "selects.pull-request-state.merged");
-        pullRequestStates.put(PullRequestState.CLOSED, "selects.pull-request-state.closed");
-
-        LinkedHashMap<Priority, String> priorities = new LinkedHashMap<>();
-        priorities.put(Priority.LOW, "selects.priority.low");
-        priorities.put(Priority.MEDIUM, "selects.priority.medium");
-        priorities.put(Priority.HIGH, "selects.priority.high");
-        priorities.put(Priority.CRITICAL, "selects.priority.critical");
+        var repositoryVisibilities = Selects.fromEnum(RepositoryVisibility.class, "selects.repository-visibility");
+        var issueStates = Selects.fromEnum(IssueState.class, "selects.issue-state");
+        var pullRequestStates = Selects.fromEnum(PullRequestState.class, "selects.pull-request-state");
+        var priorities = Selects.fromEnum(Priority.class, "selects.priority");
 
         LinkedHashMap<String, String> repositoryPermissions = new LinkedHashMap<>();
         repositoryPermissions.put("admin", "selects.repository-permissions.admin");
@@ -814,6 +851,22 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         LinkedHashMap<Integer, String> yesNo = new LinkedHashMap<>();
         yesNo.put(0, "selects.yes-no.no");
         yesNo.put(1, "selects.yes-no.yes");
+
+        LinkedHashMap<String, String> customFieldEntityTypes = new LinkedHashMap<>();
+        customFieldEntityTypes.put("repository", "selects.custom-field-entity-types.repository");
+        customFieldEntityTypes.put("organization", "selects.custom-field-entity-types.organization");
+        customFieldEntityTypes.put("issue", "selects.custom-field-entity-types.issue");
+        customFieldEntityTypes.put("pull_request", "selects.custom-field-entity-types.pull_request");
+        customFieldEntityTypes.put("milestone", "selects.custom-field-entity-types.milestone");
+
+        LinkedHashMap<String, String> customFieldTypes = new LinkedHashMap<>();
+        customFieldTypes.put("text", "selects.custom-field-types.text");
+        customFieldTypes.put("textarea", "selects.custom-field-types.textarea");
+        customFieldTypes.put("number", "selects.custom-field-types.number");
+        customFieldTypes.put("date", "selects.custom-field-types.date");
+        customFieldTypes.put("select", "selects.custom-field-types.select");
+        customFieldTypes.put("multiselect", "selects.custom-field-types.multiselect");
+        customFieldTypes.put("checkbox", "selects.custom-field-types.checkbox");
 
         return JooqApplication.builder()
                 .applicationName("application.name")
@@ -870,7 +923,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "priority", priorities,
                                 "repository-permissions", repositoryPermissions,
                                 "organization-roles", organizationRoles,
-                                "yes-no", yesNo))
+                                "yes-no", yesNo,
+                                "custom-field-entity-types", customFieldEntityTypes,
+                                "custom-field-types", customFieldTypes))
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
@@ -880,6 +935,25 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
                         .build())
+                .build();
+    }
+
+    private DynamicFieldsConfiguration<TableRecord<?>, TableField<?, ?>, TableImpl<?>> dynamicFields(
+            DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> definitionsConfig,
+            String entityType,
+            TableField<?, String> storageField) {
+        return DynamicFieldsConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .definitionsDataStoreConfig(definitionsConfig)
+                .entityType(entityType)
+                .entityTypeField(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE)
+                .fieldNameField(CUSTOM_FIELD_DEFINITION.FIELD_NAME)
+                .fieldLabelField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
+                .fieldTypeField(CUSTOM_FIELD_DEFINITION.FIELD_TYPE)
+                .optionsField(CUSTOM_FIELD_DEFINITION.OPTIONS)
+                .requiredField(CUSTOM_FIELD_DEFINITION.IS_REQUIRED)
+                .orderField(CUSTOM_FIELD_DEFINITION.FIELD_ORDER)
+                .activeField(CUSTOM_FIELD_DEFINITION.IS_ACTIVE)
+                .storageField(storageField)
                 .build();
     }
 }
