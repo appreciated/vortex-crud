@@ -3,7 +3,7 @@ plugins {
     jacoco
     `jacoco-report-aggregation`
     alias(libs.plugins.spring.boot) apply false
-    alias(libs.plugins.spring.dependency.management) apply false
+    alias(libs.plugins.spring.dependency.management)
     alias(libs.plugins.vaadin) apply false
     alias(libs.plugins.jooq.codegen) apply false
 }
@@ -19,6 +19,13 @@ repositories {
         mavenContent {
             releasesOnly()
         }
+    }
+}
+
+dependencyManagement {
+    imports {
+        mavenBom(libs.spring.boot.dependencies.get().toString())
+        mavenBom(libs.vaadin.bom.get().toString())
     }
 }
 

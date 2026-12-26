@@ -3,13 +3,19 @@ plugins {
     alias(libs.plugins.jooq.codegen)
 }
 
+val runUiTests = providers.gradleProperty("runUiTests").map(String::toBoolean).getOrElse(true)
+
 vaadin {
     optimizeBundle = false
-    productionMode = true
+    productionMode = runUiTests
 }
 
-tasks.named("test") {
-    dependsOn("vaadinBuildFrontend")
+tasks.named<Test>("test") {
+    if (runUiTests) {
+        dependsOn("vaadinBuildFrontend")
+    } else {
+        exclude("**/test/jooq/ui/**")
+    }
 }
 
 val liquibaseRuntime by configurations.creating
