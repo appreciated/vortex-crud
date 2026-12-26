@@ -45,10 +45,8 @@ public interface ValidatableConfiguration {
                 return;
             }
 
-            String fieldName = field.getName();
-
             // Apply validation strategy to this field
-            strategy.validate(value, fieldName, context);
+            strategy.validate(this, field, value, context);
 
             // Recurse into child objects
             validateChild(value, strategy, visited);

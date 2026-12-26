@@ -26,6 +26,6 @@ public class DoubleNumberFieldFactory<ModelClass, FieldType, RepositoryType> imp
     @NoCoverage
     @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
-        return List.of(Double.class, double.class);
+        return List.of(Double.class, double.class, Float.class, float.class);
     }
 }

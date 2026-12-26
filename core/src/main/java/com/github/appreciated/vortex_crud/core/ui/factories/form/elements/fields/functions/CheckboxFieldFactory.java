@@ -26,6 +26,6 @@ public class CheckboxFieldFactory<ModelClass, FieldType, RepositoryType> impleme
     @NoCoverage
     @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
-        return List.of(Boolean.class, boolean.class);
+        return List.of(Boolean.class, boolean.class, Integer.class, int.class);
     }
 }

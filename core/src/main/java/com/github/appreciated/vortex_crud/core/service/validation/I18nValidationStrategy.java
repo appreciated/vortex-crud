@@ -27,17 +27,15 @@ public class I18nValidationStrategy implements ValidationStrategy {
     }
 
     @Override
-    public void validate(Object value, String fieldName, String context) {
-        try {
-            // Check if the field is annotated with @I18nKey
-            Field field = findFieldInHierarchy(value.getClass().getDeclaringClass(), fieldName);
-
-            if (field != null && field.isAnnotationPresent(I18nKey.class)) {
-                validateI18nValue(value, locales, context + "." + fieldName);
-            }
-        } catch (Exception e) {
-            // If we can't access the field metadata, skip validation for this field
+    public void validate(Object owner, Field field, Object value, String context) {
+        if (field != null && field.isAnnotationPresent(I18nKey.class)) {
+            validateI18nValue(value, locales, context + "." + field.getName());
         }
+    }
+
+    @Override
+    public void validate(Object value, String fieldName, String context) {
+        // Handled by validate(owner, field, value, context) which provides the declaring Field metadata
     }
 
     private Field findFieldInHierarchy(Class<?> clazz, String fieldName) {

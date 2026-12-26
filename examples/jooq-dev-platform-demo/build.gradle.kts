@@ -87,7 +87,7 @@ jooq {
                     }
                     forcedType {
                         userType = "java.time.LocalDateTime"
-                        includeExpression = ".*\\.(created_at|updated_at|closed_at|joined_at|invited_at)"
+                        includeExpression = ".*\\.(created_at|updated_at|closed_at|merged_at|joined_at|invited_at)"
                     }
                 }
             }

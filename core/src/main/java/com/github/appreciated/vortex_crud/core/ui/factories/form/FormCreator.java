@@ -49,8 +49,10 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 }
 
                 // Validate field type compatibility before creating components
+                Class<?> modelFieldType = null;
                 if (context.fieldTypeValidator() != null && entity != null) {
                     context.fieldTypeValidator().validateOrThrow(entity, fieldName, field);
+                    modelFieldType = context.fieldTypeValidator().getFieldType(entity, fieldName);
                 }
 
                 // Check RBAC permissions first
@@ -65,7 +67,7 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 Component component = formBuilder.createComponent(dataStoreKey, fieldName, field, context);
                 createdComponents.put(fieldName, component);
 
-                dataBinder.bindComponent(component, fieldName, field, entity, binder, context.reflectionService());
+                dataBinder.bindComponent(component, fieldName, field, entity, binder, context.reflectionService(), modelFieldType);
 
                 // Apply RBAC field-level permissions AFTER binding
                 if (permissionChecker != null && userFieldAccess != null) {

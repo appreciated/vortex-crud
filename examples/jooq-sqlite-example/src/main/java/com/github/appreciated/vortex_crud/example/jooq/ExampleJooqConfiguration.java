@@ -135,7 +135,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         TASK_COMMENTS.ID, JooqNumericIdField.builder().build(),
                         TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(new StringLengthValidator("Maximum 1000 characters", 0, 1000))).build(),
-                        TASK_COMMENTS.USER_ID, JooqDoubleField.builder().build(),
+                        TASK_COMMENTS.USER_ID, JooqIntegerField.builder().build(),
                         TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
