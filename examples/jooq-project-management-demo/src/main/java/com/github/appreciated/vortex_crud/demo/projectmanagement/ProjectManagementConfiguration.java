@@ -129,6 +129,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         Map.entry(PROJECT.START_DATE, JooqDateField.builder().build()),
                         Map.entry(PROJECT.END_DATE, JooqDateField.builder().build()),
                         Map.entry(PROJECT.OWNER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PROJECT.OWNER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
+                        Map.entry(PROJECT.PARENT_PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(PROJECT.PARENT_PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build()),
                         Map.entry(PROJECT.PROGRESS_PERCENTAGE, JooqIntegerField.builder().build()),
                         Map.entry(PROJECT.COLOR, JooqTextField.builder().validators(List.of(new StringLengthValidator("Maximum 20 characters", 0, 20))).build()),
                         Map.entry(PROJECT.IS_ARCHIVED, JooqCheckboxField.builder().build()),
@@ -288,6 +289,26 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(PROJECT.END_DATE, "route.projects.labels.end_date").build(),
                         JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build(),
                         JooqFormElement.of(PROJECT.COLOR, "route.projects.labels.color").build(),
+                        JooqFormElement.of(PROJECT.PARENT_PROJECT_ID, "route.projects.labels.parent_project").build(),
+                        JooqCollection.builder()
+                                .label("route.projects.labels.subprojects")
+                                .field(PROJECT.NAME)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(projectConfig)
+                                .oneToMany(new JooqOneToMany(PROJECT.PARENT_PROJECT_ID))
+                                .children(List.of(PROJECT.CODE, PROJECT.NAME, PROJECT.STATUS))
+                                .form(JooqFormRoute.builder()
+                                        .titleField(PROJECT.NAME)
+                                        .fields(List.of(
+                                                JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
+                                                JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
+                                                JooqFormElement.of(PROJECT.DESCRIPTION, "route.projects.labels.description").build(),
+                                                JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
+                                                JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build()
+                                        ))
+                                        .build())
+                                .build(),
                         JooqCollection.builder()
                                 .label("route.projects.labels.members")
                                 .field(PROJECT_MEMBER.USER_ID)
@@ -696,6 +717,22 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
                 .writeRoles(List.of("admin", "manager", "developer"))
                 .form(taskForm)
+                .build());
+
+        routes.put("project-hierarchy", JooqTreeGridRoute.builder()
+                .dataStoreConfig(projectConfig)
+                .iconFactory(VaadinIcon.SITEMAP::create)
+                .title("route.project-hierarchy.title")
+                .parentField(PROJECT.PARENT_PROJECT_ID)
+                .searchField(PROJECT.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
+                        JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
+                        JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
+                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
+                        JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build()))
+                .writeRoles(List.of("admin", "owner"))
+                .form(projectForm)
                 .build());
 
         routes.put("projects", JooqGridRoute.builder()

@@ -78,7 +78,7 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
 - **Lifecycle Hooks**: Intercept operations with before/after hooks for Create, Update, Delete, and Read operations
 - **Field Validation**: Use built-in Vaadin validators (email, URL, regex, range, string length) with support for custom validation logic
 - **Demo Applications**: Three production-style demo apps showcasing real-world usage:
-  - **Project Management Demo** (User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
+  - **Project Management Demo** (Projects & Subprojects Hierarchy, User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
   - **Development Platform** (GitHub/GitLab-style: Repositories, Issues, PRs, Releases & Assets, Woodpecker CI / Podman Pipelines & Secrets, SSH Keys & Git Server, Wiki, Notifications)
   - **Resource Planner Demo** (Cal.com-style: Calendar Scheduling, Conflict & Working-Hours Validation, Recurrence, Resource View, Public Booking & Cancellation)
 
@@ -107,7 +107,7 @@ Kanban board with drag-and-drop support and static/dynamic workflow transition r
 <img width="600px" src="./img/screenshot-story-map-view.png">
 
 ### TreeGrid
-Hierarchical tree table for self-referencing entities (e.g., Tasks & Subtasks / Work Breakdown Structures) with expandable nodes and per-row child creation.
+Hierarchical tree table for self-referencing entities (e.g., Projects & Subprojects, Tasks & Subtasks / Work Breakdown Structures) with expandable nodes and per-row child creation.
 <img width="600px" src="./img/screenshot-tree-grid-view.png">
 
 ### Calendar
