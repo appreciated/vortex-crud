@@ -85,7 +85,7 @@ public class RepositoryDetailView extends VerticalLayout {
         H1 repoName = new H1(repository.getName());
         repoName.getStyle()
                 .set("margin", "0")
-                .set("font-size", "var(--lumo-font-size-xxl)")
+                .set("font-size", "var(--lumo-font-size-xxl, 1.8rem)")
                 .set("font-weight", "600");
 
         if (repository.getDescription() != null && !repository.getDescription().isEmpty()) {
@@ -204,7 +204,7 @@ public class RepositoryDetailView extends VerticalLayout {
         HorizontalLayout starStat = new HorizontalLayout(starIcon, starCount, starLabel);
         starStat.setSpacing(true);
         starStat.setAlignItems(FlexComponent.Alignment.CENTER);
-        starStat.getStyle().set("gap", "var(--lumo-space-xs)");
+        starStat.getStyle().set("gap", "var(--lumo-space-xs, 6px)");
 
         // Forks
         Span forkIcon = new Span(new Icon(VaadinIcon.CLUSTER));
@@ -217,7 +217,7 @@ public class RepositoryDetailView extends VerticalLayout {
         HorizontalLayout forkStat = new HorizontalLayout(forkIcon, forkCount, forkLabel);
         forkStat.setSpacing(true);
         forkStat.setAlignItems(FlexComponent.Alignment.CENTER);
-        forkStat.getStyle().set("gap", "var(--lumo-space-xs)");
+        forkStat.getStyle().set("gap", "var(--lumo-space-xs, 6px)");
 
         stats.add(starStat, forkStat);
         return stats;
@@ -348,7 +348,7 @@ public class RepositoryDetailView extends VerticalLayout {
                     .set("white-space", "pre-wrap")
                     .set("font-family", "var(--lumo-font-family)")
                     .set("line-height", "1.6");
-            readmeContent.setText(repository.getReadmeContent());
+            readmeContent.setText(repository.getReadmeContent().replace("\\n", "\n"));
 
             container.add(readmeHeader, readmeContent);
         } else {
@@ -473,7 +473,13 @@ public class RepositoryDetailView extends VerticalLayout {
             aboutSection.add(languageRow);
         }
 
-        sidebar.add(aboutSection);
+        String base = "repositories/" + repository.getId() + "/";
+        sidebar.add(new H3(getTranslation("route.settings.repository")),
+                new Anchor(base + "milestones", getTranslation("route.milestones.title")),
+                new Anchor(base + "releases", getTranslation("route.releases.title")),
+                new Anchor(base + "pipelines", getTranslation("route.pipelines.title")),
+                new Anchor(base + "secrets", getTranslation("route.pipeline-secrets.title")),
+                aboutSection);
 
         // Topics section
         if (repository.getTopics() != null && !repository.getTopics().isEmpty()) {

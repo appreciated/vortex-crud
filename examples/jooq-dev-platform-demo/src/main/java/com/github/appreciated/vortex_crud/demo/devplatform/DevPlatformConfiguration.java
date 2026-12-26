@@ -30,6 +30,9 @@ import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
@@ -900,6 +903,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var repositoryPullRequestsRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(PULL_REQUEST.REPOSITORY_ID)
                 .dataStoreConfig(pullRequestConfig)
                 .title("route.pull-requests.title")
                 .searchField(PULL_REQUEST.TITLE)
@@ -913,6 +918,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var repositoryMilestonesRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(MILESTONE.REPOSITORY_ID)
                 .dataStoreConfig(milestoneConfig)
                 .title("route.milestones.title")
                 .searchField(MILESTONE.TITLE)
@@ -935,6 +942,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var repositoryReleasesRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(RELEASE.REPOSITORY_ID)
                 .dataStoreConfig(releaseConfig)
                 .title("route.releases.title")
                 .searchField(RELEASE.NAME)
@@ -959,6 +968,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var repositorySecretsRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(PIPELINE_SECRET.REPOSITORY_ID)
                 .dataStoreConfig(pipelineSecretConfig)
                 .title("route.pipeline-secrets.title")
                 .searchField(PIPELINE_SECRET.NAME)
@@ -971,6 +982,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var repositoryPipelinesRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(PIPELINE.REPOSITORY_ID)
                 .dataStoreConfig(pipelineConfig)
                 .title("route.pipelines.title")
                 .searchField(PIPELINE.NAME)
@@ -1101,6 +1114,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("my-milestones", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(milestoneConfig)
                 .iconFactory(VaadinIcon.FLAG::create)
                 .title("route.my-milestones.title")
@@ -1113,6 +1127,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("releases", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(releaseConfig)
                 .iconFactory(VaadinIcon.PACKAGE::create)
                 .title("route.releases.title")
@@ -1139,6 +1154,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("pipelines", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(pipelineConfig)
                 .iconFactory(VaadinIcon.AUTOMATION::create)
                 .title("route.pipelines.title")
@@ -1154,6 +1170,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("pipeline-secrets", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(pipelineSecretConfig)
                 .iconFactory(VaadinIcon.LOCK::create)
                 .title("route.pipeline-secrets.title")
@@ -1167,6 +1184,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("ssh-keys", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(userSshKeyConfig)
                 .iconFactory(VaadinIcon.KEY::create)
                 .title("route.ssh-keys.title")
@@ -1180,6 +1198,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("custom-fields", JooqListRoute.builder()
+                .hiddenInMenu(true)
                 .dataStoreConfig(customFieldDefinitionConfig)
                 .iconFactory(VaadinIcon.SLIDERS::create)
                 .title("route.custom-fields.title")
@@ -1224,6 +1243,22 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(USERS.PASSWORD_HASH, "route.profile.labels.password").build(),
                         JooqFormElement.of(USERS.CREATED_AT, "route.profile.labels.created_at").readOnly(true).build()))
                 .build());
+
+        routes.put("settings", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.settings.title")
+                .iconFactory(VaadinIcon.COG::create)
+                .section((context, query) -> {
+                    var panel = new VerticalLayout();
+                    panel.add(new H2(panel.getTranslation("route.settings.account")),
+                            new Anchor("profile", panel.getTranslation("route.profile.title")),
+                            new Anchor("ssh-keys", panel.getTranslation("route.ssh-keys.title")));
+                    if (context.rbacPermissionChecker().hasUserWriteAccessToRoute(routes.get("users"))) {
+                        panel.add(new H2(panel.getTranslation("route.settings.admin")),
+                                new Anchor("users", panel.getTranslation("route.users.title")),
+                                new Anchor("custom-fields", panel.getTranslation("route.custom-fields.title")));
+                    }
+                    return panel;
+                }).build());
 
         // Select Options
         var repositoryVisibilities = Selects.fromEnum(RepositoryVisibility.class, "selects.repository-visibility");

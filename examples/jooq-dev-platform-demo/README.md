@@ -2,6 +2,12 @@
 
 A simplified GitHub/GitLab-style platform demo built with Vortex CRUD and jOOQ, showcasing custom fields support.
 
+![Repository browser and main navigation](../../img/screenshot-dev-repositories.png)
+
+The main menu contains Dashboard, Repositories, My Issues, My Pull Requests, Organizations and Settings. Open a repository to find its milestones, releases, pipelines and pipeline secrets. Settings groups Profile and SSH Keys, with Users and Custom Fields shown to administrators.
+
+![Repository overview and repository tools](../../img/screenshot-dev-repository.png)
+
 ## Features
 
 - **Repositories**: Code repository management with visibility controls
@@ -35,34 +41,17 @@ Uses a meta table approach:
 ## Getting Started
 
 ```bash
-cd examples/jooq-dev-platform-demo
-mvn clean generate-sources  # Generate jOOQ classes
-mvn spring-boot:run          # Run application
+./gradlew :examples:jooq-dev-platform-demo:bootRun --args='--server.port=8082'
 ```
 
 Access: http://localhost:8082
 
-## Next Steps
+## Repository navigation
 
-1. Implement `CustomFieldService.java` for dynamic field handling
-2. Add UI components for custom field management
+Open [repository 1](http://localhost:8082/repositories/1) and choose **Releases**. The list shows two seeded releases. [Repository 2](http://localhost:8082/repositories/2/releases) has a separate release. Use the back arrow to return to the repository. The create dialog starts with the current repository selected.
 
-## Missing Features in Core
+![Releases for demo-repo](../../img/screenshot-dev-releases.png)
 
-The following features are currently missing in the Vortex CRUD core but would greatly benefit this demo:
+The original global URLs remain available for bookmarks. Hiding them from the menu does not change permissions. A useful next test would be to check access to an individual child record when a user changes the repository ID in the URL.
 
-- **Native Custom Fields Support**: First-class support for defining and rendering dynamic fields (EAV or JSON-based) without custom implementation overhead.
-- **Auto-Enum Mapping**: Automatic generation of Select options from Java Enums or jOOQ Enum types.
-- **Simplified RBAC**: More concise configuration for Role Resolution Strategies, inferring relationships from DataStore configuration.
-
-## High Priority Tasks
-
-Features that would be expected in a full implementation:
-
-- **"Star" & "Watch" Actions**: Ability to favorite repositories and subscribe to notifications.
-- **Activity Dashboard**: A feed showing recent commits, issues, and comments.
-- **Git Integration**: Actual interface with Git repositories for code browsing and diffs.
-- **Wiki**: Documentation pages for repositories.
-- **Notifications**: A system to notify users of mention or updates.
-
-See [DEMO_OVERVIEW.md](../DEMO_OVERVIEW.md) for architecture details.
+See [DEMO_OVERVIEW.md](../DEMO_OVERVIEW.md) for the other scenarios and core limitations.

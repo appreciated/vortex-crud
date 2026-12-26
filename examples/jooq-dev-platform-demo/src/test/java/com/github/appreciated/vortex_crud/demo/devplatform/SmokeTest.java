@@ -1,6 +1,11 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.ListRoute;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.factories.route.list.GenericEntityGrid;
+import com.vaadin.flow.data.provider.Query;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
@@ -16,6 +21,7 @@ import java.security.KeyPairGenerator;
 import java.util.List;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +42,22 @@ class SmokeTest {
 
     @Autowired
     private DSLContext dsl;
+
+    @Test
+    void repositoryReleaseListsAreScoped(@Autowired VortexCrudContext<?, ?, ?> context) {
+        var routes = configService.configuration().routes();
+        assertTrue(routes.get("releases").hiddenInMenu());
+        assertFalse(routes.get("settings").hiddenInMenu());
+        for (int id : List.of(1, 2)) {
+            var resolver = new VortexCrudPathToRouteResolver("repositories/" + id + "/releases",
+                    routes, context.dataStoreUtil());
+            var route = (ListRoute<?, ?, ?>) resolver.getCurrentRoute();
+            var provider = new GenericEntityGrid<>(resolver, route, context).getDataProvider();
+            int expected = id == 1 ? 2 : 1;
+            assertEquals(expected, provider.size(new Query<>()));
+            assertEquals(expected, provider.fetch(new Query<>()).count());
+        }
+    }
 
     @Test
     void contextLoads() {
