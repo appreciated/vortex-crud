@@ -17,6 +17,13 @@ jobs:
       image: mcr.microsoft.com/playwright/java:v1.57.0-noble
 
     steps:
+      - name: Install Git and SSH for the repository roundtrip test
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git openssh-client
+          git --version
+          ssh -V
+
       - uses: actions/checkout@v4
 
       - name: Setup Gradle
