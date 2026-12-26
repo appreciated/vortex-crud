@@ -1,0 +1,117 @@
+package com.github.appreciated.vortex_crud.demo.devplatform.service;
+
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UserSshKeyRecord;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.apache.sshd.common.config.keys.AuthorizedKeyEntry;
+import org.apache.sshd.common.config.keys.KeyUtils;
+import org.apache.sshd.git.GitLocationResolver;
+import org.apache.sshd.git.pack.GitPackCommandFactory;
+import org.apache.sshd.server.SshServer;
+import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
+import org.jooq.DSLContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.security.PublicKey;
+import java.util.List;
+
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
+
+/**
+ * Embedded SSH Git server for the Dev Platform demo.
+ * <p>
+ * Authenticates incoming SSH public keys against {@code USER_SSH_KEY} records stored via
+ * {@link JooqDataStore} and serves bare Git repositories from {@link GitService#getRepoRoot()}.
+ * Disabled by default ({@code devplatform.ssh.enabled=false}) so tests and local runs don't
+ * bind ports unexpectedly; set {@code devplatform.ssh.enabled=true} to accept {@code git clone/push}
+ * over SSH.
+ */
+@Component
+public class GitSshServerService {
+
+    private static final Logger log = LoggerFactory.getLogger(GitSshServerService.class);
+
+    private final JooqDataStore<UserSshKeyRecord> sshKeyStore;
+    private final GitService gitService;
+    private final boolean enabled;
+    private final int configuredPort;
+
+    private SshServer sshd;
+
+    public GitSshServerService(
+            DSLContext dsl,
+            GitService gitService,
+            @Value("${devplatform.ssh.enabled:false}") boolean enabled,
+            @Value("${devplatform.ssh.port:2222}") int configuredPort) {
+        this.sshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl);
+        this.gitService = gitService;
+        this.enabled = enabled;
+        this.configuredPort = configuredPort;
+    }
+
+    @PostConstruct
+    public void autoStartIfEnabled() throws IOException {
+        if (enabled) {
+            start(configuredPort, gitService.getRepoRoot(), gitService.getRepoRoot().resolve(".ssh-hostkey.ser"));
+        }
+    }
+
+    public synchronized void start(int port, Path reposRoot, Path hostKeyPath) throws IOException {
+        if (sshd != null && sshd.isStarted()) {
+            return;
+        }
+        sshd = SshServer.setUpDefaultServer();
+        sshd.setHost("127.0.0.1");
+        sshd.setPort(port);
+        sshd.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(hostKeyPath));
+        sshd.setPublickeyAuthenticator((username, incomingKey, session) -> isAuthorizedKey(incomingKey));
+        sshd.setCommandFactory(new GitPackCommandFactory(GitLocationResolver.constantPath(reposRoot)));
+        sshd.start();
+        log.info("Dev Platform Git SSH server listening on 127.0.0.1:{}", sshd.getPort());
+    }
+
+    public boolean isAuthorizedKey(PublicKey incomingKey) {
+        if (incomingKey == null) {
+            return false;
+        }
+        List<UserSshKeyRecord> storedKeys = sshKeyStore.getRecordsFromTable(0, 1000);
+        for (UserSshKeyRecord record : storedKeys) {
+            String raw = record.getPublicKey();
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            try {
+                AuthorizedKeyEntry entry = AuthorizedKeyEntry.parseAuthorizedKeyEntry(raw.trim());
+                PublicKey authorized = entry.resolvePublicKey(null, null);
+                if (authorized != null && KeyUtils.compareKeys(authorized, incomingKey)) {
+                    return true;
+                }
+            } catch (Exception e) {
+                log.debug("Ignoring unparseable SSH key id={}: {}", record.getId(), e.getMessage());
+            }
+        }
+        return false;
+    }
+
+    public int getBoundPort() {
+        return sshd != null ? sshd.getPort() : -1;
+    }
+
+    @PreDestroy
+    public synchronized void stop() {
+        if (sshd != null) {
+            try {
+                sshd.stop(true);
+            } catch (IOException e) {
+                log.warn("Error stopping Git SSH server", e);
+            }
+            sshd = null;
+        }
+    }
+}

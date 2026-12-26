@@ -4,12 +4,19 @@ import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.GitSshServerService;
+import org.apache.sshd.common.config.keys.PublicKeyEntry;
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.util.List;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
@@ -24,6 +31,12 @@ class SmokeTest {
     @Autowired
     private ConfigurationFieldValidator fieldValidator;
 
+    @Autowired
+    private GitSshServerService gitSshServerService;
+
+    @Autowired
+    private DSLContext dsl;
+
     @Test
     void contextLoads() {
     }
@@ -34,5 +47,26 @@ class SmokeTest {
         consistencyValidator.validate(app);
         List<String> fieldErrors = fieldValidator.validateAndCollectErrors(app);
         assertTrue(fieldErrors.isEmpty(), "Field validation errors:\n - " + String.join("\n - ", fieldErrors));
+    }
+
+    @Test
+    void gitSshServerAuthorizesRegisteredUserSshKeys() throws Exception {
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+        kpg.initialize(2048);
+        KeyPair registeredPair = kpg.generateKeyPair();
+        KeyPair unknownPair = kpg.generateKeyPair();
+
+        assertFalse(gitSshServerService.isAuthorizedKey(registeredPair.getPublic()));
+        assertFalse(gitSshServerService.isAuthorizedKey(unknownPair.getPublic()));
+
+        String openSshPublicKey = PublicKeyEntry.toString(registeredPair.getPublic());
+        var record = dsl.newRecord(USER_SSH_KEY);
+        record.setUserId(1);
+        record.setTitle("Integration Test Key");
+        record.setPublicKey(openSshPublicKey);
+        record.store();
+
+        assertTrue(gitSshServerService.isAuthorizedKey(registeredPair.getPublic()));
+        assertFalse(gitSshServerService.isAuthorizedKey(unknownPair.getPublic()));
     }
 }

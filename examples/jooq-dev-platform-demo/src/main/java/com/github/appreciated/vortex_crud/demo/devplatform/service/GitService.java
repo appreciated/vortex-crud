@@ -31,6 +31,10 @@ public class GitService {
         this.repoRoot = repoRoot;
     }
 
+    public Path getRepoRoot() {
+        return repoRoot;
+    }
+
     public Path getRepositoryDir(String slug) {
         return repoRoot.resolve(slug);
     }

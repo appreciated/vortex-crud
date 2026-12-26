@@ -20,10 +20,10 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     implementation(libs.gson)
     implementation(libs.jgit)
+    implementation(libs.sshd.git)
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)
-    testImplementation(libs.sshd.git)
 
     jooqCodegen(libs.sqlite.jdbc)
     liquibaseRuntime(libs.liquibase.core)

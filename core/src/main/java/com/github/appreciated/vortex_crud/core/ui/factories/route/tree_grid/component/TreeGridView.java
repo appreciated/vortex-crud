@@ -1,0 +1,274 @@
+package com.github.appreciated.vortex_crud.core.ui.factories.route.tree_grid.component;
+
+import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.TreeGridRoute;
+import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
+import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
+import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.data.provider.hierarchy.TreeData;
+import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
+
+import java.util.*;
+
+/**
+ * Interactive hierarchical {@link TreeGrid} view for self-referencing entities.
+ */
+public class TreeGridView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
+
+    private static final int MAX_ITEMS = 1000;
+
+    private final TreeGridRoute<ModelClass, FieldType, RepositoryType> treeGridRoute;
+    private final VortexCrudDataStore<FieldType, Object> dataStore;
+    private final ReflectionService<FieldType> reflectionService;
+    private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
+    private final VortexCrudPathToRouteResolver routeResolver;
+    private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
+
+    private final TreeGrid<Object> treeGrid = new TreeGrid<>();
+    private String searchQuery = "";
+
+    @SuppressWarnings("unchecked")
+    public TreeGridView(TreeGridRoute<ModelClass, FieldType, RepositoryType> treeGridRoute,
+                        VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                        VortexCrudPathToRouteResolver routeResolver) {
+        this.treeGridRoute = treeGridRoute;
+        this.dataStore = (VortexCrudDataStore<FieldType, Object>) treeGridRoute.dataStoreInstance();
+        this.reflectionService = context.reflectionService();
+        this.dataStoreUtil = context.dataStoreUtil();
+        this.routeResolver = routeResolver;
+        this.context = context;
+
+        setSizeFull();
+        setPadding(true);
+        setSpacing(true);
+
+        RouteHeader routeHeader = new RouteHeader(treeGridRoute);
+        RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
+                false,
+                false,
+                null,
+                event -> {
+                    if (treeGridRoute.form() != null && treeGridRoute.dialogFactory() != null) {
+                        openQuickCreateDialog(null);
+                    } else {
+                        String createRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), "create");
+                        getUI().ifPresent(ui -> ui.navigate(createRoute));
+                    }
+                },
+                null,
+                null,
+                routeHeader
+        );
+
+        if (treeGridRoute.searchField() != null) {
+            SearchField searchField = new SearchField(e -> {
+                this.searchQuery = e.getValue() != null ? e.getValue().trim().toLowerCase() : "";
+                refreshTree();
+            });
+            headerBar.add(searchField);
+        }
+
+        configureColumns();
+        treeGrid.setSizeFull();
+        treeGrid.addItemClickListener(event -> {
+            Object item = event.getItem();
+            if (item != null) {
+                String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), dataStoreUtil.getId(item));
+                getUI().ifPresent(ui -> ui.navigate(nextRoute));
+            }
+        });
+
+        add(headerBar, treeGrid);
+        setFlexGrow(1, treeGrid);
+
+        refreshTree();
+    }
+
+    private void configureColumns() {
+        List<InternalFormElement<FieldType>> columns = treeGridRoute.columns();
+        for (int i = 0; i < columns.size(); i++) {
+            InternalFormElement<FieldType> col = columns.get(i);
+            FieldType field = col.field();
+            String header = getTranslation(col.label());
+            if (i == 0) {
+                treeGrid.addHierarchyColumn(item -> formatCell(item, field))
+                        .setHeader(header)
+                        .setAutoWidth(true)
+                        .setFlexGrow(2);
+            } else {
+                treeGrid.addColumn(item -> formatCell(item, field))
+                        .setHeader(header)
+                        .setAutoWidth(true)
+                        .setFlexGrow(1);
+            }
+        }
+
+        if (treeGridRoute.form() != null) {
+            treeGrid.addComponentColumn(item -> {
+                Button addChild = new Button(VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(dataStoreUtil.getId(item)));
+                addChild.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+                addChild.getElement().setProperty("title", getTranslation("button.create.title"));
+                return addChild;
+            }).setWidth("60px").setFlexGrow(0);
+        }
+    }
+
+    private String formatCell(Object item, FieldType field) {
+        String value = reflectionService.getString(item, field);
+        return value != null ? value : "";
+    }
+
+    public void refreshTree() {
+        List<Object> records = loadRecords();
+        TreeData<Object> treeData = buildTreeData(records, dataStoreUtil::getId,
+                item -> reflectionService.getValue(item, treeGridRoute.parentField()));
+        treeGrid.setDataProvider(new TreeDataProvider<>(treeData));
+        treeGrid.expandRecursively(treeData.getRootItems(), 2);
+    }
+
+    /**
+     * Builds a cycle-safe {@link TreeData} from a flat list of records using their IDs and parent IDs.
+     * Records whose parent ID is null or not present in the loaded set become root items.
+     */
+    public static <T> TreeData<T> buildTreeData(List<T> records,
+                                                java.util.function.Function<T, Object> idExtractor,
+                                                java.util.function.Function<T, Object> parentIdExtractor) {
+        TreeData<T> treeData = new TreeData<>();
+        Map<String, T> byId = new LinkedHashMap<>();
+        for (T record : records) {
+            Object id = idExtractor.apply(record);
+            if (id != null) {
+                byId.put(id.toString(), record);
+            }
+        }
+
+        Map<String, List<T>> childrenByParent = new LinkedHashMap<>();
+        List<T> roots = new ArrayList<>();
+
+        for (T record : records) {
+            Object id = idExtractor.apply(record);
+            Object parentId = parentIdExtractor.apply(record);
+            String idKey = id != null ? id.toString() : null;
+            String parentKey = parentId != null ? parentId.toString() : null;
+
+            if (parentKey == null || parentKey.equals(idKey) || !byId.containsKey(parentKey)) {
+                roots.add(record);
+            } else {
+                childrenByParent.computeIfAbsent(parentKey, k -> new ArrayList<>()).add(record);
+            }
+        }
+
+        Set<String> visited = new HashSet<>();
+        for (T root : roots) {
+            addSubtree(treeData, null, root, idExtractor, childrenByParent, visited);
+        }
+
+        // Handle any remaining records that were part of an isolated cycle
+        for (T record : records) {
+            Object id = idExtractor.apply(record);
+            String idKey = id != null ? id.toString() : null;
+            if (idKey != null && !visited.contains(idKey)) {
+                addSubtree(treeData, null, record, idExtractor, childrenByParent, visited);
+            }
+        }
+
+        return treeData;
+    }
+
+    private static <T> void addSubtree(TreeData<T> treeData,
+                                       T parent,
+                                       T node,
+                                       java.util.function.Function<T, Object> idExtractor,
+                                       Map<String, List<T>> childrenByParent,
+                                       Set<String> visited) {
+        Object id = idExtractor.apply(node);
+        String idKey = id != null ? id.toString() : null;
+        if (idKey != null && !visited.add(idKey)) {
+            return;
+        }
+        treeData.addItem(parent, node);
+        if (idKey != null) {
+            List<T> children = childrenByParent.get(idKey);
+            if (children != null) {
+                for (T child : children) {
+                    addSubtree(treeData, node, child, idExtractor, childrenByParent, visited);
+                }
+            }
+        }
+    }
+
+    private Object resolveParentRouteEntityId() {
+        if (treeGridRoute.parentRouteName() == null || treeGridRoute.parentRouteName().isBlank()) {
+            return null;
+        }
+        return routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+                .getIdForRoute(treeGridRoute.parentRouteName());
+    }
+
+    private List<Object> loadRecords() {
+        List<RouteFilter<FieldType>> effectiveFilters = new ArrayList<>();
+        if (treeGridRoute.filters() != null) {
+            effectiveFilters.addAll(treeGridRoute.filters());
+        }
+        Object parentRouteId = resolveParentRouteEntityId();
+        if (treeGridRoute.parentRouteField() != null && parentRouteId != null) {
+            effectiveFilters.add(new StaticRouteFilter<>(treeGridRoute.parentRouteField(), parentRouteId));
+        }
+
+        List<Object> records = effectiveFilters.isEmpty()
+                ? dataStore.getRecordsFromTable(0, MAX_ITEMS)
+                : dataStore.getRecordsFromTableWhereFiltersEqual(effectiveFilters, 0, MAX_ITEMS);
+
+        if (searchQuery.isEmpty() || treeGridRoute.searchField() == null) {
+            return records;
+        }
+        return records.stream()
+                .filter(entity -> {
+                    String val = reflectionService.getString(entity, treeGridRoute.searchField());
+                    return val != null && val.toLowerCase().contains(searchQuery);
+                })
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void openQuickCreateDialog(Object parentEntityId) {
+        VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory =
+                treeGridRoute.dialogFactory() != null ? treeGridRoute.dialogFactory() : new FormDialogFactory<>();
+        VortexCrudDataStore<FieldType, ModelClass> typedStore =
+                (VortexCrudDataStore<FieldType, ModelClass>) treeGridRoute.dataStoreInstance();
+
+        FormDialogPayload.Builder<FieldType> payloadBuilder = FormDialogPayload.<FieldType>builder()
+                .field(treeGridRoute.parentField(), parentEntityId);
+        Object parentRouteId = resolveParentRouteEntityId();
+        if (treeGridRoute.parentRouteField() != null && parentRouteId != null) {
+            payloadBuilder.field(treeGridRoute.parentRouteField(), parentRouteId);
+        }
+
+        Dialog dialog = dialogFactory.create(
+                payloadBuilder.build(),
+                treeGridRoute.form(),
+                null,
+                typedStore,
+                context,
+                this::refreshTree,
+                () -> {}
+        );
+        dialog.open();
+    }
+}

@@ -1,4 +1,4 @@
-y/target/
+target/
 .idea/
 .vscode/
 .settings
@@ -18,6 +18,9 @@ webpack.generated.js
 
 # SQLite database
 *.db
+
+# Dev platform runtime git repositories
+examples/jooq-dev-platform-demo/repositories/
 
 # Gradle
 .gradle/

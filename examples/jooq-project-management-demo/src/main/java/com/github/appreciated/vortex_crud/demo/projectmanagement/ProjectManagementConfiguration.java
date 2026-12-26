@@ -596,6 +596,24 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(taskForm)
                 .build();
 
+        var projectTaskTreeRoute = JooqTreeGridRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .title("route.task-tree.title")
+                .iconFactory(VaadinIcon.FILE_TREE::create)
+                .parentField(TASK.PARENT_TASK_ID)
+                .searchField(TASK.TITLE)
+                .parentRouteName("projects")
+                .parentRouteField(TASK.PROJECT_ID)
+                .columns(List.of(
+                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
+                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
+                .writeRoles(List.of("admin", "manager", "developer"))
+                .form(taskForm)
+                .build();
+
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
@@ -664,6 +682,22 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(taskForm)
                 .build());
 
+        routes.put("task-tree", JooqTreeGridRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .iconFactory(VaadinIcon.FILE_TREE::create)
+                .title("route.task-tree.title")
+                .parentField(TASK.PARENT_TASK_ID)
+                .searchField(TASK.TITLE)
+                .columns(List.of(
+                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
+                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
+                .writeRoles(List.of("admin", "manager", "developer"))
+                .form(taskForm)
+                .build());
+
         routes.put("projects", JooqGridRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .iconFactory(VaadinIcon.RECORDS::create)
@@ -677,6 +711,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .title("route.projects.title")
                         .routes(Map.of(
                                 "tasks", projectTasksRoute,
+                                "task-tree", projectTaskTreeRoute,
                                 "story-map", projectStoryMapRoute,
                                 "sprints", projectSprintsRoute,
                                 "milestones", projectMilestonesRoute,
