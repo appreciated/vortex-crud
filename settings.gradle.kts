@@ -1,0 +1,23 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://maven.vaadin.com/vaadin-prereleases")
+    }
+}
+
+rootProject.name = "vortex-crud"
+
+include(
+    ":core",
+    ":ui-test-base",
+    ":jpa",
+    ":jooq",
+    ":security:core",
+    ":security:userstore-local",
+    ":examples:jpa-sqlite-example",
+    ":examples:jooq-sqlite-example",
+    ":examples:jooq-dev-platform-demo",
+    ":examples:jooq-project-management-demo",
+    ":examples:jooq-ressource-planner-demo",
+)

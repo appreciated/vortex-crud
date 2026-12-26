@@ -1,0 +1,43 @@
+name: Java CI with Gradle
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright/java:v1.57.0-noble
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and Test with Gradle
+        run: ./gradlew check testCodeCoverageReport --no-daemon
+
+      - name: Print Coverage CSV
+        if: success()
+        run: |
+          echo "Printing build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.csv"
+          cat build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.csv
+
+      - name: Upload Playwright Traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: |
+            jooq/build/traces/*.zip
+            jpa/build/traces/*.zip
+            security/userstore-local/build/traces/*.zip
+          if-no-files-found: ignore

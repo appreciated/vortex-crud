@@ -1,0 +1,73 @@
+[versions]
+java = "21"
+springBoot = "4.0.0"
+springDependencyManagement = "1.1.7"
+vaadin = "25.0.2"
+jooq = "3.19.28"
+jacoco = "0.8.14"
+liquibase = "4.29.0"
+picocli = "4.7.6"
+sqliteJdbc = "3.47.1.0"
+hibernateCommunityDialects = "6.5.2.Final"
+fullcalendar = "7.0.0-alpha2"
+hugerte = "2.0.1"
+javaparser = "3.26.2"
+playwright = "1.57.0"
+junit = "5.11.4"
+junitPlatform = "1.13.4"
+gson = "2.11.0"
+jgit = "6.9.0.202403050737-r"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
+vaadin-bom = { module = "com.vaadin:vaadin-bom", version.ref = "vaadin" }
+
+# Vaadin
+vaadin-core = { module = "com.vaadin:vaadin-core" }
+vaadin-spring-boot-starter = { module = "com.vaadin:vaadin-spring-boot-starter" }
+vaadin-dev-server = { module = "com.vaadin:vaadin-dev-server", version.ref = "vaadin" }
+vaadin-aura-theme = { module = "com.vaadin:vaadin-aura-theme" }
+fullcalendar = { module = "org.vaadin.stefan:fullcalendar2", version.ref = "fullcalendar" }
+hugerte = { module = "org.parttio:hugerte-for-flow", version.ref = "hugerte" }
+
+# Spring Boot
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-jooq = { module = "org.springframework.boot:spring-boot-starter-jooq" }
+spring-boot-starter-json = { module = "org.springframework.boot:spring-boot-starter-json" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-liquibase = { module = "org.springframework.boot:spring-boot-liquibase" }
+spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
+spring-security-test = { module = "org.springframework.security:spring-security-test" }
+
+# Persistence & Codegen
+jooq-meta = { module = "org.jooq:jooq-meta" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects", version.ref = "hibernateCommunityDialects" }
+liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
+picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
+
+# Jakarta / Jackson / Utilities
+jakarta-annotation-api = { module = "jakarta.annotation:jakarta.annotation-api" }
+jakarta-transaction-api = { module = "jakarta.transaction:jakarta.transaction-api" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
+jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
+lombok = { module = "org.projectlombok:lombok" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
+
+# Testing
+playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
+javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-suite = { module = "org.junit.platform:junit-platform-suite", version.ref = "junitPlatform" }
+mockito-core = { module = "org.mockito:mockito-core" }
+mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "springDependencyManagement" }
+vaadin = { id = "com.vaadin", version.ref = "vaadin" }
+jooq-codegen = { id = "org.jooq.jooq-codegen-gradle", version.ref = "jooq" }
