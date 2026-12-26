@@ -1,26 +1,32 @@
 # Vortex CRUD Demo Applications
 
-Two simplified demo applications showcasing the Vortex CRUD framework with custom fields support using jOOQ.
+Start a demo from the repository root with Java 21 and the Gradle wrapper. Each README includes screenshots and local setup.
 
-## Demos
+| Demo | Try it |
+| --- | --- |
+| [Fader](jooq-music-demo/README.md) | Play music while navigating, search by artist and reorder duplicate tracks |
+| [Project management](jooq-project-management-demo/README.md) | Plan sprints on a story map and browse hierarchical tasks |
+| [Development platform](jooq-dev-platform-demo/README.md) | Explore repositories, releases and pipelines |
+| [Resource planner](jooq-ressource-planner-demo/README.md) | Share a service-specific booking link and check staff availability |
 
-### 1. Project Management Platform
-**Port:** 8081 | **Path:** `jooq-project-management-demo/`
+## What the demos reveal about core
 
-Features: Projects, Tasks, Milestones, Labels, Comments, Custom Fields
+- **Navigation and state.** `PageRoute` composes fresh sections and passes URL query parameters to them. Fader keeps playback in the UI-scoped layout so changing the search or artist leaves the audio element in place.
+- **Related lists.** Set `parentRouteName` and `parentRouteField` together on a `ListRoute` to filter its records and prefill the create dialog. The development platform uses this for repository tools. Apply authorization separately to direct record URLs.
+- **Guest access.** With IAM enabled, a standalone view must opt in through both `@AnonymousAllowed` and `Application.publicViews`. The planner exposes the booking form while staff keep their usual sign-in.
 
-**Database:** 8 tables - `custom_field_definition`, `project`, `project_member`, `milestone`, `label`, `task`, `task_label`, `task_comment`
+### Next use cases to test
 
-### 2. Development Platform
-**Port:** 8082 | **Path:** `jooq-dev-platform-demo/`
-
-Features: Repositories, Organizations, Issues, Pull Requests, Milestones, Labels, Comments, Custom Fields
-
-**Database:** 12 tables - `custom_field_definition`, `organization`, `organization_member`, `repository`, `repository_collaborator`, `label`, `milestone`, `issue`, `issue_label`, `pull_request`, `pull_request_label`, `comment`
+| Scenario | What to verify | Current limitation |
+| --- | --- | --- |
+| Two guests choose the same time | Only one confirmation survives, even across instances | The planner serializes guest submissions in one JVM. A shared reservation mechanism would also protect staff writes and other instances. |
+| A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader models each occurrence and rebalances positions in its view. Other ordered collections would need similar code. |
+| A large catalog spans artists, albums and tracks | Group and page results without loading every row | Fader filters the small catalog in memory. |
+| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | A marketplace would test coordinated writes across inventory, carts and order lines. |
 
 ## Custom Fields System
 
-Both demos implement a flexible custom fields architecture using JSON storage and meta tables.
+The project management and development platform demos implement a flexible custom fields architecture using JSON storage and meta tables. Both use `DynamicFieldsConfiguration` to render typed form inputs from definitions. The project management demo also uses `DynamicKanbanWorkflow` with the `workflow_transition` table to configure transitions at runtime.
 
 ### Architecture
 
@@ -104,32 +110,10 @@ WHERE json_extract(custom_fields, '$.client_name') = 'ACME Corporation';
 ✅ Multi-tenant friendly
 ✅ Dynamic UI generation
 
-## Getting Started
+## Regenerating screenshots
+
+With Playwright Chromium installed, run the opt-in capture tests from the repository root. They use isolated SQLite databases.
 
 ```bash
-cd examples/jooq-project-management-demo   # or jooq-dev-platform-demo
-mvn clean generate-sources                  # Generate jOOQ classes
-mvn spring-boot:run                         # Run application
+./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test :examples:jooq-dev-platform-demo:test :examples:jooq-ressource-planner-demo:test :examples:jooq-project-management-demo:test
 ```
-
-## Technology
-
-- **jOOQ 3.19.22** - Type-safe SQL queries with enum support
-- **SQLite 3.47.1.0** - Database with JSON support
-- **Liquibase 4.29.0** - Database migrations
-- **Spring Boot**
-- **Java 21**
-
-## Implementation Status
-
-- Both demos have full configuration providers with routes for all entities.
-- The project management demo implements the custom fields system end-to-end using the core
-  **dynamic fields** feature (`DynamicFieldsConfiguration` on `FormRoute`): definitions are
-  managed at runtime via the `custom-fields` route and render as real typed form fields on
-  projects, tasks and milestones.
-- The project management demo additionally showcases a **database-defined kanban workflow**
-  (`DynamicKanbanWorkflow` + `workflow_transition` table, manageable via the `workflow` route).
-- The dev platform demo still exposes `custom_fields` as raw JSON; wiring it to
-  `DynamicFieldsConfiguration` works the same way as in the project management demo.
-
-See individual README files in each demo directory for details.

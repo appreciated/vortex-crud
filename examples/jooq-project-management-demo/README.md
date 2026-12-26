@@ -2,6 +2,10 @@
 
 A simplified project management platform demo built with Vortex CRUD and jOOQ, showcasing dynamic (custom) fields and a database-defined kanban workflow.
 
+![Story map with milestones and sprint assignments](../../img/screenshot-story-map-view.png)
+
+![Task hierarchy in the project management demo](../../img/screenshot-tree-grid-view.png)
+
 ## Features
 
 - **Projects**: Project tracking with progress, budget, timelines
@@ -47,9 +51,7 @@ the `workflow` route. A `StaticKanbanWorkflow` variant exists for defining the f
 ## Getting Started
 
 ```bash
-cd examples/jooq-project-management-demo
-mvn clean generate-sources  # Generate jOOQ classes
-mvn spring-boot:run          # Run application
+./gradlew :examples:jooq-project-management-demo:bootRun --args='--server.port=8081'
 ```
 
 Access: http://localhost:8081

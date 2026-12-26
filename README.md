@@ -221,7 +221,11 @@ Comprehensive examples demonstrating all available field types, route renderers,
   - **Entity Relationships**: Handling JPA associations in the UI.
 
 ## Domain-Specific Demos
-Real-world scenarios showcasing how to build specific types of applications.
+The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explains which features each app exercises and lists the remaining use cases to test.
+
+- **[Fader music demo](examples/jooq-music-demo)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.
+
+  [![Fader music library](img/screenshot-fader.png)](examples/jooq-music-demo)
 
 - **[Project Management Demo](examples/jooq-project-management-demo)** (`examples/jooq-project-management-demo`)
   A project management tool featuring Projects, Tasks, Milestones, and Labels. It demonstrates a **Custom Field System** where users can dynamically define new fields for entities, stored as JSON.
@@ -234,12 +238,12 @@ Real-world scenarios showcasing how to build specific types of applications.
 - **[Resource Planner Demo](examples/jooq-ressource-planner-demo)** (`examples/jooq-ressource-planner-demo`)
   An application for scheduling appointments and managing resources.
   - **Key Features**:
+    - **Public booking links** let guests book available times without a staff account.
     - **Customer Management**: Dedicated entity and view for customers.
     - **Recurring Appointments**: Support for repeating events.
     - **Resource View**: A Master-Detail view for browsing Rooms and managing their appointments.
     - **Resource Board**: A Kanban board grouping appointments by Room.
-    - **Availability Checking**: Implemented using **DataStore Hooks** to prevent double-booking.
-    - **Customer Management**: Dedicated entity and view for customers.
+    - **Availability checks** run through data store hooks before saving.
 
 ## <a name="configuration">Getting Started</a>
 `vortex-crud` currently supports only Java-based configuration to define routes and data stores. Below is a smaller example of how to configure a part of a project management application using jOOQ and JPA.
