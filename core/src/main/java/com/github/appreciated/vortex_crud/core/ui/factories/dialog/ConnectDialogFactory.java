@@ -22,20 +22,29 @@ import java.util.stream.Collectors;
 
 public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> implements VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> {
 
-    /**
-     * Creates a dialog for managing many-to-many relationships between entities.
-     *
-     * @param entityId                The ID of the source entity for which connections are being managed. Can be null for new entities.
-     * @param foreignKeyValue         The value of the foreign key field in the associative table. Can be null for new entities.
-     * @param foreignKeyField         The field in the associative table that references the source entity.
-     * @param formRouteRenderer       The renderer configuration for the form route.
-     * @param collectionConfiguration Configuration for the collection, including many-to-many relationship details.
-     * @param dataStore               The key identifying the target data store.
-     * @param context                 VortexCrudContext.
-     * @param storeListener           Callback to be executed when changes are stored successfully.
-     * @param cancelListener          Callback to be executed when the operation is cancelled.
-     * @return A Dialog component allowing users to manage entity connections.
-     */
+    @Override
+    public Dialog create(@Nullable DialogPayload payload,
+                         FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer,
+                         CollectionConfiguration<ModelClass, FieldType, RepositoryType> collectionConfiguration,
+                         VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                         VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                         OnStoreListener storeListener,
+                         OnCancelListener cancelListener) {
+        Object entityId = null;
+        Object foreignKeyValue = null;
+        if (payload instanceof ConnectDialogPayload<?> connectPayload) {
+            entityId = connectPayload.entityId();
+            foreignKeyValue = connectPayload.foreignKeyValue();
+        } else if (payload instanceof FormDialogPayload<?> formPayload) {
+            entityId = formPayload.entityId();
+            foreignKeyValue = formPayload.initialFieldValues().values().stream().findFirst().orElse(entityId);
+        } else if (payload instanceof EntityDialogPayload<?, ?> entityPayload) {
+            entityId = entityPayload.entityId();
+            foreignKeyValue = entityId;
+        }
+        return createConnectDialog(entityId, foreignKeyValue, collectionConfiguration, dataStore, context, storeListener, cancelListener);
+    }
+
     @Override
     public Dialog create(@Nullable Object entityId,
                          @Nullable Object foreignKeyValue,
@@ -46,6 +55,24 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
                          VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                          OnStoreListener storeListener,
                          OnCancelListener cancelListener) {
+        return create(
+                new ConnectDialogPayload<>(entityId, foreignKeyValue, foreignKeyField),
+                formRouteRenderer,
+                collectionConfiguration,
+                dataStore,
+                context,
+                storeListener,
+                cancelListener
+        );
+    }
+
+    private Dialog createConnectDialog(@Nullable Object entityId,
+                                       @Nullable Object foreignKeyValue,
+                                       CollectionConfiguration<ModelClass, FieldType, RepositoryType> collectionConfiguration,
+                                       VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                                       VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                       OnStoreListener storeListener,
+                                       OnCancelListener cancelListener) {
 
         ManyToManyPersistenceStrategy<ModelClass, FieldType, RepositoryType> manyToManyPersistenceStrategy = context.manyToManyPersistenceStrategy();
         ReflectionService<FieldType> reflectionService = context.reflectionService();

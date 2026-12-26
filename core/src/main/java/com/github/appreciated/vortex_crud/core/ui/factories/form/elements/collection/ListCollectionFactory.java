@@ -147,10 +147,15 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                 data.manyToMany().associativeSourceIdField() :
                 data.oneToMany().getReferenceField(data);
 
+        com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload payload = (data.manyToMany() != null)
+                ? new com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogPayload<>(entityId, foreignKeyValue, referenceField)
+                : com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder()
+                        .entityId(entityId)
+                        .field(referenceField, foreignKeyValue)
+                        .build();
+
         com.vaadin.flow.component.dialog.Dialog dialog = collectionData.dialogFactory().create(
-                entityId,
-                foreignKeyValue,
-                referenceField,
+                payload,
                 collectionData.form(),
                 collectionData,
                 collectionData.dataStoreInstance(),

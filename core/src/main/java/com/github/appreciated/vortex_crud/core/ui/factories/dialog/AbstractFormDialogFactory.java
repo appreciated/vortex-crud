@@ -27,9 +27,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         implements VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> {
 
     @Override
-    public Dialog create(@Nullable Object entityId,
-                         @Nullable Object foreignKeyValue,
-                         @Nullable FieldType foreignKeyField,
+    public Dialog create(@Nullable DialogPayload payload,
                          FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer,
                          CollectionConfiguration<ModelClass, FieldType, RepositoryType> config,
                          VortexCrudDataStore<FieldType, ModelClass> dataStore,
@@ -42,9 +40,11 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
 
         Dialog dialog = instantiateDialog();
 
+        Object entityId = resolveEntityId(payload);
         ModelClass recordById = dataStore.getRecordById(entityId);
         if (recordById == null) {
             recordById = dataStore.newInstance();
+            applyPayloadBeforeBind(payload, recordById, dataStore, context);
         }
 
         if (dataStoreUtil.isNew(recordById)) {
@@ -94,22 +94,48 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         }
 
         binder.setBean(recordById);
-        createFooter(foreignKeyValue, foreignKeyField, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components);
+        createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components);
 
         dialog.add(formContent);
         return dialog;
     }
 
+    @Nullable
+    protected Object resolveEntityId(@Nullable DialogPayload payload) {
+        if (payload instanceof EntityDialogPayload<?, ?> entityPayload) {
+            return entityPayload.entityId();
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    protected void applyPayloadBeforeBind(@Nullable DialogPayload payload,
+                                          ModelClass entity,
+                                          VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                                          VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+        if (payload instanceof EntityDialogPayload<?, ?> entityPayload) {
+            ((EntityDialogPayload<ModelClass, FieldType>) entityPayload).applyBeforeBind(entity, dataStore, context);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    protected void applyPayloadBeforeSave(@Nullable DialogPayload payload,
+                                          ModelClass entity,
+                                          VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                                          VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+        if (payload instanceof EntityDialogPayload<?, ?> entityPayload) {
+            ((EntityDialogPayload<ModelClass, FieldType>) entityPayload).applyBeforeSave(entity, dataStore, context);
+        }
+    }
+
     protected abstract Dialog instantiateDialog();
 
-    private void createFooter(Object foreignKeyValue, FieldType foreignKeyField, Binder<Object> binder, ModelClass entity, Dialog dialog,
+    private void createFooter(@Nullable DialogPayload payload, Binder<Object> binder, ModelClass entity, Dialog dialog,
                               OnStoreListener listener, OnCancelListener onCancelListener,
                               VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                               VortexCrudDataStore<FieldType, ModelClass> dataStore,
                               java.util.Map<FieldType, Component> components) {
 
-        VortexCrudForeignKeyResolutionStrategy<FieldType> foreignKeyResolutionStrategy = context.foreignKeyResolutionStrategy();
-        VortexCrudDataStoreFieldNameResolver<FieldType> fieldNameResolver = context.fieldNameResolver();
         VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
 
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
@@ -120,7 +146,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             try {
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
-                foreignKeyResolutionStrategy.resolveForeignKey(entity, foreignKeyField, foreignKeyValue, dataStore, fieldNameResolver);
+                applyPayloadBeforeSave(payload, entity, dataStore, context);
 
                 if (dataStoreUtil.isNew(entity)) {
                     dataStore.insertRecord(entity);

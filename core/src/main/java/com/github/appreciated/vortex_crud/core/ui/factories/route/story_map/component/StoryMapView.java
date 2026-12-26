@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.story_map.component;
 
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StoryMapRoute;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
@@ -10,11 +12,18 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropEffect;
 import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -41,6 +50,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
     private final ReflectionService<FieldType> reflectionService;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final VortexCrudPathToRouteResolver routeResolver;
+    private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
 
     private final Div boardContainer = new Div();
     private String searchQuery = "";
@@ -57,6 +67,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.reflectionService = context.reflectionService();
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
+        this.context = context;
 
         setSizeFull();
         setPadding(true);
@@ -98,9 +109,10 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
     public void refreshBoard() {
         boardContainer.removeAll();
 
-        List<Object> backboneItems = backboneStore.getRecordsFromTable(0, MAX_ITEMS);
-        List<Object> sliceItems = sliceStore.getRecordsFromTable(0, MAX_ITEMS);
-        List<Object> allCards = loadCards();
+        Object parentId = resolveParentEntityId();
+        List<Object> backboneItems = loadFiltered(backboneStore, storyMapRoute.backboneFilters(), storyMapRoute.backboneParentField(), parentId);
+        List<Object> sliceItems = loadFiltered(sliceStore, storyMapRoute.sliceFilters(), storyMapRoute.sliceParentField(), parentId);
+        List<Object> allCards = loadCards(parentId);
 
         // Build column descriptors: each backbone item + trailing "Unassigned" column
         List<AxisEntry> columns = new ArrayList<>();
@@ -207,6 +219,15 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             cell.add(createCardComponent(card));
         }
 
+        if (storyMapRoute.form() != null) {
+            Button addButton = new Button(VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(col, slice));
+            addButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+            addButton.getStyle()
+                    .set("align-self", "flex-start")
+                    .set("opacity", "0.6");
+            cell.add(addButton);
+        }
+
         DropTarget<Div> dropTarget = DropTarget.create(cell);
         dropTarget.setDropEffect(DropEffect.MOVE);
         dropTarget.addDropListener(event -> {
@@ -286,13 +307,33 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         return card;
     }
 
-    private List<Object> loadCards() {
-        List<Object> records;
-        if (storyMapRoute.filters() != null && !storyMapRoute.filters().isEmpty()) {
-            records = cardStore.getRecordsFromTableWhereFiltersEqual(storyMapRoute.filters(), 0, MAX_ITEMS);
-        } else {
-            records = cardStore.getRecordsFromTable(0, MAX_ITEMS);
+    private Object resolveParentEntityId() {
+        if (storyMapRoute.parentRouteName() == null || storyMapRoute.parentRouteName().isBlank()) {
+            return null;
         }
+        return routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+                .getIdForRoute(storyMapRoute.parentRouteName());
+    }
+
+    private List<Object> loadFiltered(VortexCrudDataStore<FieldType, Object> store,
+                                      List<RouteFilter<FieldType>> baseFilters,
+                                      FieldType parentField,
+                                      Object parentId) {
+        List<RouteFilter<FieldType>> effectiveFilters = new ArrayList<>();
+        if (baseFilters != null) {
+            effectiveFilters.addAll(baseFilters);
+        }
+        if (parentField != null && parentId != null) {
+            effectiveFilters.add(new StaticRouteFilter<>(parentField, parentId));
+        }
+        if (!effectiveFilters.isEmpty()) {
+            return store.getRecordsFromTableWhereFiltersEqual(effectiveFilters, 0, MAX_ITEMS);
+        }
+        return store.getRecordsFromTable(0, MAX_ITEMS);
+    }
+
+    private List<Object> loadCards(Object parentId) {
+        List<Object> records = loadFiltered(cardStore, storyMapRoute.filters(), storyMapRoute.parentField(), parentId);
         if (searchQuery.isEmpty() || storyMapRoute.searchField() == null) {
             return records;
         }
@@ -302,6 +343,33 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                     return val != null && val.toLowerCase().contains(searchQuery);
                 })
                 .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void openQuickCreateDialog(AxisEntry col, AxisEntry slice) {
+        VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory =
+                storyMapRoute.dialogFactory() != null ? storyMapRoute.dialogFactory() : new FormDialogFactory<>();
+        VortexCrudDataStore<FieldType, ModelClass> typedStore =
+                (VortexCrudDataStore<FieldType, ModelClass>) storyMapRoute.dataStoreInstance();
+
+        FormDialogPayload.Builder<FieldType> payloadBuilder = FormDialogPayload.<FieldType>builder()
+                .field(storyMapRoute.columnField(), col.id())
+                .field(storyMapRoute.rowField(), slice.id());
+        Object parentId = resolveParentEntityId();
+        if (storyMapRoute.parentField() != null && parentId != null) {
+            payloadBuilder.field(storyMapRoute.parentField(), parentId);
+        }
+
+        Dialog dialog = dialogFactory.create(
+                payloadBuilder.build(),
+                storyMapRoute.form(),
+                null,
+                typedStore,
+                context,
+                this::refreshBoard,
+                () -> {}
+        );
+        dialog.open();
     }
 
     private Span createCountBadge(long count) {

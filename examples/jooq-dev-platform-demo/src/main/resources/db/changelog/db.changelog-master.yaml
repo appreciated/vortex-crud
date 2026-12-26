@@ -14,3 +14,9 @@ databaseChangeLog:
   - include:
       file: database/V3.sql
       relativeToChangelogFile: true
+  - include:
+      file: database/V4.sql
+      relativeToChangelogFile: true
+  - include:
+      file: database/V5.sql
+      relativeToChangelogFile: true

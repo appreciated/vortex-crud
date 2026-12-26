@@ -393,6 +393,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(TASK.ESTIMATED_HOURS, "route.tasks.labels.estimated_hours").build(),
                         JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build(),
                         JooqFormElement.of(TASK.PARENT_TASK_ID, "route.tasks.labels.parent_task").build(),
+                        JooqFormElement.of(TASK.MILESTONE_ID, "route.tasks.labels.milestone").build(),
                         JooqFormElement.of(TASK.SPRINT_ID, "route.tasks.labels.sprint").build(),
                         JooqCollection.builder()
                                 .label("route.tasks.labels.subtasks")
@@ -588,6 +589,10 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .sliceDataStoreConfig(sprintConfig)
                 .sliceTitleField(SPRINT.NAME)
                 .rowField(TASK.SPRINT_ID)
+                .parentRouteName("projects")
+                .parentField(TASK.PROJECT_ID)
+                .backboneParentField(MILESTONE.PROJECT_ID)
+                .sliceParentField(SPRINT.PROJECT_ID)
                 .form(taskForm)
                 .build();
 

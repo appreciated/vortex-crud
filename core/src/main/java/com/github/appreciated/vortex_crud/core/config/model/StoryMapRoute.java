@@ -114,6 +114,31 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private List<RouteFilter<FieldType>> filters;
 
+    private List<RouteFilter<FieldType>> backboneFilters;
+
+    private List<RouteFilter<FieldType>> sliceFilters;
+
+    /**
+     * Optional parent route segment name (e.g. {@code "projects"}) used to look up the active
+     * parent entity ID from {@link com.github.appreciated.vortex_crud.core.config.RouteIdContext}.
+     */
+    private String parentRouteName;
+
+    /**
+     * Optional foreign-key field on card entities referencing the parent route entity.
+     */
+    private FieldType parentField;
+
+    /**
+     * Optional foreign-key field on backbone entities referencing the parent route entity.
+     */
+    private FieldType backboneParentField;
+
+    /**
+     * Optional foreign-key field on slice entities referencing the parent route entity.
+     */
+    private FieldType sliceParentField;
+
     @Builder
     public StoryMapRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
@@ -141,7 +166,13 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
             List<String> readOnlyRoles,
             FormRoute<ModelClass, FieldType, RepositoryType> form,
             List<RouteAction<FieldType, ModelClass>> actions,
-            @lombok.Singular List<RouteFilter<FieldType>> filters
+            @lombok.Singular List<RouteFilter<FieldType>> filters,
+            @lombok.Singular List<RouteFilter<FieldType>> backboneFilters,
+            @lombok.Singular List<RouteFilter<FieldType>> sliceFilters,
+            String parentRouteName,
+            FieldType parentField,
+            FieldType backboneParentField,
+            FieldType sliceParentField
     ) {
         this.dataStoreConfig = dataStoreConfig;
         this.title = title;
@@ -168,6 +199,12 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.readOnlyRoles = readOnlyRoles;
         this.actions = actions;
         this.filters = filters;
+        this.backboneFilters = backboneFilters;
+        this.sliceFilters = sliceFilters;
+        this.parentRouteName = parentRouteName;
+        this.parentField = parentField;
+        this.backboneParentField = backboneParentField;
+        this.sliceParentField = sliceParentField;
 
         if (form != null) {
             this.form = form;

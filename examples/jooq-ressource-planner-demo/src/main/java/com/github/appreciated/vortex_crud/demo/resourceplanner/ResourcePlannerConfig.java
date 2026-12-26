@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
+import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
@@ -16,6 +17,8 @@ import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAcc
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -134,7 +137,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         Map.entry(APPOINTMENT.ROOM_ID, JooqReferenceField.builder().dataStore(roomStore).field(APPOINTMENT.ROOM_ID).searchField(ROOM.NAME).children(List.of(ROOM.NAME)).build()),
                         Map.entry(APPOINTMENT.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(APPOINTMENT.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME)).build()),
-                        Map.entry(APPOINTMENT.STATUS, JooqTextField.builder().build()),
+                        Map.entry(APPOINTMENT.STATUS, JooqSelectField.builder().values("appointment-status").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_FREQUENCY, JooqSelectField.builder().values("recurrence-frequency").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_INTERVAL, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
@@ -191,6 +194,47 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         var appointmentForm = JooqFormRoute.builder()
                 .titleField(APPOINTMENT.START_TIME)
+                .actions(List.of(
+                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                                .componentFactory(() -> {
+                                    Button btn = new Button("Confirm", VaadinIcon.CHECK.create());
+                                    btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                                    return btn;
+                                })
+                                .handler(ctx -> {
+                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
+                                    record.set((TableField) APPOINTMENT.STATUS, "CONFIRMED");
+                                    ctx.dataStore().updateRecord(record);
+                                    ctx.refreshCallback().run();
+                                })
+                                .build(),
+                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                                .componentFactory(() -> {
+                                    Button btn = new Button("Complete", VaadinIcon.CHECK_CIRCLE.create());
+                                    btn.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
+                                    return btn;
+                                })
+                                .handler(ctx -> {
+                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
+                                    record.set((TableField) APPOINTMENT.STATUS, "COMPLETED");
+                                    ctx.dataStore().updateRecord(record);
+                                    ctx.refreshCallback().run();
+                                })
+                                .build(),
+                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                                .componentFactory(() -> {
+                                    Button btn = new Button("Cancel", VaadinIcon.CLOSE_CIRCLE.create());
+                                    btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
+                                    return btn;
+                                })
+                                .handler(ctx -> {
+                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
+                                    record.set((TableField) APPOINTMENT.STATUS, "CANCELLED");
+                                    ctx.dataStore().updateRecord(record);
+                                    ctx.refreshCallback().run();
+                                })
+                                .build()
+                ))
                 .fields(List.of(
                         JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
                         JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
@@ -290,7 +334,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         var personForm = JooqFormRoute.builder()
                 .titleField(PERSON.NAME)
                 .fields(List.of(
-                        JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").readOnly(true).build(),
+                        JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").build(),
                         JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
                         JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
                         JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
@@ -434,6 +478,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         recurrenceFrequencies.put("MONTHLY", "Monthly");
         recurrenceFrequencies.put("YEARLY", "Yearly");
 
+        LinkedHashMap<String, String> appointmentStatuses = new LinkedHashMap<>();
+        appointmentStatuses.put("SCHEDULED", "selects.appointment-status.scheduled");
+        appointmentStatuses.put("CONFIRMED", "selects.appointment-status.confirmed");
+        appointmentStatuses.put("COMPLETED", "selects.appointment-status.completed");
+        appointmentStatuses.put("CANCELLED", "selects.appointment-status.cancelled");
+
         return JooqApplication.builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("rp_i18n")
@@ -459,7 +509,9 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         .build())
                 .routes(routes)
                 .selects(Selects.builder()
-                        .configs(Map.of("recurrence-frequency", recurrenceFrequencies))
+                        .configs(Map.of(
+                                "recurrence-frequency", recurrenceFrequencies,
+                                "appointment-status", appointmentStatuses))
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)

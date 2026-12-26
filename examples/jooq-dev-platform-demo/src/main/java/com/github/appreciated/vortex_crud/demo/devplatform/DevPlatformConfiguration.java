@@ -146,6 +146,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<OrganizationMemberRecord> organizationMemberStore = new JooqDataStore<>(ORGANIZATION_MEMBER.getRecordType(), dsl);
         JooqDataStore<RepositoryCollaboratorRecord> repositoryCollaboratorStore = new JooqDataStore<>(REPOSITORY_COLLABORATOR.getRecordType(), dsl);
         JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
+        JooqDataStore<ReleaseRecord> releaseStore = new JooqDataStore<>(RELEASE.getRecordType(), dsl);
+        JooqDataStore<ReleaseAssetRecord> releaseAssetStore = new JooqDataStore<>(RELEASE_ASSET.getRecordType(), dsl);
+
+        DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
+                .beforeCreate(record -> validateAndFingerprintSshKey(record))
+                .beforeUpdate(record -> validateAndFingerprintSshKey(record))
+                .build();
+        JooqDataStore<UserSshKeyRecord> userSshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl, sshKeyHooks);
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -155,6 +163,17 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
+        var userSshKeyConfig = JooqDataStoreConfig.of(USER_SSH_KEY)
+                .dataStoreInstance(userSshKeyStore)
+                .fields(Map.of(
+                        USER_SSH_KEY.ID, JooqNumericIdField.builder().build(),
+                        USER_SSH_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_SSH_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).required(true).build(),
+                        USER_SSH_KEY.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 200 characters", 1, 200))).build(),
+                        USER_SSH_KEY.PUBLIC_KEY, JooqTextAreaField.builder().required(true).build(),
+                        USER_SSH_KEY.FINGERPRINT, JooqTextField.builder().build(),
+                        USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
         var notificationConfig = JooqDataStoreConfig.of(NOTIFICATION)
@@ -333,6 +352,33 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(CUSTOM_FIELD_DEFINITION.OPTIONS, JooqTextAreaField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.DESCRIPTION, JooqTextAreaField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqCheckboxField.builder().build())))
+                .build();
+
+        var releaseAssetConfig = JooqDataStoreConfig.of(RELEASE_ASSET)
+                .dataStoreInstance(releaseAssetStore)
+                .fields(Map.of(
+                        RELEASE_ASSET.ID, JooqNumericIdField.builder().build(),
+                        RELEASE_ASSET.RELEASE_ID, JooqReferenceField.builder().dataStore(releaseStore).field(RELEASE_ASSET.RELEASE_ID).searchField(RELEASE.NAME).children(List.of(RELEASE.NAME)).build(),
+                        RELEASE_ASSET.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        RELEASE_ASSET.FILE_PATH, JooqFileField.builder().resourceProvider(new com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider("uploads/releases")).build(),
+                        RELEASE_ASSET.DOWNLOAD_COUNT, JooqIntegerField.builder().build(),
+                        RELEASE_ASSET.UPLOADED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
+        var releaseConfig = JooqDataStoreConfig.of(RELEASE)
+                .dataStoreInstance(releaseStore)
+                .fields(Map.ofEntries(
+                        Map.entry(RELEASE.ID, JooqNumericIdField.builder().build()),
+                        Map.entry(RELEASE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(RELEASE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build()),
+                        Map.entry(RELEASE.TAG_NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
+                        Map.entry(RELEASE.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 200 characters", 0, 200))).build()),
+                        Map.entry(RELEASE.BODY, JooqMarkDownField.builder().build()),
+                        Map.entry(RELEASE.TARGET_BRANCH, JooqTextField.builder().validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
+                        Map.entry(RELEASE.IS_DRAFT, JooqCheckboxField.builder().build()),
+                        Map.entry(RELEASE.IS_PRERELEASE, JooqCheckboxField.builder().build()),
+                        Map.entry(RELEASE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(RELEASE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
+                        Map.entry(RELEASE.PUBLISHED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(RELEASE.CREATED_AT, JooqDateTimePickerField.builder().build())))
                 .build();
 
         var commentConfig = JooqDataStoreConfig.of(COMMENT)
@@ -574,8 +620,35 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                                 JooqFormElement.of(ORGANIZATION_MEMBER.ROLE, "route.organization_members.labels.role").build()
                                         ))
                                         .build())
+                                .build(),
+                        JooqCollection.builder()
+                                .field(USER_SSH_KEY.TITLE)
+                                .label("route.users.labels.ssh_keys")
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(userSshKeyConfig)
+                                .oneToMany(new JooqOneToMany(USER_SSH_KEY.USER_ID))
+                                .children(List.of(USER_SSH_KEY.TITLE, USER_SSH_KEY.FINGERPRINT))
+                                .form(JooqFormRoute.builder()
+                                        .titleField(USER_SSH_KEY.TITLE)
+                                        .fields(List.of(
+                                                JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
+                                                JooqFormElement.of(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.labels.public_key").build(),
+                                                JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").readOnly(true).build()
+                                        ))
+                                        .build())
                                 .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "organization", ORGANIZATION.CUSTOM_FIELDS))
+                .build();
+
+        // SSH Key Form Configuration
+        var userSshKeyForm = JooqFormRoute.builder()
+                .titleField(USER_SSH_KEY.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(USER_SSH_KEY.USER_ID, "route.ssh-keys.labels.user").build(),
+                        JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
+                        JooqFormElement.of(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.labels.public_key").build(),
+                        JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").readOnly(true).build(),
+                        JooqFormElement.of(USER_SSH_KEY.CREATED_AT, "route.ssh-keys.labels.created_at").readOnly(true).build()))
                 .build();
 
         // Milestone Form Configuration
@@ -604,6 +677,43 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .build();
 
+        // Release Form Configuration
+        var releaseForm = JooqFormRoute.builder()
+                .titleField(RELEASE.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(RELEASE.REPOSITORY_ID, "route.releases.labels.repository").build(),
+                        JooqFormElement.of(RELEASE.TAG_NAME, "route.releases.labels.tag_name").build(),
+                        JooqFormElement.of(RELEASE.NAME, "route.releases.labels.name").build(),
+                        JooqFormElement.of(RELEASE.TARGET_BRANCH, "route.releases.labels.target_branch").build(),
+                        JooqFormElement.of(RELEASE.BODY, "route.releases.labels.body").build(),
+                        JooqFormElement.of(RELEASE.IS_DRAFT, "route.releases.labels.is_draft").build(),
+                        JooqFormElement.of(RELEASE.IS_PRERELEASE, "route.releases.labels.is_prerelease").build(),
+                        JooqFormElement.of(RELEASE.AUTHOR_ID, "route.releases.labels.author").build(),
+                        JooqFormElement.of(RELEASE.PUBLISHED_AT, "route.releases.labels.published_at").build(),
+                        JooqCollection.builder()
+                                .field(RELEASE_ASSET.NAME)
+                                .label("route.releases.labels.assets")
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(releaseAssetConfig)
+                                .oneToMany(new JooqOneToMany(RELEASE_ASSET.RELEASE_ID))
+                                .children(List.of(RELEASE_ASSET.NAME, RELEASE_ASSET.DOWNLOAD_COUNT))
+                                .form(JooqFormRoute.builder()
+                                        .titleField(RELEASE_ASSET.NAME)
+                                        .fields(List.of(
+                                                JooqFormElement.of(RELEASE_ASSET.NAME, "route.release_assets.labels.name").build(),
+                                                JooqFormElement.of(RELEASE_ASSET.FILE_PATH, "route.release_assets.labels.file").build(),
+                                                JooqFormElement.of(RELEASE_ASSET.DOWNLOAD_COUNT, "route.release_assets.labels.download_count").build()
+                                        ))
+                                        .build())
+                                .build()))
+                .build();
+
+        var issueWorkflow = StaticKanbanWorkflow.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .transition(IssueState.OPEN, List.of(IssueState.CLOSED))
+                .transition(IssueState.CLOSED, List.of(IssueState.OPEN))
+                .build();
+
         // Repository Child Routes (project-scoped routes)
         var repositoryIssuesRoute = JooqKanbanRoute.builder()
                 .dataStoreConfig(issueConfig)
@@ -613,6 +723,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .columnField(ISSUE.STATE)
                 .searchField(ISSUE.TITLE)
                 .writeRoles(List.of("admin", "developer", "contributor"))
+                .workflow(issueWorkflow)
                 .form(issueForm)
                 .build();
 
@@ -651,6 +762,20 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(labelForm)
                 .build();
 
+        var repositoryReleasesRoute = JooqListRoute.builder()
+                .dataStoreConfig(releaseConfig)
+                .title("route.releases.title")
+                .searchField(RELEASE.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(RELEASE.TAG_NAME, "route.releases.labels.tag_name").build(),
+                        JooqFormElement.of(RELEASE.NAME, "route.releases.labels.name").build(),
+                        JooqFormElement.of(RELEASE.TARGET_BRANCH, "route.releases.labels.target_branch").build(),
+                        JooqFormElement.of(RELEASE.IS_PRERELEASE, "route.releases.labels.is_prerelease").build(),
+                        JooqFormElement.of(RELEASE.PUBLISHED_AT, "route.releases.labels.published_at").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(releaseForm)
+                .build();
+
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
@@ -684,6 +809,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "issues", repositoryIssuesRoute,
                                 "pull-requests", repositoryPullRequestsRoute,
                                 "milestones", repositoryMilestonesRoute,
+                                "releases", repositoryReleasesRoute,
                                 "labels", repositoryLabelsRoute,
                                 "edit", repositoryForm))
                         .build())
@@ -739,6 +865,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
                         })
                         .build())
+                .workflow(issueWorkflow)
                 .form(issueForm)
                 .build());
 
@@ -775,6 +902,21 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(milestoneForm)
                 .build());
 
+        routes.put("releases", JooqListRoute.builder()
+                .dataStoreConfig(releaseConfig)
+                .iconFactory(VaadinIcon.PACKAGE::create)
+                .title("route.releases.title")
+                .searchField(RELEASE.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(RELEASE.TAG_NAME, "route.releases.labels.tag_name").build(),
+                        JooqFormElement.of(RELEASE.NAME, "route.releases.labels.name").build(),
+                        JooqFormElement.of(RELEASE.TARGET_BRANCH, "route.releases.labels.target_branch").build(),
+                        JooqFormElement.of(RELEASE.IS_DRAFT, "route.releases.labels.is_draft").build(),
+                        JooqFormElement.of(RELEASE.PUBLISHED_AT, "route.releases.labels.published_at").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(releaseForm)
+                .build());
+
         routes.put("organizations", JooqGridRoute.builder()
                 .dataStoreConfig(organizationConfig)
                 .iconFactory(VaadinIcon.BUILDING::create)
@@ -784,6 +926,19 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .descriptionField(ORGANIZATION.DESCRIPTION)
                 .writeRoles(List.of("admin", "owner")) // Org role values
                 .form(organizationForm)
+                .build());
+
+        routes.put("ssh-keys", JooqListRoute.builder()
+                .dataStoreConfig(userSshKeyConfig)
+                .iconFactory(VaadinIcon.KEY::create)
+                .title("route.ssh-keys.title")
+                .searchField(USER_SSH_KEY.TITLE)
+                .columns(List.of(
+                        JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
+                        JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").build(),
+                        JooqFormElement.of(USER_SSH_KEY.CREATED_AT, "route.ssh-keys.labels.created_at").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(userSshKeyForm)
                 .build());
 
         routes.put("custom-fields", JooqListRoute.builder()
@@ -955,5 +1110,26 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .activeField(CUSTOM_FIELD_DEFINITION.IS_ACTIVE)
                 .storageField(storageField)
                 .build();
+    }
+
+    private void validateAndFingerprintSshKey(UserSshKeyRecord record) {
+        String key = record.getPublicKey() != null ? record.getPublicKey().trim() : "";
+        if (!(key.startsWith("ssh-rsa ") || key.startsWith("ssh-ed25519 ") || key.startsWith("ecdsa-sha2-"))) {
+            throw com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.builder()
+                    .fieldError(USER_SSH_KEY.PUBLIC_KEY,
+                            "Public key must start with ssh-rsa, ssh-ed25519, or ecdsa-sha2-")
+                    .build();
+        }
+        record.setPublicKey(key);
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            record.setFingerprint("SHA256:" + java.util.Base64.getEncoder().withoutPadding().encodeToString(hash));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+        if (record.getCreatedAt() == null) {
+            record.setCreatedAt(java.time.LocalDateTime.now());
+        }
     }
 }
