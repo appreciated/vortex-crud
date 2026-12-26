@@ -1,0 +1,32 @@
+# Fader
+
+A music library built with Vortex CRUD, Vaadin, jOOQ and SQLite. Discover four fictional artists, play an original instrumental preview, then browse the catalog while the player keeps running.
+
+![Discover with featured track, four releases and the persistent player](../../img/screenshot-fader.png)
+
+## Run locally
+
+From the repository root with Java 21, run `./gradlew :examples:jooq-music-demo:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
+
+## Try it
+
+1. Play **Overdrive**, then follow **Nova Vale** to the artist page. Use the bottom bar to pause, seek or skip.
+2. Search for **Quartet** and press Enter. Artist, album and track results have separate sections. Genre searches also work.
+3. Like a track and open **Liked tracks**. **History** lists distinct tracks in order of last playback.
+4. Use **+** beside a track to create a playlist. Add the same track twice, reorder entries by dragging or using the arrows, and remove one occurrence. The catalog stays intact.
+5. Choose **Upload**, name a track and select a release before choosing a WAV or MP3 up to 20 MB. Use recordings you have permission to share.
+
+![Artist page with release and track actions](../../img/screenshot-fader-artist.png)
+
+## How it works
+
+- `PageRoute` composes the discover sections. The library uses query parameters for shareable catalog views.
+- `MusicShell` is a UI-scoped router layout. The player and current queue belong to that browser tab. Starting playback takes a snapshot of the displayed list.
+- `MusicCatalog` configures the datastores. Each playlist occurrence has its own ID and integer position. When there is no space between positions, the editor restores gaps.
+- The four 24-second previews and the cover art were generated for this demo. They are bundled locally.
+
+## Demo boundaries
+
+The shared catalog lives in `music-demo.db` and uploaded files live in `uploads/audio`. Likes, playlists and history are keyed to an anonymous server session. Reloading within that session preserves them. There is no account recovery after the session expires. The demo reads the small catalog into memory and allows visitors to upload to it. Run it in a trusted environment.
+
+To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.

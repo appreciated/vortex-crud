@@ -20,4 +20,5 @@ include(
     ":examples:jooq-dev-platform-demo",
     ":examples:jooq-project-management-demo",
     ":examples:jooq-ressource-planner-demo",
+    ":examples:jooq-music-demo",
 )
