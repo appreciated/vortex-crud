@@ -86,10 +86,7 @@ public class VideoHasValue extends CustomField<String> {
         thumbWrapper.getElement().addEventListener("mouseleave",
                 e -> overlay.getStyle().set("opacity", "0"));
 
-        UploadHandler handler = UploadHandler.toFile(
-                (metadata, file) -> setVideoFromPath(file.getPath()),
-                metadata -> resourceProvider.getPathForFile(metadata.fileName()).toFile()
-        );
+        UploadHandler handler = resourceProvider.createUploadHandler(this::setVideoFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);
         upload.setMaxFileSize(100 * 1024 * 1024);

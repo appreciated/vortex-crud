@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintSta
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskStatus;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.*;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
@@ -640,7 +641,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("my-tasks", JooqKanbanRoute.builder()
                 .defaultRoute(true)
-                .iconFactory(VaadinIcon.CLIPBOARD_USER::create)
+                .iconFactory(LucideIcon.KANBAN::create)
                 .dataStoreConfig(taskConfig)
                 .title("route.my-tasks.title")
                 .titleField(TASK.TITLE)
@@ -661,13 +662,13 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
-                .iconFactory(VaadinIcon.SEARCH::create)
+                .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)  // Only accessible via search panel
                 .build());
 
         routes.put("my-projects", JooqListRoute.builder()
                 .dataStoreConfig(projectConfig)
-                .iconFactory(VaadinIcon.FOLDER::create)
+                .iconFactory(LucideIcon.FOLDER_KANBAN::create)
                 .title("route.my-projects.title")
                 .searchField(PROJECT.NAME)
                 .columns(List.of(
@@ -688,7 +689,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("story-map", JooqStoryMapRoute.builder()
                 .dataStoreConfig(taskConfig)
-                .iconFactory(VaadinIcon.GRID_BIG_O::create)
+                .iconFactory(LucideIcon.LAYOUT_GRID::create)
                 .title("route.story-map.title")
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
@@ -705,7 +706,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("task-tree", JooqTreeGridRoute.builder()
                 .dataStoreConfig(taskConfig)
-                .iconFactory(VaadinIcon.FILE_TREE::create)
+                .iconFactory(LucideIcon.LIST_TREE::create)
                 .title("route.task-tree.title")
                 .parentField(TASK.PARENT_TASK_ID)
                 .searchField(TASK.TITLE)
@@ -721,7 +722,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("project-hierarchy", JooqTreeGridRoute.builder()
                 .dataStoreConfig(projectConfig)
-                .iconFactory(VaadinIcon.SITEMAP::create)
+                .iconFactory(LucideIcon.NETWORK::create)
                 .title("route.project-hierarchy.title")
                 .parentField(PROJECT.PARENT_PROJECT_ID)
                 .searchField(PROJECT.NAME)
@@ -737,7 +738,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("projects", JooqGridRoute.builder()
                 .dataStoreConfig(projectConfig)
-                .iconFactory(VaadinIcon.RECORDS::create)
+                .iconFactory(LucideIcon.LAYERS::create)
                 .title("route.projects.title")
                 .titleField(PROJECT.NAME)
                 .descriptionField(PROJECT.DESCRIPTION)
@@ -758,7 +759,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("labels", JooqListRoute.builder()
                 .dataStoreConfig(labelConfig)
-                .iconFactory(VaadinIcon.TAGS::create)
+                .iconFactory(LucideIcon.TAGS::create)
                 .title("route.labels.title")
                 .searchField(LABEL.NAME)
                 .columns(List.of(
@@ -771,7 +772,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("workflow", JooqListRoute.builder()
                 .dataStoreConfig(workflowTransitionConfig)
-                .iconFactory(VaadinIcon.CONNECT::create)
+                .iconFactory(LucideIcon.GIT_BRANCH::create)
                 .title("route.workflow.title")
                 .searchField(WORKFLOW_TRANSITION.FROM_STATUS)
                 .columns(List.of(
@@ -792,7 +793,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("custom-fields", JooqListRoute.builder()
                 .dataStoreConfig(customFieldDefinitionConfig)
-                .iconFactory(VaadinIcon.INPUT::create)
+                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
                 .title("route.custom-fields.title")
                 .searchField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
                 .columns(List.of(

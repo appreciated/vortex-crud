@@ -1,0 +1,62 @@
+# Rootless Podman Compose stack for the Dev Platform Demo:
+#   - MinIO S3 (Release Assets storage)
+#   - Keycloak (OIDC / OAuth2 Identity Provider)
+#
+# Usage:
+#   podman compose up -d
+#
+#   # Run with S3 enabled:
+#   .\gradlew.bat :examples:jooq-dev-platform-demo:bootRun --args="--devplatform.s3.enabled=true"
+#
+#   # Run with Keycloak OIDC + S3 enabled:
+#   .\gradlew.bat :examples:jooq-dev-platform-demo:bootRun --args="--spring.profiles.active=keycloak --devplatform.s3.enabled=true"
+#
+# Endpoints:
+#   MinIO S3 API:      http://localhost:9000
+#   MinIO Console UI:  http://localhost:9001  (vortexadmin / vortexsecret)
+#   Keycloak Console:  http://localhost:8180  (admin / admin)
+#   Keycloak Users:    admin@vortex.local / admin  |  dev@vortex.local / dev
+
+services:
+  s3:
+    image: quay.io/minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: vortexadmin
+      MINIO_ROOT_PASSWORD: vortexsecret
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  s3-init:
+    image: quay.io/minio/mc:latest
+    depends_on:
+      s3:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://s3:9000 vortexadmin vortexsecret &&
+      mc mb --ignore-existing local/vortex-releases &&
+      exit 0
+      "
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    command: start-dev --import-realm --http-port=8180
+    ports:
+      - "8180:8180"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro,Z
+
+volumes:
+  s3-data:

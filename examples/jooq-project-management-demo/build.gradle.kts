@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
     implementation(libs.gson)
+    implementation(libs.lucide.icons)
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)

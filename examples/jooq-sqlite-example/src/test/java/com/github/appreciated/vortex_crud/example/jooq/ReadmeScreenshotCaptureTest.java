@@ -32,7 +32,7 @@ class ReadmeScreenshotCaptureTest {
         routesToFiles.put("projects-list", "screenshot-grid-view.png");
         routesToFiles.put("projects-cards", "screenshot-card-view.png");
         routesToFiles.put("open-tasks", "screenshot-kanban-view.png");
-        routesToFiles.put("done-tasks", "screenshot-master-detail-view.png");
+        routesToFiles.put("done-tasks/1", "screenshot-master-detail-view.png");
         routesToFiles.put("projects-list/1", "screenshot-form-view.png");
         routesToFiles.put("submenu", "screenshot-subroute-view.png");
 
@@ -41,7 +41,7 @@ class ReadmeScreenshotCaptureTest {
             BrowserContext context = browser.newContext(new Browser.NewContextOptions()
                     .setViewportSize(1280, 720)
                     .setLocale("en-US")
-                    .setColorScheme(ColorScheme.DARK));
+                    .setColorScheme(ColorScheme.LIGHT));
             Page page = context.newPage();
 
             // Trigger auto-login via /login

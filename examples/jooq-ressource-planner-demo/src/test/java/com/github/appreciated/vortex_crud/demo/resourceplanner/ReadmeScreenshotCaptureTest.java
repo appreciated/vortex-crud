@@ -32,7 +32,7 @@ class ReadmeScreenshotCaptureTest {
             BrowserContext context = browser.newContext(new Browser.NewContextOptions()
                     .setViewportSize(1280, 720)
                     .setLocale("en-US")
-                    .setColorScheme(ColorScheme.DARK));
+                    .setColorScheme(ColorScheme.LIGHT));
             Page page = context.newPage();
 
             page.navigate("http://localhost:" + port + "/login");

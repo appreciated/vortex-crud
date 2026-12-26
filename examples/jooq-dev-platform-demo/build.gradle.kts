@@ -21,6 +21,8 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.jgit)
     implementation(libs.sshd.git)
+    implementation(libs.aws.sdk.s3)
+    implementation(libs.spring.boot.starter.oauth2.client)
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)

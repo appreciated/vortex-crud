@@ -14,6 +14,8 @@ playwright = "1.57.0"
 gson = "2.15.0"
 jgit = "6.9.0.202403050737-r"
 sshd = "2.14.0"
+lucideIcons = "1.94.0"
+awsSdkS3 = "2.31.18"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
@@ -26,6 +28,7 @@ vaadin-dev-server = { module = "com.vaadin:vaadin-dev-server", version.ref = "va
 vaadin-aura-theme = { module = "com.vaadin:vaadin-aura-theme" }
 fullcalendar = { module = "org.vaadin.stefan:fullcalendar2", version.ref = "fullcalendar" }
 hugerte = { module = "org.parttio:hugerte-for-flow", version.ref = "hugerte" }
+lucide-icons = { module = "io.github.dr0idbot:v-lucide-icons", version.ref = "lucideIcons" }
 
 # Spring Boot
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
@@ -33,6 +36,7 @@ spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-jooq = { module = "org.springframework.boot:spring-boot-starter-jooq" }
 spring-boot-starter-json = { module = "org.springframework.boot:spring-boot-starter-json" }
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-oauth2-client = { module = "org.springframework.boot:spring-boot-starter-oauth2-client" }
 spring-boot-starter-mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-liquibase = { module = "org.springframework.boot:spring-boot-liquibase" }
@@ -55,6 +59,7 @@ lombok = { module = "org.projectlombok:lombok" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 sshd-git = { module = "org.apache.sshd:sshd-git", version.ref = "sshd" }
+aws-sdk-s3 = { module = "software.amazon.awssdk:s3", version.ref = "awsSdkS3" }
 
 # Testing
 playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }

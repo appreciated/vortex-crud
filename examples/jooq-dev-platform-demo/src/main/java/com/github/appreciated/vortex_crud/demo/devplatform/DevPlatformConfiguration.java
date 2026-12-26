@@ -51,11 +51,40 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     private final DSLContext dsl;
     private final GitService gitService;
     private final PipelineExecutionService pipelineExecutionService;
+    private final boolean s3Enabled;
+    private final String s3Endpoint;
+    private final String s3Region;
+    private final String s3AccessKey;
+    private final String s3SecretKey;
+    private final String s3Bucket;
 
-    public DevPlatformConfiguration(DSLContext dsl, GitService gitService, PipelineExecutionService pipelineExecutionService) {
+    public DevPlatformConfiguration(
+            DSLContext dsl,
+            GitService gitService,
+            PipelineExecutionService pipelineExecutionService,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.enabled:false}") boolean s3Enabled,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.endpoint:http://localhost:9000}") String s3Endpoint,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.region:us-east-1}") String s3Region,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.access-key:vortexadmin}") String s3AccessKey,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.secret-key:vortexsecret}") String s3SecretKey,
+            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.bucket:vortex-releases}") String s3Bucket) {
         this.dsl = dsl;
         this.gitService = gitService;
         this.pipelineExecutionService = pipelineExecutionService;
+        this.s3Enabled = s3Enabled;
+        this.s3Endpoint = s3Endpoint;
+        this.s3Region = s3Region;
+        this.s3AccessKey = s3AccessKey;
+        this.s3SecretKey = s3SecretKey;
+        this.s3Bucket = s3Bucket;
+    }
+
+    private com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider createReleaseAssetResourceProvider() {
+        if (s3Enabled) {
+            return new com.github.appreciated.vortex_crud.demo.devplatform.service.S3ResourceProvider(
+                    s3Endpoint, s3Region, s3AccessKey, s3SecretKey, s3Bucket, "releases");
+        }
+        return new com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider("uploads/releases");
     }
 
     @Override
@@ -433,7 +462,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         RELEASE_ASSET.ID, JooqNumericIdField.builder().build(),
                         RELEASE_ASSET.RELEASE_ID, JooqReferenceField.builder().dataStore(releaseStore).field(RELEASE_ASSET.RELEASE_ID).searchField(RELEASE.NAME).children(List.of(RELEASE.NAME)).build(),
                         RELEASE_ASSET.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
-                        RELEASE_ASSET.FILE_PATH, JooqFileField.builder().resourceProvider(new com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider("uploads/releases")).build(),
+                        RELEASE_ASSET.FILE_PATH, JooqFileField.builder().resourceProvider(createReleaseAssetResourceProvider()).build(),
                         RELEASE_ASSET.DOWNLOAD_COUNT, JooqIntegerField.builder().build(),
                         RELEASE_ASSET.UPLOADED_AT, JooqDateTimePickerField.builder().build()))
                 .build();

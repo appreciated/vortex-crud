@@ -21,6 +21,7 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropEffect;
 import com.vaadin.flow.component.dnd.DropTarget;
+import com.vaadin.flow.component.dnd.EffectAllowed;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -117,7 +118,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         // Build column descriptors: each backbone item + trailing "Unassigned" column
         List<AxisEntry> columns = new ArrayList<>();
         for (Object item : backboneItems) {
-            Object id = dataStoreUtil.getId(item);
+            Object id = resolveTypedId(item);
             String label = reflectionService.getString(item, storyMapRoute.backboneTitleField());
             columns.add(new AxisEntry(id, label != null ? label : String.valueOf(id)));
         }
@@ -126,7 +127,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         // Build slice descriptors: each slice item + trailing "Backlog" slice
         List<AxisEntry> slices = new ArrayList<>();
         for (Object item : sliceItems) {
-            Object id = dataStoreUtil.getId(item);
+            Object id = resolveTypedId(item);
             String label = reflectionService.getString(item, storyMapRoute.sliceTitleField());
             slices.add(new AxisEntry(id, label != null ? label : String.valueOf(id)));
         }
@@ -188,6 +189,17 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                     .set("left", "0")
                     .set("z-index", "1");
             sliceLabel.add(new Span(slice.label()));
+            DropTarget<Div> sliceDropTarget = DropTarget.create(sliceLabel);
+            sliceDropTarget.setDropEffect(DropEffect.MOVE);
+            sliceDropTarget.addDropListener(event -> {
+                Object cardToMove = event.getDragData().orElse(draggedCard);
+                if (cardToMove == null) {
+                    return;
+                }
+                draggedCard = null;
+                Object currentColumnId = reflectionService.getValue(cardToMove, storyMapRoute.columnField());
+                moveCard(cardToMove, currentColumnId, slice.id());
+            });
             grid.add(sliceLabel);
 
             for (AxisEntry col : columns) {
@@ -231,28 +243,41 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         DropTarget<Div> dropTarget = DropTarget.create(cell);
         dropTarget.setDropEffect(DropEffect.MOVE);
         dropTarget.addDropListener(event -> {
-            if (draggedCard == null) {
+            Object cardToMove = event.getDragData().orElse(draggedCard);
+            if (cardToMove == null) {
                 return;
             }
-            Object cardToMove = draggedCard;
             draggedCard = null;
-            try {
-                reflectionService.setValue(cardToMove, storyMapRoute.columnField(), col.id());
-                reflectionService.setValue(cardToMove, storyMapRoute.rowField(), slice.id());
-                cardStore.updateRecord(cardToMove);
-                refreshBoard();
-            } catch (HookValidationException e) {
-                Notification n = Notification.show(e.getMessage());
-                n.addThemeVariants(NotificationVariant.LUMO_ERROR);
-                refreshBoard();
-            } catch (Exception e) {
-                Notification n = Notification.show("Could not move item: " + e.getMessage());
-                n.addThemeVariants(NotificationVariant.LUMO_ERROR);
-                refreshBoard();
-            }
+            moveCard(cardToMove, col.id(), slice.id());
         });
 
         return cell;
+    }
+
+    /**
+     * Moves a card entity to the target backbone column and release slice (e.g., Milestone + Sprint)
+     * and persists the update via {@link VortexCrudDataStore}.
+     */
+    public void moveCard(Object cardToMove, Object targetColumnId, Object targetRowId) {
+        try {
+            reflectionService.setValue(cardToMove, storyMapRoute.columnField(), targetColumnId);
+            reflectionService.setValue(cardToMove, storyMapRoute.rowField(), targetRowId);
+            cardStore.updateRecord(cardToMove);
+            refreshBoard();
+        } catch (HookValidationException e) {
+            Notification n = Notification.show(e.getMessage());
+            n.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            refreshBoard();
+        } catch (Exception e) {
+            Notification n = Notification.show("Could not move item: " + e.getMessage());
+            n.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            refreshBoard();
+        }
+    }
+
+    private Object resolveTypedId(Object item) {
+        Object id = reflectionService.getId(item);
+        return id != null ? id : dataStoreUtil.getId(item);
     }
 
     private Div createCardComponent(Object entity) {
@@ -296,6 +321,8 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         DragSource<Div> dragSource = DragSource.create(card);
+        dragSource.setEffectAllowed(EffectAllowed.MOVE);
+        dragSource.setDragData(entity);
         dragSource.addDragStartListener(e -> draggedCard = entity);
         dragSource.addDragEndListener(e -> draggedCard = null);
 

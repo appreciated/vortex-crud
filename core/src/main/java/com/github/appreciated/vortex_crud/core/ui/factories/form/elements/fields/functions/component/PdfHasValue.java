@@ -84,10 +84,7 @@ public class PdfHasValue extends CustomField<String> {
                 e -> overlay.getStyle().set("opacity", "0"));
 
         // Upload handler
-        UploadHandler handler = UploadHandler.toFile(
-                (metadata, file) -> setPdfFromPath(file.getPath()),
-                metadata -> resourceProvider.getPathForFile(metadata.fileName()).toFile()
-        );
+        UploadHandler handler = resourceProvider.createUploadHandler(this::setPdfFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);
         upload.setMaxFileSize(50 * 1024 * 1024);  // 50MB

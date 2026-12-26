@@ -85,6 +85,25 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             actionButtons.add(notificationPanel);
         }
 
+        // Add optional Dark / Light theme toggle button
+        Button themeToggle = new Button(VaadinIcon.MOON_O.create());
+        themeToggle.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY_INLINE);
+        themeToggle.getElement().setProperty("title", "Toggle dark mode");
+        themeToggle.addClickListener(e -> {
+            UI ui = UI.getCurrent();
+            if (ui != null) {
+                var themeList = ui.getElement().getThemeList();
+                if (themeList.contains(com.vaadin.flow.theme.lumo.Lumo.DARK)) {
+                    themeList.remove(com.vaadin.flow.theme.lumo.Lumo.DARK);
+                    themeToggle.setIcon(VaadinIcon.MOON_O.create());
+                } else {
+                    themeList.add(com.vaadin.flow.theme.lumo.Lumo.DARK);
+                    themeToggle.setIcon(VaadinIcon.SUN_O.create());
+                }
+            }
+        });
+        actionButtons.add(themeToggle);
+
         // Add logout button
         Button logoutButton = new Button("Logout", click -> handleLogout());
         actionButtons.add(logoutButton);

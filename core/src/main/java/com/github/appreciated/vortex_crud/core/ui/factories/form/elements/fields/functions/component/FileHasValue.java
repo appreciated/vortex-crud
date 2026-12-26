@@ -72,10 +72,7 @@ public class FileHasValue extends CustomField<String> {
                 .set("min-width", "300px");
 
         // Upload handler
-        UploadHandler handler = UploadHandler.toFile(
-                (metadata, file) -> setFileFromPath(file.getPath()),
-                metadata -> resourceProvider.getPathForFile(metadata.fileName()).toFile()
-        );
+        UploadHandler handler = resourceProvider.createUploadHandler(this::setFileFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);
         upload.setMaxFileSize(100 * 1024 * 1024);  // 100MB

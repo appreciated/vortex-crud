@@ -63,9 +63,35 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         // Create the FullCalendar instance
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setSizeFull();
-        calendar.setMinHeight("580px");
+        calendar.setMinHeight("540px");
+        calendar.getStyle()
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "1px solid var(--lumo-contrast-15pct)")
+                .set("border-radius", "var(--lumo-border-radius-l)")
+                .set("padding", "12px");
         inMemoryData = new InMemoryEntryProvider<>();
         calendar.setEntryProvider(inMemoryData);
+
+        // Navigation toolbar for FullCalendar
+        com.vaadin.flow.component.button.Button prevBtn = new com.vaadin.flow.component.button.Button(
+                com.vaadin.flow.component.icon.VaadinIcon.ANGLE_LEFT.create(), e -> calendar.previous());
+        com.vaadin.flow.component.button.Button todayBtn = new com.vaadin.flow.component.button.Button(
+                "Today", e -> calendar.today());
+        com.vaadin.flow.component.button.Button nextBtn = new com.vaadin.flow.component.button.Button(
+                com.vaadin.flow.component.icon.VaadinIcon.ANGLE_RIGHT.create(), e -> calendar.next());
+        com.vaadin.flow.component.button.Button monthBtn = new com.vaadin.flow.component.button.Button(
+                "Month", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.DAY_GRID_MONTH));
+        com.vaadin.flow.component.button.Button weekBtn = new com.vaadin.flow.component.button.Button(
+                "Week", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.TIME_GRID_WEEK));
+        com.vaadin.flow.component.button.Button dayBtn = new com.vaadin.flow.component.button.Button(
+                "Day", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.TIME_GRID_DAY));
+        for (var b : java.util.List.of(prevBtn, todayBtn, nextBtn, monthBtn, weekBtn, dayBtn)) {
+            b.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_SMALL);
+        }
+        com.vaadin.flow.component.orderedlayout.HorizontalLayout calendarToolbar =
+                new com.vaadin.flow.component.orderedlayout.HorizontalLayout(prevBtn, todayBtn, nextBtn, monthBtn, weekBtn, dayBtn);
+        calendarToolbar.setAlignItems(Alignment.CENTER);
+        calendarToolbar.setSpacing(true);
 
         // Add click listeners
         calendar.addEntryClickedListener(event -> {
@@ -81,8 +107,13 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             onAdd(event.getDate().atStartOfDay());
         });
 
-        // Load entries
+        // Load entries and jump to the first entry's date if present
         refreshCalendar();
+        inMemoryData.getEntries().stream()
+                .map(Entry::getStart)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .ifPresent(first -> calendar.gotoDate(first.toLocalDate()));
 
         RouteHeader routeHeader = new RouteHeader(routeRenderer);
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
@@ -96,9 +127,9 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         SearchField search = new SearchField(event -> applyFilter(event.getValue()));
 
         if (!detailRouteSetting.isHeaderHidden()) {
-            add(headerBar, search);
+            add(headerBar, search, calendarToolbar);
         } else {
-            add(search);
+            add(search, calendarToolbar);
         }
 
         add(calendar);

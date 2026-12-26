@@ -169,9 +169,11 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
      * Method to dynamically adjust the layout based on the width of the container.
      */
     private void onBrowserWindowResize() {
-        PendingJavaScriptResult containerWidthResult = getElement().executeJs("return $0.clientWidth;", getElement());
+        PendingJavaScriptResult containerWidthResult = getElement().executeJs(
+                "return new Promise(r => requestAnimationFrame(() => r($0.clientWidth || Math.max(window.innerWidth - 280, 320))));",
+                getElement());
         containerWidthResult.then(Double.class, containerWidth -> {
-            if (containerWidth != null) {
+            if (containerWidth != null && containerWidth > 0) {
                 // Berechne die Anzahl der Spalten basierend auf der Breite des Containers
                 int newNumberOfColumns = Math.max(1, (int) Math.floor(containerWidth / minWidth));
                 if (newNumberOfColumns != currentNumberOfColumns) {

@@ -66,10 +66,7 @@ public class ImageHasValue extends CustomField<String> {
                 e -> overlay.getStyle().set("opacity", "0"));
 
         // === Upload card ===
-        UploadHandler handler = UploadHandler.toFile(
-                (metadata, file) -> setImageFromPath(file.getPath()),
-                metadata -> resourceProvider.getPathForFile(metadata.fileName()).toFile()
-        );
+        UploadHandler handler = resourceProvider.createUploadHandler(this::setImageFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);
         upload.setMaxFileSize(10 * 1024 * 1024);
