@@ -1,15 +1,28 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValidator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
  * Validates field configurations to catch common errors at startup.
  * This helps detect misconfigurations early rather than encountering runtime errors.
- * Uses FieldValidationStrategy to check ReferenceField configurations.
+ * Uses FieldValidationStrategy to check ReferenceField configurations and field type compatibility.
  */
 @Service
 public class ConfigurationFieldValidator {
+
+    private final FieldTypeValidator<?> fieldTypeValidator;
+
+    public ConfigurationFieldValidator() {
+        this(null);
+    }
+
+    @Autowired
+    public ConfigurationFieldValidator(@Autowired(required = false) FieldTypeValidator<?> fieldTypeValidator) {
+        this.fieldTypeValidator = fieldTypeValidator;
+    }
 
     /**
      * Validates all field configurations in the application.
@@ -20,8 +33,8 @@ public class ConfigurationFieldValidator {
      * @param <RepositoryType> The repository type
      */
     public <ModelClass, FieldType, RepositoryType> void validate(Application<ModelClass, FieldType, RepositoryType> application) {
-        // Use the FieldValidationStrategy to validate field configurations
-        FieldValidationStrategy strategy = new FieldValidationStrategy();
+        // Use the FieldValidationStrategy to validate field configurations and field types
+        FieldValidationStrategy strategy = new FieldValidationStrategy(fieldTypeValidator);
         application.validateWith(strategy);
     }
 }

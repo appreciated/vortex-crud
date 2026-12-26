@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
+import com.github.appreciated.vortex_crud.core.annotation.NoCoverage;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
@@ -16,8 +17,15 @@ public class EmailFieldFactory<ModelClass, FieldType, RepositoryType> implements
         return new EmailField();
     }
 
+    @NoCoverage
     @Override
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("VARCHAR", "CHARACTER VARYING", "CHAR", "TEXT", "CLOB");
+    }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(String.class);
     }
 }

@@ -22,4 +22,10 @@ public class DoubleNumberFieldFactory<ModelClass, FieldType, RepositoryType> imp
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("DOUBLE PRECISION", "FLOAT", "REAL", "NUMERIC", "DECIMAL");
     }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(Double.class, double.class);
+    }
 }

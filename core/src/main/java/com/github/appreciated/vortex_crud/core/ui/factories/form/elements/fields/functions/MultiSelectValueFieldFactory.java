@@ -38,4 +38,10 @@ public class MultiSelectValueFieldFactory<ModelClass, FieldType, RepositoryType>
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("VARCHAR", "CHARACTER VARYING", "TEXT", "ARRAY");
     }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(Set.class);
+    }
 }

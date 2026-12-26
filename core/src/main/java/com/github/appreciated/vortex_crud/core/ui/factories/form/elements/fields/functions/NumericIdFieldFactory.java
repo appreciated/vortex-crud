@@ -26,4 +26,10 @@ public class NumericIdFieldFactory<ModelClass, FieldType, RepositoryType> implem
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("INTEGER", "INT", "BIGINT", "SERIAL", "BIGSERIAL");
     }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(Number.class, int.class, long.class, short.class, byte.class);
+    }
 }

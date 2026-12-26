@@ -7,10 +7,12 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudForeignKeyResolutionStrategy;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.FormCreator;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.data.binder.Binder;
@@ -18,7 +20,7 @@ import com.vaadin.flow.data.binder.ValidationException;
 import jakarta.annotation.Nullable;
 
 /**
- * Base implementation for dialog factories that render CRUD forms.
+ * Base implementation for dialog factories that render CRUD forms (single-form and multi-form).
  * Stateless factory: dependencies are retrieved from the context.
  */
 public abstract class AbstractFormDialogFactory<ModelClass, FieldType, RepositoryType>
@@ -52,16 +54,39 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         }
 
         Binder<Object> binder = new Binder<>(Object.class);
-        binder.setBean(recordById);
-        createFooter(foreignKeyValue, foreignKeyField, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore);
-        FormLayout layout = new FormLayout();
 
         DataStoreConfig<ModelClass, FieldType, RepositoryType> tables = formRouteRenderer.dataStoreConfig();
+        RepositoryType dataStoreKey = tables.factory();
 
-        formCreator.bindAndAddToLayout(tables.factory(), formRouteRenderer, formRouteRenderer.fields(), recordById,
-                context, tables, binder, layout);
+        Component formContent;
+        if (formRouteRenderer instanceof MultiFormRoute<?, ?, ?>) {
+            @SuppressWarnings("unchecked")
+            MultiFormRoute<ModelClass, FieldType, RepositoryType> multiFormRoute =
+                    (MultiFormRoute<ModelClass, FieldType, RepositoryType>) formRouteRenderer;
 
-        dialog.add(layout);
+            Div formsContainer = new Div();
+            for (FormRoute<ModelClass, FieldType, RepositoryType> childForm : multiFormRoute.forms()) {
+                FormLayout childFormLayout = new FormLayout();
+                childFormLayout.setMaxWidth("1000px");
+                childFormLayout.setResponsiveSteps(
+                        new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP)
+                );
+                formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, childForm.fields(), recordById,
+                        context, tables, binder, childFormLayout);
+                formsContainer.add(childFormLayout);
+            }
+            formContent = formsContainer;
+        } else {
+            FormLayout layout = new FormLayout();
+            formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, formRouteRenderer.fields(), recordById,
+                    context, tables, binder, layout);
+            formContent = layout;
+        }
+
+        binder.setBean(recordById);
+        createFooter(foreignKeyValue, foreignKeyField, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore);
+
+        dialog.add(formContent);
         return dialog;
     }
 

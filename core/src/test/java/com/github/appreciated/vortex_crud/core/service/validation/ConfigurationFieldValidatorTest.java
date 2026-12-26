@@ -1,0 +1,137 @@
+package com.github.appreciated.vortex_crud.core.service.validation;
+
+import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
+import com.github.appreciated.vortex_crud.core.config.model.Field;
+import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.fields.DateField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.EmailField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.FileField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.MarkDownField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectValueField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.PasswordField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.PdfField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.VideoField;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValidator;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
+
+class ConfigurationFieldValidatorTest {
+
+    static class SampleModel {
+        private Long id;
+        private String title;
+        private String email;
+        private String password;
+        private String markdown;
+        private String filePath;
+        private Set<String> tags;
+        private String wronglyTypedDate;
+    }
+
+    @Test
+    void testStartupValidationInvokesFieldTypeValidatorForAllDataStoreFields() {
+        List<String> validatedFields = new ArrayList<>();
+        List<String> incompatibleFields = new ArrayList<>();
+
+        FieldTypeValidator<String> trackingValidator = new FieldTypeValidator<>() {
+            @Override
+            public Class<?> getFieldType(Object modelClass, String fieldName) {
+                try {
+                    Class<?> clazz = modelClass instanceof Class ? (Class<?>) modelClass : modelClass.getClass();
+                    return clazz.getDeclaredField(fieldName).getType();
+                } catch (NoSuchFieldException e) {
+                    return null;
+                }
+            }
+
+            @Override
+            public boolean isCompatible(Object modelClass, String fieldName, Field<?, String, ?> field) {
+                validatedFields.add(fieldName);
+                boolean compatible = FieldTypeValidator.super.isCompatible(modelClass, fieldName, field);
+                if (!compatible) {
+                    incompatibleFields.add(fieldName);
+                }
+                return compatible;
+            }
+        };
+
+        @SuppressWarnings("unchecked")
+        VortexCrudDataStore<String, SampleModel> dataStore = Mockito.mock(VortexCrudDataStore.class);
+        when(dataStore.getModelClass()).thenReturn(SampleModel.class);
+
+        DataStoreConfig<SampleModel, String, Object> dataStoreConfig = DataStoreConfig.<SampleModel, String, Object>builder()
+                .dataStoreInstance(dataStore)
+                .fields(Map.of(
+                        "id", NumericIdField.<SampleModel, String, Object>builder().build(),
+                        "title", TextField.<SampleModel, String, Object>builder().build(),
+                        "email", EmailField.<SampleModel, String, Object>builder().build(),
+                        "password", PasswordField.<SampleModel, String, Object>builder().build(),
+                        "markdown", MarkDownField.<SampleModel, String, Object>builder().build(),
+                        "filePath", FileField.<SampleModel, String, Object>builder().build(),
+                        "tags", MultiSelectValueField.<SampleModel, String, Object>builder().values("tags").build(),
+                        "wronglyTypedDate", DateField.<SampleModel, String, Object>builder().build()
+                ))
+                .build();
+
+        FormRoute<SampleModel, String, Object> route = FormRoute.<SampleModel, String, Object>builder()
+                .titleField("title")
+                .fields(List.of())
+                .build();
+        route.dataStoreConfig(dataStoreConfig);
+
+        Application<SampleModel, String, Object> app = Application.<SampleModel, String, Object>builder()
+                .applicationName("test.app")
+                .routes(Map.of("samples", route))
+                .build();
+
+        ConfigurationFieldValidator validator = new ConfigurationFieldValidator(trackingValidator);
+        assertDoesNotThrow(() -> validator.validate(app));
+
+        assertEquals(8, validatedFields.size(), "All configured fields in DataStoreConfig should be validated");
+        assertEquals(List.of("wronglyTypedDate"), incompatibleFields,
+                "Only wronglyTypedDate should be flagged as incompatible");
+    }
+
+    @Test
+    void testExpectedJavaTypesForAllUpdatedFactories() {
+        assertTrue(EmailField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(PasswordField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(MarkDownField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(FileField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(ImageField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(PdfField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(VideoField.builder().build().factory().getExpectedJavaTypes().contains(String.class));
+        assertTrue(NumericIdField.builder().build().factory().getExpectedJavaTypes().contains(Number.class));
+        assertTrue(MultiSelectValueField.builder().values("t").build().factory().getExpectedJavaTypes().contains(Set.class));
+    }
+
+    @Test
+    void testFormatMismatchMessageUsesSimpleClassNames() {
+        FieldTypeValidator<String> validator = (modelClass, fieldName) -> String.class;
+        Field<?, String, ?> dateField = DateField.<Object, String, Object>builder().build();
+
+        FieldTypeValidator.FieldTypeMismatchException ex = assertThrows(
+                FieldTypeValidator.FieldTypeMismatchException.class,
+                () -> validator.validateOrThrow(SampleModel.class, "wronglyTypedDate", dateField)
+        );
+
+        assertTrue(ex.getMessage().contains("[LocalDate]"),
+                "Expected formatted simple class name [LocalDate], got: " + ex.getMessage());
+        assertFalse(ex.getMessage().contains("class java.time.LocalDate"),
+                "Should not leak raw Class.toString() format");
+    }
+}

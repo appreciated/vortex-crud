@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.textfield.BigDecimalField;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -21,5 +22,11 @@ public class BigDecimalNumberFieldFactory<ModelClass, FieldType, RepositoryType>
     @Override
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("NUMERIC", "DECIMAL");
+    }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(BigDecimal.class);
     }
 }

@@ -1,24 +1,46 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
+import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
+import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Validation strategy for field configurations.
- * Validates that ReferenceField configurations are complete and correct.
+ * Validates that ReferenceField configurations are complete and that configured UI field factories
+ * match their underlying model field types.
  */
 public class FieldValidationStrategy implements ValidationStrategy {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FieldValidationStrategy.class);
 
+    private final FieldTypeValidator<?> fieldTypeValidator;
+    private final Set<DataStoreConfig<?, ?, ?>> validatedDataStores = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    public FieldValidationStrategy() {
+        this(null);
+    }
+
+    public FieldValidationStrategy(FieldTypeValidator<?> fieldTypeValidator) {
+        this.fieldTypeValidator = fieldTypeValidator;
+    }
+
     @Override
     public void validate(Object value, String fieldName, String context) {
+        // Validate field type compatibility for each DataStoreConfig at startup
+        if (value instanceof DataStoreConfig<?, ?, ?> dataStoreConfig) {
+            validateDataStoreFieldTypes(dataStoreConfig, context);
+        }
         // Check if the value is a ReferenceField
-        if (value instanceof ReferenceField<?, ?, ?> refField) {
+        else if (value instanceof ReferenceField<?, ?, ?> refField) {
             validateReferenceField(refField, fieldName, context);
         }
         // Check if the value is a Map of fields
@@ -37,6 +59,38 @@ public class FieldValidationStrategy implements ValidationStrategy {
                     validateReferenceField(refField, fieldName + "[" + index + "]", context);
                 }
                 index++;
+            }
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void validateDataStoreFieldTypes(DataStoreConfig<?, ?, ?> dataStoreConfig, String context) {
+        if (fieldTypeValidator == null || !validatedDataStores.add(dataStoreConfig)) {
+            return;
+        }
+        if (dataStoreConfig.dataStoreInstance() == null || dataStoreConfig.fields() == null) {
+            return;
+        }
+        Class<?> modelClass = dataStoreConfig.dataStoreInstance().getModelClass();
+        FieldTypeValidator rawValidator = fieldTypeValidator;
+        for (Map.Entry<?, ? extends Field<?, ?, ?>> entry : dataStoreConfig.fields().entrySet()) {
+            Object fieldKey = entry.getKey();
+            Field fieldConfig = entry.getValue();
+            if (fieldKey == null || fieldConfig == null) {
+                continue;
+            }
+            try {
+                if (!rawValidator.isCompatible(modelClass, fieldKey, fieldConfig)) {
+                    Class<?> actualType = rawValidator.getFieldType(modelClass, fieldKey);
+                    Collection<Class<?>> expectedTypes = rawValidator.getExpectedTypes(fieldConfig);
+                    String message = rawValidator.formatMismatchMessage(fieldKey, actualType, fieldConfig, expectedTypes);
+                    LOGGER.error("Startup field type validation failed (model={}, context={}): {}",
+                            modelClass != null ? modelClass.getSimpleName() : "unknown",
+                            context,
+                            message);
+                }
+            } catch (ClassCastException ignored) {
+                // Validator FieldType does not match this DataStoreConfig's FieldType (e.g. custom data store)
             }
         }
     }

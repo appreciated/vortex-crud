@@ -22,4 +22,10 @@ public class CheckboxFieldFactory<ModelClass, FieldType, RepositoryType> impleme
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("BOOLEAN", "BIT", "TINYINT");
     }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(Boolean.class, boolean.class);
+    }
 }

@@ -48,6 +48,11 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                     throw new IllegalStateException("Field '" + fieldName + "' not found in the config under table '" + dataStoreKey + "'");
                 }
 
+                // Validate field type compatibility before creating components
+                if (context.fieldTypeValidator() != null && entity != null) {
+                    context.fieldTypeValidator().validateOrThrow(entity, fieldName, field);
+                }
+
                 // Check RBAC permissions first
                 VortexCrudRbacPermissionChecker.FieldAccessLevel userFieldAccess = null;
                 if (permissionChecker != null) {

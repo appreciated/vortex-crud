@@ -24,4 +24,10 @@ public class PdfFieldFactory<ModelClass, FieldType, RepositoryType> implements V
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("VARCHAR", "CHARACTER VARYING", "CHAR", "TEXT", "BLOB");
     }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(String.class);
+    }
 }

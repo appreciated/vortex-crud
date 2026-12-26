@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -21,5 +22,11 @@ public class DateTimePickerFactory<ModelClass, FieldType, RepositoryType> implem
     @Override
     public Collection<String> getValidDatabaseTypesForExpectedType() {
         return List.of("TIMESTAMP", "DATETIME");
+    }
+
+    @NoCoverage
+    @Override
+    public Collection<Class<?>> getExpectedJavaTypes() {
+        return List.of(LocalDateTime.class);
     }
 }
