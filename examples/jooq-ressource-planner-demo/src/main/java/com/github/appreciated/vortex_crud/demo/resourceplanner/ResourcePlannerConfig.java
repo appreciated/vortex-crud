@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collec
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.view.BookingView;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
@@ -40,10 +41,18 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
     private final DSLContext dsl;
     private final AppointmentBusinessService appointmentBusinessService;
+    private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
+
+    public DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications() {
+        return qualifications;
+    }
 
     public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService) {
         this.dsl = dsl;
         this.appointmentBusinessService = appointmentBusinessService;
+        qualifications = JooqDataStoreConfig.of(PERSON_APPOINTMENT_TYPE)
+                .dataStoreInstance(new JooqDataStore<>(PERSON_APPOINTMENT_TYPE.getRecordType(), dsl))
+                .fields(Map.of()).build();
     }
 
     @Override
@@ -59,7 +68,6 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         JooqDataStore<RoomRecord> roomStore = new JooqDataStore<>(ROOM.getRecordType(), dsl);
         JooqDataStore<PersonRecord> personStore = new JooqDataStore<>(PERSON.getRecordType(), dsl);
         JooqDataStore<AppointmentTypeRecord> typeStore = new JooqDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl);
-        JooqDataStore<PersonAppointmentTypeRecord> personTypeStore = new JooqDataStore<>(PERSON_APPOINTMENT_TYPE.getRecordType(), dsl);
         JooqDataStore<CustomerRecord> customerStore = new JooqDataStore<>(CUSTOMER.getRecordType(), dsl);
         JooqDataStore<AppointmentRecord> appointmentStore = new JooqDataStore<>(APPOINTMENT.getRecordType(), dsl, appointmentHooks);
         appointmentBusinessService.setAppointmentStore(appointmentStore);
@@ -137,6 +145,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         Map.entry(APPOINTMENT.ROOM_ID, JooqReferenceField.builder().dataStore(roomStore).field(APPOINTMENT.ROOM_ID).searchField(ROOM.NAME).children(List.of(ROOM.NAME)).build()),
                         Map.entry(APPOINTMENT.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(APPOINTMENT.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME)).build()),
+                        Map.entry(APPOINTMENT.CUSTOMER_NAME, JooqTextField.builder().build()),
+                        Map.entry(APPOINTMENT.CUSTOMER_EMAIL, JooqTextField.builder().build()),
                         Map.entry(APPOINTMENT.STATUS, JooqSelectField.builder().values("appointment-status").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_FREQUENCY, JooqSelectField.builder().values("recurrence-frequency").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_INTERVAL, JooqIntegerField.builder().build()),
@@ -242,6 +252,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
                         JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
                         JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
                         JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
                         JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
                         JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
@@ -393,7 +405,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .dataStoreConfig(appointmentConfig)
                 .iconFactory(VaadinIcon.CALENDAR::create)
                 .title("route.appointments.title")
-                .titleField(APPOINTMENT.START_TIME)
+                .titleField(APPOINTMENT.STATUS)
                 .startDateField(APPOINTMENT.START_TIME)
                 .endDateField(APPOINTMENT.END_TIME)
                 .form(appointmentForm)
@@ -422,6 +434,11 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .build());
 
         routes.put("appointments", appointmentsRoute);
+        routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.booking-links.title")
+                .iconFactory(VaadinIcon.LINK::create)
+                .section((context, query) -> BookingView.links(typeConfig.dataStoreInstance(), context.reflectionService()))
+                .build());
 
         routes.put("resource-view", JooqMasterDetailRoute.builder()
                 .dataStoreConfig(roomConfig)
@@ -486,6 +503,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         return JooqApplication.builder()
                 .applicationName("application.name")
+                .publicViews(java.util.Set.of(BookingView.class))
                 .i18nBundlePrefix("rp_i18n")
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(usersConfig)

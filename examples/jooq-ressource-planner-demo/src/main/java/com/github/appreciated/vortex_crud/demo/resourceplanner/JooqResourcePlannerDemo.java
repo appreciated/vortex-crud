@@ -17,6 +17,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class JooqResourcePlannerDemo implements AppShellConfigurator {
 
     public static void main(String[] args) {
+        // A public booking link must never sign the visitor in to the staff dashboard.
+        System.setProperty("vortex.crud.disable.autologin", "true");
         SpringApplication.run(JooqResourcePlannerDemo.class, args);
     }
 

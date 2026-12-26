@@ -2,6 +2,22 @@
 
 A resource planning application built with Vortex CRUD and jOOQ, managing appointments, rooms, and personnel.
 
+## Public appointments
+
+From the repository root run `./gradlew :examples:jooq-ressource-planner-demo:bootRun`. Open [all services](http://localhost:8083/booking) or [a specific consultation](http://localhost:8083/booking?service=1) in a private window. Neither link requires a staff account.
+
+![Guest booking with a preselected service and available times](../../img/screenshot-booking.png)
+
+Staff can open **Booking links** and choose **Copy link** beside a service. Guests choose a qualified specialist, a date and a time. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen.
+
+The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. The public booking lock coordinates submissions within one running instance.
+
+## Staff access
+
+Open [staff login](http://localhost:8083/login) with the local demo account `max@mustermann.de` and password `password`. The application launcher disables automatic staff login. The calendar initially opens on the seeded appointments. Select **Today** and navigate to the booked day to see new appointments.
+
+![Staff calendar](../../img/screenshot-calendar-view.png)
+
 ## Features
 
 - **Appointments**: Scheduling with conflict detection
@@ -18,7 +34,6 @@ Core tables: `appointment`, `appointment_type`, `room`, `person`, `person_appoin
 The following features are currently missing in the Vortex CRUD core but would greatly benefit this demo:
 
 - **Calendar Resource View**: Support for "Scheduler" views (Timeline with resources on Y-axis) to easily visualize Room or Person availability side-by-side.
-- **Structured Validation from Hooks**: Better mechanism to propagate validation errors from DataStore hooks (e.g., availability checks) to specific form fields in the UI.
 - **Field Dependency/Calculation**: Native support for auto-calculating field values (e.g., updating 'End Time' automatically based on 'Start Time' and selected 'Service Duration').
 
 ## High Priority Tasks
@@ -28,8 +43,7 @@ Features that would be expected in a full implementation:
 - **Recurring Appointments**: Logic to handle repeating events (daily, weekly).
 - **Email Notifications**: Confirmation and reminder emails for appointments.
 - **Drag-and-Drop Rescheduling**: Full interaction support on the calendar.
-- **Working Hours**: Defining availability windows for Persons/Rooms.
-- **Customer Database**: Management of customer entities.
+- **Availability exceptions** for holidays, absences and irregular hours.
 
 ## Technology
 
@@ -37,11 +51,3 @@ Features that would be expected in a full implementation:
 - SQLite
 - Spring Boot
 - Java 21
-
-## Getting Started
-
-```bash
-cd examples/jooq-ressource-planner-demo
-mvn clean generate-sources
-mvn spring-boot:run
-```
