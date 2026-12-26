@@ -33,8 +33,12 @@ public class ConfigurationFieldValidator {
      * @param <RepositoryType> The repository type
      */
     public <ModelClass, FieldType, RepositoryType> void validate(Application<ModelClass, FieldType, RepositoryType> application) {
-        // Use the FieldValidationStrategy to validate field configurations and field types
+        validateAndCollectErrors(application);
+    }
+
+    public <ModelClass, FieldType, RepositoryType> java.util.List<String> validateAndCollectErrors(Application<ModelClass, FieldType, RepositoryType> application) {
         FieldValidationStrategy strategy = new FieldValidationStrategy(fieldTypeValidator);
         application.validateWith(strategy);
+        return strategy.errors();
     }
 }

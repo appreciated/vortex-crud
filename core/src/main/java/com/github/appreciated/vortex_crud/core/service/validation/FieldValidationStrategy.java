@@ -7,9 +7,11 @@ import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValida
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,6 +26,7 @@ public class FieldValidationStrategy implements ValidationStrategy {
 
     private final FieldTypeValidator<?> fieldTypeValidator;
     private final Set<DataStoreConfig<?, ?, ?>> validatedDataStores = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final List<String> errors = new ArrayList<>();
 
     public FieldValidationStrategy() {
         this(null);
@@ -31,6 +34,10 @@ public class FieldValidationStrategy implements ValidationStrategy {
 
     public FieldValidationStrategy(FieldTypeValidator<?> fieldTypeValidator) {
         this.fieldTypeValidator = fieldTypeValidator;
+    }
+
+    public List<String> errors() {
+        return Collections.unmodifiableList(errors);
     }
 
     @Override
@@ -84,10 +91,12 @@ public class FieldValidationStrategy implements ValidationStrategy {
                     Class<?> actualType = rawValidator.getFieldType(modelClass, fieldKey);
                     Collection<Class<?>> expectedTypes = rawValidator.getExpectedTypes(fieldConfig);
                     String message = rawValidator.formatMismatchMessage(fieldKey, actualType, fieldConfig, expectedTypes);
-                    LOGGER.error("Startup field type validation failed (model={}, context={}): {}",
+                    String error = String.format("Startup field type validation failed (model=%s, context=%s): %s",
                             modelClass != null ? modelClass.getSimpleName() : "unknown",
                             context,
                             message);
+                    errors.add(error);
+                    LOGGER.error(error);
                 }
             } catch (ClassCastException ignored) {
                 // Validator FieldType does not match this DataStoreConfig's FieldType (e.g. custom data store)
@@ -100,8 +109,9 @@ public class FieldValidationStrategy implements ValidationStrategy {
 
         // Check if dataStore is configured
         if (refField.dataStore() == null) {
-            LOGGER.error("ReferenceField '{}' has no dataStore configured. This will cause runtime errors. Context: {}",
-                    fieldName, fullContext);
+            String error = String.format("ReferenceField '%s' has no dataStore configured. Context: %s", fieldName, fullContext);
+            errors.add(error);
+            LOGGER.error(error);
         }
 
         // Check if filterField is configured
