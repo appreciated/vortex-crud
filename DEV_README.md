@@ -10,15 +10,35 @@ The stack includes Spring Boot and Vaadin Flow, with optional jOOQ or JPA implem
 
 ## Project Structure
 
-The root Maven module defines five sub-modules:
+The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versions.toml`) defines the following modules:
 
-| Module           | Purpose                                                                                                                                               |
-|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **core**         | Core framework functionality such as configuration, UI factories, and data store interfaces.                                                          |
-| **jpa**          | `VortexCrud` implementation using JPA and helper classes for configuration. Also contains the ui test implementations based on the ui-test-base       |
-| **jooq**         | `VortexCrud` implementation using jOOQ and related helpers. Also contains the ui test implementations based on the ui-test-base                        |
-| **examples**     | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
-| **ui-test-base** | Contains the ui test base for vortex-crud. This only contains the interaction using the chrome driver and the shared i18n tuples for the translation. |
+| Module                       | Purpose                                                                                                                                               |
+|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **core**                     | Core framework functionality such as configuration, UI factories, and data store interfaces.                                                          |
+| **jpa**                      | `VortexCrud` implementation using JPA and helper classes for configuration. Also contains the UI test implementations based on `ui-test-base`.        |
+| **jooq**                     | `VortexCrud` implementation using jOOQ and related helpers. Also contains the UI test implementations based on `ui-test-base`.                        |
+| **security**                 | Security integration (`security:core`, `security:userstore-local`) for authentication and RBAC.                                                       |
+| **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
+| **ui-test-base**             | Shared Playwright Page Objects, base UI test classes, and i18n tuples.                                                                                |
+
+### Common Gradle Commands
+
+```bash
+# Compile all main and test sources (includes Liquibase + jOOQ codegen)
+./gradlew compileJava compileTestJava
+
+# Run all checks and unit/UI tests
+./gradlew check
+
+# Run an example application
+./gradlew :examples:jooq-dev-platform-demo:bootRun
+
+# Build a production Vaadin bundle
+./gradlew :examples:jpa-sqlite-example:bootJar -Pvaadin.productionMode=true
+
+# Generate aggregated JaCoCo coverage report
+./gradlew testCodeCoverageReport
+```
 
 ### Core Module
 

@@ -27,7 +27,7 @@ public class PlaywrightTraceExtension implements TestWatcher {
                 String methodName = context.getDisplayName().replaceAll("[()\\s]", "_");
                 logger.error("Test failed: {}#{}", className, methodName);
                 if (base.getContext() != null) {
-                    Path directory = Paths.get("target", "traces");
+                    Path directory = Paths.get("build", "traces");
                     Files.createDirectories(directory);
                     String safeName = className + "#" + methodName;
                     Path tracePath = directory.resolve(safeName + ".zip");

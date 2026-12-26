@@ -81,7 +81,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 notif.setTitle("Assigned to Issue: " + title);
                                 notif.setMessage("In repository " + repo.getName());
                                 notif.setIsRead(0);
-                                notif.setCreatedAt(LocalDateTime.now().toString());
+                                notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
                             }
                             Integer ownerId = repo.getOwnerId();
@@ -91,7 +91,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 notif.setTitle("New Issue: " + title);
                                 notif.setMessage("In repository " + repo.getName());
                                 notif.setIsRead(0);
-                                notif.setCreatedAt(LocalDateTime.now().toString());
+                                notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
                             }
                         }
@@ -115,7 +115,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 notif.setTitle("Assigned to PR: " + title);
                                 notif.setMessage("In repository " + repo.getName());
                                 notif.setIsRead(0);
-                                notif.setCreatedAt(LocalDateTime.now().toString());
+                                notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
                             }
                             Integer ownerId = repo.getOwnerId();
@@ -125,7 +125,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 notif.setTitle("New PR: " + title);
                                 notif.setMessage("In repository " + repo.getName());
                                 notif.setIsRead(0);
-                                notif.setCreatedAt(LocalDateTime.now().toString());
+                                notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
                             }
                         }
