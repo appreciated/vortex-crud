@@ -1,0 +1,198 @@
+package com.github.appreciated.vortex_crud.demo.devplatform;
+
+import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.NotificationRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.LocalProcessStepRunner;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PodmanStepRunner;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:sqlite::memory:",
+        "devplatform.pipeline.runner=local"
+})
+class PipelineExecutionIntegrationTest {
+
+    @Autowired
+    private DSLContext dsl;
+
+    @Test
+    void executesMultiStepPipelineCapturesLogsAndNotifies(@TempDir Path tempWorkspace) {
+        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
+        JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        PipelineExecutionService service = new PipelineExecutionService(
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+        );
+
+        PipelineRecord pipeline = pipelineStore.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setName("E2E Build Pipeline");
+        pipeline.setTriggerBranch("main");
+        pipeline.setStatus(PipelineStatus.PENDING);
+        pipeline.setTriggeredBy(1);
+        pipelineStore.insertRecord(pipeline);
+
+        PipelineJobRecord step1 = jobStore.newInstance();
+        step1.setPipelineId(pipeline.getId());
+        step1.setStepOrder(1);
+        step1.setStage("build");
+        step1.setName("Compile");
+        step1.setContainerImage("eclipse-temurin:21-jdk-alpine");
+        step1.setCommand("echo hello-from-step-1");
+        step1.setStatus(PipelineStatus.PENDING);
+        jobStore.insertRecord(step1);
+
+        PipelineJobRecord step2 = jobStore.newInstance();
+        step2.setPipelineId(pipeline.getId());
+        step2.setStepOrder(2);
+        step2.setStage("test");
+        step2.setName("Test");
+        step2.setCommand("echo hello-from-step-2");
+        step2.setStatus(PipelineStatus.PENDING);
+        jobStore.insertRecord(step2);
+
+        PipelineRecord result = service.executePipeline(pipeline.getId());
+
+        assertEquals(PipelineStatus.SUCCESS, result.getStatus());
+        assertNotNull(result.getStartedAt());
+        assertNotNull(result.getFinishedAt());
+
+        PipelineJobRecord updated1 = jobStore.getRecordById(step1.getId());
+        PipelineJobRecord updated2 = jobStore.getRecordById(step2.getId());
+        assertEquals(PipelineStatus.SUCCESS, updated1.getStatus());
+        assertEquals(0, updated1.getExitCode());
+        assertTrue(updated1.getLogOutput().contains("hello-from-step-1"));
+
+        assertEquals(PipelineStatus.SUCCESS, updated2.getStatus());
+        assertEquals(0, updated2.getExitCode());
+        assertTrue(updated2.getLogOutput().contains("hello-from-step-2"));
+
+        List<NotificationRecord> notifications = notifStore.getRecordsFromTableWhereColumnEquals(NOTIFICATION.USER_ID, 1, 0, 50);
+        assertTrue(notifications.stream().anyMatch(n -> n.getTitle() != null && n.getTitle().contains("E2E Build Pipeline")));
+    }
+
+    @Test
+    void failingStepShortCircuitsRemainingJobsAsSkipped(@TempDir Path tempWorkspace) {
+        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
+        JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        PipelineExecutionService service = new PipelineExecutionService(
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+        );
+
+        PipelineRecord pipeline = pipelineStore.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setName("Failing Pipeline");
+        pipeline.setTriggerBranch("feature/broken");
+        pipeline.setStatus(PipelineStatus.PENDING);
+        pipelineStore.insertRecord(pipeline);
+
+        PipelineJobRecord failingStep = jobStore.newInstance();
+        failingStep.setPipelineId(pipeline.getId());
+        failingStep.setStepOrder(1);
+        failingStep.setStage("test");
+        failingStep.setName("Broken Test");
+        failingStep.setCommand("exit 42");
+        failingStep.setStatus(PipelineStatus.PENDING);
+        jobStore.insertRecord(failingStep);
+
+        PipelineJobRecord skippedStep = jobStore.newInstance();
+        skippedStep.setPipelineId(pipeline.getId());
+        skippedStep.setStepOrder(2);
+        skippedStep.setStage("deploy");
+        skippedStep.setName("Deploy");
+        skippedStep.setCommand("echo should-not-run");
+        skippedStep.setStatus(PipelineStatus.PENDING);
+        jobStore.insertRecord(skippedStep);
+
+        PipelineRecord result = service.executePipeline(pipeline.getId());
+
+        assertEquals(PipelineStatus.FAILED, result.getStatus());
+        assertEquals(PipelineStatus.FAILED, jobStore.getRecordById(failingStep.getId()).getStatus());
+        assertEquals(42, jobStore.getRecordById(failingStep.getId()).getExitCode());
+        assertEquals(PipelineStatus.SKIPPED, jobStore.getRecordById(skippedStep.getId()).getStatus());
+    }
+
+    @Test
+    void podmanStepRunnerBuildsDaemonlessRootlessOciCommand(@TempDir Path workspace) {
+        List<String> cmd = PodmanStepRunner.buildPodmanCommand(
+                "podman",
+                "eclipse-temurin:21-jdk-alpine",
+                "./gradlew test",
+                workspace
+        );
+
+        assertEquals(List.of(
+                "podman", "run", "--rm",
+                "-v", workspace.toAbsolutePath() + ":/workspace",
+                "-w", "/workspace",
+                "eclipse-temurin:21-jdk-alpine",
+                "sh", "-c", "./gradlew test"
+        ), cmd);
+    }
+
+    @Test
+    void parsesAndExecutesWoodpeckerYamlEndToEnd(@TempDir Path tempWorkspace) {
+        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
+        JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        PipelineExecutionService service = new PipelineExecutionService(
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+        );
+
+        String woodpeckerYaml = """
+                steps:
+                  - name: build
+                    image: eclipse-temurin:21-jdk-alpine
+                    commands:
+                      - echo woodpecker-build-ok
+                  - name: verify
+                    group: test
+                    image: alpine:latest
+                    commands:
+                      - echo woodpecker-verify-ok
+                """;
+
+        PipelineRecord pipeline = pipelineStore.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setName("Woodpecker YAML Pipeline");
+        pipeline.setTriggerBranch("main");
+        pipeline.setStatus(PipelineStatus.PENDING);
+        pipeline.setDefinitionYaml(woodpeckerYaml);
+        pipelineStore.insertRecord(pipeline);
+
+        PipelineRecord result = service.executePipeline(pipeline.getId());
+
+        assertEquals(PipelineStatus.SUCCESS, result.getStatus());
+        List<PipelineJobRecord> jobs = jobStore.getRecordsFromTableWhereColumnEquals(PIPELINE_JOB.PIPELINE_ID, pipeline.getId(), 0, 20);
+        assertEquals(2, jobs.size());
+        assertEquals("eclipse-temurin:21-jdk-alpine", jobs.get(0).getContainerImage());
+        assertTrue(jobs.get(0).getLogOutput().contains("woodpecker-build-ok"));
+        assertEquals("test", jobs.get(1).getStage());
+        assertTrue(jobs.get(1).getLogOutput().contains("woodpecker-verify-ok"));
+    }
+
+    @Test
+    void rejectsInvalidWoodpeckerYamlWithStructuredFieldError() {
+        var ex = assertThrows(
+                com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.class,
+                () -> com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.WoodpeckerPipelineParser.parse("steps:\n  - name: empty-step\n")
+        );
+        assertTrue(ex.getFieldErrors().containsKey(PIPELINE.DEFINITION_YAML));
+    }
+}

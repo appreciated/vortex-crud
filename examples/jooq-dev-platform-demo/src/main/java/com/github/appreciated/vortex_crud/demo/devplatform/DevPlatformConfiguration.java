@@ -8,11 +8,13 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialog
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState;
+import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
@@ -26,6 +28,7 @@ import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAcc
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
@@ -47,10 +50,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
     private final DSLContext dsl;
     private final GitService gitService;
+    private final PipelineExecutionService pipelineExecutionService;
 
-    public DevPlatformConfiguration(DSLContext dsl, GitService gitService) {
+    public DevPlatformConfiguration(DSLContext dsl, GitService gitService, PipelineExecutionService pipelineExecutionService) {
         this.dsl = dsl;
         this.gitService = gitService;
+        this.pipelineExecutionService = pipelineExecutionService;
     }
 
     @Override
@@ -148,6 +153,28 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
         JooqDataStore<ReleaseRecord> releaseStore = new JooqDataStore<>(RELEASE.getRecordType(), dsl);
         JooqDataStore<ReleaseAssetRecord> releaseAssetStore = new JooqDataStore<>(RELEASE_ASSET.getRecordType(), dsl);
+        DataStoreHooks<PipelineRecord> pipelineHooks = DataStoreHooks.<PipelineRecord>builder()
+                .beforeCreate(record -> {
+                    if (record.getDefinitionYaml() != null && !record.getDefinitionYaml().isBlank()) {
+                        com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.WoodpeckerPipelineParser.parse(record.getDefinitionYaml());
+                    }
+                    if (record.getStatus() == null) {
+                        record.setStatus(PipelineStatus.PENDING);
+                    }
+                })
+                .beforeUpdate(record -> {
+                    if (record.getDefinitionYaml() != null && !record.getDefinitionYaml().isBlank()) {
+                        com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.WoodpeckerPipelineParser.parse(record.getDefinitionYaml());
+                    }
+                })
+                .afterCreate(record -> {
+                    if (record.getDefinitionYaml() != null && !record.getDefinitionYaml().isBlank()) {
+                        pipelineExecutionService.syncJobsFromYaml(record);
+                    }
+                })
+                .build();
+        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks);
+        JooqDataStore<PipelineJobRecord> pipelineJobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
                 .beforeCreate(record -> validateAndFingerprintSshKey(record))
@@ -174,6 +201,40 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         USER_SSH_KEY.PUBLIC_KEY, JooqTextAreaField.builder().required(true).build(),
                         USER_SSH_KEY.FINGERPRINT, JooqTextField.builder().build(),
                         USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
+        var pipelineConfig = JooqDataStoreConfig.of(PIPELINE)
+                .dataStoreInstance(pipelineStore)
+                .fields(Map.ofEntries(
+                        Map.entry(PIPELINE.ID, JooqNumericIdField.builder().build()),
+                        Map.entry(PIPELINE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(PIPELINE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).required(true).build()),
+                        Map.entry(PIPELINE.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 200 characters", 1, 200))).build()),
+                        Map.entry(PIPELINE.TRIGGER_BRANCH, JooqTextField.builder().build()),
+                        Map.entry(PIPELINE.COMMIT_HASH, JooqTextField.builder().build()),
+                        Map.entry(PIPELINE.STATUS, JooqSelectField.builder().values("pipeline-status").build()),
+                        Map.entry(PIPELINE.TRIGGERED_BY, JooqReferenceField.builder().dataStore(usersStore).field(PIPELINE.TRIGGERED_BY).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
+                        Map.entry(PIPELINE.DEFINITION_YAML, JooqTextAreaField.builder().build()),
+                        Map.entry(PIPELINE.STARTED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(PIPELINE.FINISHED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(PIPELINE.CREATED_AT, JooqDateTimePickerField.builder().build())))
+                .build();
+
+        var pipelineJobConfig = JooqDataStoreConfig.of(PIPELINE_JOB)
+                .dataStoreInstance(pipelineJobStore)
+                .fields(Map.ofEntries(
+                        Map.entry(PIPELINE_JOB.ID, JooqNumericIdField.builder().build()),
+                        Map.entry(PIPELINE_JOB.PIPELINE_ID, JooqReferenceField.builder().dataStore(pipelineStore).field(PIPELINE_JOB.PIPELINE_ID).searchField(PIPELINE.NAME).children(List.of(PIPELINE.NAME)).build()),
+                        Map.entry(PIPELINE_JOB.STEP_ORDER, JooqIntegerField.builder().required(true).build()),
+                        Map.entry(PIPELINE_JOB.STAGE, JooqTextField.builder().required(true).build()),
+                        Map.entry(PIPELINE_JOB.NAME, JooqTextField.builder().required(true).build()),
+                        Map.entry(PIPELINE_JOB.CONTAINER_IMAGE, JooqTextField.builder().build()),
+                        Map.entry(PIPELINE_JOB.COMMAND, JooqTextAreaField.builder().required(true).build()),
+                        Map.entry(PIPELINE_JOB.STATUS, JooqSelectField.builder().values("pipeline-status").build()),
+                        Map.entry(PIPELINE_JOB.EXIT_CODE, JooqIntegerField.builder().build()),
+                        Map.entry(PIPELINE_JOB.DURATION_MS, JooqIntegerField.builder().build()),
+                        Map.entry(PIPELINE_JOB.LOG_OUTPUT, JooqTextAreaField.builder().build()),
+                        Map.entry(PIPELINE_JOB.STARTED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(PIPELINE_JOB.FINISHED_AT, JooqDateTimePickerField.builder().build())))
                 .build();
 
         var notificationConfig = JooqDataStoreConfig.of(NOTIFICATION)
@@ -651,6 +712,76 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(USER_SSH_KEY.CREATED_AT, "route.ssh-keys.labels.created_at").readOnly(true).build()))
                 .build();
 
+        // Pipeline Form Configuration
+        var pipelineForm = JooqFormRoute.builder()
+                .titleField(PIPELINE.NAME)
+                .actions(List.of(
+                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                                .componentFactory(() -> {
+                                    Button btn = new Button("Run Pipeline", VaadinIcon.PLAY.create());
+                                    btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                                    return btn;
+                                })
+                                .handler(ctx -> {
+                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
+                                    Integer id = record.get(PIPELINE.ID);
+                                    if (id != null) {
+                                        pipelineExecutionService.executePipeline(id);
+                                        ctx.refreshCallback().run();
+                                    }
+                                })
+                                .build(),
+                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                                .componentFactory(() -> {
+                                    Button btn = new Button("Cancel", VaadinIcon.STOP.create());
+                                    btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
+                                    return btn;
+                                })
+                                .handler(ctx -> {
+                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
+                                    Integer id = record.get(PIPELINE.ID);
+                                    if (id != null) {
+                                        pipelineExecutionService.cancelPipeline(id);
+                                        ctx.refreshCallback().run();
+                                    }
+                                })
+                                .build()
+                ))
+                .fields(List.of(
+                        JooqFormElement.of(PIPELINE.REPOSITORY_ID, "route.pipelines.labels.repository").build(),
+                        JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
+                        JooqFormElement.of(PIPELINE.TRIGGER_BRANCH, "route.pipelines.labels.trigger_branch").build(),
+                        JooqFormElement.of(PIPELINE.COMMIT_HASH, "route.pipelines.labels.commit_hash").build(),
+                        JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").readOnly(true).build(),
+                        JooqFormElement.of(PIPELINE.TRIGGERED_BY, "route.pipelines.labels.triggered_by").build(),
+                        JooqFormElement.of(PIPELINE.DEFINITION_YAML, "route.pipelines.labels.definition_yaml").build(),
+                        JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").readOnly(true).build(),
+                        JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").readOnly(true).build(),
+                        JooqCollection.builder()
+                                .field(PIPELINE_JOB.NAME)
+                                .label("route.pipelines.labels.jobs")
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(pipelineJobConfig)
+                                .oneToMany(new JooqOneToMany(PIPELINE_JOB.PIPELINE_ID))
+                                .children(List.of(PIPELINE_JOB.STEP_ORDER, PIPELINE_JOB.STAGE, PIPELINE_JOB.NAME, PIPELINE_JOB.STATUS, PIPELINE_JOB.DURATION_MS))
+                                .form(JooqFormRoute.builder()
+                                        .titleField(PIPELINE_JOB.NAME)
+                                        .fields(List.of(
+                                                JooqFormElement.of(PIPELINE_JOB.STEP_ORDER, "route.pipeline_jobs.labels.step_order").build(),
+                                                JooqFormElement.of(PIPELINE_JOB.STAGE, "route.pipeline_jobs.labels.stage").build(),
+                                                JooqFormElement.of(PIPELINE_JOB.NAME, "route.pipeline_jobs.labels.name").build(),
+                                                JooqFormElement.of(PIPELINE_JOB.CONTAINER_IMAGE, "route.pipeline_jobs.labels.container_image").build(),
+                                                JooqFormElement.of(PIPELINE_JOB.COMMAND, "route.pipeline_jobs.labels.command").build(),
+                                                JooqFormElement.of(PIPELINE_JOB.STATUS, "route.pipeline_jobs.labels.status").readOnly(true).build(),
+                                                JooqFormElement.of(PIPELINE_JOB.EXIT_CODE, "route.pipeline_jobs.labels.exit_code").readOnly(true).build(),
+                                                JooqFormElement.of(PIPELINE_JOB.DURATION_MS, "route.pipeline_jobs.labels.duration_ms").readOnly(true).build(),
+                                                JooqFormElement.of(PIPELINE_JOB.LOG_OUTPUT, "route.pipeline_jobs.labels.log_output").readOnly(true).build()
+                                        ))
+                                        .build())
+                                .build()))
+                .build();
+
         // Milestone Form Configuration
         var milestoneForm = JooqFormRoute.builder()
                 .titleField(MILESTONE.TITLE)
@@ -776,6 +907,20 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(releaseForm)
                 .build();
 
+        var repositoryPipelinesRoute = JooqListRoute.builder()
+                .dataStoreConfig(pipelineConfig)
+                .title("route.pipelines.title")
+                .searchField(PIPELINE.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
+                        JooqFormElement.of(PIPELINE.TRIGGER_BRANCH, "route.pipelines.labels.trigger_branch").build(),
+                        JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").build(),
+                        JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").build(),
+                        JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(pipelineForm)
+                .build();
+
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
@@ -810,6 +955,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "pull-requests", repositoryPullRequestsRoute,
                                 "milestones", repositoryMilestonesRoute,
                                 "releases", repositoryReleasesRoute,
+                                "pipelines", repositoryPipelinesRoute,
                                 "labels", repositoryLabelsRoute,
                                 "edit", repositoryForm))
                         .build())
@@ -928,6 +1074,21 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(organizationForm)
                 .build());
 
+        routes.put("pipelines", JooqListRoute.builder()
+                .dataStoreConfig(pipelineConfig)
+                .iconFactory(VaadinIcon.AUTOMATION::create)
+                .title("route.pipelines.title")
+                .searchField(PIPELINE.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
+                        JooqFormElement.of(PIPELINE.TRIGGER_BRANCH, "route.pipelines.labels.trigger_branch").build(),
+                        JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").build(),
+                        JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").build(),
+                        JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(pipelineForm)
+                .build());
+
         routes.put("ssh-keys", JooqListRoute.builder()
                 .dataStoreConfig(userSshKeyConfig)
                 .iconFactory(VaadinIcon.KEY::create)
@@ -992,6 +1153,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         var issueStates = Selects.fromEnum(IssueState.class, "selects.issue-state");
         var pullRequestStates = Selects.fromEnum(PullRequestState.class, "selects.pull-request-state");
         var priorities = Selects.fromEnum(Priority.class, "selects.priority");
+        var pipelineStatuses = Selects.fromEnum(PipelineStatus.class, "selects.pipeline-status");
 
         LinkedHashMap<String, String> repositoryPermissions = new LinkedHashMap<>();
         repositoryPermissions.put("admin", "selects.repository-permissions.admin");
@@ -1076,6 +1238,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "issue-state", issueStates,
                                 "pull-request-state", pullRequestStates,
                                 "priority", priorities,
+                                "pipeline-status", pipelineStatuses,
                                 "repository-permissions", repositoryPermissions,
                                 "organization-roles", organizationRoles,
                                 "yes-no", yesNo,

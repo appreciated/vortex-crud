@@ -83,12 +83,18 @@ jooq {
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
+                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus"
+                        converter = "org.jooq.impl.EnumConverter"
+                        includeExpression = "(pipeline|pipeline_job)\\.status"
+                        includeTypes = "VARCHAR"
+                    }
+                    forcedType {
                         userType = "java.time.LocalDate"
                         includeExpression = ".*\\.(due_date)"
                     }
                     forcedType {
                         userType = "java.time.LocalDateTime"
-                        includeExpression = ".*\\.(created_at|updated_at|closed_at|merged_at|joined_at|invited_at|published_at|uploaded_at)"
+                        includeExpression = ".*\\.(created_at|updated_at|closed_at|merged_at|joined_at|invited_at|published_at|uploaded_at|started_at|finished_at)"
                     }
                 }
             }

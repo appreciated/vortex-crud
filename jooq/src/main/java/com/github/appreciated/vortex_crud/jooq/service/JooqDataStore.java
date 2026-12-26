@@ -74,6 +74,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         ModelClass dst = dslContext.newRecord(getTable());
         dst.from(entity);
         dst.store();
+        entity.from(dst);
 
         // Execute after hooks
         hooks.afterCreates().forEach(hook -> hook.execute(entity));
