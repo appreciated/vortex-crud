@@ -37,14 +37,14 @@ public class LocalProcessStepRunner implements PipelineStepRunner {
     }
 
     @Override
-    public StepResult execute(PipelineJobRecord job, Path workingDirectory) {
+    public StepResult execute(PipelineJobRecord job, Path workingDirectory, java.util.Map<String, String> environment) {
         long start = System.currentTimeMillis();
         try {
             if (workingDirectory != null) {
                 Files.createDirectories(workingDirectory);
             }
             List<String> cmd = buildShellCommand(job.getCommand());
-            return runProcess(cmd, workingDirectory, start, timeoutSeconds);
+            return runProcess(cmd, workingDirectory, environment, start, timeoutSeconds);
         } catch (Exception e) {
             return new StepResult(-1, "Runner error: " + e.getMessage(), System.currentTimeMillis() - start);
         }
@@ -57,11 +57,14 @@ public class LocalProcessStepRunner implements PipelineStepRunner {
                 : List.of("sh", "-c", script);
     }
 
-    static StepResult runProcess(List<String> command, Path workingDirectory, long startMillis, long timeoutSeconds)
+    static StepResult runProcess(List<String> command, Path workingDirectory, java.util.Map<String, String> environment, long startMillis, long timeoutSeconds)
             throws IOException, InterruptedException {
         ProcessBuilder pb = new ProcessBuilder(command);
         if (workingDirectory != null) {
             pb.directory(workingDirectory.toFile());
+        }
+        if (environment != null && !environment.isEmpty()) {
+            pb.environment().putAll(environment);
         }
         pb.redirectErrorStream(true);
         Process process = pb.start();

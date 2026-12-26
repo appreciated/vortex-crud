@@ -48,4 +48,6 @@ dataStore.insertRecord(entity);
 
 1. ✅ Use VortexCrudDataStore (NOT custom repos/services)
 2. ✅ Update examples (jpa-sqlite-example AND jooq-sqlite-example) if adding features
-3. ✅ Update AGENTS.md if you learned something universally valuable
+3. ✅ Keep `vaadin { optimizeBundle = false }` in Vaadin 25 app modules (dynamic routes are not visible to Vaadin's static bytecode route scanner)
+4. ✅ Always leave a clean git working tree (commit changes when done)
+5. ✅ Update AGENTS.md if you learned something universally valuable

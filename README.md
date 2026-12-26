@@ -20,6 +20,9 @@ To keep route configuration lean and type-safe, renderer-specific models now imp
       - **[Grid](#grid)**
       - **[Cards](#cards)**
       - **[Kanban](#kanban)**
+      - **[Story Map](#story-map)**
+      - **[TreeGrid](#treegrid)**
+      - **[Calendar](#calendar)**
       - **[Master-Detail](#master-detail)**
    - **[Nesting routes using Subroute](#nesting-routes-using-subroute)**
    - **[Editing Data](#editing-data)**
@@ -74,9 +77,10 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
 - **Custom Routes**: Add routes not visible in the menu.
 - **Lifecycle Hooks**: Intercept operations with before/after hooks for Create, Update, Delete, and Read operations
 - **Field Validation**: Use built-in Vaadin validators (email, URL, regex, range, string length) with support for custom validation logic
-- **Demo Applications**: Two production-ready demo apps showcasing real-world usage:
-- **Project Management Demo** (Time Tracking, Subtasks, Workflow Transitions)
-- **Development Platform** (Dashboard, Wiki, Notifications, GitHub/GitLab-style)
+- **Demo Applications**: Three production-style demo apps showcasing real-world usage:
+  - **Project Management Demo** (User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
+  - **Development Platform** (GitHub/GitLab-style: Repositories, Issues, PRs, Releases & Assets, Woodpecker CI / Podman Pipelines & Secrets, SSH Keys & Git Server, Wiki, Notifications)
+  - **Resource Planner Demo** (Cal.com-style: Calendar Scheduling, Conflict & Working-Hours Validation, Recurrence, Resource View, Public Booking & Cancellation)
 
 # <a name="supported-routes-inputs">Features in Detail</a>
 
@@ -95,8 +99,20 @@ List view with scrollable card display for browsing entities.
 <img width="600px" src="./img/screenshot-card-view.png">
 
 ### Kanban
-Kanban board with drag-and-drop support for workflow management.
+Kanban board with drag-and-drop support and static/dynamic workflow transition rules.
 <img width="600px" src="./img/screenshot-kanban-view.png">
+
+### Story Map
+2D User Story Map matrix crossing horizontal backbone columns (e.g., Milestones/Epics) with vertical release slices (e.g., Sprints), with drag-and-drop and per-cell quick creation.
+<img width="600px" src="./img/screenshot-story-map-view.png">
+
+### TreeGrid
+Hierarchical tree table for self-referencing entities (e.g., Tasks & Subtasks / Work Breakdown Structures) with expandable nodes and per-row child creation.
+<img width="600px" src="./img/screenshot-tree-grid-view.png">
+
+### Calendar
+Interactive calendar view for scheduling date/time-based entities with slot click pre-filling via `FormDialogPayload`.
+<img width="600px" src="./img/screenshot-calendar-view.png">
 
 ### Master-Detail
 Split view with a master list on the left and detail panel on the right.

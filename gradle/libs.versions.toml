@@ -1,6 +1,6 @@
 [versions]
 java = "21"
-springBoot = "4.0.11"
+springBoot = "4.2.1"
 springDependencyManagement = "1.1.7"
 vaadin = "25.4.1"
 jooq = "3.19.40"

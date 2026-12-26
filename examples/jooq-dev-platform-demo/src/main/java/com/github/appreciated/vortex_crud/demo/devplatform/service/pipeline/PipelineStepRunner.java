@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
 
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.Map;
 
 /**
  * Pluggable strategy for executing a single CI/CD {@link PipelineJobRecord}.
@@ -29,8 +31,14 @@ public interface PipelineStepRunner {
     boolean canExecute(PipelineJobRecord job);
 
     /**
-     * Executes the job inside the given workspace directory and returns its exit code,
-     * combined stdout/stderr output, and elapsed duration in milliseconds.
+     * Executes the job inside the given workspace directory with injected environment variables / secrets.
      */
-    StepResult execute(PipelineJobRecord job, Path workingDirectory);
+    StepResult execute(PipelineJobRecord job, Path workingDirectory, Map<String, String> environment);
+
+    /**
+     * Convenience overload without extra environment variables.
+     */
+    default StepResult execute(PipelineJobRecord job, Path workingDirectory) {
+        return execute(job, workingDirectory, Collections.emptyMap());
+    }
 }

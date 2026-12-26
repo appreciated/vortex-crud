@@ -52,12 +52,10 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         this.reflectionService = reflectionService;
         this.permissionChecker = permissionChecker;
         this.globalSearchService = globalSearchService;
+        initLayout();
     }
 
-    @Override
-    protected void onAttach(AttachEvent attachEvent) {
-        super.onAttach(attachEvent);
-
+    private void initLayout() {
         DrawerToggle toggle = new DrawerToggle();
 
         String applicationNameKey = configService.applicationName();

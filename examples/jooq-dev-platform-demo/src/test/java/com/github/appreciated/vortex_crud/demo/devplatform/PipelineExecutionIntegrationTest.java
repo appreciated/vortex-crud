@@ -195,4 +195,55 @@ class PipelineExecutionIntegrationTest {
         );
         assertTrue(ex.getFieldErrors().containsKey(PIPELINE.DEFINITION_YAML));
     }
+
+    @Test
+    void injectsRepositorySecretsAndMasksThemInBuildLogs(@TempDir Path tempWorkspace) {
+        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
+        JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        JooqDataStore<com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineSecretRecord> secretStore =
+                new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl);
+        JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        PipelineExecutionService service = new PipelineExecutionService(
+                pipelineStore, jobStore, secretStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+        );
+
+        var secret = secretStore.newInstance();
+        secret.setRepositoryId(1);
+        secret.setName("MY_API_SECRET");
+        secret.setSecretValue("super-secret-value-999");
+        secretStore.insertRecord(secret);
+
+        boolean isWindows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        String printEnvCmd = isWindows ? "echo token=%MY_API_SECRET%" : "echo token=$MY_API_SECRET";
+
+        PipelineRecord pipeline = pipelineStore.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setName("Secret Masking Pipeline");
+        pipeline.setTriggerBranch("main");
+        pipeline.setStatus(PipelineStatus.PENDING);
+        pipelineStore.insertRecord(pipeline);
+
+        PipelineJobRecord step = jobStore.newInstance();
+        step.setPipelineId(pipeline.getId());
+        step.setStepOrder(1);
+        step.setStage("deploy");
+        step.setName("Deploy with Secret");
+        step.setCommand(printEnvCmd);
+        step.setStatus(PipelineStatus.PENDING);
+        jobStore.insertRecord(step);
+
+        PipelineRecord result = service.executePipeline(pipeline.getId());
+        assertEquals(PipelineStatus.SUCCESS, result.getStatus());
+
+        PipelineJobRecord updated = jobStore.getRecordById(step.getId());
+        assertFalse(updated.getLogOutput().contains("super-secret-value-999"), "Secret must be masked in logs");
+        assertTrue(updated.getLogOutput().contains("token=***"), "Expected masked secret placeholder in: " + updated.getLogOutput());
+
+        List<String> podmanCmd = PodmanStepRunner.buildPodmanCommand(
+                "podman", "alpine:latest", "env", tempWorkspace,
+                java.util.Map.of("MY_API_SECRET", "super-secret-value-999")
+        );
+        assertTrue(podmanCmd.contains("-e"));
+        assertTrue(podmanCmd.contains("MY_API_SECRET=super-secret-value-999"));
+    }
 }

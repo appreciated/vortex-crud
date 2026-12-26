@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.jooq.codegen)
 }
 
+vaadin {
+    optimizeBundle = false
+}
+
 val liquibaseRuntime by configurations.creating
 
 dependencies {
@@ -17,6 +21,7 @@ dependencies {
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.playwright)
 
     jooqCodegen(libs.sqlite.jdbc)
     liquibaseRuntime(libs.liquibase.core)

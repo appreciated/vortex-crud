@@ -63,6 +63,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         // Create the FullCalendar instance
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setSizeFull();
+        calendar.setMinHeight("580px");
         inMemoryData = new InMemoryEntryProvider<>();
         calendar.setEntryProvider(inMemoryData);
 
@@ -101,6 +102,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         add(calendar);
+        setFlexGrow(1, calendar);
         setSizeFull();
         setPadding(true);
     }

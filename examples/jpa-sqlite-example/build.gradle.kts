@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.vaadin)
 }
 
+vaadin {
+    optimizeBundle = false
+}
+
 dependencies {
     implementation(project(":jpa")) {
         exclude(group = "com.vaadin", module = "copilot")

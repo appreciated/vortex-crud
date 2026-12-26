@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.NotificationRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineSecretRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
@@ -14,7 +15,9 @@ import org.springframework.stereotype.Component;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
@@ -29,6 +32,7 @@ public class PipelineExecutionService {
 
     private final JooqDataStore<PipelineRecord> pipelineStore;
     private final JooqDataStore<PipelineJobRecord> jobStore;
+    private final JooqDataStore<PipelineSecretRecord> secretStore;
     private final JooqDataStore<NotificationRecord> notificationStore;
     private final GitService gitService;
     private final List<PipelineStepRunner> runners;
@@ -41,6 +45,7 @@ public class PipelineExecutionService {
         this(
                 new JooqDataStore<>(PIPELINE.getRecordType(), dsl),
                 new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl),
+                new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl),
                 new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl),
                 gitService,
                 createRunners(runnerMode)
@@ -53,8 +58,19 @@ public class PipelineExecutionService {
             JooqDataStore<NotificationRecord> notificationStore,
             GitService gitService,
             List<PipelineStepRunner> runners) {
+        this(pipelineStore, jobStore, null, notificationStore, gitService, runners);
+    }
+
+    public PipelineExecutionService(
+            JooqDataStore<PipelineRecord> pipelineStore,
+            JooqDataStore<PipelineJobRecord> jobStore,
+            JooqDataStore<PipelineSecretRecord> secretStore,
+            JooqDataStore<NotificationRecord> notificationStore,
+            GitService gitService,
+            List<PipelineStepRunner> runners) {
         this.pipelineStore = pipelineStore;
         this.jobStore = jobStore;
+        this.secretStore = secretStore;
         this.notificationStore = notificationStore;
         this.gitService = gitService;
         this.runners = runners;
@@ -96,6 +112,7 @@ public class PipelineExecutionService {
         pipelineStore.updateRecordById(pipeline);
 
         Path workspace = gitService.getRepoRoot().resolve("pipeline-workspaces").resolve("pipeline-" + pipelineId);
+        Map<String, String> secrets = loadRepositorySecrets(pipeline.getRepositoryId());
         boolean failed = false;
 
         for (PipelineJobRecord job : jobs) {
@@ -114,11 +131,11 @@ public class PipelineExecutionService {
             jobStore.updateRecordById(job);
 
             PipelineStepRunner runner = selectRunner(job);
-            PipelineStepRunner.StepResult result = runner.execute(job, workspace);
+            PipelineStepRunner.StepResult result = runner.execute(job, workspace, secrets);
 
             job.setExitCode(result.exitCode());
             job.setDurationMs((int) result.durationMs());
-            job.setLogOutput("[" + runner.name() + "] " + result.logOutput());
+            job.setLogOutput("[" + runner.name() + "] " + maskSecrets(result.logOutput(), secrets));
             job.setFinishedAt(LocalDateTime.now());
             job.setStatus(result.isSuccess() ? PipelineStatus.SUCCESS : PipelineStatus.FAILED);
             jobStore.updateRecordById(job);
@@ -167,6 +184,37 @@ public class PipelineExecutionService {
             created.add(job);
         }
         return created;
+    }
+
+    private Map<String, String> loadRepositorySecrets(Integer repositoryId) {
+        Map<String, String> secrets = new LinkedHashMap<>();
+        if (secretStore == null || repositoryId == null) {
+            return secrets;
+        }
+        List<PipelineSecretRecord> records = secretStore.getRecordsFromTableWhereColumnEquals(
+                PIPELINE_SECRET.REPOSITORY_ID, repositoryId, 0, 500);
+        for (PipelineSecretRecord record : records) {
+            if (record.getName() != null && !record.getName().isBlank() && record.getSecretValue() != null) {
+                secrets.put(record.getName().trim(), record.getSecretValue());
+            }
+        }
+        return secrets;
+    }
+
+    /**
+     * Redacts all configured secret values from log output so secrets never leak into build logs.
+     */
+    public static String maskSecrets(String logOutput, Map<String, String> secrets) {
+        if (logOutput == null || logOutput.isEmpty() || secrets == null || secrets.isEmpty()) {
+            return logOutput;
+        }
+        String masked = logOutput;
+        for (String secretValue : secrets.values()) {
+            if (secretValue != null && !secretValue.isEmpty()) {
+                masked = masked.replace(secretValue, "***");
+            }
+        }
+        return masked;
     }
 
     private PipelineStepRunner selectRunner(PipelineJobRecord job) {

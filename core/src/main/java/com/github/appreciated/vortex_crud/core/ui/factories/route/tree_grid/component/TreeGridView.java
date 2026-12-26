@@ -86,6 +86,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         configureColumns();
         treeGrid.setSizeFull();
+        treeGrid.setMinHeight("500px");
         treeGrid.addItemClickListener(event -> {
             Object item = event.getItem();
             if (item != null) {
@@ -138,7 +139,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         List<Object> records = loadRecords();
         TreeData<Object> treeData = buildTreeData(records, dataStoreUtil::getId,
                 item -> reflectionService.getValue(item, treeGridRoute.parentField()));
-        treeGrid.setDataProvider(new TreeDataProvider<>(treeData));
+        treeGrid.setTreeData(treeData);
         treeGrid.expandRecursively(treeData.getRootItems(), 2);
     }
 

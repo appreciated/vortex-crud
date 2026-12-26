@@ -9,6 +9,10 @@ vaadin {
     productionMode = runUiTests
 }
 
+tasks.named<Jar>("jar") {
+    exclude("META-INF/VAADIN/**")
+}
+
 tasks.named<Test>("test") {
     if (runUiTests) {
         dependsOn("vaadinBuildFrontend")

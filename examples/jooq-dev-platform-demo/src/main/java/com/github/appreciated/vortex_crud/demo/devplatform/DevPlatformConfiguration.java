@@ -175,6 +175,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
         JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks);
         JooqDataStore<PipelineJobRecord> pipelineJobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        JooqDataStore<PipelineSecretRecord> pipelineSecretStore = new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl);
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
                 .beforeCreate(record -> validateAndFingerprintSshKey(record))
@@ -235,6 +236,17 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(PIPELINE_JOB.LOG_OUTPUT, JooqTextAreaField.builder().build()),
                         Map.entry(PIPELINE_JOB.STARTED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PIPELINE_JOB.FINISHED_AT, JooqDateTimePickerField.builder().build())))
+                .build();
+
+        var pipelineSecretConfig = JooqDataStoreConfig.of(PIPELINE_SECRET)
+                .dataStoreInstance(pipelineSecretStore)
+                .fields(Map.of(
+                        PIPELINE_SECRET.ID, JooqNumericIdField.builder().build(),
+                        PIPELINE_SECRET.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(PIPELINE_SECRET.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).required(true).build(),
+                        PIPELINE_SECRET.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 128 characters", 1, 128))).build(),
+                        PIPELINE_SECRET.SECRET_VALUE, JooqPasswordField.builder().required(true).build(),
+                        PIPELINE_SECRET.DESCRIPTION, JooqTextAreaField.builder().build(),
+                        PIPELINE_SECRET.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
         var notificationConfig = JooqDataStoreConfig.of(NOTIFICATION)
@@ -907,6 +919,28 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(releaseForm)
                 .build();
 
+        var pipelineSecretForm = JooqFormRoute.builder()
+                .titleField(PIPELINE_SECRET.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(PIPELINE_SECRET.REPOSITORY_ID, "route.pipeline-secrets.labels.repository").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.NAME, "route.pipeline-secrets.labels.name").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.SECRET_VALUE, "route.pipeline-secrets.labels.secret_value").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.DESCRIPTION, "route.pipeline-secrets.labels.description").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.CREATED_AT, "route.pipeline-secrets.labels.created_at").readOnly(true).build()))
+                .build();
+
+        var repositorySecretsRoute = JooqListRoute.builder()
+                .dataStoreConfig(pipelineSecretConfig)
+                .title("route.pipeline-secrets.title")
+                .searchField(PIPELINE_SECRET.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PIPELINE_SECRET.NAME, "route.pipeline-secrets.labels.name").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.DESCRIPTION, "route.pipeline-secrets.labels.description").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.CREATED_AT, "route.pipeline-secrets.labels.created_at").build()))
+                .writeRoles(List.of("admin"))
+                .form(pipelineSecretForm)
+                .build();
+
         var repositoryPipelinesRoute = JooqListRoute.builder()
                 .dataStoreConfig(pipelineConfig)
                 .title("route.pipelines.title")
@@ -956,6 +990,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "milestones", repositoryMilestonesRoute,
                                 "releases", repositoryReleasesRoute,
                                 "pipelines", repositoryPipelinesRoute,
+                                "secrets", repositorySecretsRoute,
                                 "labels", repositoryLabelsRoute,
                                 "edit", repositoryForm))
                         .build())
@@ -1087,6 +1122,19 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").build()))
                 .writeRoles(List.of("admin", "developer"))
                 .form(pipelineForm)
+                .build());
+
+        routes.put("pipeline-secrets", JooqListRoute.builder()
+                .dataStoreConfig(pipelineSecretConfig)
+                .iconFactory(VaadinIcon.LOCK::create)
+                .title("route.pipeline-secrets.title")
+                .searchField(PIPELINE_SECRET.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PIPELINE_SECRET.NAME, "route.pipeline-secrets.labels.name").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.DESCRIPTION, "route.pipeline-secrets.labels.description").build(),
+                        JooqFormElement.of(PIPELINE_SECRET.CREATED_AT, "route.pipeline-secrets.labels.created_at").build()))
+                .writeRoles(List.of("admin"))
+                .form(pipelineSecretForm)
                 .build());
 
         routes.put("ssh-keys", JooqListRoute.builder()

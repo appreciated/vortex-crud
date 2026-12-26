@@ -107,6 +107,7 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+        systemProperty("captureScreenshots", System.getProperty("captureScreenshots", "false"))
     }
 
     dependencies {

@@ -62,7 +62,7 @@ public class PodmanStepRunner implements PipelineStepRunner {
     }
 
     @Override
-    public StepResult execute(PipelineJobRecord job, Path workingDirectory) {
+    public StepResult execute(PipelineJobRecord job, Path workingDirectory, java.util.Map<String, String> environment) {
         long start = System.currentTimeMillis();
         try {
             if (workingDirectory != null) {
@@ -71,8 +71,8 @@ public class PodmanStepRunner implements PipelineStepRunner {
             String image = (job.getContainerImage() != null && !job.getContainerImage().isBlank())
                     ? job.getContainerImage().trim()
                     : DEFAULT_IMAGE;
-            List<String> cmd = buildPodmanCommand(podmanBinary, image, job.getCommand(), workingDirectory);
-            return LocalProcessStepRunner.runProcess(cmd, workingDirectory, start, timeoutSeconds);
+            List<String> cmd = buildPodmanCommand(podmanBinary, image, job.getCommand(), workingDirectory, environment);
+            return LocalProcessStepRunner.runProcess(cmd, workingDirectory, java.util.Collections.emptyMap(), start, timeoutSeconds);
         } catch (Exception e) {
             return new StepResult(-1, "Podman runner error: " + e.getMessage(), System.currentTimeMillis() - start);
         }
@@ -82,6 +82,14 @@ public class PodmanStepRunner implements PipelineStepRunner {
                                                   String image,
                                                   String script,
                                                   Path workingDirectory) {
+        return buildPodmanCommand(podmanBinary, image, script, workingDirectory, java.util.Collections.emptyMap());
+    }
+
+    public static List<String> buildPodmanCommand(String podmanBinary,
+                                                  String image,
+                                                  String script,
+                                                  Path workingDirectory,
+                                                  java.util.Map<String, String> environment) {
         List<String> cmd = new ArrayList<>();
         cmd.add(podmanBinary);
         cmd.add("run");
@@ -91,6 +99,14 @@ public class PodmanStepRunner implements PipelineStepRunner {
             cmd.add(workingDirectory.toAbsolutePath() + ":/workspace");
             cmd.add("-w");
             cmd.add("/workspace");
+        }
+        if (environment != null) {
+            for (var entry : environment.entrySet()) {
+                if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null) {
+                    cmd.add("-e");
+                    cmd.add(entry.getKey() + "=" + entry.getValue());
+                }
+            }
         }
         cmd.add(image);
         cmd.add("sh");

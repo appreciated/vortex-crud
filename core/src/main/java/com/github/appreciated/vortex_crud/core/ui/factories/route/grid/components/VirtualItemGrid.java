@@ -56,20 +56,7 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
 
         this.itemFactory = typedConfig.itemFactory();
         setSizeFull();
-        this.addAttachListener(event -> {
-            if (event.isInitialAttach()) {
-                var ui = event.getUI();
-                new Thread(() -> {
-                    try {
-                        Thread.sleep(200);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
-                    if (ui.isAttached())
-                        ui.access(this::onBrowserWindowResize);
-                }).start();
-            }
-        });
+        setMinHeight("400px");
     }
 
     private void initRenderer() {
@@ -163,6 +150,7 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
         attachEvent.getUI().getPage().addBrowserWindowResizeListener(e -> onBrowserWindowResize());
+        onBrowserWindowResize();
     }
 
     /**
