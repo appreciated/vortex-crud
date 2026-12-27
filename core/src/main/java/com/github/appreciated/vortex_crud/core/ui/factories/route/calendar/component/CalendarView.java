@@ -15,6 +15,7 @@ import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithS
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
@@ -31,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 
+@CssImport("./vortex-calendar.css")
 public class CalendarView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
     private final CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute;
@@ -64,35 +66,11 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setLocale(getLocale());
         calendar.setSizeFull();
-        calendar.setMinHeight("540px");
-        calendar.getStyle()
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-15pct)")
-                .set("border-radius", "var(--lumo-border-radius-l)")
-                .set("padding", "12px");
+        calendar.addClassName("vortex-calendar");
+        calendar.setOption("headerToolbar", Map.of(
+                "left", "prev,next today", "center", "title", "right", "dayGridMonth,timeGridWeek,timeGridDay"));
         inMemoryData = new InMemoryEntryProvider<>();
         calendar.setEntryProvider(inMemoryData);
-
-        // Navigation toolbar for FullCalendar
-        com.vaadin.flow.component.button.Button prevBtn = new com.vaadin.flow.component.button.Button(
-                com.vaadin.flow.component.icon.VaadinIcon.ANGLE_LEFT.create(), e -> calendar.previous());
-        com.vaadin.flow.component.button.Button todayBtn = new com.vaadin.flow.component.button.Button(
-                "Today", e -> calendar.today());
-        com.vaadin.flow.component.button.Button nextBtn = new com.vaadin.flow.component.button.Button(
-                com.vaadin.flow.component.icon.VaadinIcon.ANGLE_RIGHT.create(), e -> calendar.next());
-        com.vaadin.flow.component.button.Button monthBtn = new com.vaadin.flow.component.button.Button(
-                "Month", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.DAY_GRID_MONTH));
-        com.vaadin.flow.component.button.Button weekBtn = new com.vaadin.flow.component.button.Button(
-                "Week", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.TIME_GRID_WEEK));
-        com.vaadin.flow.component.button.Button dayBtn = new com.vaadin.flow.component.button.Button(
-                "Day", e -> calendar.changeView(org.vaadin.stefan.fullcalendar.CalendarViewImpl.TIME_GRID_DAY));
-        for (var b : java.util.List.of(prevBtn, todayBtn, nextBtn, monthBtn, weekBtn, dayBtn)) {
-            b.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_SMALL);
-        }
-        com.vaadin.flow.component.orderedlayout.HorizontalLayout calendarToolbar =
-                new com.vaadin.flow.component.orderedlayout.HorizontalLayout(prevBtn, todayBtn, nextBtn, monthBtn, weekBtn, dayBtn);
-        calendarToolbar.setAlignItems(Alignment.CENTER);
-        calendarToolbar.setSpacing(true);
 
         // Add click listeners
         calendar.addEntryClickedListener(event -> {
@@ -105,7 +83,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         calendar.addTimeslotClickedListener(event -> {
             // When clicking on an empty timeslot, create a new entry
-            onAdd(event.getDate().atStartOfDay());
+            onAdd(event.getDateTime());
         });
 
         // Load entries and jump to the first entry's date if present
@@ -116,23 +94,20 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                 .findFirst()
                 .ifPresent(first -> calendar.gotoDate(first.toLocalDate()));
 
-        RouteHeader routeHeader = new RouteHeader(routeRenderer);
-        RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
-                false,
-                null,
-                event -> onAdd(null),
-                null,
-                null,
-                routeHeader);
-
-        SearchField search = new SearchField(event -> applyFilter(event.getValue()));
-
-        if (!detailRouteSetting.isHeaderHidden()) {
-            add(headerBar, search, calendarToolbar);
-        } else {
-            add(search, calendarToolbar);
+        boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
+        boolean canCreate = calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null;
+        var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
+                showHeader && canCreate ? event -> onAdd(null) : null, null, null,
+                showHeader ? new RouteHeader(routeRenderer) : new com.vaadin.flow.component.html.Div());
+        header.addClassName("calendar-heading");
+        if (calendarRoute.searchField() != null) {
+            SearchField search = new SearchField(event -> applyFilter(event.getValue()));
+            search.setClearButtonVisible(true);
+            search.setAriaLabel(search.getPlaceholder());
+            header.add(search);
         }
-
+        if (showHeader || calendarRoute.searchField() != null) add(header);
+        addClassName("vortex-calendar-view");
         add(calendar);
         setFlexGrow(1, calendar);
         setSizeFull();
@@ -140,6 +115,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     private void refreshCalendar() {
+        entryToEntityMap.clear();
         inMemoryData.removeAllEntries();
 
         // Fetch all entities and create entries
@@ -213,6 +189,9 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
 
+        if (calendarRoute.entryCustomizer() != null) {
+            calendarRoute.entryCustomizer().customize(entry, (ModelClass) entity, reflectionService);
+        }
         return entry;
     }
 

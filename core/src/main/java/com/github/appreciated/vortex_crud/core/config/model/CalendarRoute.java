@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import org.vaadin.stefan.fullcalendar.Entry;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
@@ -44,6 +46,15 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
     private FieldType titleField;
 
     private FieldType descriptionField;
+
+    /** Adjust the generated entry without changing the underlying record. */
+    @FunctionalInterface
+    public interface EntryCustomizer<M, F> extends java.io.Serializable {
+        void customize(Entry entry, M entity, ReflectionService<F> fields);
+    }
+
+    @lombok.Setter
+    private EntryCustomizer<ModelClass, FieldType> entryCustomizer;
 
     @lombok.NonNull
     private FieldType startDateField;

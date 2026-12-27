@@ -406,10 +406,23 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .iconFactory(VaadinIcon.CALENDAR::create)
                 .title("route.appointments.title")
                 .titleField(APPOINTMENT.STATUS)
+                .searchField(APPOINTMENT.CUSTOMER_NAME)
                 .startDateField(APPOINTMENT.START_TIME)
                 .endDateField(APPOINTMENT.END_TIME)
                 .form(appointmentForm)
-                .build();
+                .build()
+                .entryCustomizer((entry, row, fields) -> {
+                    String name = fields.getString(row, APPOINTMENT.CUSTOMER_NAME);
+                    String status = entry.getTitle();
+                    if (name != null && !name.isBlank()) entry.setTitle(name);
+                    entry.setDisplayMode(org.vaadin.stefan.fullcalendar.DisplayMode.BLOCK);
+                    if ("CANCELLED".equals(status)) {
+                        entry.addClassNames("is-cancelled");
+                        entry.setTitle(entry.getTitle() + " (cancelled)");
+                    } else if ("CONFIRMED".equals(status)) {
+                        entry.addClassNames("is-confirmed");
+                    }
+                });
 
         var personsRoute = JooqGridRoute.builder()
                 .dataStoreConfig(personConfig)

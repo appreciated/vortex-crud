@@ -1,0 +1,60 @@
+.vortex-calendar-view {
+    --cal-line: color-mix(in srgb, currentColor 14%, transparent);
+    --cal-tint: color-mix(in srgb, currentColor 5%, transparent);
+    --cal-surface: light-dark(#fff, #1d222b);
+    overflow: auto;
+}
+.vortex-calendar-view .calendar-heading {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.vortex-calendar-view .calendar-heading vaadin-text-field {
+    margin-inline-start: auto;
+    max-width: min(260px, 100%) !important;
+}
+.vortex-calendar-view .vortex-calendar.fc {
+    --fc-border-color: var(--cal-line);
+    --fc-outer-border-color: var(--cal-line);
+    --fc-page-bg-color: var(--cal-surface);
+    min-height: 490px;
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-toolbar {
+    margin-bottom: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-toolbar-title {
+    font-size: 1.25rem;
+    color: inherit;
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-button {
+    background: var(--cal-tint);
+    color: inherit;
+    border-color: var(--cal-line);
+    text-transform: capitalize;
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-button.fc-button-active {
+    background: light-dark(#e2ecfe, #283c5c);
+    color: light-dark(#184992, #b3ceff);
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-view-harness {
+    border-radius: 10px;
+    overflow: hidden;
+}
+.vortex-calendar-view .vortex-calendar.fc :is(td, th, .fc-scrollgrid) { border-color: var(--cal-line); }
+.vortex-calendar-view .vortex-calendar.fc .fc-col-header-cell { background: var(--cal-tint); }
+.vortex-calendar-view .vortex-calendar.fc .fc-col-header-cell-cushion { padding-block: 8px; }
+.vortex-calendar-view .vortex-calendar.fc .fc-event.is-confirmed {
+    --fc-event-text-color: light-dark(#086657, #80ddc1);
+    --fc-event-bg-color: light-dark(#dff4ee, #1c3735);
+    --fc-event-border-color: light-dark(#88b7aa, #335d56);
+}
+.vortex-calendar-view .vortex-calendar.fc .fc-event.is-cancelled {
+    --fc-event-text-color: light-dark(#993a50, #f8a6ac);
+    --fc-event-bg-color: light-dark(#fce8ea, #402832);
+    --fc-event-border-color: light-dark(#ddadb3, #714753);
+}
+.vortex-calendar-view .vortex-calendar.fc .is-cancelled .fc-event-title { text-decoration: line-through; }
+.vortex-calendar-view .vortex-calendar.fc .fc-event-time { flex-shrink: 0; }
+.vortex-calendar-view .vortex-calendar.fc .fc-event-title { overflow: hidden; text-overflow: ellipsis; }
