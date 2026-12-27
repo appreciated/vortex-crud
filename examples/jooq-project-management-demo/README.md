@@ -1,4 +1,6 @@
-# Project Management Platform Demo
+# Relayboard
+
+<img src="src/main/resources/static/logo.png" width="72" alt="Relayboard logo">
 
 A simplified project management platform demo built with Vortex CRUD and jOOQ, showcasing dynamic (custom) fields and a database-defined kanban workflow.
 

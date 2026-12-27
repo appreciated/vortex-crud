@@ -1,5 +1,7 @@
 # Ridgeline
 
+<img src="src/main/resources/static/logo.png" width="72" alt="Ridgeline logo">
+
 An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and SQLite.
 
 ![Ridgeline storefront showing product categories and gear](../../img/screenshot-ridgeline.png)

@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqAppli
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
+import com.vaadin.flow.server.AppShellSettings;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.theme.aura.Aura;
 import org.jooq.TableField;
@@ -28,6 +29,11 @@ import java.util.Map;
 public class Fader implements AppShellConfigurator {
     public static void main(String[] args) {
         SpringApplication.run(Fader.class, args);
+    }
+
+    @Override
+    public void configurePage(AppShellSettings settings) {
+        settings.addFavIcon("icon", "logo.png", "192x192");
     }
 
     @Bean
