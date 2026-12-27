@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.example.jooq;
 import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.ColorScheme;
 import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +13,8 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -29,11 +32,9 @@ class ReadmeScreenshotCaptureTest {
     void captureCoreViewScreenshots() {
         Path imgDir = Path.of("").toAbsolutePath().getParent().getParent().resolve("img");
         Map<String, String> routesToFiles = new LinkedHashMap<>();
-        routesToFiles.put("projects-list", "screenshot-grid-view.png");
         routesToFiles.put("projects-cards", "screenshot-card-view.png");
         routesToFiles.put("open-tasks", "screenshot-kanban-view.png");
         routesToFiles.put("done-tasks/1", "screenshot-master-detail-view.png");
-        routesToFiles.put("projects-list/1", "screenshot-form-view.png");
         routesToFiles.put("submenu", "screenshot-subroute-view.png");
 
         try (Playwright playwright = Playwright.create();
@@ -57,6 +58,42 @@ class ReadmeScreenshotCaptureTest {
                 page.waitForTimeout(1500);
                 page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve(entry.getValue())));
             }
+        }
+    }
+
+    @Test
+    void captureProjectForm() {
+        Path imgDir = Path.of("../../img").toAbsolutePath().normalize();
+        try (Playwright playwright = Playwright.create();
+             Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {
+            Page page = browser.newPage(new Browser.NewPageOptions().setViewportSize(1440, 960).setLocale("en-US"));
+            String base = "http://localhost:" + port + "/";
+            page.navigate(base + "login");
+            page.waitForSelector("vaadin-app-layout");
+            page.navigate(base + "projects-list");
+            var name = page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Filter Name"));
+            var description = page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Filter Description"));
+            name.fill("Alpha");
+            assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Alpha", new Locator.GetByTextOptions().setExact(true))).isVisible();
+            description.fill("no matching description");
+            assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Alpha", new Locator.GetByTextOptions().setExact(true))).isHidden();
+            description.fill("high-priority");
+            assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Alpha", new Locator.GetByTextOptions().setExact(true))).isVisible();
+            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-grid-view.png")));
+
+            page.navigate(base + "projects-list/1");
+            var iframe = page.locator(".tox-edit-area iframe");
+            assertThat(iframe).isVisible();
+            var editor = page.locator("vaadin-huge-rte");
+            assertTrue(editor.boundingBox().height < 270, "Editor should leave room for the rest of the form");
+            var canvas = page.frameLocator(".tox-edit-area iframe").locator("html");
+            assertThat(canvas).hasCSS("background-color", "rgb(29, 34, 43)");
+            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-form-view.png")));
+            var theme = page.locator("vaadin-button[title='Toggle dark mode']");
+            theme.click();
+            assertThat(canvas).hasCSS("background-color", "rgb(255, 255, 255)");
         }
     }
 }

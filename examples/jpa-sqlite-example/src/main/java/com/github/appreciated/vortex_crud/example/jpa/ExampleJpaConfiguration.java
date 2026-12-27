@@ -185,10 +185,14 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .titleField("name")
                 .fields(List.of(
                         JpaFormElement.builder("name", "route.projects.labels.name").build(),
-                        JpaFormElement.builder("description", "route.projects.labels.description").build(),
                         JpaFormElement.builder("budget", "route.projects.labels.budget").build(),
                         JpaFormElement.builder("tagsMulti", "route.projects.labels.tags_multi").build(),
+                        JpaFormElement.builder("active", "route.projects.labels.active").build(),
+                        JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
+                        JpaFormElement.builder("endDate", "route.projects.labels.end_date").build(),
+                        JpaFormElement.builder("description", "route.projects.labels.description").span(2).build(),
                         JpaCollectionElement.builder("route.projects.labels.tags_collection")
+                                .span(2)
                                 .field("projectTags")
                                 .listFactory(new ListCollectionFactory<>())
                                 .dialogFactory(new FormDialogFactory<>())
@@ -202,10 +206,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                                 JpaFormElement.builder("tag", "route.projects.labels.tag").build()
                                         ))
                                         .build())
-                                .build(),
-                        JpaFormElement.builder("active", "route.projects.labels.active").build(),
-                        JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
-                        JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()
+                                .build()
                 ))
                 .build();
 
@@ -277,7 +278,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 ))
                 .writeRoles(List.of("admin", "manager", "editor"))
                 .form(projectForm)
-                .build());
+                .build()
+                .filterableColumns(List.of("name", "description")));
         routes.put("open-tasks", JpaKanbanRoute.builder()
                 .iconFactory(TASKS::create)
                 .dataStoreConfig(taskConfig)
@@ -409,6 +411,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .iconFactory(CALENDAR::create)
                 .dataStoreConfig(projectConfig)
                 .titleField("name")
+                .searchField("name")
                 .startDateField("startDate")
                 .endDateField("endDate")
                 .descriptionField("description")

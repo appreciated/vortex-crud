@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import jakarta.validation.constraints.NotNull;
@@ -194,6 +195,14 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         return dslContext.fetchCount(getTable());
     }
 
+    @SuppressWarnings("unchecked")
+    private Condition conditionFor(RouteFilter<TableField<ModelClass, ?>> filter) {
+        if (filter instanceof ContainsRouteFilter<?> contains) {
+            return filter.field().cast(String.class).containsIgnoreCase(contains.value());
+        }
+        return ((Field<Object>) filter.field()).eq(filter.value());
+    }
+
     @Override
     public int countWhereColumnLike(TableField<ModelClass, ?> filterField, String filterValue) {
         return dslContext.fetchCount(
@@ -208,7 +217,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         org.jooq.Condition condition = DSL.trueCondition();
         if (filters != null) {
             for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(((Field<Object>) filter.field()).eq(filter.value()));
+                condition = condition.and(conditionFor(filter));
             }
         }
         return dslContext.fetchCount(getTable(), condition);
@@ -220,7 +229,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         org.jooq.Condition condition = DSL.trueCondition();
         if (filters != null) {
             for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(((Field<Object>) filter.field()).eq(filter.value()));
+                condition = condition.and(conditionFor(filter));
             }
         }
         return dslContext.select()
@@ -239,7 +248,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         org.jooq.Condition condition = DSL.field(searchField).like("%" + searchValue + "%");
         if (filters != null) {
             for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(((Field<Object>) filter.field()).eq(filter.value()));
+                condition = condition.and(conditionFor(filter));
             }
         }
         return dslContext.select()
@@ -258,7 +267,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         org.jooq.Condition condition = DSL.field(searchField).like("%" + searchValue + "%");
         if (filters != null) {
             for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(((Field<Object>) filter.field()).eq(filter.value()));
+                condition = condition.and(conditionFor(filter));
             }
         }
         return dslContext.fetchCount(

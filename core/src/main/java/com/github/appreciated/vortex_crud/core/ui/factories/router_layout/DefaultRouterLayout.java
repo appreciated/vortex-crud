@@ -93,11 +93,15 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             UI ui = UI.getCurrent();
             if (ui != null) {
                 var themeList = ui.getElement().getThemeList();
-                if (themeList.contains(com.vaadin.flow.theme.lumo.Lumo.DARK)) {
+                var scheme = ui.getPage().getColorScheme();
+                if (scheme == com.vaadin.flow.component.page.ColorScheme.Value.DARK
+                        || themeList.contains(com.vaadin.flow.theme.lumo.Lumo.DARK)) {
                     themeList.remove(com.vaadin.flow.theme.lumo.Lumo.DARK);
+                    ui.getPage().setColorScheme(com.vaadin.flow.component.page.ColorScheme.Value.LIGHT);
                     themeToggle.setIcon(VaadinIcon.MOON_O.create());
                 } else {
                     themeList.add(com.vaadin.flow.theme.lumo.Lumo.DARK);
+                    ui.getPage().setColorScheme(com.vaadin.flow.component.page.ColorScheme.Value.DARK);
                     themeToggle.setIcon(VaadinIcon.SUN_O.create());
                 }
             }

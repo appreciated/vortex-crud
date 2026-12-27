@@ -8,7 +8,12 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.grid.HeaderRow;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -44,16 +49,44 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
             filters.add(new StaticRouteFilter<>(typedRouteRenderer.parentRouteField(),
                     java.util.Objects.requireNonNull(parentId, "Missing list parent")));
         }
-        var dataProvider = new GenericFilterableDataProvider<>(dataStore, typedRouteRenderer.searchField(), filters)
+        var activeFilters = new ArrayList<>(filters);
+        var columnFilters = typedRouteRenderer.filterableColumns();
+        var dataProvider = new GenericFilterableDataProvider<>(dataStore,
+                columnFilters.isEmpty() ? typedRouteRenderer.searchField() : null, activeFilters)
                 .withConfigurableFilter();
 
         Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
+        var inputs = new LinkedHashMap<Column<Object>, TextField>();
+        var values = new LinkedHashMap<FieldType, String>();
 
         // Iterate over the fields defined in the configuration
         for (InternalFormElement<FieldType> field : typedRouteRenderer.columns()) {
             FieldType fieldName = field.field();
             Field<ModelClass, FieldType, RepositoryType> dataStoreField = fieldsConfig.get(fieldName);
+            int previousColumns = getColumns().size();
             context.columnCallbackRegistry().getCallback(typedRouteRenderer).addColumn(this, field, table, dataStoreField);
+            if (columnFilters.contains(fieldName) && getColumns().size() == previousColumns + 1) {
+                var input = new TextField();
+                input.setAriaLabel("Filter " + getTranslation(field.label()));
+                input.setPlaceholder(getTranslation("search.caption"));
+                input.setClearButtonVisible(true);
+                input.setWidthFull();
+                input.setValueChangeMode(ValueChangeMode.LAZY);
+                input.addThemeName("small");
+                input.addValueChangeListener(event -> {
+                    if (event.getValue().isBlank()) values.remove(fieldName);
+                    else values.put(fieldName, event.getValue().strip());
+                    activeFilters.clear();
+                    activeFilters.addAll(filters);
+                    values.forEach((key, value) -> activeFilters.add(new ContainsRouteFilter<>(key, value)));
+                    dataProvider.refreshAll();
+                });
+                inputs.put(getColumns().getLast(), input);
+            }
+        }
+        if (!inputs.isEmpty()) {
+            HeaderRow row = appendHeaderRow();
+            inputs.forEach((column, input) -> row.getCell(column).setComponent(input));
         }
 
         setDataProvider(dataProvider);

@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.jpa.service.config;
 
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import jakarta.persistence.Id;
@@ -417,7 +418,10 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                     if (field != null) {
                         field.setAccessible(true);
                         field.set(probe, convertToFieldType(filter.value(), field.getType()));
-                        matcher = matcher.withMatcher(filter.field(), ExampleMatcher.GenericPropertyMatchers.exact());
+                        var propertyMatcher = filter instanceof ContainsRouteFilter<?>
+                                ? ExampleMatcher.GenericPropertyMatchers.contains()
+                                : ExampleMatcher.GenericPropertyMatchers.exact();
+                        matcher = matcher.withMatcher(filter.field(), propertyMatcher);
                     }
                 }
             }

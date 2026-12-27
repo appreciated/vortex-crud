@@ -234,11 +234,14 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .titleField(PROJECTS.NAME)
                 .fields(List.of(
                         JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECTS.DESCRIPTION, "route.projects.labels.description").build(),
                         JooqFormElement.of(PROJECTS.BUDGET, "route.projects.labels.budget").build(),
                         JooqFormElement.of(PROJECTS.TAGS_MULTI, "route.projects.labels.tags_multi").build(),
                         JooqFormElement.of(PROJECTS.ACTIVE, "route.projects.labels.active").build(),
+                        JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
+                        JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build(),
+                        JooqFormElement.of(PROJECTS.DESCRIPTION, "route.projects.labels.description").span(2).build(),
                         JooqCollection.builder()
+                                .span(2)
                                 .label("route.projects.labels.tags_collection")
                                 .field(PROJECT_TAGS.TAG)
                                 .listFactory(new ListCollectionFactory<>())
@@ -251,9 +254,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         .titleField(PROJECT_TAGS.TAG)
                                         .fields(List.of(JooqFormElement.of(PROJECT_TAGS.TAG, "route.projects.labels.tag").build()))
                                         .build())
-                                .build(),
-                        JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
-                        JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build()
+                                .build()
                 ))
                 .build();
 
@@ -334,7 +335,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 ))
                 .writeRoles(List.of("admin", "manager", "editor"))
                 .form(projectForm)
-                .build());
+                .build()
+                .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION)));
         routes.put("open-tasks", JooqKanbanRoute.builder()
                 .iconFactory(VaadinIcon.TASKS::create)
                 .dataStoreConfig(tasksConfig)
@@ -449,6 +451,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .iconFactory(CALENDAR::create)
                 .dataStoreConfig(projectsConfig)
                 .titleField(PROJECTS.NAME)
+                .searchField(PROJECTS.NAME)
                 .startDateField(PROJECTS.START_DATE)
                 .endDateField(PROJECTS.END_DATE)
                 .descriptionField(PROJECTS.DESCRIPTION)

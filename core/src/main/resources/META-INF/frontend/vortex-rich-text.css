@@ -1,0 +1,33 @@
+vaadin-huge-rte {
+    --editor-base: light-dark(#fff, #1d222b);
+    --editor-toolbar: light-dark(#f5f7fa, #262c36);
+    --editor-ink: light-dark(#19202a, #e8ebf2);
+    --editor-line: light-dark(#dce2e9, #3a424e);
+}
+vaadin-huge-rte .tox:has(.tox-edit-area) { border: 1px solid var(--editor-line); border-radius: 8px; }
+vaadin-huge-rte .tox :is(.tox-editor-header, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-statusbar, .tox-menubtn) {
+    background: var(--editor-toolbar) !important;
+    color: var(--editor-ink);
+    box-shadow: none;
+    border-color: var(--editor-line);
+}
+vaadin-huge-rte .tox :is(.tox-edit-area__iframe, .tox-edit-area) {
+    color-scheme: inherit !important;
+    background: var(--editor-base) !important;
+}
+vaadin-huge-rte .tox :is(.tox-tbtn, .tox-statusbar__path-item, .tox-mbtn) { color: var(--editor-ink); }
+vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn) svg,
+vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn) svg path:not([fill="none"]) { fill: var(--editor-ink) !important; }
+vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn):hover,
+vaadin-huge-rte .tox .tox-tbtn--enabled {
+    background: color-mix(in srgb, var(--editor-ink) 14%, var(--editor-toolbar));
+    color: var(--editor-ink);
+}
+vaadin-huge-rte .tox :is(.tox-menu, .tox-collection__item, .tox-dialog, .tox-dialog__header, .tox-dialog__footer) {
+    background: var(--editor-toolbar);
+    color: var(--editor-ink);
+}
+vaadin-huge-rte .tox .tox-collection__item--active {
+    background: color-mix(in srgb, var(--editor-ink) 14%, var(--editor-toolbar));
+    color: var(--editor-ink);
+}
