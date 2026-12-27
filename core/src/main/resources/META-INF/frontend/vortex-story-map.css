@@ -80,12 +80,12 @@
 .vortex-story-map .story-cell {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 10px;
     min-height: 114px;
-    padding: 7px;
+    padding: 8px;
     border: 1px solid var(--story-outline);
     border-radius: var(--story-radius);
-    background: color-mix(in srgb, var(--story-card-surface) 55%, var(--story-canvas));
+    background: color-mix(in srgb, var(--story-card-surface) 18%, var(--story-canvas));
 }
 .vortex-story-map .story-cell-empty { border-style: dashed; background: transparent; }
 .vortex-story-map .story-cell.v-drag-over-target, .vortex-story-map .story-slice.v-drag-over-target {
@@ -94,19 +94,42 @@
     background: var(--story-backbone);
 }
 .vortex-story-map .story-card {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 10px 11px;
+    gap: 6px;
+    box-sizing: border-box;
+    min-height: 112px;
+    padding: 12px;
     background: var(--story-card-surface);
     border: 1px solid var(--story-outline);
     border-radius: var(--story-radius);
-    box-shadow: var(--aura-shadow-xs, 0 1px 3px #0001);
+    box-shadow: 0 1px 2px #0002, 0 3px 6px #0002;
     cursor: grab;
     overflow-wrap: anywhere;
 }
-.vortex-story-map .story-card:hover { border-color: var(--story-accent); }
-.vortex-story-map .story-title { font-weight: 650; font-size: .91rem; line-height: 1.25; }
+.vortex-story-map .story-card:hover {
+    border-color: var(--story-accent);
+    box-shadow: 0 2px 6px #0003, 0 6px 12px #0002;
+}
+.vortex-story-map .story-card:active { cursor: grabbing; }
+.vortex-story-map .story-card::after {
+    content: "";
+    position: absolute;
+    top: 13px;
+    inset-inline-end: 10px;
+    width: 7px;
+    height: 11px;
+    background: radial-gradient(circle, currentColor 1px, transparent 1.25px) 0 0 / 4px 4px;
+    opacity: .35;
+    pointer-events: none;
+}
+.vortex-story-map .story-title {
+    padding-inline-end: 10px;
+    font-weight: 650;
+    font-size: .94rem;
+    line-height: 1.25;
+}
 .vortex-story-map .story-description {
     font-size: .78rem;
     line-height: 1.35;
@@ -118,6 +141,7 @@
 }
 .vortex-story-map .story-status {
     width: fit-content;
+    margin-top: auto;
     border-radius: 999px;
     padding: 2px 7px;
     font-size: .71rem;
@@ -127,9 +151,3 @@
 }
 .vortex-story-map .story-status[data-status="done"] { color: light-dark(#16664d, #9de4b9); }
 .vortex-story-map .story-status[data-status="in_progress"] { color: var(--story-accent); border-color: var(--story-accent); }
-.vortex-story-map .story-add {
-    align-self: flex-start;
-    margin-top: auto;
-    color: var(--story-accent);
-}
-.vortex-story-map .story-cell-empty .story-add { align-self: center; margin: auto; }

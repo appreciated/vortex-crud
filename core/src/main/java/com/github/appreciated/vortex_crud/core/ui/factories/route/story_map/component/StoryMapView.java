@@ -25,7 +25,6 @@ import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.dnd.EffectAllowed;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -83,14 +82,16 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 false,
                 false,
                 null,
-                event -> {
-                    String createRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), "create");
-                    getUI().ifPresent(ui -> ui.navigate(createRoute));
-                },
+                null,
                 null,
                 null,
                 routeHeader
         );
+        if (storyMapRoute.form() != null) {
+            Button addStory = new Button("Add story", event -> openCreateDialog());
+            addStory.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            headerBar.add(addStory);
+        }
 
         if (storyMapRoute.searchField() != null) {
             SearchField searchField = new SearchField(e -> {
@@ -208,14 +209,6 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         for (Object card : cellCards) {
             cell.add(createCardComponent(card));
-        }
-
-        if (storyMapRoute.form() != null) {
-            Button addButton = new Button("Add story", VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(col, slice));
-            addButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-            addButton.addClassName("story-add");
-            addButton.setAriaLabel("Add story to " + col.label() + " in " + slice.label());
-            cell.add(addButton);
         }
 
         DropTarget<Div> dropTarget = DropTarget.create(cell);
@@ -340,22 +333,14 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     @SuppressWarnings("unchecked")
-    private void openQuickCreateDialog(AxisEntry col, AxisEntry slice) {
+    private void openCreateDialog() {
         VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory =
                 storyMapRoute.dialogFactory() != null ? storyMapRoute.dialogFactory() : new FormDialogFactory<>();
         VortexCrudDataStore<FieldType, ModelClass> typedStore =
                 (VortexCrudDataStore<FieldType, ModelClass>) storyMapRoute.dataStoreInstance();
 
-        FormDialogPayload.Builder<FieldType> payloadBuilder = FormDialogPayload.<FieldType>builder()
-                .field(storyMapRoute.columnField(), col.id())
-                .field(storyMapRoute.rowField(), slice.id());
-        Object parentId = resolveParentEntityId();
-        if (storyMapRoute.parentField() != null && parentId != null) {
-            payloadBuilder.field(storyMapRoute.parentField(), parentId);
-        }
-
         Dialog dialog = dialogFactory.create(
-                payloadBuilder.build(),
+                FormDialogPayload.withField(storyMapRoute.parentField(), resolveParentEntityId()),
                 storyMapRoute.form(),
                 null,
                 typedStore,

@@ -6,7 +6,7 @@ A simplified project management platform demo built with Vortex CRUD and jOOQ, s
 
 ![Shopper journey with activities across the top and stories grouped into releases](../../img/screenshot-story-map-view.png)
 
-Open [Story Map](http://localhost:8081/shopper-journey) to follow a shopper from finding gear through pickup. Drag a story across activities or release slices, use **Add story** to start in a cell, or open a story to edit its activity and release. The original milestone-and-sprint map remains at `/story-map`.
+Open [Story Map](http://localhost:8081/shopper-journey) to follow a shopper from finding gear through pickup. Use **Add story** above the map and choose an activity and release in the form. Drag a card to move it or open it to edit the story. The original milestone-and-sprint map remains at `/story-map`.
 
 ![Task hierarchy in the project management demo](../../img/screenshot-tree-grid-view.png)
 

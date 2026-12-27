@@ -19,6 +19,6 @@
 vaadin-app-layout .vortex-story-map {
     --story-accent: light-dark(#7036ab, #cc9bf8);
     --story-backbone: color-mix(in srgb, var(--story-accent) 7%, var(--story-card-surface));
-    --story-card-surface: light-dark(#fff, #22252b);
+    --story-card-surface: light-dark(#fff, #292c33);
     --story-canvas: light-dark(#f5f6f8, #191c21);
 }

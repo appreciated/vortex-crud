@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ColorScheme;
 import com.microsoft.playwright.options.LoadState;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,20 @@ class ReadmeScreenshotCaptureTest {
                     assertThat(target).containsText("Search by product name");
                     page.reload();
                     assertThat(target).containsText("Search by product name");
+
+                    var addStory = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add story").setExact(true));
+                    assertThat(addStory).hasCount(1);
+                    addStory.click();
+                    var dialog = page.getByRole(AriaRole.DIALOG);
+                    dialog.getByLabel("Title").fill("Check stock near me");
+                    dialog.getByLabel("Activity").fill("Find gear");
+                    page.locator("vaadin-combo-box-item:visible").getByText("Find gear", new Locator.GetByTextOptions().setExact(true)).click();
+                    dialog.getByLabel("Release").fill("Next release");
+                    page.locator("vaadin-combo-box-item:visible").getByText("Next release", new Locator.GetByTextOptions().setExact(true)).click();
+                    dialog.locator("vaadin-select").click();
+                    page.locator("vaadin-select-item:visible").getByText("To Do", new Locator.GetByTextOptions().setExact(true)).click();
+                    dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save").setExact(true)).click();
+                    assertThat(target).containsText("Check stock near me");
                 }
             }
         }
