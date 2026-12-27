@@ -15,6 +15,7 @@ dependencies {
         exclude(group = "com.vaadin", module = "copilot")
     }
     implementation(libs.vaadin.dev.server)
+    implementation(project(":charts:vega-lite"))
     implementation(project(":security:userstore-local"))
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)

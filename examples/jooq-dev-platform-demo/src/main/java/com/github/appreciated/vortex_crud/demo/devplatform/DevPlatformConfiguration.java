@@ -885,7 +885,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var issueWorkflow = StaticKanbanWorkflow.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .transition(IssueState.OPEN, List.of(IssueState.CLOSED))
+                .transition(IssueState.OPEN, List.of(IssueState.IN_PROGRESS, IssueState.CLOSED))
+                .transition(IssueState.IN_PROGRESS, List.of(IssueState.OPEN, IssueState.CLOSED))
                 .transition(IssueState.CLOSED, List.of(IssueState.OPEN))
                 .build();
 
@@ -1000,11 +1001,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
-        routes.put("dashboard", CustomRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("dashboard", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.dashboard.title")
                         .iconFactory(VaadinIcon.DASHBOARD::create)
                 .defaultRoute(true)
-                .componentClass(DashboardView.class)
+                .section((context, query) -> new DashboardView(usersConfig.dataStoreInstance(), issueConfig.dataStoreInstance(),
+                        pullRequestConfig.dataStoreInstance(), context.reflectionService()))
                 .build());
 
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()

@@ -22,4 +22,5 @@ include(
     ":examples:jooq-ressource-planner-demo",
     ":examples:jooq-music-demo",
     ":examples:jooq-shopping-demo",
+    ":charts:vega-lite",
 )

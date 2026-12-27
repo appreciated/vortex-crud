@@ -1,6 +1,12 @@
-# Development Platform Demo
+# Mergeyard
+
+<img src="src/main/resources/static/logo.png" width="72" alt="Mergeyard logo">
 
 A simplified GitHub/GitLab-style platform demo built with Vortex CRUD and jOOQ, showcasing custom fields support.
+
+The dashboard shows issues you reported or were assigned, and pull requests you opened. Hover over the bars for counts, or open a table row to see the issue or pull request.
+
+![Mergeyard's workload and pull request dashboard](../../img/screenshot-mergeyard-dashboard.png)
 
 ![Repository browser and main navigation](../../img/screenshot-dev-repositories.png)
 

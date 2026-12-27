@@ -15,6 +15,7 @@ dependencies {
         exclude(group = "com.vaadin", module = "copilot")
     }
     implementation(libs.vaadin.dev.server)
+    implementation(project(":charts:vega-lite"))
     implementation(project(":security:userstore-local"))
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
@@ -69,13 +70,13 @@ jooq {
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Issues"
                         includeExpression = "issue.state"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.PullRequests"
                         includeExpression = "pull_request.state"
                         includeTypes = "VARCHAR"
                     }

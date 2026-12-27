@@ -21,6 +21,11 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
 
     @Test
     void captureCalendarScreenshot() {
-        capture("appointments", "screenshot-calendar-view.png", "vaadin-app-layout", true);
+        capture("appointments", "screenshot-calendar-view.png", ".calendar-period:not(:empty)", true);
+    }
+
+    @Test
+    void captureLoadDashboard() {
+        capture("load", "screenshot-slotwell-dashboard.png", "demo-vega-chart svg.marks", true);
     }
 }

@@ -223,6 +223,8 @@ Comprehensive examples demonstrating all available field types, route renderers,
 ## Domain-Specific Demos
 The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explains which features each app exercises and lists the remaining use cases to test.
 
+- **[Vega-Lite charts](charts/vega-lite)** are available as an opt-in framework module. Mergeyard and Slotwell render responsive charts from their configured data stores.
+
 - **[Ridgeline shopping demo](examples/jooq-shopping-demo)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps and competing orders for limited stock.
 
 - **[Fader music demo](examples/jooq-music-demo)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.

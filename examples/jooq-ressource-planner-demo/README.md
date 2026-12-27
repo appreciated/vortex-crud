@@ -1,4 +1,6 @@
-# Resource Planner Demo
+# Slotwell
+
+<img src="src/main/resources/static/logo.png" width="72" alt="Slotwell logo">
 
 A resource planning application built with Vortex CRUD and jOOQ, managing appointments, rooms, and personnel.
 
@@ -17,6 +19,10 @@ The example links use localhost. Other visitors need a reachable host. The demo 
 Open [staff login](http://localhost:8083/login) with the local demo account `max@mustermann.de` and password `password`. The application launcher disables automatic staff login. The calendar initially opens on the seeded appointments. Select **Today** and navigate to the booked day to see new appointments.
 
 ![Staff calendar](../../img/screenshot-calendar-view.png)
+
+Open **Appointment load** to compare daily appointment counts and scheduled hours. Changing the week updates both charts and the totals.
+
+![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)
 
 ## Features
 

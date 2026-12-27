@@ -8,6 +8,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.view.BookingView;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.view.LoadDashboard;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
@@ -447,6 +448,11 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .build());
 
         routes.put("appointments", appointmentsRoute);
+        routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.load.title")
+                .iconFactory(VaadinIcon.CHART::create)
+                .section((context, query) -> new LoadDashboard(appointmentConfig.dataStoreInstance(), context.reflectionService()))
+                .build());
         routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.booking-links.title")
                 .iconFactory(VaadinIcon.LINK::create)
