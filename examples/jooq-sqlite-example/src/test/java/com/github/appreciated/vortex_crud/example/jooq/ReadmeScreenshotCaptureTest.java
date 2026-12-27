@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -79,6 +80,10 @@ class ReadmeScreenshotCaptureTest {
             assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Alpha", new Locator.GetByTextOptions().setExact(true))).isHidden();
             description.fill("high-priority");
             assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Alpha", new Locator.GetByTextOptions().setExact(true))).isVisible();
+            name.fill("");
+            description.fill("");
+            assertThat(page.locator("vaadin-grid-cell-content").getByText("Project Beta", new Locator.GetByTextOptions().setExact(true))).isVisible();
+            description.blur();
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-grid-view.png")));
 
@@ -87,6 +92,11 @@ class ReadmeScreenshotCaptureTest {
             assertThat(iframe).isVisible();
             var editor = page.locator("vaadin-huge-rte");
             assertTrue(editor.boundingBox().height < 270, "Editor should leave room for the rest of the form");
+            var input = page.locator("vaadin-text-field").filter(new Locator.FilterOptions()
+                    .setHas(page.getByText("Name", new Page.GetByTextOptions().setExact(true)))).first();
+            var inputRadius = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).borderRadius");
+            var editorOutline = iframe.locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' tox ')][1]");
+            assertEquals(inputRadius, editorOutline.evaluate("outline => getComputedStyle(outline).borderRadius"));
             var canvas = page.frameLocator(".tox-edit-area iframe").locator("html");
             assertThat(canvas).hasCSS("background-color", "rgb(29, 34, 43)");
             page.waitForLoadState(LoadState.NETWORKIDLE);

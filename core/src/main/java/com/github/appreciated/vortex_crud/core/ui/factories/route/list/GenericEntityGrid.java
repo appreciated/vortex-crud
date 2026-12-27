@@ -6,9 +6,11 @@ import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDa
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.grid.HeaderRow;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 
@@ -22,6 +24,7 @@ import java.util.Map;
  * {@link RouteRenderer}. It also supports click events for rows to navigate to a detailed view of each entity.
  */
 
+@CssImport("./vortex-column-filters.css")
 public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Grid<Object> {
 
     private final  VortexCrudPathToRouteResolver routeResolver;
@@ -68,7 +71,11 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
             if (columnFilters.contains(fieldName) && getColumns().size() == previousColumns + 1) {
                 var input = new TextField();
                 input.setAriaLabel("Filter " + getTranslation(field.label()));
-                input.setPlaceholder(getTranslation("search.caption"));
+                input.setPlaceholder("Filter…");
+                var searchIcon = VaadinIcon.SEARCH.create();
+                searchIcon.getElement().setAttribute("aria-hidden", "true");
+                input.setPrefixComponent(searchIcon);
+                input.addClassName("vortex-column-filter");
                 input.setClearButtonVisible(true);
                 input.setWidthFull();
                 input.setValueChangeMode(ValueChangeMode.LAZY);
@@ -86,6 +93,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         }
         if (!inputs.isEmpty()) {
             HeaderRow row = appendHeaderRow();
+            getColumns().forEach(column -> row.getCell(column).setPartName("vortex-column-filter-cell"));
             inputs.forEach((column, input) -> row.getCell(column).setComponent(input));
         }
 

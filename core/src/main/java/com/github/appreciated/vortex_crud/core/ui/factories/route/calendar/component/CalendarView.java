@@ -15,13 +15,19 @@ import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithS
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
 import com.vaadin.flow.data.provider.Query;
 import jakarta.annotation.Nullable;
 import org.vaadin.stefan.fullcalendar.Entry;
+import org.vaadin.stefan.fullcalendar.CalendarViewImpl;
 import org.vaadin.stefan.fullcalendar.FullCalendar;
 import org.vaadin.stefan.fullcalendar.FullCalendarBuilder;
 import org.vaadin.stefan.fullcalendar.dataprovider.InMemoryEntryProvider;
@@ -30,6 +36,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.*;
 
 @CssImport("./vortex-calendar.css")
@@ -67,10 +75,9 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         calendar.setLocale(getLocale());
         calendar.setSizeFull();
         calendar.addClassName("vortex-calendar");
-        calendar.setOption("headerToolbar", Map.of(
-                "left", "prev,next today", "center", "title", "right", "dayGridMonth,timeGridWeek,timeGridDay"));
         inMemoryData = new InMemoryEntryProvider<>();
         calendar.setEntryProvider(inMemoryData);
+        Div toolbar = createToolbar(calendar);
 
         // Add click listeners
         calendar.addEntryClickedListener(event -> {
@@ -108,10 +115,52 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
         if (showHeader || calendarRoute.searchField() != null) add(header);
         addClassName("vortex-calendar-view");
-        add(calendar);
+        add(toolbar, calendar);
         setFlexGrow(1, calendar);
         setSizeFull();
         setPadding(true);
+    }
+
+    private Div createToolbar(FullCalendar calendar) {
+        var previous = new Button(VaadinIcon.ANGLE_LEFT.create(), event -> calendar.previous());
+        previous.setAriaLabel("Previous period");
+        var next = new Button(VaadinIcon.ANGLE_RIGHT.create(), event -> calendar.next());
+        next.setAriaLabel("Next period");
+        var today = new Button("Today", event -> calendar.today());
+        var navigation = new Div(previous, today, next);
+        navigation.addClassName("calendar-controls");
+
+        var month = new Button("Month", event -> calendar.changeView(CalendarViewImpl.DAY_GRID_MONTH));
+        var week = new Button("Week", event -> calendar.changeView(CalendarViewImpl.TIME_GRID_WEEK));
+        var day = new Button("Day", event -> calendar.changeView(CalendarViewImpl.TIME_GRID_DAY));
+        var views = new Div(month, week, day);
+        views.addClassName("calendar-controls");
+
+        var title = new H2();
+        title.addClassName("calendar-period");
+        title.getElement().setAttribute("aria-live", "polite");
+        var toolbar = new Div(navigation, title, views);
+        toolbar.addClassName("calendar-toolbar");
+        calendar.addDatesRenderedListener(event -> {
+            LocalDate start = event.getIntervalStart();
+            var view = event.getViewName();
+            var date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(getLocale());
+            title.setText(switch (view) {
+                case "timeGridDay" -> date.format(start);
+                case "timeGridWeek" -> date.format(start) + " – " + date.format(event.getIntervalEnd().minusDays(1));
+                default -> DateTimeFormatter.ofPattern("LLLL yyyy", getLocale()).format(start);
+            });
+            setSelected(month, view.equals("dayGridMonth"));
+            setSelected(week, view.equals("timeGridWeek"));
+            setSelected(day, view.equals("timeGridDay"));
+        });
+        return toolbar;
+    }
+
+    private static void setSelected(Button button, boolean selected) {
+        if (selected) button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        else button.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        button.getElement().setAttribute("aria-pressed", String.valueOf(selected));
     }
 
     private void refreshCalendar() {

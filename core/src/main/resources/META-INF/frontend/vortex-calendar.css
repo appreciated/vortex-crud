@@ -19,24 +19,26 @@
     --fc-page-bg-color: var(--cal-surface);
     min-height: 490px;
 }
-.vortex-calendar-view .vortex-calendar.fc .fc-toolbar {
-    margin-bottom: 12px;
-    gap: 8px;
-    flex-wrap: wrap;
+.vortex-calendar-view .calendar-toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--vaadin-gap-s, 8px);
+    width: 100%;
 }
-.vortex-calendar-view .vortex-calendar.fc .fc-toolbar-title {
+.vortex-calendar-view .calendar-period {
+    margin: 0;
     font-size: 1.25rem;
     color: inherit;
 }
-.vortex-calendar-view .vortex-calendar.fc .fc-button {
-    background: var(--cal-tint);
-    color: inherit;
-    border-color: var(--cal-line);
-    text-transform: capitalize;
+.vortex-calendar-view .calendar-controls {
+    display: flex;
+    gap: var(--vaadin-gap-xs, 4px);
 }
-.vortex-calendar-view .vortex-calendar.fc .fc-button.fc-button-active {
-    background: light-dark(#e2ecfe, #283c5c);
-    color: light-dark(#184992, #b3ceff);
+.vortex-calendar-view .calendar-controls:last-child { justify-content: flex-end; }
+@media (max-width: 760px) {
+    .vortex-calendar-view .calendar-toolbar { grid-template-columns: 1fr 1fr; }
+    .vortex-calendar-view .calendar-period { grid-column: 1 / -1; grid-row: 1; text-align: center; }
 }
 .vortex-calendar-view .vortex-calendar.fc .fc-view-harness {
     border-radius: 10px;

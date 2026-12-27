@@ -1,0 +1,13 @@
+vaadin-grid::part(vortex-column-filter-cell) {
+    background: color-mix(in srgb, currentColor 3%, transparent);
+    padding-block: 4px;
+}
+vaadin-text-field.vortex-column-filter {
+    --vaadin-input-field-border-radius: var(--vaadin-radius-s, var(--lumo-border-radius-s, 5px));
+    max-width: 24rem;
+}
+vaadin-text-field.vortex-column-filter vaadin-icon[slot="prefix"] {
+    width: 14px;
+    height: 14px;
+    opacity: .66;
+}

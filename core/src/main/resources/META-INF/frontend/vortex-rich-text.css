@@ -4,7 +4,11 @@ vaadin-huge-rte {
     --editor-ink: light-dark(#19202a, #e8ebf2);
     --editor-line: light-dark(#dce2e9, #3a424e);
 }
-vaadin-huge-rte .tox:has(.tox-edit-area) { border: 1px solid var(--editor-line); border-radius: 8px; }
+vaadin-huge-rte .tox:has(.tox-edit-area) {
+    border: 1px solid var(--editor-line);
+    border-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px))) !important;
+    overflow: clip !important;
+}
 vaadin-huge-rte .tox :is(.tox-editor-header, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-statusbar, .tox-menubtn) {
     background: var(--editor-toolbar) !important;
     color: var(--editor-ink);
