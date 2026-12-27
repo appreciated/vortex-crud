@@ -1,8 +1,6 @@
 :root {
     --aura-accent-color-light: #7742ad;
     --aura-accent-color-dark: #c997ff;
-    --aura-background-color-light: #f8f2fb;
-    --aura-background-color-dark: #1b1423;
 }
 .vortex-navbar-title {
     display: flex;
@@ -20,7 +18,7 @@
 }
 vaadin-app-layout .vortex-story-map {
     --story-accent: light-dark(#7036ab, #cc9bf8);
-    --story-backbone: light-dark(#e9dcf5, #372447);
-    --story-card-surface: light-dark(#fffcff, #2b2034);
-    --story-canvas: light-dark(#f5edf9, #211827);
+    --story-backbone: color-mix(in srgb, var(--story-accent) 7%, var(--story-card-surface));
+    --story-card-surface: light-dark(#fff, #22252b);
+    --story-canvas: light-dark(#f5f6f8, #191c21);
 }
