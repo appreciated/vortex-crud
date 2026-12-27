@@ -28,7 +28,7 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .links, .ridgeline .nav-link { display: flex; align-items: center; gap: 8px; }
 .ridgeline .links { gap: 22px; }
 .ridgeline .nav-link { font-weight: 600; white-space: nowrap; }
-.ridgeline .nav-link vaadin-icon { width: 18px; height: 18px; }
+.ridgeline .nav-icon { width: 18px; height: 18px; }
 .ridgeline .cart-count { background: #e9eee2; border-radius: 20px; padding: 1px 8px; }
 .ridgeline .content { max-width: 1348px; padding: 24px 24px 60px; margin: auto; }
 .ridgeline .hero {

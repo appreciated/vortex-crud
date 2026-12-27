@@ -9,7 +9,6 @@ import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.*;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
@@ -18,6 +17,7 @@ import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import org.jooq.TableField;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionOperations;
@@ -27,7 +27,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
-import static com.vaadin.flow.component.icon.VaadinIcon.*;
+import static io.github.dr0idbot.vlucide.LucideIcon.*;
 
 @SpringComponent
 @UIScope
@@ -90,11 +90,11 @@ public class Storefront extends Div implements RouterLayout {
         search.setClearButtonVisible(true);
         search.addKeyPressListener(Key.ENTER,
                 e -> UI.getCurrent().navigate("shop", QueryParameters.simple(Map.of("q", search.getValue().strip()))));
-        var cart = nav("cart", "Cart", CART);
+        var cart = nav("cart", "Cart", SHOPPING_CART);
         count.addClassName("cart-count");
         cart.add(count);
         add(box("mast", link("shop", "RIDGELINE", "brand"), search,
-                box("links", nav("saved", "Saved", HEART_O), nav("orders", "Orders", PACKAGE), cart)));
+                box("links", nav("saved", "Saved", HEART), nav("orders", "Orders", PACKAGE), cart)));
     }
 
     private int number(Object row, TableField<?, ?> field) { return (int) fields.getValue(row, field); }
@@ -282,7 +282,7 @@ public class Storefront extends Div implements RouterLayout {
     }
 
     private Button save(Product item) {
-        var button = new Button(HEART_O.create());
+        var button = new Button(HEART.create());
         button.addClassName("save-item");
         button.setAriaLabel("Save " + item.name());
         button.getElement().setAttribute("aria-pressed", String.valueOf(shopper.saved().contains(item.id())));
@@ -307,7 +307,7 @@ public class Storefront extends Div implements RouterLayout {
         option.setValue(variants.stream().filter(v -> v.stock() > 0).findFirst().orElse(variants.getFirst()));
         var availability = new Span();
         availability.addClassName("availability");
-        var add = new Button("Add to cart", CART.create(), e -> {
+        var add = new Button("Add to cart", SHOPPING_CART.create(), e -> {
             try {
                 change(option.getValue().id(), 1);
                 updateCount();
@@ -347,9 +347,9 @@ public class Storefront extends Div implements RouterLayout {
         }
         var list = box("paper");
         for (var line : review.lines()) {
-            var minus = new Button("−", e -> edit(panel, line, -1));
+            var minus = new Button(MINUS.create(), e -> edit(panel, line, -1));
             minus.setAriaLabel("Decrease quantity of " + line.product().name());
-            var plus = new Button("+", e -> edit(panel, line, 1));
+            var plus = new Button(PLUS.create(), e -> edit(panel, line, 1));
             plus.setAriaLabel("Increase quantity of " + line.product().name());
             var remove = new Button("Remove", e -> edit(panel, line, -line.quantity()));
             var item = box("line", photo(line.product()), box("line-main", link(productUrl(line.product()),
@@ -455,9 +455,13 @@ public class Storefront extends Div implements RouterLayout {
         return photo;
     }
 
-    private static Anchor nav(String href, String title, VaadinIcon icon) {
+    private static Anchor nav(String href, String title, LucideIcon icon) {
         var anchor = link(href, "", "nav-link");
-        anchor.add(icon.create(), new Span(title));
+        var graphic = icon.create();
+        graphic.addClassName("nav-icon");
+        graphic.getElement().setAttribute("aria-hidden", "true");
+        anchor.getElement().setAttribute("aria-label", title);
+        anchor.add(graphic, new Span(title));
         return anchor;
     }
 

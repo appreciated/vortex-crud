@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.vaadin.dev.server)
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
+    implementation(libs.lucide.icons)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.playwright)
