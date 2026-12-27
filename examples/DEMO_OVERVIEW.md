@@ -5,6 +5,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | Demo | Try it |
 | --- | --- |
 | [Fader](jooq-music-demo/README.md) | Play music while navigating, search by artist and reorder duplicate tracks |
+| [Ridgeline](jooq-shopping-demo/README.md) | Browse gear, choose options and try ordering the last tent from two sessions |
 | [Project management](jooq-project-management-demo/README.md) | Plan sprints on a story map and browse hierarchical tasks |
 | [Development platform](jooq-dev-platform-demo/README.md) | Explore repositories, releases and pipelines |
 | [Resource planner](jooq-ressource-planner-demo/README.md) | Share a service-specific booking link and check staff availability |
@@ -14,6 +15,8 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 - **Navigation and state.** `PageRoute` composes fresh sections and passes URL query parameters to them. Fader keeps playback in the UI-scoped layout so changing the search or artist leaves the audio element in place.
 - **Related lists.** Set `parentRouteName` and `parentRouteField` together on a `ListRoute` to filter its records and prefill the create dialog. The development platform uses this for repository tools. Apply authorization separately to direct record URLs.
 - **Guest access.** With IAM enabled, a standalone view must opt in through both `@AnonymousAllowed` and `Application.publicViews`. The planner exposes the booking form while staff keep their usual sign-in.
+- **Multi-step forms.** `StepperForm` validates individual steps and the full form. Ridgeline inserts a pickup window when the shopper chooses Central station.
+- **Table filters.** Opt in to per-column substring filters on text fields in a `ListRoute`. Both SQLite examples demonstrate filtering project names and descriptions.
 
 ### Next use cases to test
 
@@ -22,7 +25,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | Two guests choose the same time | Only one confirmation survives, even across instances | The planner serializes guest submissions in one JVM. A shared reservation mechanism would also protect staff writes and other instances. |
 | A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader models each occurrence and rebalances positions in its view. Other ordered collections would need similar code. |
 | A large catalog spans artists, albums and tracks | Group and page results without loading every row | Fader filters the small catalog in memory. |
-| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | A marketplace would test coordinated writes across inventory, carts and order lines. |
+| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | Ridgeline coordinates its data stores in a transaction on a single SQLite connection. Core has no backend-independent transaction boundary for this workflow. |
 
 ## Custom Fields System
 
@@ -115,5 +118,5 @@ WHERE json_extract(custom_fields, '$.client_name') = 'ACME Corporation';
 With Playwright Chromium installed, run the opt-in capture tests from the repository root. They use isolated SQLite databases.
 
 ```bash
-./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test :examples:jooq-dev-platform-demo:test :examples:jooq-ressource-planner-demo:test :examples:jooq-project-management-demo:test
+./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test :examples:jooq-dev-platform-demo:test :examples:jooq-ressource-planner-demo:test :examples:jooq-project-management-demo:test :examples:jooq-shopping-demo:test :examples:jooq-sqlite-example:test
 ```

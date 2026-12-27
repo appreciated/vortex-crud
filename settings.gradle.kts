@@ -21,4 +21,5 @@ include(
     ":examples:jooq-project-management-demo",
     ":examples:jooq-ressource-planner-demo",
     ":examples:jooq-music-demo",
+    ":examples:jooq-shopping-demo",
 )

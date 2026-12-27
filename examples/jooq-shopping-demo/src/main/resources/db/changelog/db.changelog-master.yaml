@@ -1,0 +1,4 @@
+databaseChangeLog:
+  - include:
+      file: V1.sql
+      relativeToChangelogFile: true

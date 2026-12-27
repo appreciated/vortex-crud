@@ -1,0 +1,102 @@
+html, body { margin: 0; background: #f7f6f1; }
+.ridgeline {
+    --ink: #171f17;
+    --green: #214732;
+    --line: #dedfd6;
+    --muted: #596358;
+    --stepper-accent: var(--green);
+    min-height: 100dvh;
+    background: #f7f6f1;
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+.ridgeline a { color: inherit; text-decoration: none; }
+.ridgeline a:focus-visible { outline: 2px solid #47795a; outline-offset: 3px; }
+.ridgeline h1, .ridgeline h2, .ridgeline p { margin: 0; }
+.ridgeline h1, .ridgeline h2 { color: inherit; letter-spacing: -.04em; }
+.ridgeline h1 { font-size: clamp(2.15rem, 5vw, 3.6rem); line-height: 1.06; }
+.ridgeline .mast {
+    padding: 14px max(24px, calc((100% - 1300px)/2));
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: auto minmax(160px, 1fr) auto;
+    align-items: center;
+    gap: clamp(16px, 4vw, 64px);
+}
+.ridgeline .brand { font-size: 1.38rem; font-weight: 850; letter-spacing: .13em; color: var(--green); }
+.ridgeline .links, .ridgeline .nav-link { display: flex; align-items: center; gap: 8px; }
+.ridgeline .links { gap: 22px; }
+.ridgeline .nav-link { font-weight: 600; white-space: nowrap; }
+.ridgeline .nav-link vaadin-icon { width: 18px; height: 18px; }
+.ridgeline .cart-count { background: #e9eee2; border-radius: 20px; padding: 1px 8px; }
+.ridgeline .content { max-width: 1348px; padding: 24px 24px 60px; margin: auto; }
+.ridgeline .hero {
+    display: flex;
+    align-items: center;
+    color: white;
+    background: linear-gradient(90deg, #0d1d15d9, #12281922 64%), url(ridge.png) 68% 50% / cover;
+    border-radius: 14px;
+    min-height: clamp(280px, 24vw, 410px);
+}
+.ridgeline .hero-copy { margin: 28px clamp(24px, 5vw, 84px); max-width: 520px; }
+.ridgeline .hero h1 { font-size: clamp(3rem, 5.2vw, 5.1rem); line-height: .96; font-weight: 800; text-wrap: balance; }
+.ridgeline .hero p { font-size: 1.06rem; margin: 18px 0 24px; max-width: 320px; }
+.ridgeline .primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: 8px; background: var(--green); color: white;
+    font-weight: 700; min-height: 42px; box-sizing: border-box;
+}
+.ridgeline .hero .primary { background: #e8f0db; color: #233624; }
+.ridgeline .primary:hover { filter: brightness(1.13); }
+.ridgeline .primary[disabled] { opacity: .5; }
+.ridgeline .home .section { margin-top: 32px; }
+.ridgeline .section { display: grid; gap: 18px; }
+.ridgeline .shelf-title { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; }
+.ridgeline .shelf-title h2 { font-size: 2rem; }
+.ridgeline .shelf-title span { color: var(--muted); }
+.ridgeline .shelf-title vaadin-select { margin-inline-start: auto; }
+.ridgeline .categories { display: flex; flex-wrap: wrap; gap: 8px; }
+.ridgeline .chip { border: 1px solid var(--line); padding: 7px 17px; border-radius: 24px; font-size: .9rem; font-weight: 600; }
+.ridgeline .chip[aria-current] { background: var(--green); color: white; border-color: var(--green); }
+.ridgeline .products { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+.ridgeline .product-card { border: 1px solid var(--line); border-radius: 11px; background: white; overflow: hidden; }
+.ridgeline .photo-container { position: relative; }
+.ridgeline .product-photo { display: block; }
+.ridgeline .gear { background: #ece9e6 url(gear.png) no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
+.ridgeline .product-info { padding: 12px 14px; display: grid; gap: 5px; }
+.ridgeline .product-info > span { color: var(--muted); font-size: .8rem; }
+.ridgeline .product-name { font-weight: 720; font-size: 1.04rem; }
+.ridgeline .product-name:hover { text-decoration: underline; }
+.ridgeline .product-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .9rem; }
+.ridgeline .product-meta strong { color: var(--ink); }
+.ridgeline .photo-container .save-item { position: absolute; top: 8px; right: 8px; }
+.ridgeline .save-item { border-radius: 50%; min-width: 36px; width: 36px; height: 36px; color: var(--green); background: white; }
+.ridgeline .save-item[aria-pressed=true] { color: #952e40; background: #fce6e9; }
+.ridgeline .detail { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(20px, 5vw, 72px); }
+.ridgeline .detail > .gear { border-radius: 14px; }
+.ridgeline .detail-info { display: grid; gap: 16px; align-content: center; justify-items: start; padding: 20px 0; }
+.ridgeline .detail-info > strong, .ridgeline .summary > strong { font-size: 1.55rem; }
+.ridgeline .detail-info p { color: var(--muted); max-width: 44ch; }
+.ridgeline .availability { font-weight: 700; color: var(--green); font-size: .9rem; }
+.ridgeline .detail-actions, .ridgeline .quantity { display: flex; align-items: center; gap: 10px; }
+.ridgeline .split { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
+.ridgeline .paper, .ridgeline .empty { border: 1px solid var(--line); border-radius: 12px; background: white; padding: 20px; }
+.ridgeline .summary, .ridgeline .empty, .ridgeline .receipt { display: grid; gap: 14px; justify-items: start; }
+.ridgeline .summary-line { display: flex; width: 100%; justify-content: space-between; gap: 12px; padding-block: 8px; }
+.ridgeline .line { display: flex; align-items: center; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
+.ridgeline .line + .line { border-top: 1px solid var(--line); }
+.ridgeline .line .gear { width: 68px; border-radius: 8px; }
+.ridgeline .line-main { display: grid; flex: 1; }
+.ridgeline .line-main span, .ridgeline .back { color: var(--muted); }
+.ridgeline .vortex-stepper [theme~="primary"] { background: var(--green); color: white; }
+.ridgeline .stepper-feedback:empty { display: none; }
+@media (max-width: 760px) {
+    .ridgeline .mast { grid-template-columns: 1fr auto; gap: 12px; padding: 12px; }
+    .ridgeline .mast vaadin-text-field { grid-column: 1 / -1; order: 2; }
+    .ridgeline .links { gap: 12px; }
+    .ridgeline .nav-link > span:not(.cart-count) { display: none; }
+    .ridgeline .content { padding: 12px 12px 35px; }
+    .ridgeline .products { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .ridgeline .detail, .ridgeline .split { grid-template-columns: 1fr; }
+}

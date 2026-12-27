@@ -1,0 +1,17 @@
+.vortex-stepper { display: grid; gap: 20px; }
+.vortex-stepper .stepper-progress { display: flex; padding: 0; gap: 12px; margin: 0; list-style: none; }
+.vortex-stepper .stepper-progress li {
+    display: flex; flex: 1; align-items: center; gap: 8px; padding: 8px 0 12px;
+    border-bottom: 2px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.vortex-stepper .stepper-progress li span:first-child {
+    display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%;
+    background: color-mix(in srgb, currentColor 9%, transparent); font-size: .78rem;
+}
+.vortex-stepper .stepper-progress li[aria-current="step"] {
+    font-weight: 700; border-color: var(--stepper-accent, var(--lumo-primary-text-color, #2464d8));
+}
+.vortex-stepper .stepper-progress li.complete { border-color: var(--stepper-accent, var(--lumo-primary-text-color, #2464d8)); }
+.vortex-stepper .stepper-controls { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.vortex-stepper .stepper-feedback:empty { display: none; }
+.vortex-stepper .stepper-feedback { color: light-dark(#a3273f, #f8a6ac); }

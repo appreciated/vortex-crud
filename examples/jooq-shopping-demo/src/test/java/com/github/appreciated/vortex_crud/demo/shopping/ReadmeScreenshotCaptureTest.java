@@ -1,0 +1,54 @@
+package com.github.appreciated.vortex_crud.demo.shopping;
+
+import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.LoadState;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.nio.file.Path;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.datasource.url=jdbc:sqlite:file:shop_capture?mode=memory&cache=shared",
+        "vaadin.productionMode=true"
+})
+@EnabledIfSystemProperty(named = "captureScreenshots", matches = "true")
+class ReadmeScreenshotCaptureTest {
+    @LocalServerPort int port;
+
+    @Test
+    void captureAndPlaceAnOrder() {
+        var images = Path.of("../../img").toAbsolutePath().normalize();
+        try (var playwright = Playwright.create();
+             var browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {
+            var page = browser.newPage(new Browser.NewPageOptions().setViewportSize(1440, 960).setLocale("en-US"));
+            page.navigate("http://localhost:" + port + "/shop");
+            page.waitForSelector(".product-card");
+            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.screenshot(new Page.ScreenshotOptions().setPath(images.resolve("screenshot-ridgeline.png")));
+
+            page.getByText("Traverse 32L", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("Add to cart", new Page.GetByTextOptions().setExact(true)).click();
+            assertThat(page.locator(".cart-count")).hasText("1");
+            page.locator("a[href=cart]").click();
+            page.locator("a[href=checkout]").click();
+            page.waitForSelector(".stepper-progress");
+            page.locator("vaadin-select").click();
+            page.getByText("Central station", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
+            assertThat(page.locator(".stepper-feedback")).hasText("Choose a pickup window.");
+            page.locator("vaadin-select:visible").click();
+            page.getByText("Morning · 09:00–12:00", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
+            assertThat(page.locator("[aria-current=step]")).containsText("Review");
+            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.screenshot(new Page.ScreenshotOptions().setPath(images.resolve("screenshot-ridgeline-checkout.png")));
+            page.getByText("Place demo order", new Page.GetByTextOptions().setExact(true)).click();
+            assertThat(page.locator(".receipt h2")).hasText("Order placed");
+        }
+    }
+}
