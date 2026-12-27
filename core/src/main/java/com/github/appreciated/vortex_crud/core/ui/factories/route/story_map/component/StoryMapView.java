@@ -17,6 +17,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPay
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropEffect;
@@ -31,6 +32,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -40,6 +42,7 @@ import java.util.Objects;
  * release slices (e.g., Sprints / Releases), with drag-and-drop card movement that updates
  * both the column and row foreign keys on the underlying entity.
  */
+@CssImport("./vortex-story-map.css")
 public class StoryMapView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
     private static final int MAX_ITEMS = 500;
@@ -71,6 +74,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.context = context;
 
         setSizeFull();
+        addClassName("vortex-story-map");
         setPadding(true);
         setSpacing(true);
 
@@ -97,9 +101,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         boardContainer.setSizeFull();
-        boardContainer.getStyle()
-                .set("overflow", "auto")
-                .set("display", "block");
+        boardContainer.addClassName("story-board");
 
         add(headerBar, boardContainer);
         setFlexGrow(1, boardContainer);
@@ -135,43 +137,30 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         // CSS Grid matrix: 1 label column + N backbone columns
         Div grid = new Div();
+        grid.addClassName("story-grid");
         grid.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "180px repeat(" + columns.size() + ", minmax(240px, 1fr))")
-                .set("gap", "8px")
-                .set("align-items", "stretch")
-                .set("min-width", (180 + columns.size() * 248) + "px");
+                .set("grid-template-columns", "142px repeat(" + columns.size() + ", minmax(192px, 1fr))");
 
         // Header row: top-left corner + backbone headers
-        Div corner = new Div(new Span("Release / Backbone"));
-        corner.getStyle()
-                .set("font-weight", "600")
-                .set("padding", "10px 12px")
-                .set("background", "var(--lumo-contrast-10pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("position", "sticky")
-                .set("top", "0")
-                .set("left", "0")
-                .set("z-index", "3");
+        Div corner = new Div(new Span("Backbone →"), new Span("Slices ↓"));
+        corner.addClassName("story-corner");
         grid.add(corner);
 
+        int step = 0;
         for (AxisEntry col : columns) {
             long count = allCards.stream()
                     .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.columnField())), normalizeId(col.id())))
                     .count();
             Div header = new Div();
-            header.getStyle()
-                    .set("font-weight", "600")
-                    .set("padding", "10px 12px")
-                    .set("background", col.id() != null ? "var(--lumo-primary-color-10pct)" : "var(--lumo-contrast-10pct)")
-                    .set("border-top", col.id() != null ? "3px solid var(--lumo-primary-color)" : "3px solid var(--lumo-contrast-30pct)")
-                    .set("border-radius", "var(--lumo-border-radius-m)")
-                    .set("display", "flex")
-                    .set("justify-content", "space-between")
-                    .set("align-items", "center")
-                    .set("position", "sticky")
-                    .set("top", "0")
-                    .set("z-index", "2");
+            header.addClassName("story-activity");
+            if (col.id() != null) {
+                var sequence = new Span(String.valueOf(++step));
+                sequence.addClassName("story-step");
+                sequence.getElement().setAttribute("aria-hidden", "true");
+                header.add(sequence);
+            } else {
+                header.addClassName("story-unassigned");
+            }
             header.add(new Span(col.label()), createCountBadge(count));
             grid.add(header);
         }
@@ -179,16 +168,11 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         // Swimlane rows
         for (AxisEntry slice : slices) {
             Div sliceLabel = new Div();
-            sliceLabel.getStyle()
-                    .set("font-weight", "600")
-                    .set("padding", "12px")
-                    .set("background", slice.id() != null ? "var(--lumo-contrast-5pct)" : "var(--lumo-contrast-10pct)")
-                    .set("border-left", slice.id() != null ? "3px solid var(--lumo-success-color)" : "3px solid var(--lumo-contrast-40pct)")
-                    .set("border-radius", "var(--lumo-border-radius-m)")
-                    .set("position", "sticky")
-                    .set("left", "0")
-                    .set("z-index", "1");
+            sliceLabel.addClassName("story-slice");
+            if (slice.id() == null) sliceLabel.addClassName("story-backlog");
             sliceLabel.add(new Span(slice.label()));
+            sliceLabel.add(createCountBadge(allCards.stream().filter(card -> Objects.equals(
+                    normalizeId(reflectionService.getValue(card, storyMapRoute.rowField())), normalizeId(slice.id()))).count()));
             DropTarget<Div> sliceDropTarget = DropTarget.create(sliceLabel);
             sliceDropTarget.setDropEffect(DropEffect.MOVE);
             sliceDropTarget.addDropListener(event -> {
@@ -212,31 +196,25 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Div createCell(AxisEntry col, AxisEntry slice, List<Object> allCards) {
         Div cell = new Div();
-        cell.getStyle()
-                .set("min-height", "110px")
-                .set("padding", "8px")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "1px dashed var(--lumo-contrast-20pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "8px");
+        cell.addClassName("story-cell");
+        cell.getElement().setAttribute("data-activity", col.label());
+        cell.getElement().setAttribute("data-slice", slice.label());
 
         List<Object> cellCards = allCards.stream()
                 .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.columnField())), normalizeId(col.id())))
                 .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.rowField())), normalizeId(slice.id())))
                 .toList();
+        if (cellCards.isEmpty()) cell.addClassName("story-cell-empty");
 
         for (Object card : cellCards) {
             cell.add(createCardComponent(card));
         }
 
         if (storyMapRoute.form() != null) {
-            Button addButton = new Button(VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(col, slice));
+            Button addButton = new Button("Add story", VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(col, slice));
             addButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-            addButton.getStyle()
-                    .set("align-self", "flex-start")
-                    .set("opacity", "0.6");
+            addButton.addClassName("story-add");
+            addButton.setAriaLabel("Add story to " + col.label() + " in " + slice.label());
             cell.add(addButton);
         }
 
@@ -282,30 +260,18 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Div createCardComponent(Object entity) {
         Div card = new Div();
-        card.getStyle()
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-15pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("padding", "8px 10px")
-                .set("box-shadow", "var(--lumo-box-shadow-xs)")
-                .set("cursor", "grab")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "4px");
+        card.addClassName("story-card");
 
         String title = reflectionService.getString(entity, storyMapRoute.titleField());
         Span titleSpan = new Span(title != null ? title : "(Untitled)");
-        titleSpan.getStyle().set("font-weight", "500").set("font-size", "var(--lumo-font-size-s)");
+        titleSpan.addClassName("story-title");
         card.add(titleSpan);
 
         if (storyMapRoute.descriptionField() != null) {
             String desc = reflectionService.getString(entity, storyMapRoute.descriptionField());
             if (desc != null && !desc.isBlank()) {
-                String truncated = desc.length() > 75 ? desc.substring(0, 72) + "..." : desc;
-                Span descSpan = new Span(truncated);
-                descSpan.getStyle()
-                        .set("font-size", "var(--lumo-font-size-xs)")
-                        .set("color", "var(--lumo-secondary-text-color)");
+                Span descSpan = new Span(desc);
+                descSpan.addClassName("story-description");
                 card.add(descSpan);
             }
         }
@@ -313,9 +279,10 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (storyMapRoute.badgeField() != null) {
             String badge = reflectionService.getString(entity, storyMapRoute.badgeField());
             if (badge != null && !badge.isBlank()) {
-                Span badgeSpan = new Span(badge);
-                badgeSpan.getElement().getThemeList().add("badge small");
-                badgeSpan.getStyle().set("align-self", "flex-start");
+                String label = badge.replace('_', ' ').toLowerCase(Locale.ROOT);
+                Span badgeSpan = new Span(Character.toUpperCase(label.charAt(0)) + label.substring(1));
+                badgeSpan.addClassName("story-status");
+                badgeSpan.getElement().setAttribute("data-status", badge.toLowerCase(Locale.ROOT));
                 card.add(badgeSpan);
             }
         }
@@ -401,7 +368,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Span createCountBadge(long count) {
         Span badge = new Span(String.valueOf(count));
-        badge.getElement().getThemeList().add("badge contrast small pill");
+        badge.addClassName("story-count");
         return badge;
     }
 

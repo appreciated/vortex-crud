@@ -60,6 +60,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
         String applicationNameKey = configService.applicationName();
         H1 title = new H1(applicationNameKey != null ? getTranslation(applicationNameKey) : "");
+        title.addClassName("vortex-navbar-title");
         title.getStyle().set("font-size", "var(--lumo-font-size-l)").set("margin", "0");
 
         SideNav nav = getSideNav();

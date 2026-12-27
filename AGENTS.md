@@ -45,6 +45,10 @@ dataStore.insertRecord(entity);
 
 ---
 
+## Demo assets
+
+- In IAM-enabled demos, serve public branding assets from `src/main/resources/static/VAADIN/branding`. Verify that the stylesheet, logo, and Lucide SVGs render in the browser, including on guest pages.
+
 ## Task Completion Checklist
 
 1. ✅ Use VortexCrudDataStore (NOT custom repos/services)

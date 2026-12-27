@@ -1,0 +1,135 @@
+.vortex-story-map {
+    --story-accent: light-dark(#284dab, #a5baff);
+    --story-backbone: light-dark(#e2eaff, #27324a);
+    --story-card-surface: light-dark(#fff, #202732);
+    --story-canvas: light-dark(#f5f7fb, #191e27);
+    --story-outline: color-mix(in srgb, currentColor 14%, transparent);
+    --story-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px));
+}
+.vortex-story-map .story-board {
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--story-outline);
+    border-radius: var(--vaadin-radius-l, 12px);
+    background: var(--story-canvas);
+}
+.vortex-story-map .story-grid {
+    display: grid;
+    gap: 8px;
+    align-items: stretch;
+    padding: 8px;
+}
+.vortex-story-map :is(.story-corner, .story-activity, .story-slice) {
+    padding: 10px 12px;
+    border-radius: var(--story-radius);
+    font-weight: 650;
+    position: sticky;
+    box-sizing: border-box;
+}
+.vortex-story-map .story-corner {
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    background: var(--story-canvas);
+    color: var(--story-accent);
+    font-size: .79rem;
+}
+.vortex-story-map .story-activity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    top: 0;
+    z-index: 2;
+    min-height: 54px;
+    background: var(--story-backbone);
+    color: var(--story-accent);
+    border-top: 2px solid var(--story-accent);
+}
+.vortex-story-map .story-step,
+.vortex-story-map .story-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 5px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    font-size: .73rem;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+.vortex-story-map .story-activity .story-count { margin-inline-start: auto; }
+.vortex-story-map .story-unassigned { background: var(--story-card-surface); color: inherit; border-top-color: var(--story-outline); }
+.vortex-story-map .story-slice {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    left: 0;
+    z-index: 1;
+    background: var(--story-backbone);
+    color: var(--story-accent);
+    border-inline-start: 2px solid var(--story-accent);
+}
+.vortex-story-map .story-backlog { background: var(--story-card-surface); color: inherit; border-inline-start-color: var(--story-outline); }
+.vortex-story-map .story-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 114px;
+    padding: 7px;
+    border: 1px solid var(--story-outline);
+    border-radius: var(--story-radius);
+    background: color-mix(in srgb, var(--story-card-surface) 55%, var(--story-canvas));
+}
+.vortex-story-map .story-cell-empty { border-style: dashed; background: transparent; }
+.vortex-story-map .story-cell.v-drag-over-target, .vortex-story-map .story-slice.v-drag-over-target {
+    outline: 2px solid var(--story-accent);
+    outline-offset: -2px;
+    background: var(--story-backbone);
+}
+.vortex-story-map .story-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 11px;
+    background: var(--story-card-surface);
+    border: 1px solid var(--story-outline);
+    border-radius: var(--story-radius);
+    box-shadow: var(--aura-shadow-xs, 0 1px 3px #0001);
+    cursor: grab;
+    overflow-wrap: anywhere;
+}
+.vortex-story-map .story-card:hover { border-color: var(--story-accent); }
+.vortex-story-map .story-title { font-weight: 650; font-size: .91rem; line-height: 1.25; }
+.vortex-story-map .story-description {
+    font-size: .78rem;
+    line-height: 1.35;
+    color: var(--vaadin-text-color-secondary, color-mix(in srgb, currentColor 72%, transparent));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.vortex-story-map .story-status {
+    width: fit-content;
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: .71rem;
+    line-height: 1.25;
+    background: var(--story-canvas);
+    border: 1px solid var(--story-outline);
+}
+.vortex-story-map .story-status[data-status="done"] { color: light-dark(#16664d, #9de4b9); }
+.vortex-story-map .story-status[data-status="in_progress"] { color: var(--story-accent); border-color: var(--story-accent); }
+.vortex-story-map .story-add {
+    align-self: flex-start;
+    margin-top: auto;
+    color: var(--story-accent);
+}
+.vortex-story-map .story-cell-empty .story-add { align-self: center; margin: auto; }

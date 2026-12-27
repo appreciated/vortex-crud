@@ -9,8 +9,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.*;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -112,12 +111,12 @@ public class RepositoryDetailView extends VerticalLayout {
         HorizontalLayout actions = new HorizontalLayout();
         actions.setSpacing(true);
 
-        starButton = new Button("Star", new Icon(VaadinIcon.STAR));
+        starButton = new Button("Star", LucideIcon.STAR.create());
         starButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         updateStarButtonState();
         starButton.addClickListener(e -> toggleStar());
 
-        Button editButton = new Button(getTranslation("button.edit"), new Icon(VaadinIcon.EDIT));
+        Button editButton = new Button(getTranslation("button.edit"), LucideIcon.PENCIL.create());
         editButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
         editButton.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/edit"));
 
@@ -140,11 +139,11 @@ public class RepositoryDetailView extends VerticalLayout {
 
             if (existingStar != null) {
                 starButton.setText("Unstar");
-                starButton.setIcon(new Icon(VaadinIcon.STAR));
+                starButton.setIcon(LucideIcon.STAR.create());
                 starButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             } else {
                 starButton.setText("Star");
-                starButton.setIcon(new Icon(VaadinIcon.STAR_O));
+                starButton.setIcon(LucideIcon.STAR.create());
                 starButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
             }
         }
@@ -194,7 +193,7 @@ public class RepositoryDetailView extends VerticalLayout {
         stats.setAlignItems(FlexComponent.Alignment.CENTER);
 
         // Stars
-        Span starIcon = new Span(new Icon(VaadinIcon.STAR));
+        Span starIcon = new Span(LucideIcon.STAR.create());
         starIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
         starCount = new Span(String.valueOf(repository.getStarCount() != null ? repository.getStarCount() : 0));
         starCount.getStyle().set("font-weight", "600");
@@ -207,7 +206,7 @@ public class RepositoryDetailView extends VerticalLayout {
         starStat.getStyle().set("gap", "var(--lumo-space-xs, 6px)");
 
         // Forks
-        Span forkIcon = new Span(new Icon(VaadinIcon.CLUSTER));
+        Span forkIcon = new Span(LucideIcon.GIT_FORK.create());
         forkIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
         Span forkCount = new Span(String.valueOf(repository.getForkCount() != null ? repository.getForkCount() : 0));
         forkCount.getStyle().set("font-weight", "600");
@@ -286,7 +285,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
         Grid<GitService.FileEntry> grid = new Grid<>();
         grid.addComponentColumn(entry -> {
-            Icon icon = new Icon(entry.isDirectory() ? VaadinIcon.FOLDER : VaadinIcon.FILE_CODE);
+            var icon = (entry.isDirectory() ? LucideIcon.FOLDER : LucideIcon.FILE_CODE).create();
             icon.setSize("16px");
             icon.getStyle().set("color", entry.isDirectory() ? "var(--lumo-primary-text-color)" : "var(--lumo-secondary-text-color)");
             Span name = new Span(entry.name());
@@ -377,7 +376,7 @@ public class RepositoryDetailView extends VerticalLayout {
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues/" + e.getItem().getId() + "/edit"));
 
         // Add link to full issues view
-        Button viewAllIssues = new Button("View All Issues", new Icon(VaadinIcon.ARROW_RIGHT));
+        Button viewAllIssues = new Button("View All Issues", LucideIcon.ARROW_RIGHT.create());
         viewAllIssues.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllIssues.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues"));
 
@@ -403,7 +402,7 @@ public class RepositoryDetailView extends VerticalLayout {
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests/" + e.getItem().getId() + "/edit"));
 
         // Add link to full pull requests view
-        Button viewAllPRs = new Button("View All Pull Requests", new Icon(VaadinIcon.ARROW_RIGHT));
+        Button viewAllPRs = new Button("View All Pull Requests", LucideIcon.ARROW_RIGHT.create());
         viewAllPRs.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllPRs.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests"));
 
@@ -451,7 +450,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
         // Visibility
         if (repository.getVisibility() != null) {
-            HorizontalLayout visibilityRow = createInfoRow(VaadinIcon.EYE,
+            HorizontalLayout visibilityRow = createInfoRow(LucideIcon.EYE,
                 getTranslation("route.repositories.labels.visibility"),
                 repository.getVisibility().toString());
             aboutSection.add(visibilityRow);
@@ -459,7 +458,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
         // Default branch
         if (repository.getDefaultBranch() != null && !repository.getDefaultBranch().isEmpty()) {
-            HorizontalLayout branchRow = createInfoRow(VaadinIcon.ROAD_BRANCHES,
+            HorizontalLayout branchRow = createInfoRow(LucideIcon.GIT_BRANCH,
                 getTranslation("route.repositories.labels.default_branch"),
                 repository.getDefaultBranch());
             aboutSection.add(branchRow);
@@ -467,7 +466,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
         // Language
         if (repository.getLanguage() != null && !repository.getLanguage().isEmpty()) {
-            HorizontalLayout languageRow = createInfoRow(VaadinIcon.CODE,
+            HorizontalLayout languageRow = createInfoRow(LucideIcon.CODE,
                 getTranslation("route.repositories.labels.language"),
                 repository.getLanguage());
             aboutSection.add(languageRow);
@@ -517,13 +516,13 @@ public class RepositoryDetailView extends VerticalLayout {
         return sidebar;
     }
 
-    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+    private HorizontalLayout createInfoRow(LucideIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setSpacing(true);
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setWidthFull();
 
-        Icon iconComponent = new Icon(icon);
+        var iconComponent = icon.create();
         iconComponent.setSize("16px");
         iconComponent.getStyle().set("color", "var(--lumo-secondary-text-color)");
 

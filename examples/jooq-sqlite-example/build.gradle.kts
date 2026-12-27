@@ -11,6 +11,7 @@ vaadin {
 val liquibaseRuntime by configurations.creating
 
 dependencies {
+    implementation(libs.lucide.icons)
     implementation(project(":jooq")) {
         exclude(group = "com.vaadin", module = "copilot")
     }

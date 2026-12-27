@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Projects.PROJECTS;
-import static com.vaadin.flow.component.icon.VaadinIcon.FACTORY;
+import static io.github.dr0idbot.vlucide.LucideIcon.FACTORY;
 
 @Route("test/:path?")
 public class ExampleJooqVortexCrudRoute extends VortexCrudRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {

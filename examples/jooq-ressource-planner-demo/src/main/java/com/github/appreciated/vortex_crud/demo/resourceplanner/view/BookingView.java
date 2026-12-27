@@ -62,8 +62,9 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         consent.setLabel(settings == null ? "I agree to the booking terms." :
                 fields.getString(settings, SETTINGS.USER_AGREEMENT_TEXT));
         setMaxWidth("760px");
+        addClassName("slotwell-booking");
         getStyle().set("margin", "4vh auto").set("padding", "clamp(18px, 4vw, 48px)")
-                .set("background", "var(--aura-surface-color, #1d222b)").set("border-radius", "24px");
+                .set("border-radius", "24px");
         service.setItemLabelGenerator(t -> label(t, fields));
         service.setItems(active(types, APPOINTMENT_TYPE.IS_ACTIVE));
         service.setRequired(true);
@@ -84,9 +85,15 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         submit.setDisableOnClick(true);
         submit.setEnabled(false);
-        add(new H1("Book an appointment"), pair(service, person), date,
+        add(brand(), new H1("Book an appointment"), pair(service, person), date,
                 new H3("Available times · " + ZoneId.systemDefault()), slots, pair(name, email),
                 consent, feedback, submit);
+    }
+
+    private static Div brand() {
+        var brand = new Div(new Image("VAADIN/branding/logo.png", ""), new Span("Slotwell"));
+        brand.addClassName("slotwell-brand");
+        return brand;
     }
 
     private static Div pair(Component a, Component b) {
@@ -153,7 +160,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         var chosen = choices.stream().filter(t -> key.isEmpty() || fields.getId(t).toString().equals(key.get())).findFirst();
         if (chosen.isEmpty()) {
             removeAll();
-            add(new H2("Service unavailable"), new Anchor("booking", "Browse services"));
+            add(brand(), new H2("Service unavailable"), new Anchor("booking", "Browse services"));
             return;
         }
         service.setValue(chosen.get());
@@ -275,7 +282,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
                 booked = true;
             }
             removeAll();
-            add(new H1("Appointment confirmed"), new H3(label(service.getValue(), fields)),
+            add(brand(), new H1("Appointment confirmed"), new H3(label(service.getValue(), fields)),
                     new Paragraph(fields.getString(person.getValue(), PERSON.NAME) + " · " + date.getValue() + " · "
                             + selected.start().toLocalTime() + " – " + selected.end().toLocalTime() + " " + ZoneId.systemDefault()));
         } catch (HookValidationException e) {

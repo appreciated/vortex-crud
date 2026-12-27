@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 @StyleSheet(Aura.STYLESHEET)
+@StyleSheet("VAADIN/branding/slotwell.css")
 @ColorScheme(ColorScheme.Value.DARK)
 @Push
 public class JooqResourcePlannerDemo implements AppShellConfigurator {
@@ -24,7 +25,7 @@ public class JooqResourcePlannerDemo implements AppShellConfigurator {
 
     @Override
     public void configurePage(AppShellSettings settings) {
-        settings.addFavIcon("icon", "logo.png", "192x192");
+        settings.addFavIcon("icon", "VAADIN/branding/logo.png", "192x192");
         settings.addInlineWithContents("html{--aura-app-layout-inset: 0.9rem;}", Inline.Wrapping.STYLESHEET);
     }
 }

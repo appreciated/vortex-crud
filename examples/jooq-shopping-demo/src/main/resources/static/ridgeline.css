@@ -1,7 +1,11 @@
 html, body { margin: 0; background: #f7f6f1; }
+:root {
+    --aura-accent-color-light: #215b42;
+    --aura-accent-color-dark: #9dc8a9;
+}
 .ridgeline {
     --ink: #171f17;
-    --green: #214732;
+    --green: #174b35;
     --line: #dedfd6;
     --muted: #596358;
     --stepper-accent: var(--green);
@@ -24,7 +28,8 @@ html, body { margin: 0; background: #f7f6f1; }
     align-items: center;
     gap: clamp(16px, 4vw, 64px);
 }
-.ridgeline .brand { font-size: 1.38rem; font-weight: 850; letter-spacing: .13em; color: var(--green); }
+.ridgeline .brand { display:flex; align-items:center; gap:8px; font-size: 1.38rem; font-weight: 850; letter-spacing: .1em; color: var(--green); }
+.ridgeline .brand img { display:block; width:37px; height:37px; }
 .ridgeline .links, .ridgeline .nav-link { display: flex; align-items: center; gap: 8px; }
 .ridgeline .links { gap: 22px; }
 .ridgeline .nav-link { font-weight: 600; white-space: nowrap; }
@@ -94,6 +99,8 @@ html, body { margin: 0; background: #f7f6f1; }
 @media (max-width: 760px) {
     .ridgeline .mast { grid-template-columns: 1fr auto; gap: 12px; padding: 12px; }
     .ridgeline .mast vaadin-text-field { grid-column: 1 / -1; order: 2; }
+    .ridgeline .brand { font-size: 1.1rem; gap: 5px; }
+    .ridgeline .brand img { width: 31px; height: 31px; }
     .ridgeline .links { gap: 12px; }
     .ridgeline .nav-link > span:not(.cart-count) { display: none; }
     .ridgeline .content { padding: 12px 12px 35px; }

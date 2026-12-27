@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static com.github.appreciated.vortex_crud.demo.music.MusicShell.*;
-import static com.vaadin.flow.component.icon.VaadinIcon.*;
+import static io.github.dr0idbot.vlucide.LucideIcon.*;
 
 final class Player extends Div {
     private final Element audio = new Element("audio");
@@ -35,9 +35,9 @@ final class Player extends Div {
             else counted = false;
         });
         audio.addEventListener("error", e -> Notification.show("This track could not be played."));
-        add(info, icon("Previous track", STEP_BACKWARD, () -> skip(-1)));
+        add(info, icon("Previous track", SKIP_BACK, () -> skip(-1)));
         getElement().appendChild(audio);
-        add(icon("Next track", STEP_FORWARD, () -> skip(1)));
+        add(icon("Next track", SKIP_FORWARD, () -> skip(1)));
         load();
     }
 

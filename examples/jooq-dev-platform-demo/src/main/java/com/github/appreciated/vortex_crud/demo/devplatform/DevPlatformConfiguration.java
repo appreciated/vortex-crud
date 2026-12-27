@@ -29,7 +29,7 @@ import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.icon.VaadinIcon;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -762,7 +762,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .actions(List.of(
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
-                                    Button btn = new Button("Run Pipeline", VaadinIcon.PLAY.create());
+                                    Button btn = new Button("Run Pipeline", LucideIcon.PLAY.create());
                                     btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
                                     return btn;
                                 })
@@ -777,7 +777,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
-                                    Button btn = new Button("Cancel", VaadinIcon.STOP.create());
+                                    Button btn = new Button("Cancel", LucideIcon.SQUARE.create());
                                     btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
                                     return btn;
                                 })
@@ -1003,7 +1003,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("dashboard", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.dashboard.title")
-                        .iconFactory(VaadinIcon.DASHBOARD::create)
+                        .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
                 .defaultRoute(true)
                 .section((context, query) -> new DashboardView(usersConfig.dataStoreInstance(), issueConfig.dataStoreInstance(),
                         pullRequestConfig.dataStoreInstance(), context.reflectionService()))
@@ -1011,14 +1011,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
-                .iconFactory(VaadinIcon.SEARCH::create)
+                .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)  // Only accessible via search panel
                 .build());
 
         routes.put("repositories", JooqGridRoute.builder()
                 .defaultRoute(false)
                 .dataStoreConfig(repositoryConfig)
-                .iconFactory(VaadinIcon.STORAGE::create)
+                .iconFactory(LucideIcon.FOLDER_GIT_2::create)
                 .title("route.repositories.title")
                 .titleField(REPOSITORY.NAME)
                 .searchField(REPOSITORY.NAME)
@@ -1040,7 +1040,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .build())
                 .actions(Collections.singletonList(
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> new Button(VaadinIcon.STAR.create()))
+                                .componentFactory(() -> new Button(LucideIcon.STAR.create()))
                                 .handler(context -> {
                                     TableRecord<?> repo = context.getFirstSelectedEntity();
                                     String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
@@ -1076,7 +1076,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("my-issues", JooqKanbanRoute.builder()
                 .dataStoreConfig(issueConfig)
-                .iconFactory(VaadinIcon.BUG::create)
+                .iconFactory(LucideIcon.BUG::create)
                 .title("route.my-issues.title")
                 .titleField(ISSUE.TITLE)
                 .descriptionField(ISSUE.DESCRIPTION)
@@ -1096,7 +1096,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("my-pull-requests", JooqListRoute.builder()
                 .dataStoreConfig(pullRequestConfig)
-                .iconFactory(VaadinIcon.COMPILE::create)
+                .iconFactory(LucideIcon.GIT_PULL_REQUEST::create)
                 .title("route.my-pull-requests.title")
                 .searchField(PULL_REQUEST.TITLE)
                 .columns(List.of(
@@ -1118,7 +1118,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("my-milestones", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(milestoneConfig)
-                .iconFactory(VaadinIcon.FLAG::create)
+                .iconFactory(LucideIcon.FLAG::create)
                 .title("route.my-milestones.title")
                 .searchField(MILESTONE.TITLE)
                 .columns(List.of(
@@ -1131,7 +1131,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("releases", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(releaseConfig)
-                .iconFactory(VaadinIcon.PACKAGE::create)
+                .iconFactory(LucideIcon.PACKAGE::create)
                 .title("route.releases.title")
                 .searchField(RELEASE.NAME)
                 .columns(List.of(
@@ -1146,7 +1146,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("organizations", JooqGridRoute.builder()
                 .dataStoreConfig(organizationConfig)
-                .iconFactory(VaadinIcon.BUILDING::create)
+                .iconFactory(LucideIcon.BUILDING::create)
                 .title("route.organizations.title")
                 .titleField(ORGANIZATION.NAME)
                 .searchField(ORGANIZATION.NAME)
@@ -1158,7 +1158,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("pipelines", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(pipelineConfig)
-                .iconFactory(VaadinIcon.AUTOMATION::create)
+                .iconFactory(LucideIcon.WORKFLOW::create)
                 .title("route.pipelines.title")
                 .searchField(PIPELINE.NAME)
                 .columns(List.of(
@@ -1174,7 +1174,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("pipeline-secrets", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(pipelineSecretConfig)
-                .iconFactory(VaadinIcon.LOCK::create)
+                .iconFactory(LucideIcon.LOCK::create)
                 .title("route.pipeline-secrets.title")
                 .searchField(PIPELINE_SECRET.NAME)
                 .columns(List.of(
@@ -1188,7 +1188,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("ssh-keys", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(userSshKeyConfig)
-                .iconFactory(VaadinIcon.KEY::create)
+                .iconFactory(LucideIcon.KEY::create)
                 .title("route.ssh-keys.title")
                 .searchField(USER_SSH_KEY.TITLE)
                 .columns(List.of(
@@ -1202,7 +1202,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("custom-fields", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(customFieldDefinitionConfig)
-                .iconFactory(VaadinIcon.SLIDERS::create)
+                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
                 .title("route.custom-fields.title")
                 .searchField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
                 .columns(List.of(
@@ -1217,7 +1217,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("users", JooqGridRoute.builder()
                 .dataStoreConfig(usersConfig)
-                .iconFactory(VaadinIcon.USERS::create)
+                .iconFactory(LucideIcon.USERS::create)
                 .title("route.users.title")
                 .titleField(USERS.USERNAME)
                 .searchField(USERS.USERNAME)
@@ -1227,7 +1227,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build());
 
         routes.put("profile", JooqSingleFormRoute.builder()
-                .iconFactory(VaadinIcon.USER::create)
+                .iconFactory(LucideIcon.USER::create)
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
                 .hiddenInMenu(true)  // Only accessible via global action (app bar)
@@ -1248,7 +1248,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("settings", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.settings.title")
-                .iconFactory(VaadinIcon.COG::create)
+                .iconFactory(LucideIcon.SETTINGS::create)
                 .section((context, query) -> {
                     var panel = new VerticalLayout();
                     panel.add(new H2(panel.getTranslation("route.settings.account")),

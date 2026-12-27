@@ -1,0 +1,24 @@
+:root {
+    --aura-accent-color-light: #1858b9;
+    --aura-accent-color-dark: #77baff;
+    --aura-background-color-light: #f1f6fc;
+    --aura-background-color-dark: #101929;
+}
+.vortex-navbar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: light-dark(#143165, #bae9ff);
+    font-weight: 750;
+}
+.vortex-navbar-title::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    flex: none;
+    background: url(logo.png) center / contain no-repeat;
+}
+.demo-dashboard {
+    --dashboard-accent: light-dark(#1858b9, #8bcbff);
+    --dashboard-surface: light-dark(#ffffff, #18243a);
+}

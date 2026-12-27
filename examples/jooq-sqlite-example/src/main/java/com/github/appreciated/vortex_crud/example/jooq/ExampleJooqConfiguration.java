@@ -30,7 +30,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
@@ -57,7 +56,20 @@ import static com.github.appreciated.vortex_crud.jooq.models.tables.Tasks.TASKS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.UserRoles.USER_ROLES;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Users.USERS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Videos.VIDEOS;
-import static com.vaadin.flow.component.icon.VaadinIcon.*;
+import static io.github.dr0idbot.vlucide.LucideIcon.CALENDAR;
+import static io.github.dr0idbot.vlucide.LucideIcon.CAMERA;
+import static io.github.dr0idbot.vlucide.LucideIcon.CIRCLE_CHECK;
+import static io.github.dr0idbot.vlucide.LucideIcon.CLIPBOARD_LIST;
+import static io.github.dr0idbot.vlucide.LucideIcon.CODE;
+import static io.github.dr0idbot.vlucide.LucideIcon.FACTORY;
+import static io.github.dr0idbot.vlucide.LucideIcon.FILE;
+import static io.github.dr0idbot.vlucide.LucideIcon.FILM;
+import static io.github.dr0idbot.vlucide.LucideIcon.FILTER;
+import static io.github.dr0idbot.vlucide.LucideIcon.LAYOUT_DASHBOARD;
+import static io.github.dr0idbot.vlucide.LucideIcon.MENU;
+import static io.github.dr0idbot.vlucide.LucideIcon.NOTEBOOK;
+import static io.github.dr0idbot.vlucide.LucideIcon.SEARCH;
+import static io.github.dr0idbot.vlucide.LucideIcon.USER;
 
 @Service
 public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
@@ -296,7 +308,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
         routes.put("overview", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.overview.title")
-                .iconFactory(DASHBOARD::create)
+                .iconFactory(LAYOUT_DASHBOARD::create)
                 .section((context, query) -> new Div(new Anchor("projects-list",
                         UI.getCurrent().getTranslation("route.overview.projects", projectsConfig.dataStoreInstance().count()))))
                 .section((context, query) -> new Div(new Anchor("open-tasks",
@@ -338,7 +350,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .build()
                 .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION)));
         routes.put("open-tasks", JooqKanbanRoute.builder()
-                .iconFactory(VaadinIcon.TASKS::create)
+                .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(tasksConfig)
                 .title("route.open-tasks.title")
                 .titleField(TASKS.TITLE)
@@ -350,7 +362,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .form(taskForm)
                 .build());
         routes.put("done-tasks", JooqMasterDetailRoute.builder()
-                .iconFactory(CHECK_CIRCLE::create)
+                .iconFactory(CIRCLE_CHECK::create)
                 .dataStoreConfig(tasksConfig)
                 .title("route.done-tasks.title")
                 .titleField(TASKS.TITLE)
@@ -395,7 +407,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("videos-grid", JooqGridRoute.builder()
                 .dataStoreConfig(videosConfig)
-                .iconFactory(MOVIE::create)
+                .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
                 .titleField(VIDEOS.TITLE)
                 .writeRoles(List.of("admin"))
@@ -404,7 +416,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
 
         routes.put("videos-list", JooqListRoute.builder()
                 .dataStoreConfig(videosConfig)
-                .iconFactory(MOVIE::create)
+                .iconFactory(FILM::create)
                 .title("route.videos.title-list")
                 .inlineEdit(true)
                 .searchField(VIDEOS.TITLE)

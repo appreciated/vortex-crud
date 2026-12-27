@@ -1,6 +1,6 @@
 # Slotwell
 
-<img src="src/main/resources/static/logo.png" width="72" alt="Slotwell logo">
+<img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Slotwell logo">
 
 A resource planning application built with Vortex CRUD and jOOQ, managing appointments, rooms, and personnel.
 

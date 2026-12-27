@@ -23,7 +23,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
-import com.vaadin.flow.component.icon.VaadinIcon;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
@@ -208,7 +208,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .actions(List.of(
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
-                                    Button btn = new Button("Confirm", VaadinIcon.CHECK.create());
+                                    Button btn = new Button("Confirm", LucideIcon.CHECK.create());
                                     btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
                                     return btn;
                                 })
@@ -221,7 +221,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
-                                    Button btn = new Button("Complete", VaadinIcon.CHECK_CIRCLE.create());
+                                    Button btn = new Button("Complete", LucideIcon.CIRCLE_CHECK.create());
                                     btn.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
                                     return btn;
                                 })
@@ -234,7 +234,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
-                                    Button btn = new Button("Cancel", VaadinIcon.CLOSE_CIRCLE.create());
+                                    Button btn = new Button("Cancel", LucideIcon.CIRCLE_X.create());
                                     btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
                                     return btn;
                                 })
@@ -404,7 +404,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         var appointmentsRoute = JooqCalendarRoute.builder()
                 .defaultRoute(true)
                 .dataStoreConfig(appointmentConfig)
-                .iconFactory(VaadinIcon.CALENDAR::create)
+                .iconFactory(LucideIcon.CALENDAR::create)
                 .title("route.appointments.title")
                 .titleField(APPOINTMENT.STATUS)
                 .searchField(APPOINTMENT.CUSTOMER_NAME)
@@ -427,7 +427,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         var personsRoute = JooqGridRoute.builder()
                 .dataStoreConfig(personConfig)
-                .iconFactory(VaadinIcon.USER::create)
+                .iconFactory(LucideIcon.USER::create)
                 .title("route.persons.title")
                 .titleField(PERSON.NAME)
                 .form(personForm)
@@ -435,7 +435,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         var customersRoute = JooqGridRoute.builder()
                 .dataStoreConfig(customerConfig)
-                .iconFactory(VaadinIcon.USERS::create)
+                .iconFactory(LucideIcon.USERS::create)
                 .title("route.customers.title")
                 .titleField(CUSTOMER.NAME)
                 .form(customerForm)
@@ -443,25 +443,25 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
-                .iconFactory(VaadinIcon.SEARCH::create)
+                .iconFactory(LucideIcon.SEARCH::create)
                 .searchableRoutes(List.of(appointmentsRoute, personsRoute, customersRoute))
                 .build());
 
         routes.put("appointments", appointmentsRoute);
         routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.load.title")
-                .iconFactory(VaadinIcon.CHART::create)
+                .iconFactory(LucideIcon.CHART_COLUMN::create)
                 .section((context, query) -> new LoadDashboard(appointmentConfig.dataStoreInstance(), context.reflectionService()))
                 .build());
         routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.booking-links.title")
-                .iconFactory(VaadinIcon.LINK::create)
+                .iconFactory(LucideIcon.LINK::create)
                 .section((context, query) -> BookingView.links(typeConfig.dataStoreInstance(), context.reflectionService()))
                 .build());
 
         routes.put("resource-view", JooqMasterDetailRoute.builder()
                 .dataStoreConfig(roomConfig)
-                .iconFactory(VaadinIcon.BUILDING::create)
+                .iconFactory(LucideIcon.BUILDING::create)
                 .title("route.resource_view.title")
                 .titleField(ROOM.NAME)
                 .form(roomDetailForm)
@@ -469,7 +469,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("rooms", JooqGridRoute.builder()
                 .dataStoreConfig(roomConfig)
-                .iconFactory(VaadinIcon.HOME::create)
+                .iconFactory(LucideIcon.HOUSE::create)
                 .title("route.rooms.title")
                 .titleField(ROOM.NAME)
                 .form(roomForm)
@@ -481,7 +481,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("types", JooqGridRoute.builder()
                 .dataStoreConfig(typeConfig)
-                .iconFactory(VaadinIcon.LIST::create)
+                .iconFactory(LucideIcon.LIST::create)
                 .title("route.types.title")
                 .titleField(APPOINTMENT_TYPE.NAME)
                 .form(typeForm)
@@ -489,7 +489,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("email-templates", JooqGridRoute.builder()
                 .dataStoreConfig(emailTemplatesConfig)
-                .iconFactory(VaadinIcon.ENVELOPE::create)
+                .iconFactory(LucideIcon.MAIL::create)
                 .title("route.email_templates.title")
                 .titleField(EMAIL_TEMPLATES.NAME)
                 .form(emailTemplatesForm)
@@ -497,7 +497,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("settings", JooqSingleFormRoute.builder()
                 .dataStoreConfig(settingsConfig)
-                .iconFactory(VaadinIcon.COG::create)
+                .iconFactory(LucideIcon.SETTINGS::create)
                 .title("route.settings.title")
                 .titleField(SETTINGS.ID)
                 .entityFilterField(SETTINGS.ID)

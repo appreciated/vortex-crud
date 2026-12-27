@@ -8,6 +8,7 @@ vaadin {
 }
 
 dependencies {
+    implementation(libs.lucide.icons)
     implementation(project(":jpa")) {
         exclude(group = "com.vaadin", module = "copilot")
     }

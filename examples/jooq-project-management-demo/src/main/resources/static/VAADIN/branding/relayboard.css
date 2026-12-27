@@ -1,0 +1,26 @@
+:root {
+    --aura-accent-color-light: #7742ad;
+    --aura-accent-color-dark: #c997ff;
+    --aura-background-color-light: #f8f2fb;
+    --aura-background-color-dark: #1b1423;
+}
+.vortex-navbar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: light-dark(#4b226c, #eed3ff);
+    font-weight: 750;
+}
+.vortex-navbar-title::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    flex: none;
+    background: url(logo.png) center / contain no-repeat;
+}
+vaadin-app-layout .vortex-story-map {
+    --story-accent: light-dark(#7036ab, #cc9bf8);
+    --story-backbone: light-dark(#e9dcf5, #372447);
+    --story-card-surface: light-dark(#fffcff, #2b2034);
+    --story-canvas: light-dark(#f5edf9, #211827);
+}

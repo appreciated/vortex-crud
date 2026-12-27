@@ -6,7 +6,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | --- | --- |
 | [Fader](jooq-music-demo/README.md) | Play music while navigating, search by artist and reorder duplicate tracks |
 | [Ridgeline](jooq-shopping-demo/README.md) | Browse gear, choose options and try ordering the last tent from two sessions |
-| [Relayboard](jooq-project-management-demo/README.md) | Plan sprints on a story map and browse hierarchical tasks |
+| [Relayboard](jooq-project-management-demo/README.md) | Map the shopper journey across releases and browse hierarchical tasks |
 | [Mergeyard](jooq-dev-platform-demo/README.md) | See your issues and pull requests by state, then explore repositories and pipelines |
 | [Slotwell](jooq-ressource-planner-demo/README.md) | Compare weekly appointment load and share a booking link |
 

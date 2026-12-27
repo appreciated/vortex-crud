@@ -1,10 +1,12 @@
 # Relayboard
 
-<img src="src/main/resources/static/logo.png" width="72" alt="Relayboard logo">
+<img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Relayboard logo">
 
 A simplified project management platform demo built with Vortex CRUD and jOOQ, showcasing dynamic (custom) fields and a database-defined kanban workflow.
 
-![Story map with milestones and sprint assignments](../../img/screenshot-story-map-view.png)
+![Shopper journey with activities across the top and stories grouped into releases](../../img/screenshot-story-map-view.png)
+
+Open [Story Map](http://localhost:8081/shopper-journey) to follow a shopper from finding gear through pickup. Drag a story across activities or release slices, use **Add story** to start in a cell, or open a story to edit its activity and release. The original milestone-and-sprint map remains at `/story-map`.
 
 ![Task hierarchy in the project management demo](../../img/screenshot-tree-grid-view.png)
 

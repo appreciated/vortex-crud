@@ -15,6 +15,7 @@ dependencies {
         exclude(group = "com.vaadin", module = "copilot")
     }
     implementation(libs.vaadin.dev.server)
+    implementation(libs.lucide.icons)
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
 

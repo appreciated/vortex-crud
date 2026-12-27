@@ -1,6 +1,6 @@
 # Mergeyard
 
-<img src="src/main/resources/static/logo.png" width="72" alt="Mergeyard logo">
+<img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Mergeyard logo">
 
 A simplified GitHub/GitLab-style platform demo built with Vortex CRUD and jOOQ, showcasing custom fields support.
 

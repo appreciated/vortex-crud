@@ -93,7 +93,9 @@ public class Storefront extends Div implements RouterLayout {
         var cart = nav("cart", "Cart", SHOPPING_CART);
         count.addClassName("cart-count");
         cart.add(count);
-        add(box("mast", link("shop", "RIDGELINE", "brand"), search,
+        var brand = link("shop", "", "brand");
+        brand.add(new Image("logo.png", ""), new Span("RIDGELINE"));
+        add(box("mast", brand, search,
                 box("links", nav("saved", "Saved", HEART), nav("orders", "Orders", PACKAGE), cart)));
     }
 

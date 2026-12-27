@@ -1,0 +1,42 @@
+:root {
+    --aura-accent-color-light: #086b52;
+    --aura-accent-color-dark: #79ebbe;
+    --aura-background-color-light: #edf6f1;
+    --aura-background-color-dark: #111f1c;
+}
+.vortex-navbar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: light-dark(#174f3e, #a6f2d5);
+    font-weight: 750;
+}
+.vortex-navbar-title::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    flex: none;
+    background: url(logo.png) center / contain no-repeat;
+}
+.demo-dashboard.planner {
+    --dashboard-accent: light-dark(#086b52, #9af4c9);
+    --dashboard-surface: light-dark(#ffffff, #182a25);
+}
+.slotwell-booking {
+    border: 1px solid light-dark(#c6e2d3, #36594f);
+    box-shadow: var(--aura-shadow-m);
+    box-sizing: border-box;
+    background: light-dark(#fcfffd, #192e27);
+}
+.slotwell-booking h1 {
+    margin: 0;
+    letter-spacing: -.035em;
+}
+.slotwell-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: light-dark(#174f3e, #a6f2d5);
+    font-weight: 750;
+}
+.slotwell-brand img { width: 36px; height: 36px; }

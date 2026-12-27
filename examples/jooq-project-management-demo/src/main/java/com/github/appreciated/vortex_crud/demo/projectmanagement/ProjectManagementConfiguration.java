@@ -27,7 +27,6 @@ import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
@@ -393,7 +392,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 })
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> new Button("Go to Parent", VaadinIcon.ARROW_UP.create()))
+                                .componentFactory(() -> new Button("Go to Parent", LucideIcon.ARROW_UP.create()))
                                 .visible(false)
                                 .handler(context -> {
                                     TableRecord<?> record = context.getFirstSelectedEntity();
@@ -600,7 +599,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         var projectStoryMapRoute = JooqStoryMapRoute.builder()
                 .dataStoreConfig(taskConfig)
                 .title("route.story-map.title")
-                .iconFactory(VaadinIcon.GRID_BIG_O::create)
+                .iconFactory(LucideIcon.LAYOUT_GRID::create)
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
                 .badgeField(TASK.STATUS)
@@ -621,7 +620,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         var projectTaskTreeRoute = JooqTreeGridRoute.builder()
                 .dataStoreConfig(taskConfig)
                 .title("route.task-tree.title")
-                .iconFactory(VaadinIcon.FILE_TREE::create)
+                .iconFactory(LucideIcon.LIST_TREE::create)
                 .parentField(TASK.PARENT_TASK_ID)
                 .searchField(TASK.TITLE)
                 .parentRouteName("projects")
@@ -687,10 +686,12 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(projectForm)
                 .build());
 
+        routes.put("shopper-journey", ShopperJourney.route(dsl));
         routes.put("story-map", JooqStoryMapRoute.builder()
                 .dataStoreConfig(taskConfig)
                 .iconFactory(LucideIcon.LAYOUT_GRID::create)
                 .title("route.story-map.title")
+                .hiddenInMenu(true)
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
                 .badgeField(TASK.STATUS)
@@ -807,7 +808,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         routes.put("users", JooqGridRoute.builder()
                 .dataStoreConfig(usersConfig)
-                .iconFactory(VaadinIcon.USERS::create)
+                .iconFactory(LucideIcon.USERS::create)
                 .title("route.users.title")
                 .titleField(USERS.USERNAME)
                 .hiddenInMenu(true)  // Hidden from menu - only accessible by admins for managing user permissions
@@ -816,7 +817,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build());
 
         routes.put("profile", JooqSingleFormRoute.builder()
-                .iconFactory(VaadinIcon.USER::create)
+                .iconFactory(LucideIcon.USER::create)
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
                 .hiddenInMenu(true)  // Only accessible via global action (app bar)

@@ -12,7 +12,7 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.html.*;
-import com.vaadin.flow.component.icon.VaadinIcon;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
@@ -34,7 +34,19 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.github.appreciated.vortex_crud.demo.music.jooq.Tables.*;
-import static com.vaadin.flow.component.icon.VaadinIcon.*;
+import static io.github.dr0idbot.vlucide.LucideIcon.ARROW_DOWN;
+import static io.github.dr0idbot.vlucide.LucideIcon.ARROW_UP;
+import static io.github.dr0idbot.vlucide.LucideIcon.CLOCK;
+import static io.github.dr0idbot.vlucide.LucideIcon.HEADPHONES;
+import static io.github.dr0idbot.vlucide.LucideIcon.HEART;
+import static io.github.dr0idbot.vlucide.LucideIcon.LIST;
+import static io.github.dr0idbot.vlucide.LucideIcon.MUSIC;
+import static io.github.dr0idbot.vlucide.LucideIcon.PLAY;
+import static io.github.dr0idbot.vlucide.LucideIcon.PLUS;
+import static io.github.dr0idbot.vlucide.LucideIcon.SEARCH;
+import static io.github.dr0idbot.vlucide.LucideIcon.UPLOAD;
+import static io.github.dr0idbot.vlucide.LucideIcon.USER;
+import static io.github.dr0idbot.vlucide.LucideIcon.X;
 
 @SpringComponent
 @UIScope
@@ -74,7 +86,8 @@ public class MusicShell extends Div implements RouterLayout {
         loadCatalog();
         player = new Player(List.copyOf(songs.values()), this::remember);
         addClassName("fader");
-        var logo = new Anchor("discover", "FADER");
+        var logo = new Anchor("discover", "");
+        logo.add(new Image("logo.png", ""), new Span("FADER"));
         logo.addClassName("logo");
         search.setPlaceholder("Search tracks, artists, albums");
         search.setAriaLabel("Search music");
@@ -84,7 +97,7 @@ public class MusicShell extends Div implements RouterLayout {
         var top = box("top", logo, search, action("Upload", UPLOAD, this::upload));
         var nav = box("nav", link("discover", "Discover", HEADPHONES),
                 link("library", "Library", MUSIC),
-                link("library?view=likes", "Liked tracks", HEART_O),
+                link("library?view=likes", "Liked tracks", HEART),
                 link("library?view=history", "History", CLOCK),
                 action("New playlist", PLUS, () -> newPlaylist(null)), playlistLinks);
         refreshPlaylists();
@@ -138,13 +151,13 @@ public class MusicShell extends Div implements RouterLayout {
         return div;
     }
 
-    static Button action(String label, VaadinIcon icon, Runnable click) {
+    static Button action(String label, LucideIcon icon, Runnable click) {
         var button = new Button(label, icon.create(), e -> click.run());
         button.addClassName("action");
         return button;
     }
 
-    static Button icon(String label, VaadinIcon icon, Runnable click) {
+    static Button icon(String label, LucideIcon icon, Runnable click) {
         var button = new Button(icon.create(), e -> click.run());
         button.setAriaLabel(label);
         button.setTooltipText(label);
@@ -152,7 +165,7 @@ public class MusicShell extends Div implements RouterLayout {
         return button;
     }
 
-    private static Anchor link(String path, String name, VaadinIcon icon) {
+    private static Anchor link(String path, String name, LucideIcon icon) {
         var anchor = new Anchor(path, "");
         anchor.add(icon.create(), new Span(name));
         return anchor;
@@ -427,7 +440,7 @@ public class MusicShell extends Div implements RouterLayout {
             up.setEnabled(i > 0);
             var down = icon("Move down", ARROW_DOWN, () -> move(rows, target, target + 1, refresh));
             down.setEnabled(i < rows.size() - 1);
-            row.add(up, down, icon("Remove from playlist", CLOSE, () -> {
+            row.add(up, down, icon("Remove from playlist", X, () -> {
                 db.entries.dataStoreInstance().deleteRecordById(id(entry));
                 refresh.run();
             }));

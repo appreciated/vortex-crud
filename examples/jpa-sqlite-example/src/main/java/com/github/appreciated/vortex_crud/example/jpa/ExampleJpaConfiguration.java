@@ -41,7 +41,19 @@ import java.util.Map;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.example.jpa.entity.Status.*;
-import static com.vaadin.flow.component.icon.VaadinIcon.*;
+import static io.github.dr0idbot.vlucide.LucideIcon.CALENDAR;
+import static io.github.dr0idbot.vlucide.LucideIcon.CAMERA;
+import static io.github.dr0idbot.vlucide.LucideIcon.CIRCLE_CHECK;
+import static io.github.dr0idbot.vlucide.LucideIcon.CLIPBOARD_LIST;
+import static io.github.dr0idbot.vlucide.LucideIcon.CODE;
+import static io.github.dr0idbot.vlucide.LucideIcon.FACTORY;
+import static io.github.dr0idbot.vlucide.LucideIcon.FILE;
+import static io.github.dr0idbot.vlucide.LucideIcon.FILM;
+import static io.github.dr0idbot.vlucide.LucideIcon.LAYOUT_DASHBOARD;
+import static io.github.dr0idbot.vlucide.LucideIcon.MENU;
+import static io.github.dr0idbot.vlucide.LucideIcon.NOTEBOOK;
+import static io.github.dr0idbot.vlucide.LucideIcon.SEARCH;
+import static io.github.dr0idbot.vlucide.LucideIcon.USER;
 
 @Service
 public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
@@ -238,7 +250,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
         routes.put("overview", PageRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                 .title("route.overview.title")
-                .iconFactory(DASHBOARD::create)
+                .iconFactory(LAYOUT_DASHBOARD::create)
                 .section((context, query) -> new Div(new Anchor("projects-list",
                         UI.getCurrent().getTranslation("route.overview.projects", projectConfig.dataStoreInstance().count()))))
                 .section((context, query) -> new Div(new Anchor("open-tasks",
@@ -281,7 +293,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .build()
                 .filterableColumns(List.of("name", "description")));
         routes.put("open-tasks", JpaKanbanRoute.builder()
-                .iconFactory(TASKS::create)
+                .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(taskConfig)
                 .title("route.open-tasks.title")
                 .titleField("title")
@@ -294,7 +306,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .form(taskForm)
                 .build());
         routes.put("done-tasks", JpaMasterDetailRoute.builder()
-                .iconFactory(CHECK_CIRCLE::create)
+                .iconFactory(CIRCLE_CHECK::create)
                 .dataStoreConfig(taskConfig)
                 .title("route.done-tasks.title")
                 .titleField("title")
@@ -339,7 +351,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 
         routes.put("videos-grid", JpaGridRoute.builder()
                 .dataStoreConfig(videoConfig)
-                .iconFactory(MOVIE::create)
+                .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
                 .titleField("title")
                 .writeRoles(List.of("admin"))
@@ -348,7 +360,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 
         routes.put("videos-list", JpaListRoute.builder()
                 .dataStoreConfig(videoConfig)
-                .iconFactory(MOVIE::create)
+                .iconFactory(FILM::create)
                 .title("route.videos.title-list")
                 .inlineEdit(true)
                 .searchField("title")

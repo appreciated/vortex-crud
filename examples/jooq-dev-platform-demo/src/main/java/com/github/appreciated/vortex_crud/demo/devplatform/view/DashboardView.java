@@ -56,11 +56,11 @@ public class DashboardView extends Div {
                 panel("My issues", "By state", Dashboard.bar("Issue state", "Issues", List.of(
                         point("Open", openIssues, 0), point("In progress", underway, 1),
                         point("Closed", count(issues, fields, ISSUE.STATE, "CLOSED"), 2)),
-                        "#789cf6", true)),
+                        "#609eff", true)),
                 panel("My pull requests", "By review outcome", Dashboard.bar("Pull request state", "Pull requests", List.of(
                         point("Open", openRequests, 0), point("Merged", mergedRequests, 1),
                         point("Closed", count(requests, fields, PULL_REQUEST.STATE, "CLOSED"), 2)),
-                        "#af92e7", true))));
+                        "#44c6e4", true))));
         add(row("dashboard-panels",
                 panel("Recent issues", "Open a row to view the issue", grid(issues, fields, ISSUE.TITLE, ISSUE.STATE, ISSUE.REPOSITORY_ID, "issues")),
                 panel("Pull requests", "Open a row to view the request", grid(requests, fields, PULL_REQUEST.TITLE,

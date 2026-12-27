@@ -1,5 +1,10 @@
+:root {
+    --aura-accent-color-light: #bc4709;
+    --aura-accent-color-dark: #ff762d;
+    --aura-background-color-dark: #101012;
+}
 .fader {
-    --accent:#ff5930;
+    --accent:#ff762d;
     --dim:#afadb6;
     --edge:#2b292f;
     background:#101012;
@@ -17,15 +22,14 @@
     display:flex; align-items:center; gap:14px;
 }
 .fader .top {grid-area:1/1/2/-1; padding:0 3vw 0 24px; border-bottom:1px solid var(--edge)}
-.fader .logo {font:italic 1000 32px/1 Arial,sans-serif; letter-spacing:-2px; min-width:calc(177px + 3vw)}
-.fader .logo::before {content:""; display:inline-block; transform:skew(-14deg); width:21px; height:23px;
-    background:repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 8px); margin-right:6px}
+.fader .logo {display:inline-flex; align-items:center; gap:8px; font:italic 1000 32px/1 Arial,sans-serif; letter-spacing:-2px; min-width:calc(177px + 3vw)}
+.fader .logo img {display:block; width:42px; height:42px;}
 .fader .top vaadin-text-field {flex:1; max-width:540px; --vaadin-input-field-border-radius:30px}
 .fader .top .action {margin-left:auto}
 .fader .nav {grid-area:2/1/3/2; padding:24px 14px; border-right:1px solid var(--edge); overflow:auto}
 .nav a {padding:13px 15px; border-radius:10px; color:var(--dim)}
 .nav a:hover,.nav a[highlight] {background:#242326; color:white}
-.nav a vaadin-icon,.artists vaadin-icon {color:var(--accent); width:18px}
+.fader :is(.nav a, .artists) vaadin-icon {color:var(--accent); width:18px}
 .fader .nav .action {margin:24px 0 8px}
 .playlists a {overflow-wrap:anywhere}
 .fader vaadin-button,.choices vaadin-button {cursor:pointer; color:inherit; border-radius:22px; background:#28272b; border:0}
@@ -88,7 +92,7 @@
     .player {grid-area:4/1; gap:4px; padding:0 10px}
     .fader .top {padding:0 12px; gap:8px}
     .fader .logo {min-width:auto; font-size:23px}
-    .fader .logo::before {height:16px}
+    .fader .logo img {width:32px; height:32px}
     .track {gap:4px}
     .track > a {display:none}
 }
