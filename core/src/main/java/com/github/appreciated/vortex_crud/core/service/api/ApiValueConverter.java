@@ -43,7 +43,7 @@ class ApiValueConverter<ModelClass, FieldType, RepositoryType> {
             case TEXT, FILE, DATE, DATE_TIME -> value.toString();
             case BOOLEAN -> value instanceof Number number ? number.intValue() != 0 : value;
             case SELECT -> optionName(value);
-            case SELECT_LIST -> ((Collection<?>) value).stream().map(this::optionName).sorted().toList();
+            case SELECT_LIST -> ((Collection<?>) value).stream().map(ApiValueConverter::optionName).sorted().toList();
             case REFERENCE -> {
                 var target = ((ReferenceField<?, ?, ?>) attribute.field()).dataStore();
                 Object id = target.getModelClass().isInstance(value) ? context.reflectionService().getId(value) : value;
@@ -138,7 +138,7 @@ class ApiValueConverter<ModelClass, FieldType, RepositoryType> {
         };
     }
 
-    private String optionName(Object option) {
+    static String optionName(Object option) {
         return option instanceof Enum<?> constant ? constant.name() : option.toString();
     }
 

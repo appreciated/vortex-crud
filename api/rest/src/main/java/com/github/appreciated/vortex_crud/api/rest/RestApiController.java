@@ -49,6 +49,12 @@ public class RestApiController {
         this.resources = resources;
     }
 
+    @GetMapping("/openapi.json")
+    Map<String, Object> openApi() {
+        return new OpenApiDocument(ServletUriComponentsBuilder.fromCurrentContextPath().path(PATH).toUriString())
+                .create(resources.definitions());
+    }
+
     @GetMapping("/{resource}")
     ApiPage list(@PathVariable String resource,
                  @RequestParam(defaultValue = "0") int page,

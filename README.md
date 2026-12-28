@@ -561,6 +561,8 @@ curl -u max@mustermann.de:password "http://localhost:8080/api/rest/projects?size
 
 Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
 
+The REST module describes its resources as an [OpenAPI](https://www.openapis.org) document at `/api/rest/openapi.json`, for example to generate clients. It needs a sign-in as well and lists the published resources and fields for every user, also those a role has no access to.
+
 Operations that span several tables, such as placing an order, remain endpoints of the application.
 
 # <a name="core-concept">Database Modeling</a>
@@ -805,7 +807,6 @@ Complement to export functionality:
 ### REST and GraphQL Enhancements
 **Impact**: Medium | **Effort**: High
 
-- OpenAPI/Swagger documentation
 - Token-based sign-in (JWT) next to HTTP Basic
 - Rate limiting and throttling
 - API versioning

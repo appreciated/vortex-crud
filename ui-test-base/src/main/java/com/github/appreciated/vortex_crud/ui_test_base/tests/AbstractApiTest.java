@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractApiTest {
 
-    private static final String ADMIN = "max@mustermann.de";
+    protected static final String ADMIN = "max@mustermann.de";
     private static final String VIEWER = "viewer@example.com";
     private static final String GUEST = "john@doe.com";
     private static final String PROJECTS = "/api/rest/projects";
@@ -122,6 +123,19 @@ public abstract class AbstractApiTest {
     }
 
     @Test
+    void describesPublishedResourcesAsOpenApi() throws Exception {
+        assertEquals(401, rest("GET", "/api/rest/openapi.json", null, null).statusCode());
+
+        var document = rest("GET", "/api/rest/openapi.json", VIEWER, null);
+        assertEquals(200, document.statusCode(), document.body());
+        Map<String, Object> paths = read(document, "$.paths");
+        assertEquals(Set.of("/projects", "/projects/{id}", "/tasks", "/tasks/{id}"), paths.keySet());
+        assertEquals(Set.of("get", "parameters"), ((Map<?, ?>) paths.get("/tasks/{id}")).keySet(), "Tasks are read-only");
+        assertTrue(((List<?>) read(document, "$.components.schemas.tasks.properties.status.enum")).contains("CLOSED"));
+        assertFalse(document.body().contains("password"));
+    }
+
+    @Test
     void servesGraphQl() throws Exception {
         var query = graphQl(VIEWER, "{ projects(size: 1, filter: {name: \"Project Alpha\"}) { total items { id name budget } } tasksById(id: 2) { status assignedTo } }");
         assertEquals(200, query.statusCode(), query.body());
@@ -152,7 +166,7 @@ public abstract class AbstractApiTest {
         return rest("POST", "/api/graphql", user, "{\"query\": \"" + query.replace("\"", "\\\"") + "\"}");
     }
 
-    private HttpResponse<String> rest(String method, String path, String user, String body) throws Exception {
+    protected HttpResponse<String> rest(String method, String path, String user, String body) throws Exception {
         return send(method, path, user, body, "application/json");
     }
 
@@ -166,7 +180,7 @@ public abstract class AbstractApiTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private <T> T read(HttpResponse<String> response, String path) {
+    protected <T> T read(HttpResponse<String> response, String path) {
         return JsonPath.read(response.body(), path);
     }
 }

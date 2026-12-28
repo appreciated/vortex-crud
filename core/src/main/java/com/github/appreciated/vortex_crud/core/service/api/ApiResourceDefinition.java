@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.service.api;
 
+import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectValueField;
 import com.github.appreciated.vortex_crud.core.config.model.ApiOperation;
 import com.github.appreciated.vortex_crud.core.config.model.ApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.ApiResourceField;
@@ -57,9 +59,20 @@ public record ApiResourceDefinition<ModelClass, FieldType, RepositoryType>(
                 throw invalid(name, "field '" + attributeName + "' of type " + field.getClass().getSimpleName() + " cannot be published");
             }
             boolean readOnly = published.readOnly() || type == ApiFieldType.ID || type == ApiFieldType.FILE;
-            attributes.add(new ApiAttribute<>(attributeName, type, readOnly, key, field, modelType));
+            attributes.add(new ApiAttribute<>(attributeName, type, readOnly, key, field, modelType, options(field, context)));
         }
         return new ApiResourceDefinition<>(name, resource, dataStore, idField, List.copyOf(attributes));
+    }
+
+    private static List<String> options(Field<?, ?, ?> field, VortexCrudContext<?, ?, ?> context) {
+        String select = switch (field) {
+            case SelectField<?, ?, ?> f -> f.values();
+            case MultiSelectValueField<?, ?, ?> f -> f.values();
+            default -> null;
+        };
+        return select == null ? List.of() : context.configService().configuration().selects().configs().get(select).keySet().stream()
+                .map(ApiValueConverter::optionName)
+                .toList();
     }
 
     private static IllegalStateException invalid(String name, String reason) {
