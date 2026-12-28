@@ -711,3 +711,6 @@ CREATE UNIQUE INDEX idx_repository_slug ON repository (slug);
 DELETE FROM issue_label WHERE issue_id NOT IN (SELECT id FROM issue);
 DELETE FROM issue_label WHERE label_id NOT IN (SELECT id FROM label);
 DELETE FROM pull_request_label WHERE label_id NOT IN (SELECT id FROM label);
+
+-- changeset mergeyard:last-sign-in
+ALTER TABLE users ADD COLUMN last_sign_in_at TEXT;

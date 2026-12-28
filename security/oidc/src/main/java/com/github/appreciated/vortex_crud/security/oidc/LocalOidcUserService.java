@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +48,7 @@ class LocalOidcUserService<ModelClass, FieldType, RepositoryType> implements OAu
             user = createUser(externalUser, roles);
         } else if (user != null) {
             // Also if the sign-in gets rejected, because the API keys of the user keep working
-            reflectionService.setValue(user, externalLogin.rolesField(), String.join(",", roles));
+            recordSignIn(user, roles);
             users.updateRecordById(user);
         }
         if (user == null || userManagement.resolveRolesForEntity(reflectionService, user).isEmpty()) {
@@ -70,10 +71,15 @@ class LocalOidcUserService<ModelClass, FieldType, RepositoryType> implements OAu
         ModelClass user = users.newInstance();
         reflectionService.setValue(user, externalLogin.idField(), externalUser.getSubject());
         reflectionService.setValue(user, usernameField, username);
-        reflectionService.setValue(user, externalLogin.rolesField(), String.join(",", roles));
+        recordSignIn(user, roles);
         externalLogin.userFields().forEach((field, claim) -> reflectionService.setValue(user, field, externalUser.getClaimAsString(claim)));
         users.insertRecord(user);
         return user;
+    }
+
+    private void recordSignIn(ModelClass user, List<String> roles) {
+        reflectionService.setValue(user, externalLogin.rolesField(), String.join(",", roles));
+        reflectionService.setValue(user, externalLogin.lastSignInField(), LocalDateTime.now());
     }
 
     private ModelClass findUser(FieldType field, String value) {

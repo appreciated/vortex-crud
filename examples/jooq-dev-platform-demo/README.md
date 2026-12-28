@@ -68,7 +68,7 @@ curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/j
 
 The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again.
 
-Private repositories and everything in them are only visible to administrators, their owner, their collaborators and members of their organization. This applies to the user interface, both APIs and Git over SSH.
+Private repositories and everything in them are only visible to administrators, their owner, their collaborators and members of their organization. This applies to the user interface, both APIs and Git over SSH. Pushing also needs write access: only administrators, the owner, collaborators with the permission Write or Admin, and owners and admins of the organization can push. Users only see and add their own SSH keys.
 
 ## Sign in with Keycloak
 
@@ -79,7 +79,7 @@ cd examples/jooq-dev-platform-demo && podman compose up -d keycloak && cd ../..
 ./gradlew :examples:jooq-dev-platform-demo:bootRun --args='--server.port=8082 --spring.profiles.active=keycloak'
 ```
 
-Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in.
+Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in. API and SSH keys stop working 30 days after it, until the user signs in again.
 
 If you started an older version of this Keycloak before, recreate its container so that it imports the changed realm.
 

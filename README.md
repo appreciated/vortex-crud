@@ -510,11 +510,11 @@ vortex-crud.oidc.roles-claim=realm_access.roles
 vortex-crud.oidc.username-claim=preferred_username
 ```
 
-The user table stays, because permissions and other records refer to it. Name the columns for the permanent ID at the provider and for the roles, and the claims for further fields:
+The user table stays, because permissions and other records refer to it. Name the columns for the permanent ID at the provider, the roles and the time of the last sign-in, how long the API can be used after a sign-in, and the claims for further fields:
 
 ```java
 LocalIdentityAndAccessManagement.builder()
-    .externalLogin(new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, Map.of(
+    .externalLogin(new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, USERS.LAST_SIGN_IN_AT, Duration.ofDays(30), Map.of(
         USERS.FIRST_NAME, "given_name",
         USERS.LAST_NAME, "family_name")))
 ```
@@ -522,24 +522,31 @@ LocalIdentityAndAccessManagement.builder()
 - **Users** are created at their first sign-in and then found by the permanent ID, even if their name changes at the provider. If the username already belongs to a local user, the sign-in is rejected. To connect existing users, fill in their ID column.
 - **Roles** come from the provider at every sign-in, in addition to roles in the user table. They must have the names in `availableRoles`; others are ignored. Without any role, the sign-in is rejected. The provider has to put them into the ID token or the user info, which Keycloak doesn't do by default.
 - **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
-- **API clients** still need an API key or local password. They have the roles of the last sign-in, so revoke the keys of people who leave.
+- **API clients** still need an API key or local password. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. Delete their keys to end it at once.
 
 [Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
 
-For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users with their roles yourself. Many SAML and LDAP directories can also be connected through Keycloak.
+For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users with their roles and the time of the last sign-in yourself. Many SAML and LDAP directories can also be connected through Keycloak.
 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
 - **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
-- **Record Level** (jOOQ only): Pass a condition to the datastore. It becomes part of the `WHERE` of every query, so that a user can only read, update and delete the matching records, in every route, search, selection and API that uses this datastore:
+- **Record Level**: Pass a condition to the datastore. It becomes part of the `WHERE` of every query, so that a user can only read, update and delete the matching records, in every route, search, selection and API that uses this datastore:
 
 ```java
 new JooqDataStore<>(PROJECTS.getRecordType(), dsl, new DataStoreHooks<>(),
         () -> PROJECTS.OWNER_ID.eq(currentUserId()))
 ```
 
-The condition is evaluated for every query. Your own jOOQ queries don't use it, and background tasks need their own datastore without it. [Mergeyard](examples/jooq-dev-platform-demo) hides private repositories and everything in them this way.
+With JPA, the condition is a `Specification`, and the repository also has to extend `JpaSpecificationExecutor<Project>`:
+
+```java
+new JpaRepositoryDataStore<>(projectRepository, annotationRegistryService, new DataStoreHooks<>(),
+        (project, query, builder) -> builder.equal(project.get("ownerId"), currentUserId()))
+```
+
+The condition is evaluated for every query. Your own queries and the linked records of a many-to-many list don't use it, and background tasks need their own datastore without it. [Mergeyard](examples/jooq-dev-platform-demo) hides private repositories and everything in them this way.
 
 ### User Entity Example
 
@@ -708,7 +715,7 @@ The configuration API is type-safe by design — the generics are the deliberate
 ### Scalable Data Paths
 **Impact**: High | **Effort**: Medium
 
-Current hot paths cap out early (Kanban boards with a manual order show up to 1000 cards per column; JSON-stored dynamic field values cannot be filtered or sorted):
+Current hot paths cap out early (JSON-stored dynamic field values cannot be filtered or sorted):
 - Query strategy for dynamic fields (JSON functions where the DB supports them, optional index/shadow columns)
 - Cache dynamic workflow/field definitions per request instead of querying per interaction
 - Define and document an honest scale envelope (target: 10k+ entities per board/grid)
@@ -874,7 +881,6 @@ Complement to export functionality:
 ### Advanced Authorization
 - **Permission inheritance**: Hierarchical role structures
 - **Field-level permissions**: Hide fields based on roles (`readOnlyForRoles` already makes them read-only)
-- **[Record-level permissions](#granular-permissions) with JPA**: Today, only the jOOQ datastore can filter records per user
 - **Dynamic permissions**: Rules evaluated at runtime
 - **Audit trail**: Track who accessed/modified what data
 

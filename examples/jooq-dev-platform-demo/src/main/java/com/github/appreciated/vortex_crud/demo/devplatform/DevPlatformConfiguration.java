@@ -238,10 +238,15 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<PipelineSecretRecord> pipelineSecretStore = visible(PIPELINE_SECRET.getRecordType(), () -> inVisibleRepository(PIPELINE_SECRET.REPOSITORY_ID));
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
-                .beforeCreate(record -> validateAndFingerprintSshKey(record))
+                .beforeCreate(record -> {
+                    if (record.getUserId() == null) {
+                        record.setUserId(currentUserId());
+                    }
+                    validateAndFingerprintSshKey(record);
+                })
                 .beforeUpdate(record -> validateAndFingerprintSshKey(record))
                 .build();
-        JooqDataStore<UserSshKeyRecord> userSshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl, sshKeyHooks);
+        JooqDataStore<UserSshKeyRecord> userSshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl, sshKeyHooks, RepositoryAccess::ownSshKeys);
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -788,7 +793,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         var userSshKeyForm = JooqFormRoute.builder()
                 .titleField(USER_SSH_KEY.TITLE)
                 .fields(List.of(
-                        JooqFormElement.of(USER_SSH_KEY.USER_ID, "route.ssh-keys.labels.user").build(),
                         JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
                         JooqFormElement.of(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.labels.public_key").build(),
                         JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").readOnly(true).build(),
@@ -1378,7 +1382,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "developer"))
                         .externalLogin(keycloakLogin
-                                ? new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, Map.of(USERS.FIRST_NAME, "given_name", USERS.LAST_NAME, "family_name"))
+                                ? new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, USERS.LAST_SIGN_IN_AT, RepositoryAccess.ACCESS_AFTER_SIGN_IN,
+                                        Map.of(USERS.FIRST_NAME, "given_name", USERS.LAST_NAME, "family_name"))
                                 : null)
                         .signUpEnabled(true)
                         .loginView(DemoLoginView.class)

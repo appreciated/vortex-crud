@@ -9,6 +9,9 @@ import org.jooq.TableField;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.jooq.impl.DSL.*;
 
@@ -18,6 +21,9 @@ import static org.jooq.impl.DSL.*;
  */
 public final class RepositoryAccess {
 
+    /** Users of an external provider need a sign-in within this time to use the APIs and Git, because they may have left. */
+    public static final Duration ACCESS_AFTER_SIGN_IN = Duration.ofDays(30);
+
     private RepositoryAccess() {
     }
 
@@ -26,19 +32,50 @@ public final class RepositoryAccess {
         if (user == null || user instanceof AnonymousAuthenticationToken) {
             return REPOSITORY.VISIBILITY.eq(RepositoryVisibility.PUBLIC);
         }
-        if (user.getAuthorities().stream().anyMatch(role -> "admin".equals(role.getAuthority()))) {
-            return noCondition();
-        }
-        return visibleTo(field(select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(user.getName()))));
+        return visibleTo(userNamed(user.getName()));
     }
 
     public static Condition visibleTo(Field<Integer> userId) {
-        return REPOSITORY.VISIBILITY.in(RepositoryVisibility.PUBLIC, RepositoryVisibility.INTERNAL)
+        return isAdmin(userId)
+                .or(REPOSITORY.VISIBILITY.in(RepositoryVisibility.PUBLIC, RepositoryVisibility.INTERNAL))
                 .or(REPOSITORY.OWNER_ID.eq(userId))
                 .or(REPOSITORY.ID.in(select(REPOSITORY_COLLABORATOR.REPOSITORY_ID).from(REPOSITORY_COLLABORATOR)
                         .where(REPOSITORY_COLLABORATOR.USER_ID.eq(userId))))
                 .or(REPOSITORY.ORGANIZATION_ID.in(select(ORGANIZATION_MEMBER.ORGANIZATION_ID).from(ORGANIZATION_MEMBER)
                         .where(ORGANIZATION_MEMBER.USER_ID.eq(userId))));
+    }
+
+    public static Condition writableBy(Field<Integer> userId) {
+        return isAdmin(userId)
+                .or(REPOSITORY.OWNER_ID.eq(userId))
+                .or(REPOSITORY.ID.in(select(REPOSITORY_COLLABORATOR.REPOSITORY_ID).from(REPOSITORY_COLLABORATOR)
+                        .where(REPOSITORY_COLLABORATOR.USER_ID.eq(userId), REPOSITORY_COLLABORATOR.PERMISSION.in("write", "admin"))))
+                .or(REPOSITORY.ORGANIZATION_ID.in(select(ORGANIZATION_MEMBER.ORGANIZATION_ID).from(ORGANIZATION_MEMBER)
+                        .where(ORGANIZATION_MEMBER.USER_ID.eq(userId), ORGANIZATION_MEMBER.ROLE.in("owner", "admin"))));
+    }
+
+    /** A key acts for its owner, so nobody else may see or change it. */
+    public static Condition ownSshKeys() {
+        var user = SecurityContextHolder.getContext().getAuthentication();
+        if (user == null) {
+            return falseCondition();
+        }
+        Field<Integer> userId = userNamed(user.getName());
+        return isAdmin(userId).or(USER_SSH_KEY.USER_ID.eq(userId));
+    }
+
+    public static Condition hasRecentSignIn() {
+        return USERS.EXTERNAL_ID.isNull().or(USERS.LAST_SIGN_IN_AT.gt(LocalDateTime.now().minus(ACCESS_AFTER_SIGN_IN)));
+    }
+
+    private static Field<Integer> userNamed(String name) {
+        return field(select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(name)));
+    }
+
+    /** Assigned in the application or by the external provider at the last sign-in. */
+    private static Condition isAdmin(Field<Integer> userId) {
+        return userId.in(select(USER_ROLES.USER_ID).from(USER_ROLES).join(ROLES).on(ROLES.ID.eq(USER_ROLES.ROLE_ID)).where(ROLES.NAME.eq("admin")))
+                .or(userId.in(select(USERS.ID).from(USERS).where(concat(val(","), USERS.EXTERNAL_ROLES, val(",")).like("%,admin,%"))));
     }
 
     public static Condition inVisibleRepository(TableField<?, Integer> repositoryId) {

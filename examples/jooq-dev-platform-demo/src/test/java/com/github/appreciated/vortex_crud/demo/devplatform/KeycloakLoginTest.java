@@ -40,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ class KeycloakLoginTest {
     }
 
     @Test
-    void apiKeysHaveTheRolesOfTheLastSignIn() throws Exception {
+    void apiKeysHaveTheRolesOfTheLastSignInUntilItIsTooOld() throws Exception {
         roles = List.of("viewer");
         signIn();
         int userId = dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(USERNAME)).fetchSingle().value1();
@@ -107,6 +108,8 @@ class KeycloakLoginTest {
                 .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((USERNAME + ":test-key").getBytes())).build();
 
         assertEquals(200, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+        dsl.update(USERS).set(USERS.LAST_SIGN_IN_AT, LocalDateTime.now().minusDays(31)).where(USERS.ID.eq(userId)).execute();
+        assertEquals(401, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
         roles = List.of();
         signIn();
         assertEquals(403, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());

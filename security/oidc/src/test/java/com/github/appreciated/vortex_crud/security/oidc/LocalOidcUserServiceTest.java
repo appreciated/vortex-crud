@@ -14,13 +14,16 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -51,7 +54,7 @@ class LocalOidcUserServiceTest {
                 .when(reflectionService).setValue(any(), any(), any());
         when(userManagement.dataStoreInstance()).thenReturn(users);
         when(userManagement.username().field()).thenReturn("username");
-        when(userManagement.externalLogin()).thenReturn(new ExternalLogin<>("externalId", "roles", Map.of("firstName", "given_name")));
+        when(userManagement.externalLogin()).thenReturn(new ExternalLogin<>("externalId", "roles", "lastSignIn", Duration.ofDays(30), Map.of("firstName", "given_name")));
         when(userManagement.availableRoles()).thenReturn(Roles.builder().roles(List.of("admin", "viewer")).build());
         doAnswer(call -> Stream.of(call.<Map<String, String>>getArgument(1).get("roles").split(",")).filter(role -> !role.isEmpty()).toList())
                 .when(userManagement).resolveRolesForEntity(any(), any());
@@ -61,6 +64,7 @@ class LocalOidcUserServiceTest {
     void createsTheUserAtTheFirstSignIn() {
         OidcUser user = signIn("roles", "42", "erika", Map.of("roles", List.of("viewer", "offline_access")));
 
+        assertInstanceOf(LocalDateTime.class, table.getFirst().remove("lastSignIn"));
         assertEquals(List.of(Map.of("externalId", "42", "username", "erika", "roles", "viewer", "firstName", "Erika")), table);
         assertEquals("erika", user.getName());
         assertEquals(List.of("viewer"), roles(user));

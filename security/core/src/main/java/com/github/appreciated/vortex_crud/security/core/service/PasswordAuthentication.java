@@ -7,6 +7,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +36,7 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
     public Optional<UsernamePasswordAuthenticationToken> authenticateApiClient(String username, String secret) {
         return findUser(username)
                 .filter(user -> hasApiKey(user, secret) || hasPassword(user, secret))
+                .filter(this::hasSignedInRecently)
                 .map(user -> tokenFor(user, username, secret));
     }
 
@@ -61,6 +63,16 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
                 .getRecordsFromTableWhereColumnEquals(apiKeys.hashField(), ApiKey.hash(secret), 0, 1).stream()
                 .map(key -> reflectionService.getValue(key, apiKeys.userField()))
                 .anyMatch(owner -> isSameUser(user, owner));
+    }
+
+    /** Only applies to users who sign in at an external provider. */
+    private boolean hasSignedInRecently(Object user) {
+        var externalLogin = userManagement.externalLogin();
+        if (externalLogin == null || reflectionService.getValue(user, externalLogin.idField()) == null) {
+            return true;
+        }
+        return reflectionService.getValue(user, externalLogin.lastSignInField()) instanceof LocalDateTime lastSignIn
+                && lastSignIn.plus(externalLogin.apiAccessDuration()).isAfter(LocalDateTime.now());
     }
 
     /** The key refers to its owner by id or, with JPA, by entity. */

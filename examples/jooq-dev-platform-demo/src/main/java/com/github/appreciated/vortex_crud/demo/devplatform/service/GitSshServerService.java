@@ -5,7 +5,6 @@ import org.jooq.impl.DSL;
 import org.apache.sshd.common.AttributeRepository;
 import java.util.Optional;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UserSshKeyRecord;
-import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.apache.sshd.common.config.keys.AuthorizedKeyEntry;
@@ -26,13 +25,13 @@ import java.security.PublicKey;
 import java.util.List;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.REPOSITORY;
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USERS;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
 
 /**
  * Embedded SSH Git server for the Dev Platform demo.
  * <p>
- * Authenticates incoming SSH public keys against {@code USER_SSH_KEY} records stored via
- * {@link JooqDataStore} and serves bare Git repositories from {@link GitService#getRepoRoot()}.
+ * Authenticates incoming SSH public keys against {@code USER_SSH_KEY} records and serves bare Git repositories from {@link GitService#getRepoRoot()}.
  * Disabled by default ({@code devplatform.ssh.enabled=false}) so tests and local runs don't
  * bind ports unexpectedly; set {@code devplatform.ssh.enabled=true} to accept {@code git clone/push}
  * over SSH.
@@ -45,7 +44,6 @@ public class GitSshServerService {
     private static final AttributeRepository.AttributeKey<Integer> USER_ID = new AttributeRepository.AttributeKey<>();
 
     private final DSLContext dsl;
-    private final JooqDataStore<UserSshKeyRecord> sshKeyStore;
     private final GitService gitService;
     private final boolean enabled;
     private final int configuredPort;
@@ -58,7 +56,6 @@ public class GitSshServerService {
             @Value("${devplatform.ssh.enabled:false}") boolean enabled,
             @Value("${devplatform.ssh.port:2222}") int configuredPort) {
         this.dsl = dsl;
-        this.sshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl);
         this.gitService = gitService;
         this.enabled = enabled;
         this.configuredPort = configuredPort;
@@ -85,17 +82,21 @@ public class GitSshServerService {
             return owner.isPresent();
         });
         sshd.setCommandFactory(new GitPackCommandFactory((command, args, session, fileSystem) -> {
-            requireVisibleRepository(args[args.length - 1], session.getAttribute(USER_ID));
+            boolean read = "git-upload-pack".equals(args[0]);
+            requireRepository(args[args.length - 1], session.getAttribute(USER_ID), read);
             return reposRoot;
         }));
         sshd.start();
         log.info("Dev Platform Git SSH server listening on 127.0.0.1:{}", sshd.getPort());
     }
 
-    private void requireVisibleRepository(String path, Integer userId) throws IOException {
+    private void requireRepository(String path, Integer userId, boolean read) throws IOException {
         String slug = path.replaceAll("^/+|(\\.git)?/*$", "");
         if (!dsl.fetchExists(REPOSITORY, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.visibleTo(DSL.val(userId))))) {
             throw new IOException("Repository not found");
+        }
+        if (!read && !dsl.fetchExists(REPOSITORY, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.writableBy(DSL.val(userId))))) {
+            throw new IOException("No permission to push to this repository");
         }
     }
 
@@ -103,7 +104,8 @@ public class GitSshServerService {
         if (incomingKey == null) {
             return Optional.empty();
         }
-        List<UserSshKeyRecord> storedKeys = sshKeyStore.getRecordsFromTable(0, 1000);
+        List<UserSshKeyRecord> storedKeys = dsl.selectFrom(USER_SSH_KEY)
+                .where(USER_SSH_KEY.USER_ID.in(DSL.select(USERS.ID).from(USERS).where(RepositoryAccess.hasRecentSignIn()))).fetch();
         for (UserSshKeyRecord record : storedKeys) {
             String raw = record.getPublicKey();
             if (raw == null || raw.isBlank()) {
