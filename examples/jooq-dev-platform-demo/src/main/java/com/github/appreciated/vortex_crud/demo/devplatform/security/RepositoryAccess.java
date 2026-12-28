@@ -54,14 +54,10 @@ public final class RepositoryAccess {
                         .where(ORGANIZATION_MEMBER.USER_ID.eq(userId), ORGANIZATION_MEMBER.ROLE.in("owner", "admin"))));
     }
 
-    /** A key acts for its owner, so nobody else may see or change it. */
+    /** A key acts for its owner, so nobody else may see or change it, not even admins. */
     public static Condition ownSshKeys() {
         var user = SecurityContextHolder.getContext().getAuthentication();
-        if (user == null) {
-            return falseCondition();
-        }
-        Field<Integer> userId = userNamed(user.getName());
-        return isAdmin(userId).or(USER_SSH_KEY.USER_ID.eq(userId));
+        return user == null ? falseCondition() : USER_SSH_KEY.USER_ID.eq(userNamed(user.getName()));
     }
 
     public static Condition hasRecentSignIn() {

@@ -239,9 +239,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
                 .beforeCreate(record -> {
-                    if (record.getUserId() == null) {
-                        record.setUserId(currentUserId());
-                    }
+                    record.setUserId(currentUserId());
                     validateAndFingerprintSshKey(record);
                 })
                 .beforeUpdate(record -> validateAndFingerprintSshKey(record))
@@ -767,23 +765,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         .fields(List.of(
                                                 JooqFormElement.of(ORGANIZATION_MEMBER.ORGANIZATION_ID, "route.organization_members.labels.organization").build(),
                                                 JooqFormElement.of(ORGANIZATION_MEMBER.ROLE, "route.organization_members.labels.role").build()
-                                        ))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(USER_SSH_KEY.TITLE)
-                                .label("route.users.labels.ssh_keys")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(userSshKeyConfig)
-                                .oneToMany(new JooqOneToMany(USER_SSH_KEY.USER_ID))
-                                .children(List.of(USER_SSH_KEY.TITLE, USER_SSH_KEY.FINGERPRINT))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(USER_SSH_KEY.TITLE)
-                                        .fields(List.of(
-                                                JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
-                                                JooqFormElement.of(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.labels.public_key").build(),
-                                                JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").readOnly(true).build()
                                         ))
                                         .build())
                                 .build()))

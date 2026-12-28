@@ -68,7 +68,7 @@ curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/j
 
 The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again.
 
-Private repositories and everything in them are only visible to administrators, their owner, their collaborators and members of their organization. This applies to the user interface, both APIs and Git over SSH. Pushing also needs write access: only administrators, the owner, collaborators with the permission Write or Admin, and owners and admins of the organization can push. Users only see and add their own SSH keys.
+Private repositories and everything in them are only visible to administrators, their owner, their collaborators and members of their organization. This applies to the user interface, both APIs and Git over SSH. Pushing also needs write access: only administrators, the owner, collaborators with the permission Write or Admin, and owners and admins of the organization can push. Users only see and manage their own SSH and API keys; administrators have no access to the keys of others.
 
 ## Sign in with Keycloak
 

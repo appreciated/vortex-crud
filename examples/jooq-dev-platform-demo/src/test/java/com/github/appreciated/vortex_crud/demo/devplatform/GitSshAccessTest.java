@@ -114,13 +114,15 @@ class GitSshAccessTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void usersOnlyManageTheirOwnKeys() {
+    void administratorsOnlyManageTheirOwnKeys() {
+        dsl.update(USERS).set(USERS.EXTERNAL_ROLES, "admin").where(USERS.ID.eq(ERIKA)).execute();
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("erika@musterfrau.de", null, List.of()));
         var keys = (VortexCrudDataStore<TableField<?, ?>, UserSshKeyRecord>) (VortexCrudDataStore<?, ?>)
                 configService.configuration().routes().get("ssh-keys").dataStoreInstance();
         assertEquals(List.of(ERIKA), keys.getRecordsFromTable(0, 10).stream().map(UserSshKeyRecord::getUserId).toList());
 
         UserSshKeyRecord key = keys.newInstance();
+        key.setUserId(1);
         key.setTitle("Second");
         key.setPublicKey(publicKey);
         keys.insertRecord(key);
