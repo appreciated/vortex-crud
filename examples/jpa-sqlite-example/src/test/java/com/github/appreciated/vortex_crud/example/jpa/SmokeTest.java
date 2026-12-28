@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.example.jpa;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
+import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
@@ -16,6 +18,8 @@ import org.springframework.data.domain.Example;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
@@ -32,6 +36,12 @@ class SmokeTest {
 
     @Autowired
     private ConfigurationFieldValidator fieldValidator;
+
+    @Autowired
+    private VortexCrudTransactions transactions;
+
+    @Autowired
+    private ReflectionService<String> fields;
 
     @Test
     void contextLoads() {
@@ -58,5 +68,30 @@ class SmokeTest {
         consistencyValidator.validate(app);
         List<String> fieldErrors = fieldValidator.validateAndCollectErrors(app);
         assertTrue(fieldErrors.isEmpty(), "Field validation errors:\n - " + String.join("\n - ", fieldErrors));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void rollsBackWritesAcrossConfiguredStores() {
+        var routes = configService.configuration().routes();
+        var projects = (VortexCrudDataStore<String, Object>) routes.get("projects-list").dataStoreInstance();
+        var tasks = (VortexCrudDataStore<String, Object>) routes.get("open-tasks").dataStoreInstance();
+        int projectCount = projects.count();
+        int taskCount = tasks.count();
+        var failure = new IllegalStateException("Abort project and task creation");
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> transactions.execute(() -> {
+            var project = projects.newInstance();
+            fields.setValue(project, "name", "Transaction test project");
+            projects.insertRecord(project);
+            var task = tasks.newInstance();
+            fields.setValue(task, "title", "Transaction test task");
+            tasks.insertRecord(task);
+            assertEquals(projectCount + 1, projects.count());
+            assertEquals(taskCount + 1, tasks.count());
+            throw failure;
+        })));
+        assertEquals(projectCount, projects.count());
+        assertEquals(taskCount, tasks.count());
     }
 }

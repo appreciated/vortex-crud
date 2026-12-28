@@ -42,6 +42,7 @@ spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-star
 spring-boot-liquibase = { module = "org.springframework.boot:spring-boot-liquibase" }
 spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 spring-security-test = { module = "org.springframework.security:spring-security-test" }
+spring-tx = { module = "org.springframework:spring-tx" }
 
 # Persistence & Codegen
 jooq-meta = { module = "org.jooq:jooq-meta" }

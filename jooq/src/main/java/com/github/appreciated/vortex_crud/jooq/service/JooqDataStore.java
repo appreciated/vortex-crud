@@ -175,6 +175,20 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     @SuppressWarnings("unchecked")
+    public boolean updateRecordByIdIfUnchanged(ModelClass entity, TableField<ModelClass, ?> field, Object expectedValue) {
+        Field<Object> comparedField = (Field<Object>) field;
+        hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+        int updated = dslContext.executeUpdate(entity, DSL.condition(entity.key())
+                .and(comparedField.isNotDistinctFrom(expectedValue)));
+        if (updated == 0) {
+            return false;
+        }
+        hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
     public void deleteRecordById(Object id) {
         // Fetch the entity before deletion for hooks
         ModelClass entity = getRecordById(id);

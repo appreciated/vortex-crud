@@ -1051,6 +1051,12 @@ classDiagram
     MultiFormRouteFactory --> FormRouteFactory: contains
 ```
 
+### Transactions across datastores
+
+Inject `VortexCrudTransactions` into a view that needs several datastore writes to commit together. Use `execute` for operations that return a result or `executeWithoutResult` for writes that return nothing. The configured datastores must participate in the same Spring transaction manager. A runtime exception rolls back their writes.
+
+The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/jooq-shopping-demo/README.md).
+
 # <a name="contributing">Contributing</a>
 `vortex-crud` is open-source and welcomes contributions! If you’d like to contribute, open an issue and let's discuss.
 

@@ -1,42 +1,43 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
-import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
-import org.jooq.TableField;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.support.TransactionOperations;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.CENTRAL;
+import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.RIVERFRONT;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite:file:shop_test?mode=memory&cache=shared")
 class CheckoutTest {
     @Autowired ShopTables tables;
-    @Autowired ReflectionService<TableField<?, ?>> fields;
-    @Autowired TransactionOperations transactions;
+    @Autowired CheckoutService checkout;
 
     @Test
     void racingCheckoutsRollBackTheLosingCartAndKeepThePricePaid() throws Exception {
-        var first = shopper();
-        var second = shopper();
+        var first = UUID.randomUUID().toString();
+        var second = UUID.randomUUID().toString();
         // Both carts contain a pack followed by the last tent. A losing checkout must
         // roll back its earlier pack decrement, purchase line and cart deletion.
-        for (var shop : List.of(first, second)) {
-            shop.change(1, 1);
-            shop.change(2, 1);
+        for (var shopperId : List.of(first, second)) {
+            checkout.changeQuantity(shopperId, 1, 1);
+            checkout.changeQuantity(shopperId, 2, 1);
         }
-        var firstReview = first.review();
-        var secondReview = second.review();
+        var firstReview = checkout.review(first);
+        var secondReview = checkout.review(second);
+        var ready = new CountDownLatch(2);
         var start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var a = executor.submit(() -> tryOrder(first, firstReview, start));
-            var b = executor.submit(() -> tryOrder(second, secondReview, start));
+            var a = executor.submit(() -> tryOrder(first, firstReview, ready, start));
+            var b = executor.submit(() -> tryOrder(second, secondReview, ready, start));
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
             start.countDown();
             int firstId = a.get(15, TimeUnit.SECONDS);
             int secondId = b.get(15, TimeUnit.SECONDS);
@@ -45,58 +46,83 @@ class CheckoutTest {
             var winningReview = firstId > 0 ? firstReview : secondReview;
             var loser = firstId > 0 ? second : first;
             int order = Math.max(firstId, secondId);
-            assertEquals(order, winner.place(winningReview, "Riverfront store", null));
+            assertEquals(order, checkout.placeOrder(winner, winningReview, RIVERFRONT, null));
             assertEquals(1, tables.purchases.dataStoreInstance().count());
             assertEquals(2, tables.lines.dataStoreInstance().count());
-            assertTrue(winner.review().lines().isEmpty());
-            assertEquals(2, loser.review().lines().size());
+            assertTrue(checkout.cart(winner).isEmpty());
+            assertEquals(2, checkout.cart(loser).size());
+            assertTrue(checkout.receipts(loser).isEmpty());
             assertEquals(7, stock(1));
             assertEquals(0, stock(2));
 
             changePackPrice(15900);
-            var line = tables.lines.dataStoreInstance().getRecordsFromTableWhereColumnEquals(
-                    PURCHASE_LINE.SKU_ID, 1, 0, 1).getFirst();
-            assertEquals(14900, fields.getValue(line, PURCHASE_LINE.PRICE_CENTS));
+            var receipt = checkout.receipts(winner).getFirst();
+            var line = receipt.items().stream().filter(item -> item.skuId() == 1).findFirst().orElseThrow();
+            assertEquals(14900, line.priceCents());
             changePackPrice(14900);
         }
     }
 
     @Test
     void priceChangesRequireAFreshReview() {
-        var shop = shopper();
-        shop.change(4, 1);
-        var review = shop.review();
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 4, 1);
+        var review = checkout.review(shopperId);
         var products = tables.products.dataStoreInstance();
         var shell = products.getRecordById(3);
-        fields.setValue(shell, PRODUCT.PRICE_CENTS, 12900);
+        shell.setPriceCents(12900);
         products.updateRecordById(shell);
-        assertThrows(Storefront.CartChanged.class, () -> shop.place(review, "Riverfront store", null));
-        assertEquals(12900, shop.review().total());
+        assertThrows(CheckoutService.CartChanged.class, () -> checkout.placeOrder(shopperId, review, RIVERFRONT, null));
+        assertEquals(12900, checkout.review(shopperId).total());
         assertEquals(6, stock(4));
     }
 
-    private int tryOrder(Storefront view, Storefront.Review review, CountDownLatch start) throws InterruptedException {
-        start.await();
+    @Test
+    void staleStockUpdatePreservesTheNewerValue() {
+        var inventory = tables.variants.dataStoreInstance();
+        var first = inventory.getRecordById(3);
+        var stale = inventory.getRecordById(3);
+        int originalStock = first.getStock();
+        first.setStock(originalStock - 1);
+        stale.setStock(originalStock - 2);
+
+        assertTrue(inventory.updateRecordByIdIfUnchanged(first, SKU.STOCK, originalStock));
+        assertFalse(inventory.updateRecordByIdIfUnchanged(stale, SKU.STOCK, originalStock));
+        assertEquals(originalStock - 1, stock(3));
+    }
+
+    @Test
+    void centralStationRequiresAnOfferedPickupWindow() {
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 7, 1);
+        var review = checkout.review(shopperId);
+        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, CENTRAL, null));
+        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, CENTRAL, "Midnight"));
+        assertTrue(checkout.receipts(shopperId).isEmpty());
+        assertEquals(1, checkout.itemCount(shopperId));
+        assertEquals(15, stock(7));
+    }
+
+    private int tryOrder(String shopperId, CheckoutService.Review review, CountDownLatch ready, CountDownLatch start)
+            throws InterruptedException {
+        ready.countDown();
+        assertTrue(start.await(5, TimeUnit.SECONDS));
         try {
-            return view.place(review, "Riverfront store", null);
-        } catch (Storefront.CartChanged expected) {
+            return checkout.placeOrder(shopperId, review, RIVERFRONT, null);
+        } catch (CheckoutService.CartChanged expected) {
             assertTrue(expected.getMessage().contains("Insufficient stock"));
             return 0;
         }
     }
 
-    private Storefront shopper() {
-        return new Storefront(tables, fields, transactions, new Storefront.Shopper());
-    }
-
     private int stock(int id) {
-        return (int) fields.getValue(tables.variants.dataStoreInstance().getRecordById(id), SKU.STOCK);
+        return tables.variants.dataStoreInstance().getRecordById(id).getStock();
     }
 
     private void changePackPrice(int price) {
         var products = tables.products.dataStoreInstance();
         var pack = products.getRecordById(1);
-        fields.setValue(pack, PRODUCT.PRICE_CENTS, price);
+        pack.setPriceCents(price);
         products.updateRecordById(pack);
     }
 }

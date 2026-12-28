@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.demo.shopping;
 
 import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
@@ -33,6 +34,11 @@ public class Ridgeline implements AppShellConfigurator {
     @Override
     public void configurePage(AppShellSettings settings) {
         settings.addFavIcon("icon", "logo.png", "192x192");
+    }
+
+    @Bean
+    CheckoutService checkoutService(ShopTables tables, VortexCrudTransactions transactions) {
+        return new CheckoutService(tables, transactions);
     }
 
     @Bean

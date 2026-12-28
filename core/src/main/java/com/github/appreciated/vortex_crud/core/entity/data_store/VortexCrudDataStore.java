@@ -15,6 +15,17 @@ import java.util.List;
 public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBaseDataStore<ModelClass> {
 
     /**
+     * Updates the record by ID only if the stored field still equals the expected value.
+     * Implementations must check the condition in the same database operation as the update.
+     *
+     * @return true if the update matched a record, false if the record was missing or the value changed
+     * @throws UnsupportedOperationException if this datastore does not support conditional updates
+     */
+    default boolean updateRecordByIdIfUnchanged(ModelClass entity, FieldType field, Object expectedValue) {
+        throw new UnsupportedOperationException("This datastore does not support conditional updates");
+    }
+
+    /**
      * Gets records from the data store where a column equals a value, with pagination.
      *
      * @param filterField The field to filter on

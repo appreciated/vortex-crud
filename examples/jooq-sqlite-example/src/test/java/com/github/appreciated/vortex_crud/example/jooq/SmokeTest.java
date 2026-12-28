@@ -1,17 +1,26 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
+import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
 import org.jooq.DSLContext;
+import org.jooq.TableField;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
 
+import static com.github.appreciated.vortex_crud.jooq.models.tables.Projects.PROJECTS;
+import static com.github.appreciated.vortex_crud.jooq.models.tables.Tasks.TASKS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Users.USERS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
@@ -29,6 +38,12 @@ class SmokeTest {
     @Autowired
     private ConfigurationFieldValidator fieldValidator;
 
+    @Autowired
+    private VortexCrudTransactions transactions;
+
+    @Autowired
+    private ReflectionService<TableField<?, ?>> fields;
+
     @Test
     void contextLoads() {
         int count = dsl.fetchCount(dsl.selectFrom(USERS).where(USERS.USERNAME.eq("admin@example.com")));
@@ -41,5 +56,30 @@ class SmokeTest {
         consistencyValidator.validate(app);
         List<String> fieldErrors = fieldValidator.validateAndCollectErrors(app);
         assertTrue(fieldErrors.isEmpty(), "Field validation errors:\n - " + String.join("\n - ", fieldErrors));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void rollsBackWritesAcrossConfiguredStores() {
+        var routes = configService.configuration().routes();
+        var projects = (VortexCrudDataStore<TableField<?, ?>, Object>) routes.get("projects-list").dataStoreInstance();
+        var tasks = (VortexCrudDataStore<TableField<?, ?>, Object>) routes.get("open-tasks").dataStoreInstance();
+        int projectCount = projects.count();
+        int taskCount = tasks.count();
+        var failure = new IllegalStateException("Abort project and task creation");
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> transactions.execute(() -> {
+            var project = projects.newInstance();
+            fields.setValue(project, PROJECTS.NAME, "Transaction test project");
+            projects.insertRecord(project);
+            var task = tasks.newInstance();
+            fields.setValue(task, TASKS.TITLE, "Transaction test task");
+            tasks.insertRecord(task);
+            assertEquals(projectCount + 1, projects.count());
+            assertEquals(taskCount + 1, tasks.count());
+            throw failure;
+        })));
+        assertEquals(projectCount, projects.count());
+        assertEquals(taskCount, tasks.count());
     }
 }

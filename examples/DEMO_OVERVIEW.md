@@ -25,7 +25,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | Two guests choose the same time | Only one confirmation survives, even across instances | The planner serializes guest submissions in one JVM. A shared reservation mechanism would also protect staff writes and other instances. |
 | A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader models each occurrence and rebalances positions in its view. Other ordered collections would need similar code. |
 | A large catalog spans artists, albums and tracks | Group and page results without loading every row | Fader filters the small catalog in memory. |
-| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | Ridgeline coordinates its data stores in a transaction on a single SQLite connection. Core has no backend-independent transaction boundary for this workflow. |
+| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | Ridgeline tests two competing shoppers in one app instance using `VortexCrudTransactions` and a conditional jOOQ stock update. |
 
 ## Custom Fields System
 
