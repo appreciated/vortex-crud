@@ -51,6 +51,9 @@ class LocalOidcUserService<ModelClass, FieldType, RepositoryType> implements OAu
             recordSignIn(user, roles);
             users.updateRecordById(user);
         }
+        if (user != null && userManagement.isDisabled(reflectionService, user)) {
+            throw rejected("User '" + externalUser.getSubject() + "' is disabled");
+        }
         if (user == null || userManagement.resolveRolesForEntity(reflectionService, user).isEmpty()) {
             throw rejected("User '" + externalUser.getSubject() + "' has no role of this application in the claim '" + properties.rolesClaim() + "'");
         }

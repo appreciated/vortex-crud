@@ -115,6 +115,7 @@ public class SecurityIntegrationTestConfiguration implements VortexCrudConfigura
                         .loginView(LoginView.class)
                         .signUpView(SignUpView.class)
                         .signUpEnabled(true)
+                        .disabledField("disabled")
                         .build())
                 .build();
     }

@@ -53,6 +53,11 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
         return null;
     }
 
+    /** Disabled users can't sign in or use the APIs, and their open sessions end with the next request. */
+    default boolean isDisabled(ReflectionService<FieldType> reflectionService, Object userEntity) {
+        return false;
+    }
+
     /** Without it, API clients can only sign in with a password. */
     default ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys() {
         return null;

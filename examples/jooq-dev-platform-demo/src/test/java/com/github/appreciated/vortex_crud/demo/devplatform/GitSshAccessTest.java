@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UsersRecord;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UserSshKeyRecord;
@@ -79,7 +81,7 @@ class GitSshAccessTest {
         SecurityContextHolder.clearContext();
         dsl.deleteFrom(USER_SSH_KEY).where(USER_SSH_KEY.PUBLIC_KEY.eq(publicKey)).execute();
         dsl.deleteFrom(REPOSITORY_COLLABORATOR).where(REPOSITORY_COLLABORATOR.USER_ID.eq(ERIKA)).execute();
-        dsl.update(USERS).setNull(USERS.EXTERNAL_ID).setNull(USERS.EXTERNAL_ROLES).setNull(USERS.LAST_SIGN_IN_AT).where(USERS.ID.eq(ERIKA)).execute();
+        dsl.update(USERS).setNull(USERS.EXTERNAL_ID).setNull(USERS.EXTERNAL_ROLES).setNull(USERS.LAST_SIGN_IN_AT).set(USERS.DISABLED, false).where(USERS.ID.eq(ERIKA)).execute();
     }
 
     @Test
@@ -110,6 +112,30 @@ class GitSshAccessTest {
         assertTrue(canClone());
         dsl.update(USERS).set(USERS.LAST_SIGN_IN_AT, LocalDateTime.now().minusDays(31)).where(USERS.ID.eq(ERIKA)).execute();
         assertFalse(canClone());
+    }
+
+    @Test
+    void keysOfDisabledUsersAreRejected() throws Exception {
+        assertTrue(canClone());
+        dsl.update(USERS).set(USERS.DISABLED, true).where(USERS.ID.eq(ERIKA)).execute();
+        assertFalse(canClone());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void nobodyCanDisableTheirOwnAccount() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("max@mustermann.de", null, List.of()));
+        var users = (VortexCrudDataStore<TableField<?, ?>, UsersRecord>) (VortexCrudDataStore<?, ?>)
+                configService.configuration().routes().get("users").dataStoreInstance();
+        for (UsersRecord user : List.of(users.getRecordById(1), users.getRecordById(ERIKA))) {
+            user.setDisabled(true);
+            if (user.getId() == ERIKA) {
+                users.updateRecordById(user);
+            } else {
+                assertThrows(HookValidationException.class, () -> users.updateRecordById(user));
+            }
+        }
+        assertEquals(List.of(ERIKA), dsl.select(USERS.ID).from(USERS).where(USERS.DISABLED).fetch(USERS.ID));
     }
 
     @Test

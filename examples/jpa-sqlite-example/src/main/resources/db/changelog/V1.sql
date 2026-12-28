@@ -296,3 +296,6 @@ VALUES (
     (SELECT id FROM users WHERE username = 'user@example.com'),
     (SELECT id FROM roles WHERE name = 'viewer')
 );
+
+-- changeset jpa-sqlite-example:disabled-users
+ALTER TABLE users ADD COLUMN disabled BOOLEAN NOT NULL DEFAULT FALSE;

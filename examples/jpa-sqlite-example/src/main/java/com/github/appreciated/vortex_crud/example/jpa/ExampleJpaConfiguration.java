@@ -476,6 +476,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                 .defaultWriteRoles(List.of("admin"))
                                 .signUpEnabled(true)
                                 .signUpRole("viewer")
+                                .disabledField("disabled")
                                 .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JpaFormElement.builder("username", "route.profile.labels.username").build())

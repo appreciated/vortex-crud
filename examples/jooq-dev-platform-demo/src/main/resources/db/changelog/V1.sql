@@ -714,3 +714,6 @@ DELETE FROM pull_request_label WHERE label_id NOT IN (SELECT id FROM label);
 
 -- changeset mergeyard:last-sign-in
 ALTER TABLE users ADD COLUMN last_sign_in_at TEXT;
+
+-- changeset mergeyard:disabled-users
+ALTER TABLE users ADD COLUMN disabled BOOLEAN NOT NULL DEFAULT FALSE;

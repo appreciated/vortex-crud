@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import org.jooq.UpdatableRecord;
 import org.jooq.Condition;
 import java.util.function.Supplier;
@@ -111,7 +112,13 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     @Override
     public com.github.appreciated.vortex_crud.core.config.model.Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
         // Data Stores
-        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
+        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl, DataStoreHooks.<UsersRecord>builder()
+                .beforeUpdate(user -> {
+                    if (Boolean.TRUE.equals(user.getDisabled()) && user.getId().equals(currentUserId())) {
+                        throw HookValidationException.forFieldKey(USERS.DISABLED, "route.users.errors.disable-self");
+                    }
+                })
+                .build());
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
@@ -253,7 +260,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
+                        USERS.DISABLED, JooqCheckboxField.builder().build()))
                 .build();
 
         var userSshKeyConfig = JooqDataStoreConfig.of(USER_SSH_KEY)
@@ -736,6 +744,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build(),
                         JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build(),
+                        JooqFormElement.of(USERS.DISABLED, "route.users.labels.disabled").build(),
                         JooqCollection.builder()
                                 .field(REPOSITORY_COLLABORATOR.REPOSITORY_ID)
                                 .label("route.users.labels.repositories")
@@ -1367,6 +1376,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         Map.of(USERS.FIRST_NAME, "given_name", USERS.LAST_NAME, "family_name"))
                                 : null)
                         .signUpEnabled(true)
+                        .disabledField(USERS.DISABLED)
                         .loginView(DemoLoginView.class)
                         .signUpView(SignUpView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())

@@ -105,7 +105,7 @@ public class GitSshServerService {
             return Optional.empty();
         }
         List<UserSshKeyRecord> storedKeys = dsl.selectFrom(USER_SSH_KEY)
-                .where(USER_SSH_KEY.USER_ID.in(DSL.select(USERS.ID).from(USERS).where(RepositoryAccess.hasRecentSignIn()))).fetch();
+                .where(USER_SSH_KEY.USER_ID.in(DSL.select(USERS.ID).from(USERS).where(RepositoryAccess.mayUseKeys()))).fetch();
         for (UserSshKeyRecord record : storedKeys) {
             String raw = record.getPublicKey();
             if (raw == null || raw.isBlank()) {

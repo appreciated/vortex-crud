@@ -94,12 +94,15 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
      * @return The current user entity, or null if not authenticated
      */
     public Object currentUserEntity() {
+        return userEntityOf(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    private Object userEntityOf(Authentication auth) {
         IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> iam = getIdentityAndAccessManagement();
         if (iam == null) {
             return null;
         }
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
             return null;
         }
@@ -120,6 +123,11 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public boolean isDisabled(Authentication auth) {
+        Object userEntity = userEntityOf(auth);
+        return userEntity != null && getIdentityAndAccessManagement().isDisabled(reflectionService, userEntity);
     }
 
     /**

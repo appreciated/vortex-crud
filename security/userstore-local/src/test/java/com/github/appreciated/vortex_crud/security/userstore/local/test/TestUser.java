@@ -13,4 +13,5 @@ public class TestUser {
     private String publicField;
     private String adminField;
     private String secretField;
+    private boolean disabled;
 }

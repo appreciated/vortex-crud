@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class SecurityIntegrationTest extends BaseUITest {
@@ -283,6 +285,22 @@ public class SecurityIntegrationTest extends BaseUITest {
 
         page.navigate("http://127.0.0.1:%s/users-grid".formatted(port));
         page.waitForURL(Pattern.compile(".*login.*"));
+    }
+
+    @Test
+    void disabledUserCannotSaveInAnOpenFormOrLogInAgain() {
+        login("user", "password", "users-grid");
+        navigateTo("users-grid/1");
+        page.getByText("button.save.title").waitFor();
+
+        userStore.values().stream().filter(user -> "user".equals(user.getUsername())).forEach(user -> user.setDisabled(true));
+        page.getByText("button.save.title").click();
+        page.waitForURL(Pattern.compile(".*login.*"));
+        verify(userDataStore, never()).updateRecordById(any());
+
+        waitForElement("vaadin-login-form")
+                .evaluate("el => el.dispatchEvent(new CustomEvent('login', { detail: { username: 'user', password: 'password' } }))");
+        waitForAnyElementContainingText("login.disabled").waitFor();
     }
 
     @Test

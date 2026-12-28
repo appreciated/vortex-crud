@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jpa.entity;
 
+import com.github.appreciated.vortex_crud.jpa.service.annoations.CheckboxField;
 import com.github.appreciated.vortex_crud.jpa.service.annoations.DateTimePickerField;
 import com.github.appreciated.vortex_crud.jpa.service.annoations.EmailField;
 import com.github.appreciated.vortex_crud.jpa.service.annoations.PasswordField;
@@ -32,6 +33,9 @@ public class User {
     @DateTimePickerField
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @CheckboxField
+    private boolean disabled;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
@@ -87,6 +91,14 @@ public class User {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    public boolean isDisabled() {
+        return disabled;
+    }
+
+    public void setDisabled(boolean disabled) {
+        this.disabled = disabled;
     }
 
     public LocalDateTime getCreatedAt() {

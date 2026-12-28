@@ -60,8 +60,9 @@ public final class RepositoryAccess {
         return user == null ? falseCondition() : USER_SSH_KEY.USER_ID.eq(userNamed(user.getName()));
     }
 
-    public static Condition hasRecentSignIn() {
-        return USERS.EXTERNAL_ID.isNull().or(USERS.LAST_SIGN_IN_AT.gt(LocalDateTime.now().minus(ACCESS_AFTER_SIGN_IN)));
+    public static Condition mayUseKeys() {
+        return USERS.DISABLED.isFalse()
+                .and(USERS.EXTERNAL_ID.isNull().or(USERS.LAST_SIGN_IN_AT.gt(LocalDateTime.now().minus(ACCESS_AFTER_SIGN_IN))));
     }
 
     private static Field<Integer> userNamed(String name) {

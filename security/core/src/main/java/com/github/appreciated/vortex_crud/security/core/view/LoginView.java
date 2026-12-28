@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
+import org.springframework.security.authentication.DisabledException;
 import com.github.appreciated.vortex_crud.security.core.service.PasswordAuthentication;
 import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -26,7 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 @UsesI18nKeys({"button.login.title", "login.forgot-password", "login.username-required", "login.password-required", "login.error.title",
-        "login.error.message", "login.failed", "login.successful", "login.approval-pending", "button.sign-up.title"})
+        "login.error.message", "login.failed", "login.successful", "login.approval-pending", "login.disabled", "button.sign-up.title"})
 @Route(value = "login", registerAtStartup = false)
 public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
@@ -80,7 +81,15 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
 
     /** Signs the user in and opens the default route, or shows why that isn't possible. */
     protected void signIn(String username, String password) {
-        UsernamePasswordAuthenticationToken authToken = authentication.authenticate(username, password).orElse(null);
+        UsernamePasswordAuthenticationToken authToken;
+        try {
+            authToken = authentication.authenticate(username, password).orElse(null);
+        } catch (DisabledException e) {
+            log.warn("Login rejected", e);
+            login.setEnabled(true);
+            Notification.show(getTranslation("login.disabled")).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            return;
+        }
         if (authToken == null) {
             login.setError(true);
             return;

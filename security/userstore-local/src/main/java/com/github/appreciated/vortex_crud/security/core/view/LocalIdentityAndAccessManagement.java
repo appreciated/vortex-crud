@@ -40,6 +40,7 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
     private List<String> defaultWriteRoles;
     private boolean signUpEnabled;
     private String signUpRole;
+    private FieldType disabledField;
     private ExternalLogin<FieldType> externalLogin;
     private ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys;
 
@@ -77,6 +78,11 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
         } else {
             roleResolutionStrategy.insertUserWithRole(reflectionService, users, userEntity, signUpRole);
         }
+    }
+
+    @Override
+    public boolean isDisabled(ReflectionService<FieldType> reflectionService, Object userEntity) {
+        return disabledField != null && Boolean.TRUE.equals(reflectionService.getValue(userEntity, disabledField));
     }
 
     @Override

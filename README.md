@@ -489,6 +489,17 @@ Configure authentication and user management in your application configuration. 
 )
 ```
 
+### <a name="disable-users">Disable Users</a>
+
+Administrators can lock out a user who misbehaves or whose account was compromised. Name a boolean column of the user table and add it to the user form:
+
+```java
+LocalIdentityAndAccessManagement.builder()
+    .disabledField(USERS.DISABLED)
+```
+
+A disabled user can't sign in anymore, neither with a password nor with OpenID Connect, and the APIs reject their password and keys. Sessions that are already open end with the next request, including buttons on open pages. Nothing is deleted, so enabling the user again also makes the old password and keys work again, even stolen ones.
+
 ### Sign in with OpenID Connect
 
 With the module `security:oidc`, users sign in at a provider such as Keycloak, Entra ID, Okta or Authentik instead of with a local password:
@@ -522,7 +533,7 @@ LocalIdentityAndAccessManagement.builder()
 - **Users** are created at their first sign-in and then found by the permanent ID, even if their name changes at the provider. If the username already belongs to a local user, the sign-in is rejected. To connect existing users, fill in their ID column.
 - **Roles** come from the provider at every sign-in, in addition to roles in the user table. They must have the names in `availableRoles`; others are ignored. Without any role, the sign-in is rejected. The provider has to put them into the ID token or the user info, which Keycloak doesn't do by default.
 - **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
-- **API clients** still need an API key or local password. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. Delete their keys to end it at once.
+- **API clients** still need an API key or local password. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. To end it at once, [disable the user](#disable-users).
 
 [Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
 

@@ -121,7 +121,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
                         USERS.FIRST_NAME, JooqTextField.builder().build(),
                         USERS.LAST_NAME, JooqTextField.builder().build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build()
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
+                        USERS.DISABLED, JooqCheckboxField.builder().build()
                 ))
                 .build();
 
@@ -553,6 +554,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                 .defaultWriteRoles(List.of("admin"))
                                 .signUpEnabled(true)
                                 .signUpRole("viewer")
+                                .disabledField(USERS.DISABLED)
                                 .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build())

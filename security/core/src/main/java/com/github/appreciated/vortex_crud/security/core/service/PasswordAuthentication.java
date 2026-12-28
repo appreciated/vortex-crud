@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.service;
 
+import org.springframework.security.authentication.DisabledException;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -25,7 +26,11 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /** Returns an empty result if there is no user management, the user is unknown or the password is wrong. */
+    /**
+     * Returns an empty result if there is no user management, the user is unknown or the password is wrong.
+     *
+     * @throws DisabledException if the password is right, but the user is disabled
+     */
     public Optional<UsernamePasswordAuthenticationToken> authenticate(String username, String password) {
         return findUser(username)
                 .filter(user -> hasPassword(user, password))
@@ -83,6 +88,9 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
 
     @SuppressWarnings("unchecked")
     private UsernamePasswordAuthenticationToken tokenFor(Object user, String username, String secret) {
+        if (userManagement.isDisabled(reflectionService, user)) {
+            throw new DisabledException("User '" + username + "' is disabled");
+        }
         var authorities = (List<SimpleGrantedAuthority>) userManagement.resolveRolesForEntity(reflectionService, user);
         return new UsernamePasswordAuthenticationToken(username, secret, authorities);
     }

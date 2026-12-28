@@ -99,7 +99,7 @@ class KeycloakLoginTest {
     }
 
     @Test
-    void apiKeysHaveTheRolesOfTheLastSignInUntilItIsTooOld() throws Exception {
+    void apiKeysHaveTheRolesOfTheLastSignInUntilItIsTooOldOrTheUserIsDisabled() throws Exception {
         roles = List.of("viewer");
         signIn();
         int userId = dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(USERNAME)).fetchSingle().value1();
@@ -108,11 +108,26 @@ class KeycloakLoginTest {
                 .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((USERNAME + ":test-key").getBytes())).build();
 
         assertEquals(200, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
-        dsl.update(USERS).set(USERS.LAST_SIGN_IN_AT, LocalDateTime.now().minusDays(31)).where(USERS.ID.eq(userId)).execute();
+        dsl.update(USERS).set(USERS.DISABLED, true).where(USERS.ID.eq(userId)).execute();
+        assertEquals(401, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+        dsl.update(USERS).set(USERS.DISABLED, false).set(USERS.LAST_SIGN_IN_AT, LocalDateTime.now().minusDays(31)).where(USERS.ID.eq(userId)).execute();
         assertEquals(401, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
         roles = List.of();
         signIn();
         assertEquals(403, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+    }
+
+    @Test
+    void disabledUsersLoseTheirSessionAndCannotSignInAgain() throws Exception {
+        roles = List.of("viewer");
+        HttpClient browser = client(HttpClient.Redirect.ALWAYS);
+        assertEquals(200, browser.send(request("/"), HttpResponse.BodyHandlers.discarding()).statusCode());
+        dsl.update(USERS).set(USERS.DISABLED, true).where(USERS.USERNAME.eq(USERNAME)).execute();
+        try {
+            assertEquals(403, browser.send(request("/"), HttpResponse.BodyHandlers.discarding()).statusCode());
+        } finally {
+            dsl.update(USERS).set(USERS.DISABLED, false).where(USERS.USERNAME.eq(USERNAME)).execute();
+        }
     }
 
     @Test
