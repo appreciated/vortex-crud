@@ -9,7 +9,9 @@
 - Create custom implementations like `UserDetailsService`
 
 ### DO:
-- **Use `VortexCrudDataStore` directly for ALL data access**
+- **Write through `VortexCrudDataStore`, always.** Hooks and workflows are enforced there.
+- Read through `VortexCrudDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules. Never load a whole table to filter or sort it in Java.
+- Do not add a general query API to core. Extend the datastore only when a core route needs it.
 - Look at existing implementations: `FormRouteFactory`, `FormDialogFactory`, `SignUpView`
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**
 - Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexCrudDataStore`.
@@ -44,7 +46,7 @@ dataStore.insertRecord(entity);
 **The framework is elegant once you understand it, but easy to get wrong coming from vanilla Spring Boot!**
 
 ### Golden Rule for New Features:
-**Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service uses the configured `VortexCrudDataStore` instances directly.
+**Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
 
 ---
 
@@ -54,7 +56,7 @@ dataStore.insertRecord(entity);
 
 ## Task Completion Checklist
 
-1. ✅ Use VortexCrudDataStore (NOT custom repos/services)
+1. ✅ Write through VortexCrudDataStore (NOT custom repos/services)
 2. ✅ Update examples (jpa-sqlite-example AND jooq-sqlite-example) if adding features
 3. ✅ Keep `vaadin { optimizeBundle = false }` in Vaadin 25 app modules (dynamic routes are not visible to Vaadin's static bytecode route scanner)
 4. ✅ Always leave a clean git working tree (commit changes when done)

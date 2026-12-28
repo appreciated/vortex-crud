@@ -16,11 +16,14 @@ import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
 import io.github.dr0idbot.vlucide.LucideIcon;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
 
 import static com.github.appreciated.vortex_crud.demo.shopping.ShopUi.*;
+import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.PRODUCT;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.SKU;
 import static io.github.dr0idbot.vlucide.LucideIcon.*;
 
@@ -30,6 +33,7 @@ public class Storefront extends Div implements RouterLayout {
     private static final List<String> CATEGORIES = List.of("All gear", "Packs", "Apparel", "Camp");
     private static final List<String> SORT = List.of("Featured", "Price low to high", "Price high to low");
     private final ShopTables db;
+    private final DSLContext dsl;
     private final CheckoutService checkoutService;
     private final CheckoutView checkout;
     private final Shopper shopper;
@@ -47,8 +51,9 @@ public class Storefront extends Div implements RouterLayout {
     }
 
     @Autowired
-    public Storefront(ShopTables db, CheckoutService checkoutService) {
+    public Storefront(ShopTables db, DSLContext dsl, CheckoutService checkoutService) {
         this.db = db;
+        this.dsl = dsl;
         this.checkoutService = checkoutService;
         shopper = Shopper.current();
         checkout = new CheckoutView(checkoutService, shopper.id(), this::updateCount);
@@ -78,8 +83,9 @@ public class Storefront extends Div implements RouterLayout {
         search.setValue("shop".equals(page) ? term : "");
         return box("content", switch (page) {
             case "product" -> detail(query.getSingleParameter("id").orElse(""));
-            case "saved" -> box("section", new H1("Saved gear"), catalog(allProducts().stream()
-                    .filter(product -> shopper.saved().contains(product.getId())).toList(), "Save gear to compare it later."));
+            case "saved" -> box("section", new H1("Saved gear"), catalog(
+                    dsl.selectFrom(PRODUCT).where(PRODUCT.ID.in(shopper.saved())).orderBy(PRODUCT.ID).fetch(),
+                    "Save gear to compare it later."));
             case "cart" -> checkout.cart();
             case "checkout" -> checkout.checkout();
             case "orders" -> checkout.orders(query.getSingleParameter("id").orElse(""));
@@ -87,8 +93,14 @@ public class Storefront extends Div implements RouterLayout {
         });
     }
 
-    private List<ProductRecord> allProducts() {
-        return db.products.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE);
+    static List<ProductRecord> findProducts(DSLContext dsl, String category, String term, String order) {
+        var searchText = DSL.concat(PRODUCT.NAME, DSL.inline(" "), PRODUCT.CATEGORY, DSL.inline(" "), PRODUCT.COLOR);
+        return dsl.selectFrom(PRODUCT)
+                .where(category.equals(CATEGORIES.getFirst()) ? DSL.noCondition() : PRODUCT.CATEGORY.eq(category))
+                .and(searchText.containsIgnoreCase(term))
+                .orderBy(order.equals(SORT.get(1)) ? PRODUCT.PRICE_CENTS.asc()
+                        : order.equals(SORT.get(2)) ? PRODUCT.PRICE_CENTS.desc() : PRODUCT.ID.asc(), PRODUCT.ID.asc())
+                .fetch();
     }
 
     private Component shop(QueryParameters query, String term) {
@@ -105,12 +117,7 @@ public class Storefront extends Div implements RouterLayout {
         sort.setItems(SORT);
         sort.setValue(order);
         sort.addValueChangeListener(e -> UI.getCurrent().navigate(shopUrl(category, term, e.getValue())));
-        var result = allProducts().stream().filter(p -> category.equals(CATEGORIES.getFirst()) || p.getCategory().equals(category))
-                .filter(p -> (p.getName() + " " + p.getCategory() + " " + p.getColor()).toLowerCase(Locale.ROOT)
-                        .contains(term.toLowerCase(Locale.ROOT)));
-        if (order.equals(SORT.get(1))) result = result.sorted(Comparator.comparingInt(ProductRecord::getPriceCents));
-        if (order.equals(SORT.get(2))) result = result.sorted(Comparator.comparingInt(ProductRecord::getPriceCents).reversed());
-        var products = result.toList();
+        var products = findProducts(dsl, category, term, order);
         var shelf = box("section", box("shelf-title", new H2(term.isBlank() ? "Shop gear" : "Results for “" + term + "”"),
                 new Span(products.size() + " items"), sort), chips, catalog(products, "No gear matches this search."));
         if (!term.isBlank() || !category.equals(CATEGORIES.getFirst())) return shelf;

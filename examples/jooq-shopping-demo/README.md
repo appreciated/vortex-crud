@@ -27,7 +27,7 @@ From the repository root with Java 21, run `./gradlew :examples:jooq-shopping-de
 - `CheckoutService` handles cart changes, pickup rules, and order placement through configured datastores. It loads the variants and products for a cart in two batch reads and snapshots the items and prices shown for review.
 - Order placement uses `VortexCrudTransactions` to commit inventory, receipt rows and cart removal together. Each stock update checks the previously read quantity in the same SQL statement. The database also enforces nonnegative stock and a unique request key per shopper.
 - The checkout tests run two competing shoppers through one app instance, verify rollback for the losing cart, and retry the winning submission key. A separate test checks that a stale stock update leaves the newer value intact.
-- The small catalog filters in memory. Guest carts and receipts are scoped to a browser session. Saved gear is held in that session. Checkout simulates pickup.
+- The catalog filters, searches and sorts with a direct jOOQ query. All writes go through the datastores. Guest carts and receipts are scoped to a browser session. Saved gear is held in that session. Checkout simulates pickup.
 
 To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:jooq-shopping-demo:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.
 

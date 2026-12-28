@@ -41,7 +41,8 @@
 - ❌ Use direct field manipulation or reflection for entity field access
 
 ### **DO:**
-- ✅ Use `VortexCrudDataStore` directly for ALL data access
+- ✅ Write through `VortexCrudDataStore`, always, so that hooks and workflows are enforced
+- ✅ Read through `VortexCrudDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules.
 - ✅ Look at existing implementations before creating new features:
   - `FormRouteFactory.java` - Form-based CRUD operations
   - `FormDialogFactory.java` - Dialog-based entity editing
@@ -1045,7 +1046,7 @@ VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>>
 1. **Research First**: Look at existing implementations
 2. **Follow Patterns**: Use the same patterns as existing code
 3. **Avoid Spring Boilerplate**: No services, custom repos, or DAOs
-4. **Use VortexCrudDataStore**: For all data access
+4. **Use VortexCrudDataStore**: For all writes and for reads in core
 5. **Test Both Implementations**: If adding core features, test with JPA and jOOQ
 6. **Update Examples**: Update example applications if relevant
 7. **i18n**: Use internationalization keys, not hardcoded strings
