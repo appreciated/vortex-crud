@@ -1,4 +1,4 @@
 dependencies {
-    api(project(":core"))
+    api(project(":security:core"))
     implementation(libs.graphql.java)
 }

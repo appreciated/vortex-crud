@@ -559,7 +559,7 @@ JooqApplication.builder()
 curl -u max@mustermann.de:password "http://localhost:8080/api/rest/projects?size=2"
 ```
 
-Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. A session of the UI is not accepted. **Without the security module, published resources are open to everyone.**
+Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
 
 Operations that span several tables, such as placing an order, remain endpoints of the application.
 

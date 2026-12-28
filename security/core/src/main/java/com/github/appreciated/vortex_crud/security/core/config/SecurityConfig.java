@@ -17,7 +17,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.appreciated.vortex_crud.security.core.service.PasswordAuthentication;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
-import com.github.appreciated.vortex_crud.core.security.ApiEndpoint;
+import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.vaadin.flow.spring.security.NavigationAccessControlConfigurer;
@@ -52,17 +52,20 @@ public class SecurityConfig {
     <ModelClass, FieldType, RepositoryType> SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
             ObjectProvider<ApiEndpoint> endpoints,
+            ObjectProvider<VortexCrudRbacPermissionChecker<?, ?, ?>> permissionChecker,
             VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService,
             ReflectionService<FieldType> reflectionService,
             PasswordEncoder passwordEncoder) {
         List<PathPattern> patterns = endpoints.stream()
                 .map(endpoint -> PathPatternParser.defaultInstance.parse(endpoint.pathPattern()))
                 .toList();
+        if (!patterns.isEmpty() && (permissionChecker.getIfAvailable() == null
+                || configService.configuration().identityAndAccessManagement() == null)) {
+            throw new IllegalStateException("The API modules need user management and role checks. Add a user store such as "
+                    + "security:userstore-local and set Application.identityAndAccessManagement()");
+        }
         AuthenticationManager authenticationManager = credentials -> {
             var userManagement = configService.configuration().identityAndAccessManagement();
-            if (userManagement == null) {
-                throw new BadCredentialsException("User management is not configured");
-            }
             return new PasswordAuthentication<>(userManagement, reflectionService, passwordEncoder)
                     .authenticate(credentials.getName(), String.valueOf(credentials.getCredentials()))
                     .orElseThrow(() -> new BadCredentialsException("Unknown user or wrong password"));

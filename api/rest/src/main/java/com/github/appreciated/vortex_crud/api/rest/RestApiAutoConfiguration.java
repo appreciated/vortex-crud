@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.api.rest;
 
-import com.github.appreciated.vortex_crud.core.security.ApiEndpoint;
+import com.github.appreciated.vortex_crud.security.core.config.ApiEndpoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
