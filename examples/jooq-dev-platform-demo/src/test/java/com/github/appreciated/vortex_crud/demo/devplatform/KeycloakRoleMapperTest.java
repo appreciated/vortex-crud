@@ -25,7 +25,7 @@ class KeycloakRoleMapperTest {
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
 
-        assertEquals(Set.of("ROLE_admin", "ROLE_developer", "ROLE_viewer"), authorities);
+        assertEquals(Set.of("admin", "developer", "viewer"), authorities);
     }
 
     @Test

@@ -489,6 +489,27 @@ Configure authentication and user management in your application configuration. 
 )
 ```
 
+### Other logins: OpenID Connect, SAML, LDAP
+
+To use another login, add the matching Spring Security library and declare your own bean named `securityFilterChain`. It replaces the login of the framework, while the sign-in for the [API](#rest-graphql) stays as it is:
+
+```java
+@Bean
+SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http.with(vaadin(), login -> login.oauth2LoginPage("/oauth2/authorization/keycloak", "{baseUrl}"));
+    http.oauth2Login(Customizer.withDefaults());
+    return http.build();
+}
+```
+
+Then adjust the user management:
+- **`loginView(null)`** and `signUpEnabled(false)` remove the login and sign-up pages of the framework.
+- **`rolesFromSignIn(true)`** makes the authorities of the sign-in count as roles, in addition to those in the user table. Map the roles of your provider to the names in `availableRoles`.
+- **Create the local user** at the first sign-in, because permissions and references need one. It is found by the username, so only use providers where users can't choose the name of somebody else.
+- **API clients** still sign in with a local password or API key, and only get the roles from the user table.
+
+[Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) shows this with Keycloak. OpenID Connect is tested there. SAML and LDAP should work the same way but have no example yet.
+
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
@@ -824,8 +845,8 @@ Complement to export functionality:
 ## 🔐 Security & Authentication
 
 ### Enhanced Authentication Options
-- OAuth2 / OpenID Connect support in the security module. Mergeyard shows a [Keycloak](https://github.com/keycloak/keycloak) login as application code
-- SAML 2.0 support
+- Ready-made modules for OpenID Connect, SAML 2.0 and LDAP. Today, applications [connect them with Spring Security](#other-logins-openid-connect-saml-ldap)
+- API access with the roles of an external login
 - Multi-factor authentication (MFA)
 - Social login providers
 

@@ -43,6 +43,7 @@ import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -61,6 +62,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     private final GitService gitService;
     private final PipelineExecutionService pipelineExecutionService;
     private final VortexCrudTransactions transactions;
+    private final boolean keycloakLogin;
     private final boolean s3Enabled;
     private final String s3Endpoint;
     private final String s3Region;
@@ -73,6 +75,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
             GitService gitService,
             PipelineExecutionService pipelineExecutionService,
             VortexCrudTransactions transactions,
+            Environment environment,
             @Value("${devplatform.s3.enabled:false}") boolean s3Enabled,
             @Value("${devplatform.s3.endpoint:http://localhost:9000}") String s3Endpoint,
             @Value("${devplatform.s3.region:us-east-1}") String s3Region,
@@ -83,6 +86,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         this.gitService = gitService;
         this.pipelineExecutionService = pipelineExecutionService;
         this.transactions = transactions;
+        this.keycloakLogin = environment.matchesProfiles("keycloak");
         this.s3Enabled = s3Enabled;
         this.s3Endpoint = s3Endpoint;
         this.s3Region = s3Region;
@@ -1365,8 +1369,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .availableRoles(Roles.builder().roles(List.of("admin", "developer", "contributor", "viewer")).build())
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "developer"))
-                        .signUpEnabled(true)
-                        .loginView(DemoLoginView.class)
+                        .signUpEnabled(!keycloakLogin)
+                        .loginView(keycloakLogin ? null : DemoLoginView.class)
+                        .rolesFromSignIn(keycloakLogin)
                         .signUpView(SignUpView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())

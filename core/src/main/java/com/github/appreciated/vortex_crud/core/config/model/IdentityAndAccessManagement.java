@@ -18,6 +18,7 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
 
     List<InternalFormElement<FieldType>> signUpFields();
 
+    /** Null if users only sign in elsewhere, for example with OpenID Connect. */
     Class<? extends Component> loginView();
 
     Class<? extends Component> signUpView();
@@ -46,6 +47,14 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
             throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot assign a sign-up role");
         }
         dataStoreInstance().insertRecord((ModelClass) userEntity);
+    }
+
+    /**
+     * Whether the authorities of the sign-in count as roles, in addition to those in the user store.
+     * For logins such as OpenID Connect, SAML or LDAP that bring the roles of a user with them.
+     */
+    default boolean rolesFromSignIn() {
+        return false;
     }
 
     /** Without it, API clients can only sign in with a password. */

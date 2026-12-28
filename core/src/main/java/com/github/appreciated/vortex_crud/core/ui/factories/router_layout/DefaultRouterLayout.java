@@ -25,7 +25,6 @@ import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.data.renderer.TextRenderer;
 import com.vaadin.flow.router.RouteParameters;
-import com.vaadin.flow.server.VaadinServletRequest;
 import jakarta.annotation.Nullable;
 
 import java.util.Map;
@@ -110,7 +109,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         actionButtons.add(themeToggle);
 
         // Add logout button
-        Button logoutButton = new Button(getTranslation("button.logout.title"), click -> handleLogout());
+        Button logoutButton = new Button(getTranslation("button.logout.title"), click -> logoutService.logout());
         actionButtons.add(logoutButton);
 
         HorizontalLayout appToggleTitle = new HorizontalLayout(toggle, title);
@@ -188,20 +187,6 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             }
         });
         return nav;
-    }
-
-
-    private void handleLogout() {
-        // Clear the Spring Security context
-        logoutService.logout();
-        // Invalidate the HTTP session
-        VaadinServletRequest request = VaadinServletRequest.getCurrent();
-        if (request != null && request.getHttpServletRequest().getSession(false) != null) {
-            request.getHttpServletRequest().getSession().invalidate();
-        }
-
-        // Navigate to login page
-        UI.getCurrent().getPage().setLocation("/login");
     }
 
 }

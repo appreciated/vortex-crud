@@ -38,6 +38,7 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
     private List<String> defaultWriteRoles;
     private boolean signUpEnabled;
     private String signUpRole;
+    private boolean rolesFromSignIn;
     private ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys;
 
 

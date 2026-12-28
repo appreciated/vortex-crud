@@ -68,6 +68,19 @@ curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/j
 
 The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again. Private repositories are visible to every signed-in user with a role, in the user interface as well.
 
+## Sign in with Keycloak
+
+Start Keycloak and then the demo with the `keycloak` profile:
+
+```bash
+cd examples/jooq-dev-platform-demo && podman compose up -d keycloak && cd ../..
+./gradlew :examples:jooq-dev-platform-demo:bootRun --args='--server.port=8082 --spring.profiles.active=keycloak'
+```
+
+Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. API keys of these users have no rights, because API clients only get roles from the user table.
+
+If you started an older version of this Keycloak before, recreate its container so that it imports the changed realm.
+
 ## Repository navigation
 
 Open [repository 1](http://localhost:8082/repositories/1) and choose **Releases**. The list shows two seeded releases. [Repository 2](http://localhost:8082/repositories/2/releases) has a separate release. Use the back arrow to return to the repository. The create dialog starts with the current repository selected.

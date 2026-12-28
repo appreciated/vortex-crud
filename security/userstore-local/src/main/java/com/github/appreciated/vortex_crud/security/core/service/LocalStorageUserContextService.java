@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Service for resolving user context and roles in a local storage scenario.
@@ -61,9 +62,9 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
     }
 
     /**
-     * Resolves roles for a given user entity and target entity (context).
+     * Resolves the roles of the current user for a target entity (context).
      *
-     * @param userEntity The user entity
+     * @param userEntity The current user
      * @param targetEntity The target entity
      * @return List of granted authorities for the user in context
      */
@@ -82,10 +83,9 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return Collections.emptyList();
         }
 
-        return roles.stream()
-                .filter(r -> r instanceof SimpleGrantedAuthority)
-                .map(r -> (SimpleGrantedAuthority) r)
-                .toList();
+        return Stream.concat(
+                roles.stream().filter(SimpleGrantedAuthority.class::isInstance).map(SimpleGrantedAuthority.class::cast),
+                signInRoles()).toList();
     }
 
     /**
@@ -133,10 +133,17 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return Collections.emptySet();
         }
 
-        List<SimpleGrantedAuthority> authorities = resolveRolesForEntity(userEntity);
-        return authorities.stream()
+        return Stream.concat(resolveRolesForEntity(userEntity).stream(), signInRoles())
                 .map(SimpleGrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
+    }
+
+    private Stream<SimpleGrantedAuthority> signInRoles() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !getIdentityAndAccessManagement().rolesFromSignIn()) {
+            return Stream.empty();
+        }
+        return authentication.getAuthorities().stream().map(authority -> new SimpleGrantedAuthority(authority.getAuthority()));
     }
 
     private IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> getIdentityAndAccessManagement() {
