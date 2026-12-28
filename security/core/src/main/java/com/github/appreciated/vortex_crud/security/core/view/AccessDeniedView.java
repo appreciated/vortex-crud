@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H1;
@@ -9,7 +10,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 
@@ -18,10 +19,11 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
  * Provides a user-friendly message and navigation options.
  * Can be used both as a regular route and as an error handler.
  */
+@UsesI18nKeys({"access-denied.title", "access-denied.message", "access-denied.contact", "access-denied.insufficient-roles",
+        "access-denied.read-only", "access-denied.back", "access-denied.home"})
 @Route("access-denied")
-@PageTitle("Access Denied")
 @AnonymousAllowed
-public class AccessDeniedView extends VerticalLayout implements BeforeEnterObserver {
+public class AccessDeniedView extends VerticalLayout implements BeforeEnterObserver, HasDynamicTitle {
 
     private final Paragraph messageDetails;
 
@@ -41,14 +43,14 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
                 .set("margin-bottom", "var(--lumo-space-m)");
 
         // Title
-        H1 title = new H1("Access Denied");
+        H1 title = new H1(getTranslation("access-denied.title"));
         title.getStyle()
                 .set("margin", "0")
                 .set("color", "var(--lumo-error-text-color)");
 
         // Main message
         Paragraph message = new Paragraph(
-                "You don't have permission to access this resource."
+                getTranslation("access-denied.message")
         );
         message.getStyle()
                 .set("font-size", "var(--lumo-font-size-l)")
@@ -59,7 +61,7 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
 
         // Details message (can be customized via query parameter)
         messageDetails = new Paragraph(
-                "If you believe you should have access, please contact your administrator."
+                getTranslation("access-denied.contact")
         );
         messageDetails.getStyle()
                 .set("font-size", "var(--lumo-font-size-m)")
@@ -76,12 +78,12 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
         buttonsLayout.setAlignItems(Alignment.CENTER);
 
         // Go back button
-        Button backButton = new Button("Go Back", VaadinIcon.ARROW_LEFT.create());
+        Button backButton = new Button(getTranslation("access-denied.back"), VaadinIcon.ARROW_LEFT.create());
         backButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         backButton.addClickListener(e -> getUI().ifPresent(ui -> ui.getPage().getHistory().back()));
 
         // Home button
-        Button homeButton = new Button("Go to Home", VaadinIcon.HOME.create());
+        Button homeButton = new Button(getTranslation("access-denied.home"), VaadinIcon.HOME.create());
         homeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         homeButton.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate("")));
 
@@ -105,30 +107,25 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
     }
 
     @Override
+    public String getPageTitle() {
+        return getTranslation("access-denied.title");
+    }
+
+    @Override
     public void beforeEnter(BeforeEnterEvent event) {
         // Check if there's a custom message in query parameters
-        event.getLocation().getQueryParameters().getParameters().get("message")
-                .stream()
-                .findFirst()
+        event.getLocation().getQueryParameters().getSingleParameter("message")
                 .ifPresent(msg -> messageDetails.setText(msg));
 
         // Check if there's a reason parameter
-        event.getLocation().getQueryParameters().getParameters().get("reason")
-                .stream()
-                .findFirst()
+        event.getLocation().getQueryParameters().getSingleParameter("reason")
                 .ifPresent(reason -> {
                     switch (reason.toLowerCase()) {
                         case "insufficient_roles":
-                            messageDetails.setText(
-                                    "Your current role doesn't have permission to view this page. " +
-                                    "Please contact your administrator if you need access."
-                            );
+                            messageDetails.setText(getTranslation("access-denied.insufficient-roles"));
                             break;
                         case "readonly":
-                            messageDetails.setText(
-                                    "You have read-only access to this resource. " +
-                                    "Write permissions are required to perform this action."
-                            );
+                            messageDetails.setText(getTranslation("access-denied.read-only"));
                             break;
                         default:
                             break;

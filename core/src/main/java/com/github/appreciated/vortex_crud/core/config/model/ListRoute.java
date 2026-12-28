@@ -48,6 +48,7 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     private FieldType searchField;
 
     @lombok.Setter
+    @UsesI18nKeys({"list.filter", "list.filter-by"})
     private List<FieldType> filterableColumns = List.of();
 
     /** Optional parent from the URL, used for both list filtering and create dialogs. */

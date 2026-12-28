@@ -23,7 +23,6 @@ import com.github.appreciated.vortex_crud.jpa.service.datastore.JpaFieldService;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_crud.security.core.strategy.FieldBasedRoleResolutionStrategy;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
-import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
@@ -63,6 +62,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
     private final ProjectTagRepository projectTagRepository;
     private final TaskCommentRepository taskCommentRepository;
     private final TaskRepository taskRepository;
+    private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final VideoRepository videoRepository;
     private final DocumentRepository documentRepository;
@@ -88,6 +88,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
             ProjectTagRepository projectTagRepository,
             TaskCommentRepository taskCommentRepository,
             TaskRepository taskRepository,
+            RoleRepository roleRepository,
             UserRepository userRepository,
             VideoRepository videoRepository,
             DocumentRepository documentRepository,
@@ -99,6 +100,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         this.projectTagRepository = projectTagRepository;
         this.taskCommentRepository = taskCommentRepository;
         this.taskRepository = taskRepository;
+        this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.videoRepository = videoRepository;
         this.documentRepository = documentRepository;
@@ -466,12 +468,13 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .identityAndAccessManagement(
                         LocalIdentityAndAccessManagement.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                                 .dataStoreConfig(userConfig)
-                                .roleResolutionStrategy(new FieldBasedRoleResolutionStrategy<>("roles"))
+                                .roleResolutionStrategy(new FieldBasedRoleResolutionStrategy<>("roles", createStore(roleRepository), "name"))
                                 .availableRoles(Roles.builder().roles(List.of("admin", "manager", "editor", "viewer", "guest")).build())
                                 .defaultReadRoles(List.of("viewer"))
                                 .defaultWriteRoles(List.of("admin"))
                                 .signUpEnabled(true)
-                                .loginView(LoginView.class)
+                                .signUpRole("viewer")
+                                .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JpaFormElement.builder("username", "route.profile.labels.username").build())
                                 .password(JpaFormElement.builder("passwordHash", "route.profile.labels.password").build())

@@ -1,15 +1,16 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.login.LoginForm;
+import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -28,7 +29,9 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 
 import java.util.List;
 
-@Route("login")
+@UsesI18nKeys({"button.login.title", "login.forgot-password", "login.username-required", "login.password-required", "login.error.title",
+        "login.error.message", "login.failed", "login.successful", "login.approval-pending", "button.sign-up.title"})
+@Route(value = "login", registerAtStartup = false)
 public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
     private static final Logger log = LoggerFactory.getLogger(LoginView.class);
@@ -58,21 +61,19 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
             return;
         }
 
+        login.setI18n(createLoginTexts());
+
         // Handle login event using vortex-crud pattern
         login.addLoginListener(event -> {
             String username = event.getUsername();
             String password = event.getPassword();
 
             try {
-                // Get user DataStore (vortex-crud pattern)
-                // Query for user by username field
-                UsernamePasswordAuthenticationToken authToken = getUsernamePasswordAuthenticationToken(username, password);
-                if (authToken == null) return;
-                setSecurityContextFor(authToken);
+                signIn(username, password);
             } catch (Exception e) {
                 log.error("Login failed", e);
                 login.setError(true);
-                Notification.show("Login failed: " + e.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+                Notification.show(getTranslation("login.failed", e.getMessage())).addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });
 
@@ -80,9 +81,39 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
         add(new H1(applicationName != null ? getTranslation(applicationName) : ""), login);
 
         if (userManagement.isSignUpEnabled()) {
-            Button signUpButton = new Button("Sign Up", event -> UI.getCurrent().navigate(SignUpView.class));
+            Button signUpButton = new Button(getTranslation("button.sign-up.title"), event -> UI.getCurrent().navigate(SignUpView.class));
             add(signUpButton);
         }
+    }
+
+    /** Signs the user in and opens the default route, or shows why that isn't possible. */
+    protected void signIn(String username, String password) {
+        UsernamePasswordAuthenticationToken authToken = getUsernamePasswordAuthenticationToken(username, password);
+        if (authToken == null) {
+            return;
+        }
+        if (userManagement.availableRoles() != null && authToken.getAuthorities().isEmpty()) {
+            login.setEnabled(true);
+            Notification.show(getTranslation("login.approval-pending")).addThemeVariants(NotificationVariant.LUMO_WARNING);
+            return;
+        }
+        setSecurityContextFor(authToken);
+    }
+
+    private LoginI18n createLoginTexts() {
+        LoginI18n texts = LoginI18n.createDefault();
+        LoginI18n.Form form = texts.getForm();
+        form.setTitle(getTranslation("button.login.title"));
+        form.setUsername(getTranslation(userManagement.username().label()));
+        form.setPassword(getTranslation(userManagement.password().label()));
+        form.setSubmit(getTranslation("button.login.title"));
+        form.setForgotPassword(getTranslation("login.forgot-password"));
+        LoginI18n.ErrorMessage error = texts.getErrorMessage();
+        error.setTitle(getTranslation("login.error.title"));
+        error.setMessage(getTranslation("login.error.message"));
+        error.setUsername(getTranslation("login.username-required"));
+        error.setPassword(getTranslation("login.password-required"));
+        return texts;
     }
 
     private @Nullable UsernamePasswordAuthenticationToken getUsernamePasswordAuthenticationToken(String username, String password) {
@@ -122,7 +153,7 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
                     .setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, securityContext);
         }
 
-        Notification.show("Login successful!").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        Notification.show(getTranslation("login.successful")).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
         // Use getUI() instead of getCurrent() for better reliability in async contexts
         getUI().ifPresent(ui -> {
@@ -136,17 +167,5 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
                 }
             });
         });
-    }
-
-    @Override
-    protected void onAttach(AttachEvent attachEvent) {
-        super.onAttach(attachEvent);
-
-        if (Boolean.getBoolean("vortex.crud.disable.autologin")) {
-            return;
-        }
-
-        //TODO Remove before release
-        setSecurityContextFor(getUsernamePasswordAuthenticationToken("max@mustermann.de", "password"));
     }
 }

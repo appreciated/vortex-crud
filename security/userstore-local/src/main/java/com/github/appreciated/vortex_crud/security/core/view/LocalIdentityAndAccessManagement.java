@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.security.core.config.VortexCrudRoleProvider;
 import com.github.appreciated.vortex_crud.security.core.strategy.RoleResolutionStrategy;
@@ -35,6 +36,7 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
     private List<String> defaultReadRoles;
     private List<String> defaultWriteRoles;
     private boolean signUpEnabled;
+    private String signUpRole;
 
 
     @Override
@@ -77,6 +79,17 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
             combined.add(new SimpleGrantedAuthority(Objects.requireNonNull(ga.getAuthority())));
         }
         return combined;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void insertSignedUpUser(ReflectionService<FieldType> reflectionService, Object userEntity) {
+        VortexCrudDataStore<FieldType, Object> users = (VortexCrudDataStore<FieldType, Object>) dataStoreInstance();
+        if (signUpRole == null) {
+            users.insertRecord(userEntity);
+        } else {
+            roleResolutionStrategy.insertUserWithRole(reflectionService, users, userEntity, signUpRole);
+        }
     }
 
     @Override

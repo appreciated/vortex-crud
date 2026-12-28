@@ -66,6 +66,12 @@ class JpaRepositoryDataStoreTest {
     }
 
     @Test
+    void filteringByUnknownFieldFailsInsteadOfMatchingEveryRecord() {
+        assertThrows(IllegalArgumentException.class,
+                () -> dataStore.getRecordsFromTableWhereColumnEquals("nmae", "John Doe", 0, 1));
+    }
+
+    @Test
     void testInsertRecord() {
         TestEntity values = new TestEntity();
         values.setName("John Doe");

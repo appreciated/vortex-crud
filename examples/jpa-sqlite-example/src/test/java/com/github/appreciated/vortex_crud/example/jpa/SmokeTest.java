@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.example.jpa;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -15,6 +16,8 @@ import com.github.appreciated.vortex_crud.example.jpa.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Example;
 
 import java.util.List;
@@ -65,6 +68,20 @@ class SmokeTest {
         assertEquals(1, store.countWhereFiltersEqual(List.of(name, description)));
         assertEquals(1, store.getRecordsFromTableWhereFiltersEqual(List.of(name, description), 0, 1).size());
         assertEquals(0, store.countWhereFiltersEqual(List.of(name, new ContainsRouteFilter<>("description", "no match"))));
+    }
+
+    @Test
+    @Transactional
+    @SuppressWarnings("unchecked")
+    void signedUpUserGetsTheConfiguredRole() {
+        var userManagement = (IdentityAndAccessManagement<Object, String, ?>) configService.configuration().identityAndAccessManagement();
+        var user = userManagement.dataStoreInstance().newInstance();
+        fields.setValue(user, "username", "newcomer@example.com");
+        userManagement.insertSignedUpUser(fields, user);
+
+        var stored = userManagement.dataStoreInstance()
+                .getRecordsFromTableWhereColumnEquals("username", "newcomer@example.com", 0, 1).getFirst();
+        assertEquals(List.of(new SimpleGrantedAuthority("viewer")), userManagement.resolveRolesForEntity(fields, stored));
     }
 
     @Test

@@ -18,6 +18,23 @@ class HookValidationAndSelectsTest {
     }
 
     @Test
+    void rejectionsWithAKeyAreTranslatedWhenShown() {
+        TextField title = new TextField() {
+            @Override
+            public String getTranslation(String key, Object... params) {
+                return key + " in German for " + params[0];
+            }
+        };
+        HookValidationException rejection = HookValidationException.forFieldKey("title", "title.taken", "Draft");
+
+        rejection.applyToComponents(Map.of("title", title));
+
+        assertEquals("title.taken in German for Draft", title.getErrorMessage());
+        assertEquals("title.taken in German for Draft", rejection.getMessage(title));
+        assertEquals("Plain text", HookValidationException.of("Plain text").getMessage(title));
+    }
+
+    @Test
     void testHookValidationAppliesAndClearsFieldErrors() {
         TextField roomField = new TextField();
         TextField personField = new TextField();

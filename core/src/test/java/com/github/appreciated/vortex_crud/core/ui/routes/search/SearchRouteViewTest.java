@@ -5,6 +5,8 @@ import com.github.appreciated.vortex_crud.core.config.model.SearchResult;
 import com.github.appreciated.vortex_crud.core.config.model.SearchRoute;
 import com.github.appreciated.vortex_crud.core.service.GlobalSearchService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.vaadin.flow.di.Instantiator;
+import com.vaadin.flow.i18n.I18NProvider;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -32,6 +34,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -89,6 +92,20 @@ class SearchRouteViewTest {
 
         UI.setCurrent(ui);
         VaadinService.setCurrent(vaadinService);
+        Instantiator instantiator = mock(Instantiator.class);
+        I18NProvider translations = new I18NProvider() {
+            @Override
+            public List<Locale> getProvidedLocales() {
+                return List.of(Locale.ENGLISH);
+            }
+
+            @Override
+            public String getTranslation(String key, Locale locale, Object... params) {
+                return "translated " + key;
+            }
+        };
+        when(vaadinService.getInstantiator()).thenReturn(instantiator);
+        when(instantiator.getI18NProvider()).thenReturn(translations);
 
         // Mock RouteRenderer to be castable to SearchRoute
         RouteRenderer<Object, Object, Object> routeRenderer = searchRoute;
@@ -107,13 +124,13 @@ class SearchRouteViewTest {
         // Verify title
         Component titleComponent = view.getComponentAt(0);
         assertInstanceOf(H1.class, titleComponent);
-        assertEquals("Search Title", ((H1) titleComponent).getText());
+        assertEquals("translated Search Title", ((H1) titleComponent).getText());
 
         // Verify Search Field
         Component searchFieldComponent = view.getComponentAt(1);
         assertInstanceOf(TextField.class, searchFieldComponent);
         TextField searchField = (TextField) searchFieldComponent;
-        assertEquals("Search...", searchField.getPlaceholder());
+        assertEquals("translated search.caption", searchField.getPlaceholder());
 
         // Verify Results Container
         Component resultsContainer = view.getComponentAt(2);
@@ -140,11 +157,11 @@ class SearchRouteViewTest {
 
         verify(globalSearchService).search(eq("query"), any());
 
-        // Verify results container has "No results found."
+        // Verify the empty message
         assertEquals(1, resultsContainer.getComponentCount());
         Component message = resultsContainer.getComponentAt(0);
         assertInstanceOf(Span.class, message);
-        assertEquals("No results found.", ((Span) message).getText());
+        assertEquals("translated search.no-results", ((Span) message).getText());
 
         // Verify URL update
         verify(history).replaceState(null, "?q=query");
@@ -189,7 +206,7 @@ class SearchRouteViewTest {
         VerticalLayout group1 = (VerticalLayout) resultsContainer.getComponentAt(0);
         // Header + Item 1 + Item 2
         assertEquals(3, group1.getComponentCount());
-        assertInstanceOf(H4.class, group1.getComponentAt(0));
+        assertEquals("translated Route 1", ((H4) group1.getComponentAt(0)).getText());
 
         VerticalLayout group2 = (VerticalLayout) resultsContainer.getComponentAt(1);
         // Header + Item 3

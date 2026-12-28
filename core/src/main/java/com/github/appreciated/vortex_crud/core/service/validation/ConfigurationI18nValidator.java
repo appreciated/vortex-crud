@@ -2,8 +2,10 @@ package com.github.appreciated.vortex_crud.core.service.validation;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.service.TranslationService;
+import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,9 +20,11 @@ public class ConfigurationI18nValidator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ConfigurationI18nValidator.class);
     private final TranslationService translationService;
+    private final ObjectProvider<VortexCrudRouterLayoutFactory> layoutFactory;
 
-    public ConfigurationI18nValidator(TranslationService translationService) {
+    public ConfigurationI18nValidator(TranslationService translationService, ObjectProvider<VortexCrudRouterLayoutFactory> layoutFactory) {
         this.translationService = translationService;
+        this.layoutFactory = layoutFactory;
     }
 
     public <ModelClass, FieldType, RepositoryType> void validate(Application<ModelClass, FieldType, RepositoryType> application) {
@@ -35,6 +39,7 @@ public class ConfigurationI18nValidator {
         }
         I18nValidationStrategy strategy = new I18nValidationStrategy(translationService, locales);
         application.validateWith(strategy);
+        layoutFactory.ifAvailable(factory -> strategy.validateUsedKeys(factory.getClass()));
         return strategy.errors();
     }
 }

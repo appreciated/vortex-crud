@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.workflow;
 
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
@@ -18,6 +19,7 @@ import java.util.function.Function;
  * {@link VortexCrudDataStore#updateRecordByIdIfUnchanged}. Inserts and deletes are not transitions.
  */
 @Builder
+@UsesI18nKeys({"kanban.transition-not-allowed", "workflow.changed", "workflow.unknown-rule"})
 public final class WorkflowDataStore<FieldType, ModelClass, State> implements VortexCrudDataStore<FieldType, ModelClass> {
 
     private interface Enforced<FieldType, ModelClass> {
@@ -90,6 +92,6 @@ public final class WorkflowDataStore<FieldType, ModelClass, State> implements Vo
     }
 
     private HookValidationException conflict() {
-        return HookValidationException.forField(stateField, "The record was changed in the meantime. Reload it and try again.");
+        return HookValidationException.forFieldKey(stateField, "workflow.changed");
     }
 }

@@ -24,7 +24,6 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.*;
 import com.github.appreciated.vortex_crud.security.core.strategy.JoinTableRoleResolutionStrategy;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
-import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Anchor;
@@ -551,7 +550,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                 .defaultReadRoles(List.of("viewer"))
                                 .defaultWriteRoles(List.of("admin"))
                                 .signUpEnabled(true)
-                                .loginView(LoginView.class)
+                                .signUpRole("viewer")
+                                .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build())
                                 .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.profile.labels.password").build())

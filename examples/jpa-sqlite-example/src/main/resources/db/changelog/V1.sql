@@ -1,6 +1,42 @@
 -- liquibase formatted sql
 
--- changeset jpa-sqlite-example-vortex-crud:1
+-- changeset jpa-sqlite-example:schema
+CREATE TABLE users
+(
+    id            INTEGER PRIMARY KEY,
+    username      VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255),
+    first_name VARCHAR(255),
+    last_name VARCHAR(255),
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE roles
+(
+    id   INTEGER PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE user_roles
+(
+    user_id INT,
+    role_id INT,
+    PRIMARY KEY (user_id, role_id),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE CASCADE
+);
+
+CREATE TABLE audit_log
+(
+    id                INTEGER PRIMARY KEY,
+    user_id           INT         NOT NULL REFERENCES users (id) ON DELETE CASCADE, -- The user who performed the action
+    action            VARCHAR(50) NOT NULL,                                         -- Type of action, e.g., "create", "update", "delete", "login", "logout"
+    target_collection VARCHAR(255),                                                 -- The collection the action was applied to
+    target_record_id  INT,                                                          -- ID of the record the action was applied to
+    description       TEXT,                                                         -- Description of the action
+    timestamp         TIMESTAMP DEFAULT CURRENT_TIMESTAMP                           -- Timestamp of the action
+);
+
 CREATE TABLE projects
 (
     id          INTEGER PRIMARY KEY,
@@ -9,10 +45,12 @@ CREATE TABLE projects
     start_date  DATE,
     end_date    DATE,
     created_at  TIMESTAMP,
-    updated_at  TIMESTAMP
+    updated_at  TIMESTAMP,
+    budget NUMERIC(38, 2),
+    active BOOLEAN,
+    tags_multi VARCHAR(1000)
 );
 
--- changeset jpa-sqlite-example-vortex-crud:2
 CREATE TABLE tasks
 (
     id          INTEGER PRIMARY KEY,
@@ -26,7 +64,6 @@ CREATE TABLE tasks
     row_index   INTEGER
 );
 
--- changeset jpa-sqlite-example-vortex-crud:3
 CREATE TABLE task_has_task
 (
     id              INTEGER PRIMARY KEY,
@@ -38,7 +75,6 @@ CREATE TABLE task_has_task
     FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE RESTRICT
 );
 
--- changeset jpa-sqlite-example-vortex-crud:4
 CREATE TABLE task_comments
 (
     id           INTEGER PRIMARY KEY,
@@ -50,7 +86,6 @@ CREATE TABLE task_comments
     FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE RESTRICT
 );
 
--- changeset jpa-sqlite-example-vortex-crud:5
 CREATE TABLE images
 (
     id    INTEGER PRIMARY KEY,
@@ -58,7 +93,6 @@ CREATE TABLE images
     url   VARCHAR
 );
 
--- changeset jpa-sqlite-example-test-project:5.1
 CREATE TABLE videos
 (
     id    INTEGER PRIMARY KEY,
@@ -66,23 +100,59 @@ CREATE TABLE videos
     url   VARCHAR
 );
 
--- changeset jpa-sqlite-example-vortex-crud:7
+CREATE TABLE documents (
+    id INTEGER PRIMARY KEY,
+    title VARCHAR(255),
+    pdf VARCHAR(255)
+);
+
+CREATE TABLE project_tags (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL,
+    tag VARCHAR(255),
+    FOREIGN KEY (project_id) REFERENCES projects(id)
+);
+
+-- changeset jpa-sqlite-example:seed
+-- Insert roles
+INSERT INTO roles (id, name) VALUES (1, 'admin');
+INSERT INTO roles (id, name) VALUES (2, 'viewer');
+INSERT INTO roles (id, name) VALUES (3, 'guest');
+
+-- Password for all users is 'password'
+INSERT INTO users (id, username, password_hash, first_name, last_name) VALUES (1, 'max@mustermann.de','$2a$12$7WbHd.u40WxYhw2Uty.qzepjLLfyzm4f7Ns6jgwLUjNxRsWyuwxXG', 'Max', 'Mustermann');
+INSERT INTO users (id, username, password_hash, first_name, last_name) VALUES (2, 'erika@musterfrau.de','$2a$12$7WbHd.u40WxYhw2Uty.qzepjLLfyzm4f7Ns6jgwLUjNxRsWyuwxXG', 'Erika', 'Musterfrau');
+INSERT INTO users (id, username, password_hash, first_name, last_name) VALUES (3, 'john@doe.com','$2a$12$7WbHd.u40WxYhw2Uty.qzepjLLfyzm4f7Ns6jgwLUjNxRsWyuwxXG', 'John', 'Doe');
+
+-- Assign roles to users
+INSERT INTO user_roles (user_id, role_id) VALUES (1, 1); -- viewer admin for max@mustermann.de
+INSERT INTO user_roles (user_id, role_id) VALUES (2, 2); -- viewer role for erika@musterfrau.de
+INSERT INTO user_roles (user_id, role_id) VALUES (3, 3); -- editor guest for john@doe.com
+
+-- Add manager and editor roles referenced by route writeRoles
+INSERT INTO roles (id, name) VALUES (4, 'manager');
+INSERT INTO roles (id, name) VALUES (5, 'editor');
+
+INSERT INTO user_roles (user_id, role_id) VALUES (2, 4); -- manager role for erika@musterfrau.de
+INSERT INTO user_roles (user_id, role_id) VALUES (3, 5); -- editor role for john@doe.com
+
 INSERT INTO images (id, title, url)
 VALUES (1, 'Red', './red.png'),
        (2, 'Green', './green.png'),
        (3, 'Blue', './blue.png');
 
--- changeset jpa-sqlite-example-vortex-crud:8
-INSERT INTO projects (name, description, start_date, end_date, created_at, updated_at)
+INSERT INTO projects (name, description, start_date, end_date, created_at, updated_at, budget, active, tags_multi)
 VALUES ('Project Alpha', 'A high-priority project aimed at improving the internal system', '2023-01-01 00:00:00.000',
-        '2023-12-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        '2023-12-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 250000.00, 1, 'tag1,tag2'),
        ('Project Beta', 'Developing a new customer-facing web application', '2023-05-15 00:00:00.000',
-        '2024-06-30 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        '2024-06-30 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 480000.00, 1, 'tag2'),
        ('Project Gamma', 'Research and development of a new AI model', '2024-01-01 00:00:00.000',
-        '2024-12-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        '2024-12-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 120000.00, 0, 'tag1,tag3'),
        ('Project Delta', 'Upgrade of legacy systems to modern infrastructure', '2023-02-01 00:00:00.000',
-        '2023-10-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-       ('Project Epsilon', 'Migration of data from old to new database systems', '2023-03-01 00:00:00.000',
+        '2023-10-31 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 75000.00, 1, NULL);
+
+INSERT INTO projects (name, description, start_date, end_date, created_at, updated_at)
+VALUES ('Project Epsilon', 'Migration of data from old to new database systems', '2023-03-01 00:00:00.000',
         '2023-09-30 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
        ('Project Zeta', 'Implementation of a company-wide CRM system', '2023-04-15 00:00:00.000',
         '2023-11-15 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -135,7 +205,6 @@ VALUES ('Project Alpha', 'A high-priority project aimed at improving the interna
        ('Project Zeta 2.0', 'Phase two of the CRM system implementation', '2025-05-01 00:00:00.000',
         '2025-12-01 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
--- changeset jpa-sqlite-example-test-project:9
 INSERT INTO tasks (title, description, assigned_to, status, due_date, created_at, updated_at, row_index)
 VALUES ('Design Homepage', 'Create the design for the homepage of the web app', 1, 'WORK_IN_PROGRESS',
         '2023-12-01 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1000),
@@ -184,18 +253,46 @@ VALUES ('Design Homepage', 'Create the design for the homepage of the web app', 
        ('Accessibility Review', 'Review the app for accessibility compliance', 4, 'WORK_IN_PROGRESS',
         '2023-11-17 00:00:00.000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 11000);
 
--- changeset jpa-sqlite-example-vortex-crud:10
 INSERT INTO task_comments (comment_text, user_id, created_at, task_id)
 VALUES ('We need to finalize the design by the end of the week.', 1, CURRENT_TIMESTAMP, 1),
        ('The database structure is ready for review.', 2, CURRENT_TIMESTAMP, 2),
        ('Waiting for more data to begin AI model training.', 3, CURRENT_TIMESTAMP, 3);
 
--- changeset jpa-sqlite-example-vortex-crud:11
 INSERT INTO task_has_task (task_id, related_task_id)
 VALUES (1, 2), -- "Database Setup"
        (1, 4), -- "User Authentication"
        (1, 5); -- "Frontend Integration"
 
--- changeset jpa-sqlite-example-vortex-crud:12
 INSERT INTO videos (id, title, url)
 VALUES (1, 'Big Buck Bunny', './Big_Buck_Bunny_1080_10s_1MB.mp4');
+
+INSERT INTO documents (id, title, pdf) VALUES
+(1, 'Project Charter', NULL),
+(2, 'Requirements Specification', NULL),
+(3, 'Architecture Overview', NULL);
+
+INSERT INTO project_tags (project_id, tag) VALUES
+(1, 'internal'),
+(1, 'high-priority'),
+(2, 'web'),
+(2, 'customer-facing'),
+(3, 'research'),
+(3, 'ai');
+
+INSERT INTO users (username, password_hash, first_name, last_name, created_at)
+VALUES ('admin@example.com', '$2a$10$XJkJkVGCZGkgh0IRoM.bmeBqCORrO6NQkyRIsykA5wb/hP5bLfUKy', 'Admin', 'User', CURRENT_TIMESTAMP);
+
+INSERT INTO users (username, password_hash, first_name, last_name, created_at)
+VALUES ('user@example.com', '$2a$10$XJkJkVGCZGkgh0IRoM.bmeBqCORrO6NQkyRIsykA5wb/hP5bLfUKy', 'Normal', 'User', CURRENT_TIMESTAMP);
+
+INSERT INTO user_roles (user_id, role_id)
+VALUES (
+    (SELECT id FROM users WHERE username = 'admin@example.com'),
+    (SELECT id FROM roles WHERE name = 'admin')
+);
+
+INSERT INTO user_roles (user_id, role_id)
+VALUES (
+    (SELECT id FROM users WHERE username = 'user@example.com'),
+    (SELECT id FROM roles WHERE name = 'viewer')
+);

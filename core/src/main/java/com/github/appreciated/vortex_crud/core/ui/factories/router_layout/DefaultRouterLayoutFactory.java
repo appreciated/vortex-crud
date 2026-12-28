@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.router_layout;
 
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
+@UsesI18nKeys({"theme.toggle", "button.logout.title"})
 public class DefaultRouterLayoutFactory<ModelClass, FieldType, RepositoryType> implements VortexCrudRouterLayoutFactory {
 
     private final VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService;

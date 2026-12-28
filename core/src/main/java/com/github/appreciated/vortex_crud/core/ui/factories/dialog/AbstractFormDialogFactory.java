@@ -160,7 +160,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
-                Notification notification = Notification.show(e.getMessage());
+                Notification notification = Notification.show(e.getMessage(dialog));
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });

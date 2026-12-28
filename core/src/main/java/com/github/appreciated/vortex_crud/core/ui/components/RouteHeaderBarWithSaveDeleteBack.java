@@ -117,12 +117,12 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         }
     }
 
-    private static <FieldType, ModelClass> void run(RouteAction<FieldType, ModelClass> action,
-                                                    RouteActionContext<FieldType, ModelClass> context) {
+    private <FieldType, ModelClass> void run(RouteAction<FieldType, ModelClass> action,
+                                                 RouteActionContext<FieldType, ModelClass> context) {
         try {
             action.handle(context);
         } catch (HookValidationException rejected) {
-            context.showErrorNotification(rejected.getMessage());
+            context.showErrorNotification(rejected.getMessage(this));
         }
     }
 

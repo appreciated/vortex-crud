@@ -89,7 +89,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         // Add optional Dark / Light theme toggle button
         Button themeToggle = new Button(VaadinIcon.MOON_O.create());
         themeToggle.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY_INLINE);
-        themeToggle.getElement().setProperty("title", "Toggle dark mode");
+        themeToggle.getElement().setProperty("title", getTranslation("theme.toggle"));
         themeToggle.addClickListener(e -> {
             UI ui = UI.getCurrent();
             if (ui != null) {
@@ -110,7 +110,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         actionButtons.add(themeToggle);
 
         // Add logout button
-        Button logoutButton = new Button("Logout", click -> handleLogout());
+        Button logoutButton = new Button(getTranslation("button.logout.title"), click -> handleLogout());
         actionButtons.add(logoutButton);
 
         HorizontalLayout appToggleTitle = new HorizontalLayout(toggle, title);
@@ -134,7 +134,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
                     if (permissionChecker == null || permissionChecker.hasUserReadAccessToRoute(searchRoute)) {
                         ComboBox<SearchResult> globalSearch = new ComboBox<>();
-                        globalSearch.setPlaceholder("Search...");
+                        globalSearch.setPlaceholder(getTranslation("search.caption"));
                         globalSearch.setPrefixComponent(VaadinIcon.SEARCH.create());
                         globalSearch.setClearButtonVisible(true);
                         globalSearch.setPageSize(10); // Enable lazy loading with page size

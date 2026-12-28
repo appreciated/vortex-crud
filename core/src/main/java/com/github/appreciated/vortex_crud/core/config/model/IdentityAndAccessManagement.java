@@ -28,6 +28,26 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
 
     boolean isSignUpEnabled();
 
+    /**
+     * The role new users get when they sign up. Without it, an account has no role until someone assigns one,
+     * and the login tells the user that it still has to be approved.
+     */
+    default String signUpRole() {
+        return null;
+    }
+
+    /**
+     * Saves a user who signed up, together with the {@link #signUpRole()} if there is one.
+     * Must run in a transaction when a role is configured, so that no user is saved without it.
+     */
+    @SuppressWarnings("unchecked")
+    default void insertSignedUpUser(ReflectionService<FieldType> reflectionService, Object userEntity) {
+        if (signUpRole() != null) {
+            throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot assign a sign-up role");
+        }
+        dataStoreInstance().insertRecord((ModelClass) userEntity);
+    }
+
     Roles availableRoles();
 
     List<String> defaultReadRoles();

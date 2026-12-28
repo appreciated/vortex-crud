@@ -34,8 +34,9 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         waitForAnyElementContainingText(getExistingParentName()).click();
         waitForUrlToBe(getPath() + "/1");
         // Check that the child's names are visible on the page
-        waitForAnyElementContainingText("Child A1");
-        waitForAnyElementContainingText("Child A2");
+        waitForAnyElementContainingText("Child A1").waitFor();
+        waitForAnyElementContainingText("Child A2").waitFor();
+        assertEquals(0, page.getByText("Child B1").count(), "Children of other parents must not be listed");
     }
 
     @Test

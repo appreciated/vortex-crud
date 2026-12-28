@@ -63,7 +63,7 @@ public final class DynamicStateWorkflow {
             };
         }
         return Optional.ofNullable(registered.get(key)).orElseThrow(() ->
-                HookValidationException.of("The workflow uses '" + key + "', which this application does not provide."));
+                HookValidationException.ofKey("workflow.unknown-rule", key));
     }
 
     private record Lookup<State, FieldType, Definition>(VortexCrudDataStore<FieldType, Definition> definitions,
@@ -81,7 +81,7 @@ public final class DynamicStateWorkflow {
 
         Definition require(Transition<State, ?> transition) {
             return find(transition.from(), transition.to()).orElseThrow(() ->
-                    HookValidationException.of("The workflow was changed in the meantime. Reload and try again."));
+                    HookValidationException.ofKey("workflow.changed"));
         }
     }
 }

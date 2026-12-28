@@ -463,10 +463,11 @@ Configure authentication and user management in your application configuration. 
 .identityAndAccessManagement(
     LocalIdentityAndAccessManagement.builder()
         .dataStoreConfig(userDataStoreConfig) // Assuming user data store config is created
-        .availableRoles(Roles.builder().roles(List.of("manager", "admin")).build())
+        .availableRoles(Roles.builder().roles(List.of("user", "manager", "admin")).build())
         .defaultReadRoles(List.of("user")) // Default roles required to read data
         .defaultWriteRoles(List.of("admin")) // Default roles required to write data
         .signUpEnabled(true)
+        .signUpRole("user") // Optional. Without it, new users have no role and have to be approved first
         .loginView(LoginView.class)
         .signUpView(SignUpView.class)
         .username(JpaFormElement.builder("username", "labels.username").build())

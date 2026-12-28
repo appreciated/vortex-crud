@@ -13,7 +13,8 @@ public interface VortexCrudPermissionResolutionService<ModelClass, FieldType, Re
      * Handles nested routes and wildcards properly using VortexCrudPathToRouteResolver.
      *
      * @param path The navigation path (e.g., "projects-cards/123")
-     * @return The resolved route renderer, or null if the route cannot be resolved
+     * @return The resolved route renderer, or null if the path does not belong to a configured route
+     * @throws IllegalStateException if the path starts with a configured route but does not match its children
      */
     RouteRenderer<?, ?, ?> resolveRouteForPath(String path);
 }

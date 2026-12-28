@@ -37,15 +37,17 @@ public class I18nValidationStrategy implements ValidationStrategy {
             validateI18nValue(value, locales, context + "." + field.getName());
         }
         validateUsedKeys(owner.getClass());
-        validateUsedKeys(value.getClass());
-        validateUsedKeys(field);
+        validateUsedKeys(value instanceof Class<?> view ? view : value.getClass());
+        if (!(value instanceof Collection<?> items && items.isEmpty())) {
+            validateUsedKeys(field);
+        }
     }
 
     public List<String> errors() {
         return List.copyOf(errors);
     }
 
-    private void validateUsedKeys(AnnotatedElement element) {
+    void validateUsedKeys(AnnotatedElement element) {
         MergedAnnotations.from(element, MergedAnnotations.SearchStrategy.TYPE_HIERARCHY).stream(UsesI18nKeys.class)
                 .flatMap(used -> Arrays.stream(used.getStringArray("value")))
                 .forEach(key -> validateKey(key, locales, "core"));

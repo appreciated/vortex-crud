@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.strategy;
 
+import java.util.List;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class JoinTableRoleResolutionStrategyTest {
 
+    @Mock
+    private VortexCrudDataStore<String, Object> userDataStore;
     @Mock
     private VortexCrudDataStore<String, Object> joinDataStore;
     @Mock
@@ -124,5 +127,18 @@ class JoinTableRoleResolutionStrategyTest {
         when(reflectionService.getValue(user, USER_ID_FIELD)).thenThrow(new RuntimeException("Error"));
 
         assertThrows(RuntimeException.class, () -> strategy.resolveRoles(reflectionService, user, target));
+    }
+
+    @Test
+    void insertUserWithRole_ShouldNotSaveUser_WhenStoreReturnsAnotherRole() {
+        Object user = new Object();
+        Object admin = new Object();
+        when(joinDataStore.getRecordsFromTableWhereColumnEquals("name", "viewer", 0, 1)).thenReturn(List.of(admin));
+        when(reflectionService.getValue(admin, "name")).thenReturn("admin");
+        var withRoles = new JoinTableRoleResolutionStrategy<>(userDataStore, joinDataStore, "userId", "roleId", "name", "id");
+
+        assertThrows(IllegalStateException.class,
+                () -> withRoles.insertUserWithRole(reflectionService, userDataStore, user, "viewer"));
+        verifyNoInteractions(userDataStore);
     }
 }

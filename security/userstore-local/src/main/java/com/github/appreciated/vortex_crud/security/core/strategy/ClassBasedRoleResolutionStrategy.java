@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.strategy;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -65,5 +66,14 @@ public class ClassBasedRoleResolutionStrategy<FieldType> implements RoleResoluti
         }
 
         return Collections.emptyList();
+    }
+
+    @Override
+    public void insertUserWithRole(ReflectionService<FieldType> reflectionService, VortexCrudDataStore<FieldType, Object> userDataStore,
+                                   Object userEntity, String role) {
+        if (globalStrategy == null) {
+            throw new UnsupportedOperationException("Assigning the role '" + role + "' to a new user requires a global strategy");
+        }
+        globalStrategy.insertUserWithRole(reflectionService, userDataStore, userEntity, role);
     }
 }

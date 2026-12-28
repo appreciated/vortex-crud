@@ -1,17 +1,144 @@
 -- liquibase formatted sql
 
--- changeset resource-planner-demo:7
--- Extended Seed Data for Resource Planner Demo
--- ============================================================================
+-- changeset slotwell:schema
+CREATE TABLE users
+(
+    id            INTEGER PRIMARY KEY,
+    username      VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255),
+    roles         VARCHAR(255),
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- Sample Roles
+CREATE TABLE roles
+(
+    id   INTEGER PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE user_roles
+(
+    user_id INT,
+    role_id INT,
+    PRIMARY KEY (user_id, role_id),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE CASCADE
+);
+
+CREATE TABLE room (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    capacity INTEGER DEFAULT 1,
+    description TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    working_hours_start VARCHAR(5),
+    working_hours_end VARCHAR(5)
+);
+
+CREATE TABLE person (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100),
+    title VARCHAR(100),
+    is_active BOOLEAN DEFAULT TRUE,
+    working_hours_start VARCHAR(5),
+    working_hours_end VARCHAR(5)
+);
+
+CREATE TABLE appointment_type (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    duration_minutes INTEGER DEFAULT 60,
+    price DECIMAL(10, 2),
+    requires_room BOOLEAN DEFAULT TRUE,
+    is_active BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE person_appointment_type (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    person_id INTEGER NOT NULL,
+    appointment_type_id INTEGER NOT NULL,
+    FOREIGN KEY (person_id) REFERENCES person(id) ON DELETE CASCADE,
+    FOREIGN KEY (appointment_type_id) REFERENCES appointment_type(id) ON DELETE CASCADE,
+    UNIQUE(person_id, appointment_type_id)
+);
+
+CREATE TABLE appointment (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP NOT NULL,
+    appointment_type_id INTEGER NOT NULL,
+    room_id INTEGER,
+    person_id INTEGER,
+    customer_name VARCHAR(100),
+    customer_email VARCHAR(100),
+    status VARCHAR(50) DEFAULT 'CONFIRMED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by_user_id INTEGER,
+    customer_id INTEGER REFERENCES customer(id),
+    recurrence_frequency VARCHAR(20) DEFAULT 'NONE', -- NONE, DAILY, WEEKLY, MONTHLY, YEARLY
+    recurrence_interval INTEGER DEFAULT 1,
+    recurrence_end_date TIMESTAMP,
+    recurrence_group_id INTEGER, -- To identify the series
+    user_agreement_accepted BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (appointment_type_id) REFERENCES appointment_type(id),
+    FOREIGN KEY (room_id) REFERENCES room(id),
+    FOREIGN KEY (person_id) REFERENCES person(id),
+    FOREIGN KEY (created_by_user_id) REFERENCES users(id)
+);
+
+CREATE INDEX idx_appointment_time ON appointment(start_time, end_time);
+CREATE INDEX idx_appointment_room ON appointment(room_id);
+CREATE INDEX idx_appointment_person ON appointment(person_id);
+
+CREATE TABLE customer (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100),
+    phone VARCHAR(50),
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_appointment_customer ON appointment(customer_id);
+
+CREATE TABLE email_templates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    subject VARCHAR(200),
+    body TEXT
+);
+
+CREATE TABLE settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_agreement_text TEXT,
+    default_email_template_id INTEGER,
+    FOREIGN KEY (default_email_template_id) REFERENCES email_templates(id)
+);
+
+CREATE TABLE notification (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT,
+    link VARCHAR(500),
+    is_read INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_notification_user ON notification(user_id);
+CREATE INDEX idx_notification_read ON notification(is_read);
+
+-- changeset slotwell:seed
+-- Roles
 INSERT INTO roles (id, name) VALUES
 (1, 'admin'),
 (2, 'manager'),
 (3, 'staff'),
 (4, 'customer');
 
--- Sample Users
+-- Users
 INSERT INTO users (id, username, password_hash, roles) VALUES
 (1, 'max@mustermann.de', '$2a$12$7WbHd.u40WxYhw2Uty.qzepjLLfyzm4f7Ns6jgwLUjNxRsWyuwxXG', 'admin'),
 (2, 'manager@example.com', '$2a$12$7WbHd.u40WxYhw2Uty.qzepjLLfyzm4f7Ns6jgwLUjNxRsWyuwxXG', 'manager'),
@@ -25,7 +152,7 @@ INSERT INTO user_roles (user_id, role_id) VALUES
 (3, 3),
 (4, 3);
 
--- Sample Rooms
+-- Rooms
 INSERT INTO room (name, capacity, description, is_active, working_hours_start, working_hours_end) VALUES
 ('Conference Room A', 10, 'Large conference room with projector and whiteboard', TRUE, '08:00', '18:00'),
 ('Conference Room B', 6, 'Medium-sized meeting room', TRUE, '08:00', '18:00'),
@@ -38,7 +165,7 @@ INSERT INTO room (name, capacity, description, is_active, working_hours_start, w
 ('Presentation Hall', 50, 'Large hall for presentations and events', TRUE, '08:00', '22:00'),
 ('Breakout Room', 8, 'Collaborative workspace', TRUE, '08:00', '18:00');
 
--- Sample People (Staff/Resources)
+-- People (Staff/Resources)
 INSERT INTO person (name, email, title, is_active, working_hours_start, working_hours_end) VALUES
 ('Dr. Sarah Johnson', 'sarah.johnson@example.com', 'Senior Consultant', TRUE, '09:00', '17:00'),
 ('Dr. Michael Chen', 'michael.chen@example.com', 'Medical Specialist', TRUE, '08:00', '16:00'),
@@ -51,7 +178,7 @@ INSERT INTO person (name, email, title, is_active, working_hours_start, working_
 ('Jennifer Lee', 'jennifer.lee@example.com', 'Project Manager', TRUE, '08:00', '16:00'),
 ('William Taylor', 'william.taylor@example.com', 'Senior Trainer', TRUE, '09:00', '17:00');
 
--- Sample Appointment Types
+-- Appointment Types
 INSERT INTO appointment_type (name, description, duration_minutes, price, requires_room, is_active) VALUES
 ('Initial Consultation', 'First-time consultation meeting', 60, 150.00, TRUE, TRUE),
 ('Follow-up Meeting', 'Follow-up consultation session', 30, 75.00, TRUE, TRUE),
@@ -87,7 +214,7 @@ INSERT INTO person_appointment_type (person_id, appointment_type_id) VALUES
 -- William Taylor
 (10, 5), (10, 9), (10, 10);
 
--- Sample Appointments (varying dates and times)
+-- Appointments (varying dates and times)
 INSERT INTO appointment (start_time, end_time, appointment_type_id, room_id, person_id, customer_name, customer_email, status, created_by_user_id, user_agreement_accepted) VALUES
 -- Week 1 - January 2025
 ('2025-01-20 09:00:00', '2025-01-20 10:00:00', 1, 1, 1, 'John Smith', 'john.smith@example.com', 'CONFIRMED', 1, TRUE),
@@ -135,7 +262,7 @@ INSERT INTO appointment (start_time, end_time, appointment_type_id, room_id, per
 ('2025-01-24 10:00:00', '2025-01-24 11:00:00', 1, 1, 1, 'Cancelled Customer', 'cancelled@example.com', 'CANCELLED', 1, TRUE),
 ('2025-01-31 14:00:00', '2025-01-31 15:00:00', 1, 2, 3, 'No Show Client', 'noshow@example.com', 'CANCELLED', 1, TRUE);
 
--- Sample Email Templates
+-- Email Templates
 INSERT INTO email_templates (name, subject, body) VALUES
 ('Appointment Confirmation', 'Appointment Confirmed - {{date}} at {{time}}',
 'Dear {{customer_name}},
@@ -194,10 +321,9 @@ Thank you for choosing our services!
 Best regards,
 Resource Planning Team');
 
--- Update settings with default email template
-UPDATE settings SET default_email_template_id = 1 WHERE id = 1;
+INSERT INTO settings (id, user_agreement_text, default_email_template_id) VALUES (1, 'By using this service, you agree to the terms and conditions.', 1);
 
--- Sample Notifications
+-- Notifications
 INSERT INTO notification (user_id, title, message, link, is_read) VALUES
 (1, 'New Appointment Booked', 'John Smith booked an Initial Consultation for Jan 20, 2025 at 9:00 AM', '/appointments/1', 1),
 (1, 'Appointment Starting Soon', 'Your appointment with Mary Johnson starts in 30 minutes', '/appointments/2', 0),
@@ -207,3 +333,47 @@ INSERT INTO notification (user_id, title, message, link, is_read) VALUES
 (2, 'Weekly Report', 'Your weekly appointment summary is ready', '/reports', 0),
 (1, 'Room Conflict Warning', 'Potential room scheduling conflict detected for Conference Room A', '/rooms/1', 0),
 (3, 'Appointment Reminder', 'Remember your appointment with ABC Corporation tomorrow', '/appointments/8', 0);
+
+-- changeset slotwell:appointment_availability_on_insert splitStatements:false
+CREATE TRIGGER appointment_availability_on_insert
+BEFORE INSERT ON appointment
+WHEN NEW.status IS NOT 'CANCELLED'
+BEGIN
+    SELECT RAISE(ABORT, 'slotwell_room_overlap')
+      WHERE EXISTS (
+          SELECT 1 FROM appointment
+          WHERE room_id = NEW.room_id AND status IS NOT 'CANCELLED'
+            AND julianday(start_time) < julianday(NEW.end_time)
+            AND julianday(end_time) > julianday(NEW.start_time)
+      );
+    SELECT RAISE(ABORT, 'slotwell_person_overlap')
+      WHERE EXISTS (
+          SELECT 1 FROM appointment
+          WHERE person_id = NEW.person_id AND status IS NOT 'CANCELLED'
+            AND julianday(start_time) < julianday(NEW.end_time)
+            AND julianday(end_time) > julianday(NEW.start_time)
+      );
+END;
+
+-- changeset slotwell:appointment_availability_on_update splitStatements:false
+CREATE TRIGGER appointment_availability_on_update
+BEFORE UPDATE OF start_time, end_time, room_id, person_id, status ON appointment
+WHEN NEW.status IS NOT 'CANCELLED'
+    AND (NEW.start_time IS NOT OLD.start_time OR NEW.end_time IS NOT OLD.end_time
+        OR NEW.room_id IS NOT OLD.room_id OR NEW.person_id IS NOT OLD.person_id OR OLD.status = 'CANCELLED')
+BEGIN
+    SELECT RAISE(ABORT, 'slotwell_room_overlap')
+      WHERE EXISTS (
+          SELECT 1 FROM appointment
+          WHERE id <> OLD.id AND room_id = NEW.room_id AND status IS NOT 'CANCELLED'
+            AND julianday(start_time) < julianday(NEW.end_time)
+            AND julianday(end_time) > julianday(NEW.start_time)
+      );
+    SELECT RAISE(ABORT, 'slotwell_person_overlap')
+      WHERE EXISTS (
+          SELECT 1 FROM appointment
+          WHERE id <> OLD.id AND person_id = NEW.person_id AND status IS NOT 'CANCELLED'
+            AND julianday(start_time) < julianday(NEW.end_time)
+            AND julianday(end_time) > julianday(NEW.start_time)
+      );
+END;

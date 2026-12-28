@@ -25,6 +25,9 @@ public class DefaultVortexCrudPermissionResolutionService<ModelClass, FieldType,
             return null;
         }
         Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
+        if (!routes.containsKey(path.split("/", 2)[0])) {
+            return null;
+        }
         var resolver = new VortexCrudPathToRouteResolver(path, routes, dataStoreUtil);
         return resolver.getCurrentRoute();
     }

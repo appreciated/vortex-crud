@@ -70,8 +70,8 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
             context.columnCallbackRegistry().getCallback(typedRouteRenderer).addColumn(this, field, table, dataStoreField);
             if (columnFilters.contains(fieldName) && getColumns().size() == previousColumns + 1) {
                 var input = new TextField();
-                input.setAriaLabel("Filter " + getTranslation(field.label()));
-                input.setPlaceholder("Filter…");
+                input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
+                input.setPlaceholder(getTranslation("list.filter"));
                 var searchIcon = VaadinIcon.SEARCH.create();
                 searchIcon.getElement().setAttribute("aria-hidden", "true");
                 input.setPrefixComponent(searchIcon);

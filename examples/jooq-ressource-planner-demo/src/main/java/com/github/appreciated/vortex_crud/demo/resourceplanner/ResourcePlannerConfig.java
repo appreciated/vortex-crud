@@ -19,7 +19,6 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.*;
 import com.github.appreciated.vortex_crud.security.core.strategy.JoinTableRoleResolutionStrategy;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
-import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -541,12 +540,9 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "user")).build())
                         .defaultReadRoles(List.of("user"))
                         .defaultWriteRoles(List.of("admin"))
-                        .signUpEnabled(true)
                         .loginView(LoginView.class)
-                        .signUpView(SignUpView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())
-                        .signUpFields(List.of())
                         .build())
                 .routes(routes)
                 .selects(Selects.builder()

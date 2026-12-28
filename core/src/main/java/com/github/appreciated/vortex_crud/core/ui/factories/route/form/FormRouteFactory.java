@@ -141,7 +141,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
-                Notification notification = Notification.show(e.getMessage());
+                Notification notification = Notification.show(e.getMessage(layout));
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         };

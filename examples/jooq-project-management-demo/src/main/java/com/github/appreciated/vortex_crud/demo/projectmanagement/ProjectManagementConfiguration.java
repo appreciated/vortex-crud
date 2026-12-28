@@ -24,7 +24,6 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.*;
 import com.github.appreciated.vortex_crud.security.core.strategy.ClassBasedRoleResolutionStrategy;
 import com.github.appreciated.vortex_crud.security.core.strategy.JoinTableRoleResolutionStrategy;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
-import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -895,7 +894,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "manager"))
                         .signUpEnabled(true)
-                        .loginView(LoginView.class)
+                        .loginView(DemoLoginView.class)
                         .signUpView(SignUpView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())

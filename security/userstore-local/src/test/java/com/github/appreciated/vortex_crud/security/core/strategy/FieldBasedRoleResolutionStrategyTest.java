@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.strategy;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.security.core.config.VortexCrudRoleProvider;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,8 @@ import org.springframework.security.core.GrantedAuthority;
 
 import java.util.*;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -19,6 +22,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FieldBasedRoleResolutionStrategyTest {
 
+    @Mock
+    private VortexCrudDataStore<String, Object> userDataStore;
+    @Mock
+    private VortexCrudDataStore<String, Object> rolesDataStore;
     @Mock
     private ReflectionService<String> reflectionService;
 
@@ -91,5 +98,18 @@ class FieldBasedRoleResolutionStrategyTest {
         Object target = new Object();
         Collection<? extends GrantedAuthority> authorities = strategy.resolveRoles(reflectionService, null, target);
         assertTrue(authorities.isEmpty());
+    }
+
+    @Test
+    void insertUserWithRole_ShouldNotSaveUser_WhenStoreReturnsAnotherRole() {
+        Object user = new Object();
+        Object admin = new Object();
+        when(rolesDataStore.getRecordsFromTableWhereColumnEquals("name", "viewer", 0, 1)).thenReturn(List.of(admin));
+        when(reflectionService.getValue(admin, "name")).thenReturn("admin");
+        var withRoles = new FieldBasedRoleResolutionStrategy<>(ROLES_FIELD, rolesDataStore, "name");
+
+        assertThrows(IllegalStateException.class,
+                () -> withRoles.insertUserWithRole(reflectionService, userDataStore, user, "viewer"));
+        verifyNoInteractions(userDataStore);
     }
 }

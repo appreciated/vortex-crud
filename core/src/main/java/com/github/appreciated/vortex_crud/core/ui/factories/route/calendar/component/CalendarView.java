@@ -123,16 +123,16 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Div createToolbar(FullCalendar calendar) {
         var previous = new Button(VaadinIcon.ANGLE_LEFT.create(), event -> calendar.previous());
-        previous.setAriaLabel("Previous period");
+        previous.setAriaLabel(getTranslation("calendar.previous"));
         var next = new Button(VaadinIcon.ANGLE_RIGHT.create(), event -> calendar.next());
-        next.setAriaLabel("Next period");
-        var today = new Button("Today", event -> calendar.today());
+        next.setAriaLabel(getTranslation("calendar.next"));
+        var today = new Button(getTranslation("button.today.title"), event -> calendar.today());
         var navigation = new Div(previous, today, next);
         navigation.addClassName("calendar-controls");
 
-        var month = new Button("Month", event -> calendar.changeView(CalendarViewImpl.DAY_GRID_MONTH));
-        var week = new Button("Week", event -> calendar.changeView(CalendarViewImpl.TIME_GRID_WEEK));
-        var day = new Button("Day", event -> calendar.changeView(CalendarViewImpl.TIME_GRID_DAY));
+        var month = new Button(getTranslation("calendar.month"), event -> calendar.changeView(CalendarViewImpl.DAY_GRID_MONTH));
+        var week = new Button(getTranslation("calendar.week"), event -> calendar.changeView(CalendarViewImpl.TIME_GRID_WEEK));
+        var day = new Button(getTranslation("calendar.day"), event -> calendar.changeView(CalendarViewImpl.TIME_GRID_DAY));
         var views = new Div(month, week, day);
         views.addClassName("calendar-controls");
 

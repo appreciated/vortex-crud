@@ -42,7 +42,7 @@ public final class StateWorkflow<S, C> {
             return write.getAsBoolean();
         }
         Rule<S, C> rule = ruleFor(from, to).orElseThrow(() ->
-                HookValidationException.of("Transition from " + from + " to " + to + " is not allowed."));
+                HookValidationException.ofKey("kanban.transition-not-allowed"));
         var transition = new Transition<>(from, to, context);
         rule.checks().forEach(check -> check.accept(transition));
         if (!write.getAsBoolean()) {

@@ -88,7 +88,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 routeHeader
         );
         if (storyMapRoute.form() != null) {
-            Button addStory = new Button("Add story", event -> openCreateDialog());
+            Button addStory = new Button(getTranslation("story-map.add"), event -> openCreateDialog());
             addStory.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             headerBar.add(addStory);
         }
@@ -125,7 +125,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             String label = reflectionService.getString(item, storyMapRoute.backboneTitleField());
             columns.add(new AxisEntry(id, label != null ? label : String.valueOf(id)));
         }
-        columns.add(new AxisEntry(null, "Unassigned"));
+        columns.add(new AxisEntry(null, getTranslation("story-map.unassigned")));
 
         // Build slice descriptors: each slice item + trailing "Backlog" slice
         List<AxisEntry> slices = new ArrayList<>();
@@ -134,7 +134,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             String label = reflectionService.getString(item, storyMapRoute.sliceTitleField());
             slices.add(new AxisEntry(id, label != null ? label : String.valueOf(id)));
         }
-        slices.add(new AxisEntry(null, "Backlog"));
+        slices.add(new AxisEntry(null, getTranslation("story-map.backlog")));
 
         // CSS Grid matrix: 1 label column + N backbone columns
         Div grid = new Div();
@@ -143,7 +143,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 .set("grid-template-columns", "142px repeat(" + columns.size() + ", minmax(192px, 1fr))");
 
         // Header row: top-left corner + backbone headers
-        Div corner = new Div(new Span("Backbone →"), new Span("Slices ↓"));
+        Div corner = new Div(new Span(getTranslation("story-map.backbone") + " →"), new Span(getTranslation("story-map.slices") + " ↓"));
         corner.addClassName("story-corner");
         grid.add(corner);
 
@@ -236,11 +236,11 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             cardStore.updateRecord(cardToMove);
             refreshBoard();
         } catch (HookValidationException e) {
-            Notification n = Notification.show(e.getMessage());
+            Notification n = Notification.show(e.getMessage(this));
             n.addThemeVariants(NotificationVariant.LUMO_ERROR);
             refreshBoard();
         } catch (Exception e) {
-            Notification n = Notification.show("Could not move item: " + e.getMessage());
+            Notification n = Notification.show(getTranslation("form.notification.failed-to-save", e.getMessage()));
             n.addThemeVariants(NotificationVariant.LUMO_ERROR);
             refreshBoard();
         }
@@ -256,7 +256,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         card.addClassName("story-card");
 
         String title = reflectionService.getString(entity, storyMapRoute.titleField());
-        Span titleSpan = new Span(title != null ? title : "(Untitled)");
+        Span titleSpan = new Span(title != null ? title : getTranslation("story-map.untitled"));
         titleSpan.addClassName("story-title");
         card.add(titleSpan);
 

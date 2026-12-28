@@ -29,7 +29,11 @@ public final class Dashboard {
     public static Component bar(String label, String units, List<Map<String, Object>> rows,
                                 String color, boolean horizontal) {
         double maximum = rows.stream().mapToDouble(point -> ((Number) point.get("value")).doubleValue()).max().orElse(0);
-        if (maximum == 0) return row("dashboard-empty", new Paragraph("No matching records."));
+        if (maximum == 0) {
+            var empty = new Paragraph();
+            empty.setText(empty.getTranslation("charts.no-data"));
+            return row("dashboard-empty", empty);
+        }
         var axis = units.equals("Hours")
                 ? Map.of("format", "~g")
                 : Map.of("format", "d", "tickCount", Math.min(5, (int) maximum + 1));

@@ -225,6 +225,30 @@ class VortexCrudNavigationAccessCheckerTest {
         verify(context).allow();
     }
 
+    @Test
+    void failingCheckDeniesAccess() {
+        when(location.getPath()).thenReturn("projects");
+        when(application.identityAndAccessManagement()).thenReturn(mock(IdentityAndAccessManagement.class));
+        when(permissionChecker.isAuthenticated()).thenReturn(true);
+        when(resolutionService.resolveRouteForPath("projects")).thenThrow(new IllegalStateException("broken"));
+
+        accessChecker.check(context);
+
+        verify(context).deny("Access check failed");
+        verify(context, never()).allow();
+    }
+
+    @Test
+    void routeStartingWithAPublicNameIsNotPublic() {
+        when(location.getPath()).thenReturn("login-history");
+        when(application.identityAndAccessManagement()).thenReturn(mock(IdentityAndAccessManagement.class));
+
+        accessChecker.check(context);
+
+        verify(context).deny("Not authenticated");
+        verify(context, never()).allow();
+    }
+
     // ========== Edge Cases ==========
 
     @Test

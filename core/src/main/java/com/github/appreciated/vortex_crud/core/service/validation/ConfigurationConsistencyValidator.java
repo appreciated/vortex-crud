@@ -6,11 +6,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Validates cross-references within the configuration at startup so misconfigurations fail
  * fast with actionable messages instead of surfacing as runtime exceptions on first use:
  * <ul>
  *     <li>Unknown or missing select keys (error — the application fails to start)</li>
+ *     <li>A sign-up role that is not declared in availableRoles (error)</li>
  *     <li>Roles referenced by routes/fields but not declared in availableRoles (warning —
  *     they may be contextual roles resolved per entity)</li>
  * </ul>
@@ -35,10 +39,18 @@ public class ConfigurationConsistencyValidator {
 
         strategy.warnings().forEach(LOGGER::warn);
 
-        if (!strategy.errors().isEmpty()) {
+        List<String> errors = new ArrayList<>(strategy.errors());
+        String signUpRole = application.identityAndAccessManagement() != null
+                ? application.identityAndAccessManagement().signUpRole()
+                : null;
+        if (signUpRole != null && availableRoles != null && !availableRoles.roles().contains(signUpRole)) {
+            errors.add("signUpRole '" + signUpRole + "' is not declared in availableRoles " + availableRoles.roles());
+        }
+
+        if (!errors.isEmpty()) {
             throw new IllegalStateException("Invalid vortex-crud configuration ("
-                    + strategy.errors().size() + " error(s)):\n - "
-                    + String.join("\n - ", strategy.errors()));
+                    + errors.size() + " error(s)):\n - "
+                    + String.join("\n - ", errors));
         }
     }
 }

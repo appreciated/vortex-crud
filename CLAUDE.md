@@ -794,20 +794,16 @@ mvn spring-boot:run -Dserver.port=8082
 ```
 src/main/resources/db/changelog/
 ├── db.changelog-master.yaml        # Master changelog
-├── vortex-crud/
-│   ├── V1.sql                      # System tables (users, roles, audit_log)
-│   └── V2.sql                      # Additional system tables
-└── database/
-    └── V1.sql                      # Application-specific tables
+└── V1.sql                          # Schema and seed data in separate changesets
 ```
 
-**System Tables** (in `vortex-crud/V1.sql`):
+**System Tables**:
 - `users` - User accounts
 - `roles` - Role definitions
 - `user_roles` - Many-to-many user-role mapping
 - `audit_log` - Audit trail
 
-**Application Tables** (in `database/V1.sql`):
+**Application Tables**:
 - Your custom tables (e.g., `projects`, `tasks`)
 
 ### Configuration Files

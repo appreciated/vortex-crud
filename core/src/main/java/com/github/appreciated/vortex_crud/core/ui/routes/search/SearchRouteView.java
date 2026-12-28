@@ -39,10 +39,10 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
         setSpacing(true);
         setSizeFull();
 
-        add(new H1(searchRoute.title()));
+        add(new H1(getTranslation(searchRoute.title())));
 
         searchField = new TextField();
-        searchField.setPlaceholder("Search...");
+        searchField.setPlaceholder(getTranslation("search.caption"));
         searchField.setWidthFull();
         searchField.setClearButtonVisible(true);
         searchField.addKeyPressListener(Key.ENTER, event -> performSearch(searchField.getValue()));
@@ -93,7 +93,7 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
                 .limit(10).toList();
 
         if (results.isEmpty()) {
-            resultsContainer.add(new Span("No results found."));
+            resultsContainer.add(new Span(getTranslation("search.no-results")));
         } else {
             // The service returns a flat list; group results by route title for display
 
@@ -106,7 +106,7 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
                     currentRouteLayout = new VerticalLayout();
                     currentRouteLayout.setPadding(false);
                     currentRouteLayout.setSpacing(false);
-                    currentRouteLayout.add(new H4(currentRouteTitle));
+                    currentRouteLayout.add(new H4(getTranslation(currentRouteTitle)));
                     resultsContainer.add(currentRouteLayout);
                 }
 

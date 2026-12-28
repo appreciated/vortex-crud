@@ -9,11 +9,14 @@ import com.vaadin.flow.server.auth.AccessCheckResult;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.server.auth.NavigationAccessChecker;
 import com.vaadin.flow.server.auth.NavigationContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Custom access checker for Role-Based Access Control (RBAC) at the route level.
@@ -21,6 +24,9 @@ import java.util.Objects;
  */
 @Component
 class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> implements NavigationAccessChecker {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VortexCrudNavigationAccessChecker.class);
+    private static final Set<String> PUBLIC_ROUTES = Set.of("login", "sign-up", "access-denied");
 
     private final VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService;
     private final VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker;
@@ -103,11 +109,8 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
             // User does not have permission to access this route
             return context.deny("Insufficient permissions");
         } catch (Exception e) {
-            // In case of any error, allow navigation to avoid breaking the application
-            // Log the error in production
-            System.err.println("Error in CustomAccessChecker: " + e.getMessage());
-            e.printStackTrace();
-            return context.allow();
+            LOGGER.error("Access check failed, denying navigation to '{}'", context.getLocation().getPath(), e);
+            return context.deny("Access check failed");
         }
     }
 
@@ -118,9 +121,7 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
      * @return true if the path is a public route, false otherwise
      */
     private boolean isPublicRoute(String path) {
-        return path.startsWith("login")
-                || path.startsWith("sign-up")
-                || path.startsWith("access-denied");
+        return PUBLIC_ROUTES.contains(path.split("/", 2)[0]);
     }
 
     /**

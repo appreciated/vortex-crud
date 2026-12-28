@@ -189,4 +189,23 @@ public class JoinTableRoleResolutionStrategy<FieldType> implements RoleResolutio
             throw new RuntimeException(e);
         }
     }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public void insertUserWithRole(ReflectionService<FieldType> reflectionService, VortexCrudDataStore<FieldType, Object> userDataStore,
+                                   Object userEntity, String role) {
+        if (userRolesDataStore == null || rolesDataStore == null) {
+            throw new UnsupportedOperationException("Assigning the role '" + role + "' to a new user requires the constructor for global roles");
+        }
+        Object roleRecord = rolesDataStore.getRecordsFromTableWhereColumnEquals(rolesNameField, role, 0, 1).stream()
+                .filter(found -> role.equals(reflectionService.getValue(found, rolesNameField))).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Role '" + role + "' does not exist"));
+        userDataStore.insertRecord(userEntity);
+
+        VortexCrudDataStore<FieldType, Object> userRoles = (VortexCrudDataStore<FieldType, Object>) userRolesDataStore;
+        Object userRole = userRoles.newInstance();
+        reflectionService.setValue(userRole, userRolesUserIdField, reflectionService.getValue(userEntity, userIdField));
+        reflectionService.setValue(userRole, userRolesRoleIdField, reflectionService.getId(roleRecord));
+        userRoles.insertRecord(userRole);
+    }
 }

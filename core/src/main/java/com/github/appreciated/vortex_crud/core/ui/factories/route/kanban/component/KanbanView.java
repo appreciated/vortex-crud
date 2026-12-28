@@ -342,7 +342,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 if (kanbanRoute.rowIndexField() != null) {
                     reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), originalRowIndex);
                 }
-                Notification.show(rejected.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+                Notification.show(rejected.getMessage(this)).addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
             refreshColumns();
         });

@@ -207,20 +207,27 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     private Example<ModelClass> getExample(String filterField, Object filterValue, ExampleMatcher matcher) {
         try {
             ModelClass probe = repositoryModelClass.getDeclaredConstructor().newInstance();
-            java.lang.reflect.Field field = fields.get(filterField);
-            if (field != null) {
-                field.setAccessible(true);
-                if (filterValue != null) {
-                    // Convert filterValue to the appropriate type if needed
-                    Object convertedValue = convertToFieldType(filterValue, field.getType());
-                    field.set(probe, convertedValue);
-                }
+            java.lang.reflect.Field field = requireField(filterField);
+            field.setAccessible(true);
+            if (filterValue != null) {
+                // Convert filterValue to the appropriate type if needed
+                Object convertedValue = convertToFieldType(filterValue, field.getType());
+                field.set(probe, convertedValue);
             }
             return Example.of(probe, matcher);
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
                  InvocationTargetException e) {
             throw new RuntimeException("Error creating example entity", e);
         }
+    }
+
+    /** Skipping an unknown filter field would match every record. */
+    private java.lang.reflect.Field requireField(String name) {
+        java.lang.reflect.Field field = org.springframework.util.ReflectionUtils.findField(repositoryModelClass, name);
+        if (field == null) {
+            throw new IllegalArgumentException("Cannot filter " + repositoryModelClass.getSimpleName() + " by unknown field '" + name + "'");
+        }
+        return field;
     }
 
     private Object convertToFieldType(Object value, Class<?> targetType) {
@@ -403,26 +410,22 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     private ExampleMatcher configureProbeAndMatcher(ModelClass probe, ExampleMatcher matcher, String searchField, Object searchValue, java.util.List<RouteFilter<String>> filters) {
         try {
             if (searchField != null) {
-                java.lang.reflect.Field searchF = fields.get(searchField);
-                if (searchF != null) {
-                    searchF.setAccessible(true);
-                    if (searchValue != null) {
-                        searchF.set(probe, convertToFieldType(searchValue, searchF.getType()));
-                        matcher = matcher.withMatcher(searchField, ExampleMatcher.GenericPropertyMatchers.contains());
-                    }
+                java.lang.reflect.Field searchF = requireField(searchField);
+                searchF.setAccessible(true);
+                if (searchValue != null) {
+                    searchF.set(probe, convertToFieldType(searchValue, searchF.getType()));
+                    matcher = matcher.withMatcher(searchField, ExampleMatcher.GenericPropertyMatchers.contains());
                 }
             }
             if (filters != null) {
                 for (RouteFilter<String> filter : filters) {
-                    java.lang.reflect.Field field = fields.get(filter.field());
-                    if (field != null) {
-                        field.setAccessible(true);
-                        field.set(probe, convertToFieldType(filter.value(), field.getType()));
-                        var propertyMatcher = filter instanceof ContainsRouteFilter<?>
-                                ? ExampleMatcher.GenericPropertyMatchers.contains()
-                                : ExampleMatcher.GenericPropertyMatchers.exact();
-                        matcher = matcher.withMatcher(filter.field(), propertyMatcher);
-                    }
+                    java.lang.reflect.Field field = requireField(filter.field());
+                    field.setAccessible(true);
+                    field.set(probe, convertToFieldType(filter.value(), field.getType()));
+                    var propertyMatcher = filter instanceof ContainsRouteFilter<?>
+                            ? ExampleMatcher.GenericPropertyMatchers.contains()
+                            : ExampleMatcher.GenericPropertyMatchers.exact();
+                    matcher = matcher.withMatcher(filter.field(), propertyMatcher);
                 }
             }
             return matcher;

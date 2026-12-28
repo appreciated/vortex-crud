@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -14,6 +15,8 @@ import org.jooq.TableField;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -53,6 +56,20 @@ class SmokeTest {
     void contextLoads() {
         int count = dsl.fetchCount(dsl.selectFrom(USERS).where(USERS.USERNAME.eq("admin@example.com")));
         assertTrue(count > 0, "Admin user should exist");
+    }
+
+    @Test
+    @Transactional
+    @SuppressWarnings("unchecked")
+    void signedUpUserGetsTheConfiguredRole() {
+        var userManagement = (IdentityAndAccessManagement<Object, TableField<?, ?>, ?>) configService.configuration().identityAndAccessManagement();
+        var user = userManagement.dataStoreInstance().newInstance();
+        fields.setValue(user, USERS.USERNAME, "newcomer@example.com");
+        userManagement.insertSignedUpUser(fields, user);
+
+        var stored = userManagement.dataStoreInstance()
+                .getRecordsFromTableWhereColumnEquals(USERS.USERNAME, "newcomer@example.com", 0, 1).getFirst();
+        assertEquals(List.of(new SimpleGrantedAuthority("viewer")), userManagement.resolveRolesForEntity(fields, stored));
     }
 
     @Test

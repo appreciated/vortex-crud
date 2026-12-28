@@ -16,7 +16,7 @@ The example links use localhost. Other visitors need a reachable host. The demo 
 
 ## Staff access
 
-Open [staff login](http://localhost:8083/login) with the local demo account `max@mustermann.de` and password `password`. The application launcher disables automatic staff login. The calendar initially opens on the seeded appointments. Select **Today** and navigate to the booked day to see new appointments.
+Open [staff login](http://localhost:8083/login) with the local demo account `max@mustermann.de` and password `password`. The calendar initially opens on the seeded appointments. Select **Today** and navigate to the booked day to see new appointments.
 
 ![Staff calendar](../../img/screenshot-calendar-view.png)
 

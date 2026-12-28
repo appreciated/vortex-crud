@@ -24,6 +24,7 @@ import java.util.List;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
+@UsesI18nKeys({"calendar.previous", "calendar.next", "button.today.title", "calendar.month", "calendar.week", "calendar.day"})
 public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

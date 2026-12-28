@@ -5,7 +5,9 @@ import com.github.appreciated.vortex_crud.core.config.model.KanbanRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.service.TranslationService;
+import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +22,7 @@ import static org.mockito.Mockito.when;
 class ConfigurationI18nValidatorTest {
 
     private final TranslationService translations = mock(TranslationService.class);
-    private final ConfigurationI18nValidator validator = new ConfigurationI18nValidator(translations);
+    private final ConfigurationI18nValidator validator = new ConfigurationI18nValidator(translations, new StaticListableBeanFactory().getBeanProvider(VortexCrudRouterLayoutFactory.class));
 
     @Test
     void reportsCoreTextsOnlyForConfiguredComponents() {

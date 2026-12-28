@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.GridRoute;
+import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
@@ -52,6 +53,22 @@ class ConfigurationConsistencyValidatorTest {
                 () -> validator.validate(application));
         assertTrue(exception.getMessage().contains("no select key configured"),
                 "message should explain the missing key: " + exception.getMessage());
+    }
+
+    @Test
+    void undeclaredSignUpRoleFailsStartup() {
+        IdentityAndAccessManagement<Object, String, Object> userManagement = Mockito.mock();
+        Mockito.when(userManagement.availableRoles()).thenReturn(new Roles(List.of("viewer")));
+        Mockito.when(userManagement.signUpRole()).thenReturn("veiwer");
+        Application<Object, String, Object> application = Application.<Object, String, Object>builder()
+                .applicationName("application.name")
+                .routes(Map.of())
+                .identityAndAccessManagement(userManagement)
+                .build();
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> validator.validate(application));
+        assertTrue(exception.getMessage().contains("signUpRole 'veiwer'"), exception.getMessage());
     }
 
     @Test

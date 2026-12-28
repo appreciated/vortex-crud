@@ -7,7 +7,6 @@ import com.github.appreciated.vortex_crud.core.service.TranslationService;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import com.microsoft.playwright.Locator;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +19,11 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 public class SecurityIntegrationTest extends BaseUITest {
@@ -63,8 +64,6 @@ public class SecurityIntegrationTest extends BaseUITest {
 
     @BeforeEach
     public void setupData() {
-        System.setProperty("vortex.crud.disable.autologin", "true");
-
         // 1. Reset State
         userStore.clear();
         roleStore.clear();
@@ -87,6 +86,13 @@ public class SecurityIntegrationTest extends BaseUITest {
                 return null;
             }
         });
+
+        doAnswer(inv -> {
+            java.lang.reflect.Field field = inv.getArgument(0).getClass().getDeclaredField(inv.getArgument(1));
+            field.setAccessible(true);
+            field.set(inv.getArgument(0), inv.getArgument(2));
+            return null;
+        }).when(reflectionService).setValue(any(), anyString(), any());
 
         when(reflectionService.getString(any(), anyString())).thenAnswer(inv -> {
             Object val = reflectionService.getValue(inv.getArgument(0), inv.getArgument(1));
@@ -154,11 +160,6 @@ public class SecurityIntegrationTest extends BaseUITest {
         createUser("user", "password", List.of(userRole));
         createUser("viewer", "password", List.of(viewerRole));
         createUser("guest", "password", List.of());
-    }
-
-    @AfterEach
-    public void cleanup() {
-        System.clearProperty("vortex.crud.disable.autologin");
     }
 
     private void createUser(String username, String password, List<TestRole> roles) {
@@ -243,21 +244,40 @@ public class SecurityIntegrationTest extends BaseUITest {
         Locator loginForm = waitForElement("vaadin-login-form");
         loginForm.evaluate("el => el.dispatchEvent(new CustomEvent('login', { detail: { username: 'guest', password: 'password' } }))");
 
-        // Wait briefly for redirection logic to trigger
-        page.waitForTimeout(1000);
+        waitForAnyElementContainingText("login.approval-pending").waitFor();
 
-        navigateTo("users-grid");
+        page.navigate("http://127.0.0.1:%s/users-grid".formatted(port));
+        page.waitForURL(Pattern.compile(".*login.*"));
+    }
 
-        String url = page.url();
-        String pageSource = page.content();
-        boolean denied = url.contains("access-denied")
-                || url.contains("login")
-                || pageSource.contains("Access Denied")
-                || pageSource.contains("AccessDeniedException") // Vaadin Dev Mode error
-                || pageSource.contains("Internal Server Error") // Vaadin Prod Mode default error
-                || pageSource.contains("NotFoundException") // If route hidden
-                || page.locator("vaadin-grid").count() == 0; // Content check: Grid should not be visible
-        assertTrue(denied, "Guest should be denied access to users-grid. Current URL: " + url);
+    @Test
+    void visitorCanSignUp() {
+        navigateTo("sign-up");
+        Locator username = page.locator("vaadin-form-layout input").nth(0);
+        Locator signUp = page.locator("vaadin-button").first();
+
+        username.fill("admin");
+        signUp.click();
+        waitForAnyElementContainingText("login.password-required").waitFor();
+
+        page.locator("vaadin-form-layout input").nth(1).fill("secret");
+        signUp.click();
+        waitForAnyElementContainingText("sign-up.username-taken").waitFor();
+        assertEquals(4, userStore.size());
+
+        username.fill("newcomer");
+        signUp.click();
+        page.waitForURL(Pattern.compile(".*login.*"));
+
+        TestUser created = userStore.values().stream().filter(u -> "newcomer".equals(u.getUsername())).findFirst().orElseThrow();
+        assertTrue(passwordEncoder.matches("secret", created.getPasswordHash()));
+
+        page.reload();
+        page.locator("input[name=username]").fill("newcomer");
+        page.locator("input[name=password]").fill("secret");
+        page.locator("input[name=password]").press("Enter");
+        waitForAnyElementContainingText("login.approval-pending").waitFor();
+        assertTrue(page.url().endsWith("login"));
     }
 
     private boolean isFieldVisible(String fieldName) {

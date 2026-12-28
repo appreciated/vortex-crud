@@ -1,28 +1,4 @@
 databaseChangeLog:
   - include:
-      file: vortex-crud/V1.sql
-      relativeToChangelogFile: true
-  - include:
-      file: vortex-crud/V2.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V1.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V2.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V3.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V4.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V5.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V6.sql
-      relativeToChangelogFile: true
-  - include:
-      file: database/V7.sql
+      file: V1.sql
       relativeToChangelogFile: true

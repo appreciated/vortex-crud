@@ -14,14 +14,20 @@ import java.util.Map;
 public class HookValidationException extends RuntimeException {
 
     private final Map<Object, String> fieldErrors;
+    /** Null if the messages are plain text, otherwise they are i18n keys with these parameters. */
+    private final transient Object[] keyParameters;
 
     public HookValidationException(String message) {
-        super(message);
-        this.fieldErrors = Collections.emptyMap();
+        this(message, null);
     }
 
     public HookValidationException(String message, Map<Object, String> fieldErrors) {
+        this(message, fieldErrors, null);
+    }
+
+    private HookValidationException(String message, Map<Object, String> fieldErrors, Object[] keyParameters) {
         super(message);
+        this.keyParameters = keyParameters;
         this.fieldErrors = fieldErrors != null
                 ? Collections.unmodifiableMap(new LinkedHashMap<>(fieldErrors))
                 : Collections.emptyMap();
@@ -35,6 +41,24 @@ public class HookValidationException extends RuntimeException {
         Map<Object, String> errors = new LinkedHashMap<>();
         errors.put(fieldKey, message);
         return new HookValidationException(message, errors);
+    }
+
+    /** Rejects with a text that is translated once a view shows it, so datastores don't need a locale. */
+    public static HookValidationException ofKey(String i18nKey, Object... parameters) {
+        return new HookValidationException(i18nKey, null, parameters);
+    }
+
+    public static HookValidationException forFieldKey(Object fieldKey, String i18nKey, Object... parameters) {
+        return new HookValidationException(i18nKey, Map.of(fieldKey, i18nKey), parameters);
+    }
+
+    /** The message in the language of the given component. */
+    public String getMessage(com.vaadin.flow.component.Component component) {
+        return translate(component, getMessage());
+    }
+
+    private String translate(com.vaadin.flow.component.Component component, String message) {
+        return keyParameters == null ? message : component.getTranslation(message, keyParameters);
     }
 
     public static Builder builder() {
@@ -60,7 +84,7 @@ public class HookValidationException extends RuntimeException {
             com.vaadin.flow.component.Component component = components.get(fieldKey);
             if (component instanceof com.vaadin.flow.component.HasValidation hasValidation) {
                 hasValidation.setInvalid(true);
-                hasValidation.setErrorMessage(errorMessage);
+                hasValidation.setErrorMessage(translate(component, errorMessage));
             }
         });
     }
