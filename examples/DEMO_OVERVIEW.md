@@ -22,8 +22,8 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 | Scenario | What to verify | Current limitation |
 | --- | --- | --- |
-| Two guests choose the same time | Only one confirmation survives, even across instances | The planner serializes guest submissions in one JVM. A shared reservation mechanism would also protect staff writes and other instances. |
-| A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader models each occurrence and rebalances positions in its view. Other ordered collections would need similar code. |
+| A guest and staff member choose the same time | Only one reservation succeeds in one running app | Slotwell uses shared availability rules and database overlap checks for both write paths. |
+| A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader's playlist service moves entries by occurrence ID and saves rank changes in one transaction. |
 | A large catalog spans artists, albums and tracks | Group and page results without loading every row | Fader filters the small catalog in memory. |
 | Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | Ridgeline tests two competing shoppers in one app instance using `VortexCrudTransactions` and a conditional jOOQ stock update. |
 

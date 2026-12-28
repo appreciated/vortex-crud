@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -330,7 +331,12 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
                 reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), newPosition);
             }
-            dataStore.updateRecordById(draggedItem);
+            try {
+                dataStore.updateRecordById(draggedItem);
+            } catch (HookValidationException rejected) {
+                reflectionService.setValue(draggedItem, kanbanRoute.columnField(), originalColumnValue);
+                Notification.show(rejected.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
             refreshColumns();
         });
 

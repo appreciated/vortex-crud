@@ -14,6 +14,7 @@
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**
 - Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexCrudDataStore`.
 - Use `VortexCrudTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
+- Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Reuse that policy at the datastore write boundary and in the UI.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 
 ---

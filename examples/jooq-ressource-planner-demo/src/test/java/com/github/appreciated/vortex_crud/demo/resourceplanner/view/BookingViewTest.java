@@ -1,8 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
-import com.github.appreciated.vortex_crud.demo.resourceplanner.ResourcePlannerConfig;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -21,16 +23,22 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.APPOINTMENT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite:file:guest_test?mode=memory&cache=shared")
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:sqlite:file:guest_test?mode=memory&cache=shared",
+        "spring.datasource.hikari.maximum-pool-size=1"
+})
 class BookingViewTest {
     @Autowired VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config;
-    @Autowired ResourcePlannerConfig planner;
+    @Autowired AppointmentBusinessService bookings;
     @Autowired ReflectionService<TableField<?, ?>> fields;
 
     @Test
@@ -59,8 +67,82 @@ class BookingViewTest {
         assertFalse(children(visitor("9999")).anyMatch(Button.class::isInstance));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void guestAndStaffShareTheSameReservationRule() throws Exception {
+        var date = LocalDate.now().plusDays(10);
+        var person = bookings.specialists(1).getFirst();
+        var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
+        var appointments = (com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>)
+                config.configuration().routes().get("appointments").dataStoreInstance();
+        var staff = (AppointmentRecord) appointments.newInstance();
+        staff.setPersonId(person.getId());
+        staff.setAppointmentTypeId(1);
+        staff.setRoomId(slot.room());
+        staff.setStartTime(slot.start());
+        staff.setEndTime(slot.end());
+        staff.setStatus("CONFIRMED");
+
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var guestResult = executor.submit(() -> tryBook(start,
+                    () -> bookings.bookGuest(1, person.getId(), slot, "Guest", "guest-race@example.org")));
+            var staffResult = executor.submit(() -> tryBook(start, () -> appointments.insertRecord(staff)));
+            start.countDown();
+            assertTrue(guestResult.get(10, TimeUnit.SECONDS) ^ staffResult.get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(1, appointments.getRecordsFromTableWhereColumnEquals(APPOINTMENT.PERSON_ID, person.getId(), 0, 1000)
+                .stream().map(AppointmentRecord.class::cast).filter(row -> slot.start().equals(row.getStartTime())).count());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aLateConflictRollsBackTheEntireSeries() {
+        var date = LocalDate.now().plusDays(20);
+        var person = bookings.specialists(1).getFirst();
+        var appointments = (com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>)
+                config.configuration().routes().get("appointments").dataStoreInstance();
+        var blocked = (AppointmentRecord) appointments.newInstance();
+        blocked.setAppointmentTypeId(1);
+        blocked.setPersonId(person.getId());
+        blocked.setStartTime(date.plusDays(2).atTime(10, 0));
+        blocked.setEndTime(blocked.getStartTime().plusHours(1));
+        blocked.setStatus("CONFIRMED");
+        appointments.insertRecord(blocked);
+
+        var series = (AppointmentRecord) appointments.newInstance();
+        series.from(blocked);
+        series.setId(null);
+        series.setStartTime(date.atTime(10, 0));
+        series.setEndTime(series.getStartTime().plusHours(1));
+        series.setRecurrenceFrequency("DAILY");
+        series.setRecurrenceInterval(1);
+        series.setRecurrenceEndDate(date.plusDays(3).atStartOfDay());
+        assertThrows(HookValidationException.class, () -> appointments.insertRecord(series));
+        assertNull(series.getId());
+        var saved = appointments.getRecordsFromTableWhereColumnEquals(APPOINTMENT.PERSON_ID, person.getId(), 0, 1000)
+                .stream().map(AppointmentRecord.class::cast).map(AppointmentRecord::getStartTime)
+                .filter(start -> !start.isBefore(date.atStartOfDay()) && start.isBefore(date.plusDays(3).atStartOfDay()))
+                .toList();
+        assertEquals(java.util.List.of(blocked.getStartTime()), saved);
+        blocked.setStatus("CANCELLED");
+        appointments.updateRecordById(blocked);
+        assertNotNull(appointments.insertRecord(series));
+        assertEquals(3, appointments.getRecordsFromTableWhereColumnEquals(APPOINTMENT.RECURRENCE_GROUP_ID, series.getId(), 0, 1000).size());
+    }
+
+    private static boolean tryBook(CountDownLatch start, Runnable operation) throws InterruptedException {
+        assertTrue(start.await(5, TimeUnit.SECONDS));
+        try {
+            operation.run();
+            return true;
+        } catch (HookValidationException rejected) {
+            return false;
+        }
+    }
+
     private BookingView visitor(String service) {
-        var view = new BookingView(config, planner, fields);
+        var view = new BookingView(config, bookings);
         var event = mock(BeforeEnterEvent.class);
         when(event.getLocation()).thenReturn(new Location("booking", QueryParameters.simple(Map.of("service", service))));
         view.beforeEnter(event);

@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.P
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.LocalProcessStepRunner;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineStepRunner;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PodmanStepRunner;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:sqlite::memory:",
@@ -29,6 +31,44 @@ class PipelineExecutionIntegrationTest {
 
     @Autowired
     private DSLContext dsl;
+
+    @Test
+    void aLateStepResultCannotOverwriteCancellation(@TempDir Path tempWorkspace) {
+        var pipelines = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
+        var jobs = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        var notifications = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        var runner = mock(PipelineStepRunner.class);
+        when(runner.canExecute(any())).thenReturn(true);
+        var service = new PipelineExecutionService(pipelines, jobs, notifications,
+                new GitService(tempWorkspace), List.of(runner));
+
+        var pipeline = pipelines.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setTriggeredBy(1);
+        pipeline.setName("Cancellation regression");
+        pipeline.setTriggerBranch("main");
+        pipeline.setStatus(PipelineStatus.PENDING);
+        pipelines.insertRecord(pipeline);
+        for (int stepOrder : List.of(1, 2)) {
+            var job = jobs.newInstance();
+            job.setPipelineId(pipeline.getId());
+            job.setStepOrder(stepOrder);
+            job.setName("Test step " + stepOrder);
+            job.setCommand("unused by the mock runner");
+            job.setStatus(PipelineStatus.PENDING);
+            jobs.insertRecord(job);
+        }
+        when(runner.execute(any(), any(), any())).thenAnswer(invocation -> {
+            assertEquals(PipelineStatus.CANCELLED, service.cancelPipeline(pipeline.getId()).getStatus());
+            return new PipelineStepRunner.StepResult(0, "late result", 5);
+        });
+
+        assertEquals(PipelineStatus.CANCELLED, service.executePipeline(pipeline.getId()).getStatus());
+        assertEquals(PipelineStatus.CANCELLED, pipelines.getRecordById(pipeline.getId()).getStatus());
+        assertTrue(jobs.getRecordsFromTableWhereColumnEquals(PIPELINE_JOB.PIPELINE_ID, pipeline.getId(), 0, 10)
+                .stream().allMatch(job -> job.getStatus() == PipelineStatus.CANCELLED));
+        verify(runner).execute(any(), any(), any());
+    }
 
     @Test
     void executesMultiStepPipelineCapturesLogsAndNotifies(@TempDir Path tempWorkspace) {

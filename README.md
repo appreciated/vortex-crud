@@ -1057,6 +1057,24 @@ Inject `VortexCrudTransactions` into a view that needs several datastore writes 
 
 The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/jooq-shopping-demo/README.md).
 
+### State workflows
+
+Declare a workflow in one place. Each transition can define its checks and actions alongside its source and target states.
+
+```java
+var workflow = StateWorkflow.<Status, Task>builder()
+        .transition(Status.DRAFT, Status.REVIEW, step -> step.check(this::requireAssignee))
+        .transition(Status.REVIEW, Status.DONE, step -> step
+                .check(this::requireApproval)
+                .action(this::notifyAssignee))
+        .transition(Status.REVIEW, Status.DRAFT)
+        .build();
+```
+
+Use `isTransitionAllowed` to preview allowed edges in a view. Call `apply` at the write boundary with the current state, target state, record, and a guarded write callback. A check can throw a validation exception to reject the change. Actions run only after the write succeeds. Wrap the call in `VortexCrudTransactions` when actions perform datastore writes that must commit with the transition.
+
+Relayboard defines task transitions in its **Workflow** table. Rows can select a registered check or action and take effect on the next save. Mergeyard declares its pipeline transitions in Java. [Relayboard](examples/jooq-project-management-demo/README.md)
+
 # <a name="contributing">Contributing</a>
 `vortex-crud` is open-source and welcomes contributions! If you’d like to contribute, open an issue and let's discuss.
 

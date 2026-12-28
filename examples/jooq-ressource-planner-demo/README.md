@@ -12,7 +12,7 @@ From the repository root run `./gradlew :examples:jooq-ressource-planner-demo:bo
 
 Staff can open **Booking links** and choose **Copy link** beside a service. Guests choose a qualified specialist, a date and a time. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen.
 
-The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. The public booking lock coordinates submissions within one running instance.
+The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. Guest and staff bookings share availability rules, and SQLite checks for room and specialist overlaps on insert and update. A conflict in a recurring series rolls back the entire series.
 
 ## Staff access
 

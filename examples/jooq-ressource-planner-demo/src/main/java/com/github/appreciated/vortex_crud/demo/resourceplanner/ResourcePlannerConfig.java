@@ -7,6 +7,8 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collec
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.view.BookingView;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.view.LoadDashboard;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
@@ -42,15 +44,18 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
     private final DSLContext dsl;
     private final AppointmentBusinessService appointmentBusinessService;
+    private final VortexCrudTransactions transactions;
     private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
 
     public DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications() {
         return qualifications;
     }
 
-    public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService) {
+    public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService,
+                                 VortexCrudTransactions transactions) {
         this.dsl = dsl;
         this.appointmentBusinessService = appointmentBusinessService;
+        this.transactions = transactions;
         qualifications = JooqDataStoreConfig.of(PERSON_APPOINTMENT_TYPE)
                 .dataStoreInstance(new JooqDataStore<>(PERSON_APPOINTMENT_TYPE.getRecordType(), dsl))
                 .fields(Map.of()).build();
@@ -70,8 +75,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         JooqDataStore<PersonRecord> personStore = new JooqDataStore<>(PERSON.getRecordType(), dsl);
         JooqDataStore<AppointmentTypeRecord> typeStore = new JooqDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl);
         JooqDataStore<CustomerRecord> customerStore = new JooqDataStore<>(CUSTOMER.getRecordType(), dsl);
-        JooqDataStore<AppointmentRecord> appointmentStore = new JooqDataStore<>(APPOINTMENT.getRecordType(), dsl, appointmentHooks);
-        appointmentBusinessService.setAppointmentStore(appointmentStore);
+        var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions);
         JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
@@ -451,12 +455,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.load.title")
                 .iconFactory(LucideIcon.CHART_COLUMN::create)
-                .section((context, query) -> new LoadDashboard(appointmentConfig.dataStoreInstance(), context.reflectionService()))
+                .section((context, query) -> new LoadDashboard(appointmentConfig.dataStoreInstance()))
                 .build());
         routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.booking-links.title")
                 .iconFactory(LucideIcon.LINK::create)
-                .section((context, query) -> BookingView.links(typeConfig.dataStoreInstance(), context.reflectionService()))
+                .section((context, query) -> BookingView.links(appointmentBusinessService))
                 .build());
 
         routes.put("resource-view", JooqMasterDetailRoute.builder()

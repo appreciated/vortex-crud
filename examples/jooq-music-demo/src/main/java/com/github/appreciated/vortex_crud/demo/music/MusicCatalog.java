@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqDataStoreConfig;
 import org.jooq.DSLContext;
@@ -9,6 +10,7 @@ import org.jooq.TableRecord;
 import org.jooq.UpdatableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Bean;
 
 import java.util.Map;
 
@@ -28,6 +30,11 @@ class MusicCatalog {
         entries = config(PLAYLIST_ENTRY, dsl);
         favorites = config(FAVORITE, dsl);
         listens = config(LISTEN, dsl);
+    }
+
+    @Bean
+    PlaylistService playlistService(VortexCrudTransactions transactions) {
+        return new PlaylistService(this, transactions);
     }
 
     @SuppressWarnings("unchecked")

@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
+import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
 import com.github.appreciated.vortex_crud.example.jpa.entity.User;
@@ -83,10 +84,17 @@ class SmokeTest {
         assertSame(failure, assertThrows(IllegalStateException.class, () -> transactions.execute(() -> {
             var project = projects.newInstance();
             fields.setValue(project, "name", "Transaction test project");
-            projects.insertRecord(project);
-            var task = tasks.newInstance();
-            fields.setValue(task, "title", "Transaction test task");
-            tasks.insertRecord(task);
+            var workflow = StateWorkflow.<String, Object>builder()
+                    .transition("draft", "opened", step -> step.action(transition -> {
+                        var task = tasks.newInstance();
+                        fields.setValue(task, "title", "Transaction test task");
+                        tasks.insertRecord(task);
+                    }))
+                    .build();
+            assertTrue(workflow.apply("draft", "opened", project, () -> {
+                projects.insertRecord(project);
+                return true;
+            }));
             assertEquals(projectCount + 1, projects.count());
             assertEquals(taskCount + 1, tasks.count());
             throw failure;

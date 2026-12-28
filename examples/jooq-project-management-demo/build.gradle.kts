@@ -65,12 +65,6 @@ jooq {
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskStatus"
-                        converter = "org.jooq.impl.EnumConverter"
-                        includeExpression = "task.status"
-                        includeTypes = "VARCHAR"
-                    }
-                    forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType"
                         converter = "org.jooq.impl.EnumConverter"
                         includeExpression = "task.task_type"

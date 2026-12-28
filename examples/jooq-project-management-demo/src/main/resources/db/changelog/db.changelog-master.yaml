@@ -29,3 +29,9 @@ databaseChangeLog:
   - include:
       file: database/V8.sql
       relativeToChangelogFile: true
+  - include:
+      file: database/V9.sql
+      relativeToChangelogFile: true
+  - include:
+      file: database/V10.sql
+      relativeToChangelogFile: true

@@ -1,8 +1,11 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
-import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
-import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
-import com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component.FractionalIndex;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.AlbumRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.ArtistRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.FavoriteRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.ListenRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.PlaylistRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.TrackRecord;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
@@ -21,11 +24,6 @@ import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
-import org.jooq.TableField;
-import org.jooq.TableRecord;
-import org.jooq.impl.TableImpl;
-
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,11 +50,11 @@ import static io.github.dr0idbot.vlucide.LucideIcon.X;
 @UIScope
 public class MusicShell extends Div implements RouterLayout {
     private final MusicCatalog db;
-    private final ReflectionService<TableField<?, ?>> fields;
+    private final PlaylistService playlists;
     private final String listener;
     private final Map<Integer, Release> releases = new LinkedHashMap<>();
     private final Map<Integer, Song> songs = new LinkedHashMap<>();
-    private final Map<Integer, TableRecord<?>> likes = new LinkedHashMap<>();
+    private final Map<Integer, Integer> likes = new LinkedHashMap<>();
     private final Div playlistLinks = box("playlists");
     private final TextField search = new TextField();
     private final Player player;
@@ -75,13 +73,13 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public MusicShell(MusicCatalog db, ReflectionService<TableField<?, ?>> fields) {
-        this(db, fields, listenerId());
+    public MusicShell(MusicCatalog db, PlaylistService playlists) {
+        this(db, playlists, listenerId());
     }
 
-    MusicShell(MusicCatalog db, ReflectionService<TableField<?, ?>> fields, String listener) {
+    MusicShell(MusicCatalog db, PlaylistService playlists, String listener) {
         this.db = db;
-        this.fields = fields;
+        this.playlists = playlists;
         this.listener = listener;
         loadCatalog();
         player = new Player(List.copyOf(songs.values()), this::remember);
@@ -106,43 +104,27 @@ public class MusicShell extends Div implements RouterLayout {
 
     private void loadCatalog() {
         var artists = new LinkedHashMap<Integer, String>();
-        for (var row : db.artists.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            artists.put(id(row), fields.getString(row, ARTIST.NAME));
+        for (var record : db.artists.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
+            var artist = (ArtistRecord) record;
+            artists.put(artist.getId(), artist.getName());
         }
-        for (var row : db.albums.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            int artist = number(row, ALBUM.ARTIST_ID);
-            releases.put(id(row), new Release(id(row), artist, fields.getString(row, ALBUM.TITLE),
-                    artists.get(artist), fields.getString(row, ALBUM.GENRE), number(row, ALBUM.COVER)));
+        for (var record : db.albums.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
+            var album = (AlbumRecord) record;
+            int artist = album.getArtistId();
+            releases.put(album.getId(), new Release(album.getId(), artist, album.getTitle(),
+                    artists.get(artist), album.getGenre(), album.getCover()));
         }
-        for (var row : db.tracks.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            songs.put(id(row), new Song(id(row), fields.getString(row, TRACK.TITLE),
-                    releases.get(number(row, TRACK.ALBUM_ID)), fields.getString(row, TRACK.AUDIO_KEY)));
+        for (var record : db.tracks.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
+            var track = (TrackRecord) record;
+            songs.put(track.getId(), new Song(track.getId(), track.getTitle(),
+                    releases.get(track.getAlbumId()), track.getAudioKey()));
         }
         likes.clear();
-        for (var row : personal(db.favorites, FAVORITE.LISTENER)) {
-            likes.put(number(row, FAVORITE.TRACK_ID), row);
+        for (var record : db.favorites.dataStoreInstance().getRecordsFromTableWhereColumnEquals(
+                FAVORITE.LISTENER, listener, 0, Integer.MAX_VALUE)) {
+            var favorite = (FavoriteRecord) record;
+            likes.put(favorite.getTrackId(), favorite.getId());
         }
-    }
-
-    private List<TableRecord<?>> personal(DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config,
-                                           TableField<?, ?> owner) {
-        return config.dataStoreInstance().getRecordsFromTableWhereColumnEquals(owner, listener, 0, Integer.MAX_VALUE);
-    }
-
-    private int id(TableRecord<?> record) {
-        return (int) fields.getId(record);
-    }
-
-    private int number(TableRecord<?> record, TableField<?, ?> field) {
-        return (int) fields.getValue(record, field);
-    }
-
-    private int insert(DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config,
-                       Map<TableField<?, ?>, Object> values) {
-        var store = config.dataStoreInstance();
-        var record = store.newInstance();
-        values.forEach((field, value) -> fields.setValue(record, field, value));
-        return Integer.parseInt(store.insertRecord(record).toString());
     }
 
     static Div box(String css, Component... children) {
@@ -220,13 +202,18 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     private void remember(Song song) {
-        insert(db.listens, Map.of(LISTEN.LISTENER, listener, LISTEN.TRACK_ID, song.id()));
+        var store = db.listens.dataStoreInstance();
+        var play = (ListenRecord) store.newInstance();
+        play.setListener(listener);
+        play.setTrackId(song.id());
+        store.insertRecord(play);
         refreshRecent();
     }
 
     private List<Song> history() {
-        return personal(db.listens, LISTEN.LISTENER).stream().sorted(Comparator.comparingInt(this::id).reversed())
-                .map(row -> songs.get(number(row, LISTEN.TRACK_ID))).distinct().toList();
+        return db.listens.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
+                        LISTEN.LISTENER, listener, LISTEN.ID, 0, Integer.MAX_VALUE).reversed().stream()
+                .map(ListenRecord.class::cast).map(row -> songs.get(row.getTrackId())).distinct().toList();
     }
 
     private void refreshRecent() {
@@ -300,10 +287,14 @@ public class MusicShell extends Div implements RouterLayout {
 
     private Button like(Song song) {
         var button = icon("Like " + song.title(), HEART, () -> {
+            var store = db.favorites.dataStoreInstance();
             if (likes.containsKey(song.id())) {
-                db.favorites.dataStoreInstance().deleteRecordById(id(likes.get(song.id())));
+                store.deleteRecordById(likes.get(song.id()));
             } else {
-                insert(db.favorites, Map.of(FAVORITE.LISTENER, listener, FAVORITE.TRACK_ID, song.id()));
+                var favorite = (FavoriteRecord) store.newInstance();
+                favorite.setListener(listener);
+                favorite.setTrackId(song.id());
+                store.insertRecord(favorite);
             }
             loadCatalog();
             updateLikes(this, song.id());
@@ -340,14 +331,13 @@ public class MusicShell extends Div implements RouterLayout {
                 like(song), icon("Add " + song.title() + " to playlist", PLUS, () -> choosePlaylist(song)));
     }
 
-    private List<TableRecord<?>> playlists() {
-        return personal(db.playlists, PLAYLIST.LISTENER);
+    private List<PlaylistRecord> playlists() {
+        return playlists.playlists(listener);
     }
 
     private void refreshPlaylists() {
         playlistLinks.removeAll();
-        playlists().forEach(p -> playlistLinks.add(link("library?view=playlist&q=" + id(p),
-                fields.getString(p, PLAYLIST.NAME), LIST)));
+        playlists().forEach(p -> playlistLinks.add(link("library?view=playlist&q=" + p.getId(), p.getName(), LIST)));
     }
 
     private void newPlaylist(Song initial) {
@@ -362,8 +352,7 @@ public class MusicShell extends Div implements RouterLayout {
                 name.setInvalid(true);
                 return;
             }
-            int playlist = insert(db.playlists, Map.of(PLAYLIST.LISTENER, listener, PLAYLIST.NAME, name.getValue().strip()));
-            if (initial != null) append(playlist, initial);
+            int playlist = playlists.create(listener, name.getValue().strip(), initial == null ? null : initial.id());
             dialog.close();
             go("playlist", playlist);
         });
@@ -382,10 +371,10 @@ public class MusicShell extends Div implements RouterLayout {
         dialog.setHeaderTitle("Add " + song.title() + " to…");
         var options = box("choices");
         for (var p : lists) {
-            options.add(action(fields.getString(p, PLAYLIST.NAME), LIST, () -> {
-                append(id(p), song);
+            options.add(action(p.getName(), LIST, () -> {
+                playlists.append(listener, p.getId(), song.id());
                 dialog.close();
-                go("playlist", id(p));
+                go("playlist", p.getId());
             }));
         }
         options.add(action("New playlist", PLUS, () -> {
@@ -396,35 +385,19 @@ public class MusicShell extends Div implements RouterLayout {
         dialog.open();
     }
 
-    private List<TableRecord<?>> entries(int playlist) {
-        return db.entries.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
-                PLAYLIST_ENTRY.PLAYLIST_ID, playlist, PLAYLIST_ENTRY.POSITION, 0, Integer.MAX_VALUE);
-    }
-
-    private void append(int playlist, Song song) {
-        var entries = entries(playlist);
-        int position = entries.isEmpty() ? 0 : position(entries.getLast()) + 1024;
-        insert(db.entries, Map.of(PLAYLIST_ENTRY.PLAYLIST_ID, playlist, PLAYLIST_ENTRY.TRACK_ID, song.id(),
-                PLAYLIST_ENTRY.POSITION, position));
-    }
-
-    private int position(TableRecord<?> entry) {
-        return number(entry, PLAYLIST_ENTRY.POSITION);
-    }
-
     private Component playlist(String key) {
-        var owned = playlists().stream().filter(p -> String.valueOf(id(p)).equals(key)).findFirst();
+        var owned = playlists().stream().filter(p -> p.getId().toString().equals(key)).findFirst();
         if (owned.isEmpty()) return new H2("Playlist unavailable");
-        int playlist = id(owned.get());
+        int playlist = owned.get().getId();
         var panel = box("tracks");
-        fillPlaylist(panel, playlist, fields.getString(owned.get(), PLAYLIST.NAME));
+        fillPlaylist(panel, playlist, owned.get().getName());
         return panel;
     }
 
     private void fillPlaylist(Div panel, int playlist, String name) {
         panel.removeAll();
-        var rows = entries(playlist);
-        var items = rows.stream().map(entry -> songs.get(number(entry, PLAYLIST_ENTRY.TRACK_ID))).toList();
+        var rows = playlists.entries(listener, playlist);
+        var items = rows.stream().map(entry -> songs.get(entry.getTrackId())).toList();
         panel.add(new H1(name));
         if (rows.isEmpty()) {
             panel.add(new Paragraph("Use + beside a track to add it here."), new Anchor("library", "Browse library"));
@@ -436,43 +409,26 @@ public class MusicShell extends Div implements RouterLayout {
             int target = i;
             var entry = rows.get(i);
             var row = row(items, i);
-            var up = icon("Move up", ARROW_UP, () -> move(rows, target, target - 1, refresh));
+            var up = icon("Move up", ARROW_UP, () -> move(playlist, entry.getId(), rows.get(target - 1).getId(), refresh));
             up.setEnabled(i > 0);
-            var down = icon("Move down", ARROW_DOWN, () -> move(rows, target, target + 1, refresh));
+            var down = icon("Move down", ARROW_DOWN, () -> move(playlist, entry.getId(), rows.get(target + 1).getId(), refresh));
             down.setEnabled(i < rows.size() - 1);
             row.add(up, down, icon("Remove from playlist", X, () -> {
-                db.entries.dataStoreInstance().deleteRecordById(id(entry));
+                playlists.remove(listener, playlist, entry.getId());
                 refresh.run();
             }));
             row.addClassName("sortable");
-            DragSource.create(row).setDragData(entry);
+            DragSource.create(row).setDragData(entry.getId());
             DropTarget.create(row).addDropListener(e -> e.getDragData().ifPresent(source -> {
-                int from = rows.indexOf(source);
-                if (from >= 0 && from != target) move(rows, from, target, refresh);
+                if (source instanceof Integer id) move(playlist, id, entry.getId(), refresh);
             }));
             panel.add(row);
         }
     }
 
-    private void move(List<TableRecord<?>> rows, int from, int to, Runnable refresh) {
-        var ordered = new ArrayList<>(rows);
-        var moved = ordered.remove(from);
-        ordered.add(to, moved);
-        Integer prev = to == 0 ? null : position(ordered.get(to - 1));
-        Integer next = to == ordered.size() - 1 ? null : position(ordered.get(to + 1));
-        int rank = FractionalIndex.generateKeyBetween(prev, next);
-        if (prev != null && rank <= prev || next != null && rank >= next) {
-            // Adjacent integer ranks have no midpoint. Restore gaps in the new order.
-            for (int i = 0; i < ordered.size(); i++) setPosition(ordered.get(i), i * 1024);
-        } else {
-            setPosition(moved, rank);
-        }
+    private void move(int playlistId, int entryId, int targetId, Runnable refresh) {
+        playlists.move(listener, playlistId, entryId, targetId);
         refresh.run();
-    }
-
-    private void setPosition(TableRecord<?> entry, int rank) {
-        fields.setValue(entry, PLAYLIST_ENTRY.POSITION, rank);
-        db.entries.dataStoreInstance().updateRecordById(entry);
     }
 
     private void upload() {
@@ -486,8 +442,12 @@ public class MusicShell extends Div implements RouterLayout {
         album.setValue(releases.values().iterator().next());
         var upload = new Upload(new AudioFiles().createUploadHandler(key -> {
             if (title.getValue().isBlank() || album.isEmpty()) return;
-            insert(db.tracks, Map.of(TRACK.TITLE, title.getValue().strip(), TRACK.ALBUM_ID,
-                    album.getValue().id(), TRACK.AUDIO_KEY, key));
+            var store = db.tracks.dataStoreInstance();
+            var track = (TrackRecord) store.newInstance();
+            track.setTitle(title.getValue().strip());
+            track.setAlbumId(album.getValue().id());
+            track.setAudioKey(key);
+            store.insertRecord(track);
             dialog.close();
             go("album", album.getValue().id());
         }));

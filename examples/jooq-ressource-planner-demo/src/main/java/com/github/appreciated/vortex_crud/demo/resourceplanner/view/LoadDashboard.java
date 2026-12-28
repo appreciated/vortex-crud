@@ -2,7 +2,7 @@ package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
 import com.github.appreciated.vortex_crud.charts.vegalite.Dashboard;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
-import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import static com.github.appreciated.vortex_crud.charts.vegalite.Dashboard.*;
-import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.APPOINTMENT;
 
 public class LoadDashboard extends Div {
     record Appointment(LocalDateTime start, LocalDateTime end, String status) {
@@ -32,12 +31,9 @@ public class LoadDashboard extends Div {
 
     private final Div report = new Div();
     private final VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> appointments;
-    private final ReflectionService<TableField<?, ?>> fields;
 
-    public LoadDashboard(VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> appointments,
-                         ReflectionService<TableField<?, ?>> fields) {
+    public LoadDashboard(VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> appointments) {
         this.appointments = appointments;
-        this.fields = fields;
         addClassName("demo-dashboard");
         addClassName("planner");
         var picker = new DatePicker("Week of");
@@ -57,10 +53,9 @@ public class LoadDashboard extends Div {
     }
 
     private List<Appointment> load() {
-        return appointments.getRecordsFromTable(0, Integer.MAX_VALUE).stream().map(record -> new Appointment(
-                (LocalDateTime) fields.getValue(record, APPOINTMENT.START_TIME),
-                (LocalDateTime) fields.getValue(record, APPOINTMENT.END_TIME),
-                fields.getString(record, APPOINTMENT.STATUS))).filter(a -> a.start() != null).toList();
+        return appointments.getRecordsFromTable(0, Integer.MAX_VALUE).stream().map(AppointmentRecord.class::cast)
+                .map(record -> new Appointment(record.getStartTime(), record.getEndTime(), record.getStatus()))
+                .filter(a -> a.start() != null).toList();
     }
 
     private void display(LocalDate first, List<Appointment> data) {

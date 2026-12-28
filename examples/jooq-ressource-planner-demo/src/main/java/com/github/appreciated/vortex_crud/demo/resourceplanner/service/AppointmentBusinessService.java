@@ -1,283 +1,279 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.service;
 
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
-import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
-import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
-import org.jooq.DSLContext;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.ResourcePlannerConfig;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.jooq.impl.TableImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
 
-/**
- * Business logic service for appointment-related operations.
- * This component handles availability checks, recurrence processing, and notifications.
- */
 @Component
 public class AppointmentBusinessService {
-
     private static final Logger log = LoggerFactory.getLogger(AppointmentBusinessService.class);
-    private final DSLContext dsl;
-    private JooqDataStore<AppointmentRecord> appointmentStore;
+    private final ObjectProvider<VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config;
+    private final ObjectProvider<ResourcePlannerConfig> planner;
+    private final ObjectProvider<JavaMailSender> emailSender;
+    private final VortexCrudTransactions transactions;
 
-    @Autowired(required = false)
-    private JavaMailSender emailSender;
-
-    public AppointmentBusinessService(DSLContext dsl) {
-        this.dsl = dsl;
+    public AppointmentBusinessService(
+            ObjectProvider<VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
+            ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
+            VortexCrudTransactions transactions) {
+        this.config = config;
+        this.planner = planner;
+        this.emailSender = emailSender;
+        this.transactions = transactions;
     }
 
-    /**
-     * Sets the appointment data store instance.
-     * This is called from the configuration after the store is created.
-     */
-    public void setAppointmentStore(JooqDataStore<AppointmentRecord> appointmentStore) {
-        this.appointmentStore = appointmentStore;
+    public record Slot(LocalDateTime start, LocalDateTime end, Integer room) {}
+
+    public List<AppointmentTypeRecord> activeTypes() {
+        return store("types").getRecordsFromTableWhereColumnEquals(APPOINTMENT_TYPE.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
+                .stream().map(AppointmentTypeRecord.class::cast).toList();
     }
 
-    /**
-     * Validates that the room and person are available for the given appointment time.
-     *
-     * @param record the appointment record to validate
-     * @throws RuntimeException if room or person is not available
-     */
+    public List<PersonRecord> specialists(int typeId) {
+        var ids = planner.getObject().qualifications().dataStoreInstance().getRecordsFromTableWhereColumnEquals(
+                        PERSON_APPOINTMENT_TYPE.APPOINTMENT_TYPE_ID, typeId, 0, Integer.MAX_VALUE).stream()
+                .map(PersonAppointmentTypeRecord.class::cast).map(PersonAppointmentTypeRecord::getPersonId)
+                .collect(Collectors.toSet());
+        return store("persons").getRecordsFromTableWhereColumnEquals(PERSON.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
+                .stream().map(PersonRecord.class::cast).filter(person -> ids.contains(person.getId())).toList();
+    }
+
+    public List<Slot> availableSlots(int typeId, int personId, LocalDate date) {
+        var type = (AppointmentTypeRecord) store("types").getRecordById(typeId);
+        var person = specialists(typeId).stream().filter(p -> p.getId() == personId).findFirst().orElse(null);
+        if (type == null || person == null || !Boolean.TRUE.equals(type.getIsActive())) return List.of();
+        Integer minutes = type.getDurationMinutes();
+        if (minutes == null || minutes <= 0 || minutes > 1440) return List.of();
+
+        var open = date.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
+        var close = date.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
+        var busy = appointmentsFor(APPOINTMENT.PERSON_ID, personId);
+        var rooms = Boolean.TRUE.equals(type.getRequiresRoom())
+                ? store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
+                        .stream().map(RoomRecord.class::cast).toList()
+                : List.<RoomRecord>of();
+        var roomBookings = rooms.stream().collect(Collectors.toMap(RoomRecord::getId,
+                room -> appointmentsFor(APPOINTMENT.ROOM_ID, room.getId())));
+        var result = new ArrayList<Slot>();
+        var now = LocalDateTime.now();
+        for (var start = open; !start.plusMinutes(minutes).isAfter(close); start = start.plusMinutes(30)) {
+            var end = start.plusMinutes(minutes);
+            if (!start.isAfter(now) || overlaps(busy, null, start, end)) continue;
+            if (!Boolean.TRUE.equals(type.getRequiresRoom())) {
+                result.add(new Slot(start, end, null));
+                continue;
+            }
+            for (var room : rooms) {
+                if (withinHours(start, end, room.getWorkingHoursStart(), room.getWorkingHoursEnd()) &&
+                        !overlaps(roomBookings.get(room.getId()), null, start, end)) {
+                    result.add(new Slot(start, end, room.getId()));
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    public void bookGuest(int typeId, int personId, Slot slot, String name, String email) {
+        transactions.executeWithoutResult(() -> {
+            if (!availableSlots(typeId, personId, slot.start().toLocalDate()).contains(slot)) {
+                throw HookValidationException.of("This time is no longer available. Please choose another.");
+            }
+            var appointments = store("appointments");
+            var record = (AppointmentRecord) appointments.newInstance();
+            record.setAppointmentTypeId(typeId);
+            record.setPersonId(personId);
+            record.setRoomId(slot.room());
+            record.setStartTime(slot.start());
+            record.setEndTime(slot.end());
+            record.setCustomerName(name.strip());
+            record.setCustomerEmail(email.strip());
+            record.setUserAgreementAccepted(true);
+            record.setStatus("CONFIRMED");
+            record.setCreatedAt(LocalDateTime.now());
+            appointments.insertRecord(record);
+        });
+    }
+
     public void availabilityCheck(AppointmentRecord record) {
-        if (record.getStatus() != null && record.getStatus().equals("CANCELLED")) {
-            return;
-        }
-
-        LocalDateTime start = record.getStartTime();
-        LocalDateTime end = record.getEndTime();
-        Integer id = record.getId();
-
-        if (start == null || end == null) {
-            return;
-        }
-
-        HookValidationException.Builder errors = HookValidationException.builder();
-
+        if ("CANCELLED".equals(record.getStatus())) return;
+        var start = record.getStartTime();
+        var end = record.getEndTime();
+        if (start == null || end == null) return;
         if (!end.isAfter(start)) {
-            errors.fieldError(APPOINTMENT.END_TIME, "End time must be after start time.");
-            throw errors.build();
+            throw HookValidationException.forField(APPOINTMENT.END_TIME, "End time must be after start time.");
         }
 
-        // Room Check
+        var errors = HookValidationException.builder();
         if (record.getRoomId() != null) {
-            var room = dsl.select(ROOM.WORKING_HOURS_START, ROOM.WORKING_HOURS_END)
-                    .from(ROOM)
-                    .where(ROOM.ID.eq(record.getRoomId()))
-                    .fetchOne();
-
+            var room = (RoomRecord) store("rooms").getRecordById(record.getRoomId());
             if (room != null) {
-                checkWorkingHours(start, end, room.value1(), room.value2(), "Room", APPOINTMENT.ROOM_ID, errors);
-            }
-
-            boolean roomBusy = dsl.fetchExists(dsl.selectFrom(APPOINTMENT)
-                    .where(APPOINTMENT.ROOM_ID.eq(record.getRoomId()))
-                    .and(APPOINTMENT.START_TIME.lessThan(end))
-                    .and(APPOINTMENT.END_TIME.greaterThan(start))
-                    .and(APPOINTMENT.STATUS.ne("CANCELLED"))
-                    .and(id != null ? APPOINTMENT.ID.ne(id) : org.jooq.impl.DSL.noCondition())
-            );
-            if (roomBusy) {
-                errors.fieldError(APPOINTMENT.ROOM_ID, "Room is not available for the selected time.");
+                checkResource(record, APPOINTMENT.ROOM_ID, room.getId(), "Room",
+                        room.getWorkingHoursStart(), room.getWorkingHoursEnd(), errors);
             }
         }
-
-        // Person Check
         if (record.getPersonId() != null) {
-            var person = dsl.select(PERSON.WORKING_HOURS_START, PERSON.WORKING_HOURS_END)
-                    .from(PERSON)
-                    .where(PERSON.ID.eq(record.getPersonId()))
-                    .fetchOne();
-
+            var person = (PersonRecord) store("persons").getRecordById(record.getPersonId());
             if (person != null) {
-                checkWorkingHours(start, end, person.value1(), person.value2(), "Person", APPOINTMENT.PERSON_ID, errors);
-            }
-
-            boolean personBusy = dsl.fetchExists(dsl.selectFrom(APPOINTMENT)
-                    .where(APPOINTMENT.PERSON_ID.eq(record.getPersonId()))
-                    .and(APPOINTMENT.START_TIME.lessThan(end))
-                    .and(APPOINTMENT.END_TIME.greaterThan(start))
-                    .and(APPOINTMENT.STATUS.ne("CANCELLED"))
-                    .and(id != null ? APPOINTMENT.ID.ne(id) : org.jooq.impl.DSL.noCondition())
-            );
-            if (personBusy) {
-                errors.fieldError(APPOINTMENT.PERSON_ID, "Person is not available for the selected time.");
+                checkResource(record, APPOINTMENT.PERSON_ID, person.getId(), "Person",
+                        person.getWorkingHoursStart(), person.getWorkingHoursEnd(), errors);
             }
         }
+        if (errors.hasErrors()) throw errors.build();
+    }
 
-        if (errors.hasErrors()) {
-            throw errors.build();
+    private void checkResource(AppointmentRecord record, TableField<AppointmentRecord, Integer> field,
+                               int id, String label, String open, String close, HookValidationException.Builder errors) {
+        if (!withinHours(record.getStartTime(), record.getEndTime(), open, close)) {
+            errors.fieldError(field, label + " is not available during these hours (" + open + " - " + close + ").");
+        } else if (overlaps(appointmentsFor(field, id), record.getId(), record.getStartTime(), record.getEndTime())) {
+            errors.fieldError(field, label + " is not available for the selected time.");
         }
     }
 
-    private void checkWorkingHours(LocalDateTime start, LocalDateTime end, String startStr, String endStr,
-                                   String entityName, Object fieldKey, HookValidationException.Builder errors) {
-        if (startStr == null || endStr == null) {
-            return;
-        }
-        LocalTime workingStart;
-        LocalTime workingEnd;
+    private List<AppointmentRecord> appointmentsFor(TableField<AppointmentRecord, Integer> field, int id) {
+        return store("appointments").getRecordsFromTableWhereColumnEquals(field, id, 0, Integer.MAX_VALUE)
+                .stream().map(AppointmentRecord.class::cast).filter(row -> !"CANCELLED".equals(row.getStatus())).toList();
+    }
+
+    private static boolean overlaps(List<AppointmentRecord> appointments, Integer excludedId, LocalDateTime start, LocalDateTime end) {
+        return appointments.stream().anyMatch(row -> !Objects.equals(row.getId(), excludedId)
+                && row.getStartTime().isBefore(end) && row.getEndTime().isAfter(start));
+    }
+
+    private static boolean withinHours(LocalDateTime start, LocalDateTime end, String open, String close) {
+        if (open == null && close == null) return true;
+        return start.toLocalDate().equals(end.toLocalDate())
+                && !start.toLocalTime().isBefore(timeOrDefault(open, LocalTime.MIN))
+                && !end.toLocalTime().isAfter(timeOrDefault(close, LocalTime.MAX));
+    }
+
+    private static LocalTime timeOrDefault(String value, LocalTime fallback) {
         try {
-            workingStart = LocalTime.parse(startStr, DateTimeFormatter.ofPattern("HH:mm"));
-            workingEnd = LocalTime.parse(endStr, DateTimeFormatter.ofPattern("HH:mm"));
-        } catch (Exception e) {
-            log.warn("Invalid working hours format for {}: {} - {}", entityName, startStr, endStr);
-            return;
-        }
-
-        if (start.toLocalTime().isBefore(workingStart) || end.toLocalTime().isAfter(workingEnd)) {
-            errors.fieldError(fieldKey, entityName + " is not available during these hours (" + startStr + " - " + endStr + ").");
+            return value == null ? fallback : LocalTime.parse(value);
+        } catch (DateTimeParseException invalidHours) {
+            return fallback;
         }
     }
 
-    /**
-     * Handles post-creation logic for appointments.
-     * Processes recurrence and sends email notifications.
-     *
-     * @param record the newly created appointment record
-     */
     public void onAppointmentCreated(AppointmentRecord record) {
-        processRecurrence(record);
-        sendEmailNotification(record);
+        if (!processRecurrence(record)) sendEmailNotification(record);
     }
 
-    /**
-     * Processes recurring appointments by creating future instances.
-     *
-     * @param record the appointment record with recurrence settings
-     */
-    public void processRecurrence(AppointmentRecord record) {
-        String freq = record.getRecurrenceFrequency();
-        if (freq == null || "NONE".equals(freq) || record.getRecurrenceGroupId() != null) {
-            return;
+    private boolean processRecurrence(AppointmentRecord record) {
+        String frequency = record.getRecurrenceFrequency();
+        var endDate = record.getRecurrenceEndDate();
+        if (frequency == null || "NONE".equals(frequency) || record.getRecurrenceGroupId() != null || endDate == null) {
+            return false;
+        }
+        int interval = Objects.requireNonNullElse(record.getRecurrenceInterval(), 1);
+        var start = nextDate(record.getStartTime(), frequency, interval);
+        var end = nextDate(record.getEndTime(), frequency, interval);
+        if (!start.isAfter(record.getStartTime())) {
+            throw HookValidationException.forField(APPOINTMENT.RECURRENCE_INTERVAL, "Recurrence must advance the appointment date.");
         }
 
-        LocalDateTime endDate = record.getRecurrenceEndDate();
-        if (endDate == null) {
-            return;
+        var appointments = store("appointments");
+        record.setRecurrenceGroupId(record.getId());
+        appointments.updateRecordById(record);
+        while (start.isBefore(endDate)) {
+            var occurrence = (AppointmentRecord) appointments.newInstance();
+            occurrence.from(record);
+            occurrence.setId(null);
+            occurrence.setStartTime(start);
+            occurrence.setEndTime(end);
+            occurrence.setRecurrenceFrequency("NONE");
+            appointments.insertRecord(occurrence);
+            start = nextDate(start, frequency, interval);
+            end = nextDate(end, frequency, interval);
         }
-
-        int interval = record.getRecurrenceInterval() != null ? record.getRecurrenceInterval() : 1;
-        LocalDateTime currentStart = record.getStartTime();
-        LocalDateTime currentEnd = record.getEndTime();
-
-        Integer groupId = record.getId();
-        dsl.update(APPOINTMENT)
-           .set(APPOINTMENT.RECURRENCE_GROUP_ID, groupId)
-           .where(APPOINTMENT.ID.eq(groupId))
-           .execute();
-
-        LocalDateTime nextStart = nextDate(currentStart, freq, interval);
-        LocalDateTime nextEnd = nextDate(currentEnd, freq, interval);
-
-        while (nextStart.isBefore(endDate)) {
-            AppointmentRecord newRecord = dsl.newRecord(APPOINTMENT);
-            newRecord.from(record);
-            newRecord.setId(null);
-            newRecord.setStartTime(nextStart);
-            newRecord.setEndTime(nextEnd);
-            newRecord.setRecurrenceGroupId(groupId);
-            newRecord.setRecurrenceFrequency("NONE");
-
-            try {
-                appointmentStore.insertRecord(newRecord);
-            } catch (RuntimeException e) {
-                log.warn("Could not create recurring appointment for {}: {}", nextStart, e.getMessage());
-                break;
-            }
-
-            nextStart = nextDate(nextStart, freq, interval);
-            nextEnd = nextDate(nextEnd, freq, interval);
-        }
+        return true;
     }
 
-    /**
-     * Calculates the next date based on recurrence frequency and interval.
-     *
-     * @param date the current date
-     * @param freq the frequency (DAILY, WEEKLY, MONTHLY, YEARLY)
-     * @param interval the interval multiplier
-     * @return the next date
-     */
-    public LocalDateTime nextDate(LocalDateTime date, String freq, int interval) {
-        switch (freq) {
-            case "DAILY": return date.plusDays(interval);
-            case "WEEKLY": return date.plusWeeks(interval);
-            case "MONTHLY": return date.plusMonths(interval);
-            case "YEARLY": return date.plusYears(interval);
-            default: return date;
-        }
+    public LocalDateTime nextDate(LocalDateTime date, String frequency, int interval) {
+        return switch (frequency) {
+            case "DAILY" -> date.plusDays(interval);
+            case "WEEKLY" -> date.plusWeeks(interval);
+            case "MONTHLY" -> date.plusMonths(interval);
+            case "YEARLY" -> date.plusYears(interval);
+            default -> date;
+        };
     }
 
-    /**
-     * Sends email notification to the customer about the appointment.
-     * Currently logs the notification instead of actually sending email.
-     *
-     * @param record the appointment record
-     */
     public void sendEmailNotification(AppointmentRecord record) {
-        Integer customerId = record.getCustomerId();
-        if (customerId == null) return;
+        if (record.getCustomerId() == null) return;
+        var customer = (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
+        if (customer == null || customer.getEmail() == null || customer.getEmail().isBlank()) return;
 
-        var customer = dsl.select(CUSTOMER.EMAIL, CUSTOMER.NAME)
-                .from(CUSTOMER)
-                .where(CUSTOMER.ID.eq(customerId))
-                .fetchOne();
-
-        if (customer == null) return;
-        String email = customer.value1();
-        String customerName = customer.value2();
-
-        if (email != null && !email.isBlank()) {
-            String subject = "Appointment Update";
-            String body = String.format("Your appointment on %s is %s.", record.getStartTime(), record.getStatus());
-
-            var settings = dsl.selectFrom(SETTINGS).fetchOne();
-            if (settings != null && settings.getDefaultEmailTemplateId() != null) {
-                var template = dsl.selectFrom(EMAIL_TEMPLATES)
-                        .where(EMAIL_TEMPLATES.ID.eq(settings.getDefaultEmailTemplateId()))
-                        .fetchOne();
-
-                if (template != null) {
-                    if (template.getSubject() != null) {
-                        subject = replacePlaceholders(template.getSubject(), record, customerName);
-                    }
-                    if (template.getBody() != null) {
-                        body = replacePlaceholders(template.getBody(), record, customerName);
-                    }
-                }
+        var message = new SimpleMailMessage();
+        message.setTo(customer.getEmail());
+        message.setSubject("Appointment Update");
+        message.setText("Your appointment on " + record.getStartTime() + " is " + record.getStatus() + ".");
+        var settings = (SettingsRecord) store("settings").getRecordById(1);
+        if (settings != null && settings.getDefaultEmailTemplateId() != null) {
+            var template = (EmailTemplatesRecord) store("email-templates").getRecordById(settings.getDefaultEmailTemplateId());
+            if (template != null) {
+                if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), record, customer));
+                if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), record, customer));
             }
-
-            if (emailSender != null) {
-                try {
-                    SimpleMailMessage message = new SimpleMailMessage();
-                    message.setTo(email);
-                    message.setSubject(subject);
-                    message.setText(body);
-                    emailSender.send(message);
-                    log.info("📧 SENT EMAIL to: {}", email);
-                } catch (Exception e) {
-                    log.error("Failed to send email to {}", email, e);
-                }
-            } else {
-                log.info("📧 [MOCKED] EMAIL NOTIFICATION: To: {}, Subject: {}, Body: {}", email, subject, body);
-            }
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() { send(message); }
+            });
+        } else {
+            send(message);
         }
     }
 
-    private String replacePlaceholders(String text, AppointmentRecord record, String customerName) {
+    private void send(SimpleMailMessage message) {
+        try {
+            var sender = emailSender.getIfAvailable();
+            if (sender != null) {
+                sender.send(message);
+            } else {
+                log.info("Mock appointment email: {}", message.getSubject());
+            }
+        } catch (RuntimeException failure) {
+            log.error("Failed to send appointment email", failure);
+        }
+    }
+
+    private String replacePlaceholders(String text, AppointmentRecord record, CustomerRecord customer) {
         return text.replace("{{startTime}}", String.valueOf(record.getStartTime()))
                 .replace("{{status}}", String.valueOf(record.getStatus()))
-                .replace("{{customerName}}", customerName != null ? customerName : "");
+                .replace("{{customerName}}", Objects.requireNonNullElse(customer.getName(), ""));
+    }
+
+    @SuppressWarnings("unchecked")
+    private VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> store(String route) {
+        return (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>)
+                config.getObject().configuration().routes().get(route).dataStoreInstance();
     }
 }

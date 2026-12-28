@@ -10,6 +10,8 @@ Open [Story Map](http://localhost:8081/shopper-journey) to follow a shopper from
 
 ![Task hierarchy in the project management demo](../../img/screenshot-tree-grid-view.png)
 
+Use **Workflow** to edit the allowed task transitions while the app runs. Each row has a source and target status, an optional **Require an assignee** check, and an optional **Notify the assignee** action. Task forms, action buttons, and Kanban moves use the same policy on save. A successful transition and its notification commit together.
+
 ## Features
 
 - **Projects**: Project tracking with progress, budget, timelines

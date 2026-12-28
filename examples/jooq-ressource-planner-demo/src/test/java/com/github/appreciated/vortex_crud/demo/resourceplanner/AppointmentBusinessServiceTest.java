@@ -91,5 +91,9 @@ class AppointmentBusinessServiceTest {
                 () -> businessService.availabilityCheck(overlapping)
         );
         assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
+
+        overlapping.setAppointmentTypeId(type.getId());
+        var databaseRejection = assertThrows(org.jooq.exception.DataAccessException.class, overlapping::store);
+        assertTrue(databaseRejection.getMessage().contains("slotwell_room_overlap"));
     }
 }

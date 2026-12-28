@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline;
 
+import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.NotificationRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
@@ -18,6 +19,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
@@ -36,6 +39,19 @@ public class PipelineExecutionService {
     private final JooqDataStore<NotificationRecord> notificationStore;
     private final GitService gitService;
     private final List<PipelineStepRunner> runners;
+    private final Set<Integer> executing = ConcurrentHashMap.newKeySet();
+    private final StateWorkflow<PipelineStatus, PipelineRecord> workflow =
+            StateWorkflow.<PipelineStatus, PipelineRecord>builder()
+                    .transitionsWhen((from, to) -> to == PipelineStatus.RUNNING && from != PipelineStatus.RUNNING,
+                            rule -> {})
+                    .transitionsWhen((from, to) -> to == PipelineStatus.CANCELLED &&
+                                    (from == PipelineStatus.PENDING || from == PipelineStatus.RUNNING),
+                            rule -> rule.action(transition -> jobs(transition.context().getId()).forEach(this::cancelJob)))
+                    .transition(PipelineStatus.RUNNING, PipelineStatus.SUCCESS,
+                            rule -> rule.action(transition -> sendCompletionNotification(transition.context())))
+                    .transition(PipelineStatus.RUNNING, PipelineStatus.FAILED,
+                            rule -> rule.action(transition -> sendCompletionNotification(transition.context())))
+                    .build();
 
     @Autowired
     public PipelineExecutionService(
@@ -96,39 +112,61 @@ public class PipelineExecutionService {
         if (pipeline == null) {
             throw new IllegalArgumentException("Pipeline not found: " + pipelineId);
         }
+        if (!executing.add(pipelineId)) {
+            return pipelineStore.getRecordById(pipelineId);
+        }
+        try {
+            synchronized (executing) {
+                if (!transition(pipeline, PipelineStatus.RUNNING)) {
+                    return pipelineStore.getRecordById(pipelineId);
+                }
+            }
+            return runJobs(pipeline);
+        } catch (RuntimeException failure) {
+            transition(pipeline, PipelineStatus.FAILED);
+            throw failure;
+        } finally {
+            executing.remove(pipelineId);
+        }
+    }
 
-        List<PipelineJobRecord> jobs = jobStore.getRecordsFromTableWhereColumnEquals(PIPELINE_JOB.PIPELINE_ID, pipelineId, 0, 500)
-                .stream()
-                .sorted(Comparator.comparing(j -> j.getStepOrder() != null ? j.getStepOrder() : Integer.MAX_VALUE))
-                .toList();
-
+    private PipelineRecord runJobs(PipelineRecord pipeline) {
+        int pipelineId = pipeline.getId();
+        var jobs = jobs(pipelineId);
         if (jobs.isEmpty() && pipeline.getDefinitionYaml() != null && !pipeline.getDefinitionYaml().isBlank()) {
             jobs = syncJobsFromYaml(pipeline);
         }
-
-        pipeline.setStatus(PipelineStatus.RUNNING);
-        pipeline.setStartedAt(LocalDateTime.now());
-        pipeline.setFinishedAt(null);
-        pipelineStore.updateRecordById(pipeline);
 
         Path workspace = gitService.getRepoRoot().resolve("pipeline-workspaces").resolve("pipeline-" + pipelineId);
         Map<String, String> secrets = loadRepositorySecrets(pipeline.getRepositoryId());
         boolean failed = false;
 
         for (PipelineJobRecord job : jobs) {
+            var current = pipelineStore.getRecordById(pipelineId);
+            if (current.getStatus() != PipelineStatus.RUNNING) {
+                return current;
+            }
+            var previous = job.getStatus();
             if (failed) {
                 job.setStatus(PipelineStatus.SKIPPED);
                 job.setExitCode(null);
                 job.setDurationMs(0);
                 job.setLogOutput("Skipped because a previous job failed.");
-                jobStore.updateRecordById(job);
+                jobStore.updateRecordByIdIfUnchanged(job, PIPELINE_JOB.STATUS, previous);
                 continue;
             }
 
             job.setStatus(PipelineStatus.RUNNING);
             job.setStartedAt(LocalDateTime.now());
             job.setFinishedAt(null);
-            jobStore.updateRecordById(job);
+            if (!jobStore.updateRecordByIdIfUnchanged(job, PIPELINE_JOB.STATUS, previous)) {
+                return pipelineStore.getRecordById(pipelineId);
+            }
+            current = pipelineStore.getRecordById(pipelineId);
+            if (current.getStatus() != PipelineStatus.RUNNING) {
+                cancelJob(job);
+                return current;
+            }
 
             PipelineStepRunner runner = selectRunner(job);
             PipelineStepRunner.StepResult result = runner.execute(job, workspace, secrets);
@@ -138,30 +176,58 @@ public class PipelineExecutionService {
             job.setLogOutput("[" + runner.name() + "] " + maskSecrets(result.logOutput(), secrets));
             job.setFinishedAt(LocalDateTime.now());
             job.setStatus(result.isSuccess() ? PipelineStatus.SUCCESS : PipelineStatus.FAILED);
-            jobStore.updateRecordById(job);
+            jobStore.updateRecordByIdIfUnchanged(job, PIPELINE_JOB.STATUS, PipelineStatus.RUNNING);
 
             if (!result.isSuccess()) {
                 failed = true;
             }
         }
 
-        pipeline.setStatus(failed ? PipelineStatus.FAILED : PipelineStatus.SUCCESS);
-        pipeline.setFinishedAt(LocalDateTime.now());
-        pipelineStore.updateRecordById(pipeline);
-
-        sendCompletionNotification(pipeline);
-        return pipeline;
+        return transition(pipeline, failed ? PipelineStatus.FAILED : PipelineStatus.SUCCESS)
+                ? pipeline : pipelineStore.getRecordById(pipelineId);
     }
 
     public PipelineRecord cancelPipeline(Integer pipelineId) {
-        PipelineRecord pipeline = pipelineStore.getRecordById(pipelineId);
-        if (pipeline == null) {
-            return null;
+        synchronized (executing) {
+            PipelineRecord pipeline = pipelineStore.getRecordById(pipelineId);
+            if (pipeline == null) {
+                return null;
+            }
+            return transition(pipeline, PipelineStatus.CANCELLED) ? pipeline : pipelineStore.getRecordById(pipelineId);
         }
-        pipeline.setStatus(PipelineStatus.CANCELLED);
-        pipeline.setFinishedAt(LocalDateTime.now());
-        pipelineStore.updateRecordById(pipeline);
-        return pipeline;
+    }
+
+    private boolean transition(PipelineRecord pipeline, PipelineStatus target) {
+        var previous = pipeline.getStatus();
+        if (previous == target || !workflow.isTransitionAllowed(previous, target)) {
+            return false;
+        }
+        return workflow.apply(previous, target, pipeline, () -> {
+            pipeline.setStatus(target);
+            if (target == PipelineStatus.RUNNING) {
+                pipeline.setStartedAt(LocalDateTime.now());
+                pipeline.setFinishedAt(null);
+            } else {
+                pipeline.setFinishedAt(LocalDateTime.now());
+            }
+            return pipelineStore.updateRecordByIdIfUnchanged(pipeline, PIPELINE.STATUS, previous);
+        });
+    }
+
+    private void cancelJob(PipelineJobRecord job) {
+        var previous = job.getStatus();
+        if (previous == PipelineStatus.PENDING || previous == PipelineStatus.RUNNING) {
+            job.setStatus(PipelineStatus.CANCELLED);
+            job.setFinishedAt(LocalDateTime.now());
+            jobStore.updateRecordByIdIfUnchanged(job, PIPELINE_JOB.STATUS, previous);
+        }
+    }
+
+    private List<PipelineJobRecord> jobs(Integer pipelineId) {
+        return jobStore.getRecordsFromTableWhereColumnEquals(PIPELINE_JOB.PIPELINE_ID, pipelineId, 0, 500)
+                .stream()
+                .sorted(Comparator.comparing(j -> j.getStepOrder() != null ? j.getStepOrder() : Integer.MAX_VALUE))
+                .toList();
     }
 
     /**

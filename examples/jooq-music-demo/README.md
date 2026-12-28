@@ -24,7 +24,7 @@ From the repository root with Java 21, run `./gradlew :examples:jooq-music-demo:
 
 - `PageRoute` composes the discover sections. The library uses query parameters for shareable catalog views.
 - `MusicShell` is a UI-scoped router layout. The player and current queue belong to that browser tab. Starting playback takes a snapshot of the displayed list.
-- `MusicCatalog` configures the datastores. Each playlist occurrence has its own ID and integer position. When there is no space between positions, the editor restores gaps.
+- `MusicCatalog` configures the datastores. The playlist service checks ownership and moves an occurrence by ID. When positions need to be renumbered, the changes commit together.
 - The four 24-second previews and the cover art were generated for this demo. They are bundled locally.
 
 ## Demo boundaries

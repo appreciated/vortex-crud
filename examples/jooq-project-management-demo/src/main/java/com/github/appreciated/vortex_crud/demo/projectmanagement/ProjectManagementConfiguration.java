@@ -2,8 +2,11 @@ package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
+import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
@@ -11,7 +14,6 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collec
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.Priority;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintStatus;
-import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskStatus;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.*;
 import io.github.dr0idbot.vlucide.LucideIcon;
@@ -27,6 +29,8 @@ import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
@@ -48,9 +52,24 @@ import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tab
 public class ProjectManagementConfiguration implements VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
 
     private final DSLContext dsl;
+    private final VortexCrudTransactions transactions;
 
-    public ProjectManagementConfiguration(DSLContext dsl) {
+    public ProjectManagementConfiguration(DSLContext dsl, VortexCrudTransactions transactions) {
         this.dsl = dsl;
+        this.transactions = transactions;
+    }
+
+    private static void transitionTask(RouteActionContext<TableField<?, ?>, TableRecord<?>> context, String status) {
+        var task = (TaskRecord) context.getFirstSelectedEntity();
+        var previous = task.getStatus();
+        task.setStatus(status);
+        try {
+            context.dataStore().updateRecord(task);
+            context.refreshCallback().run();
+        } catch (HookValidationException rejected) {
+            task.setStatus(previous);
+            Notification.show(rejected.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 
     @Override
@@ -63,6 +82,9 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         // Notification Hooks
         DataStoreHooks<TaskRecord> taskHooks = DataStoreHooks.<TaskRecord>builder()
+                .beforeCreate(record -> {
+                    if (record.getStatus() == null) record.setStatus("todo");
+                })
                 .afterCreate(record -> {
                     try {
                         String title = record.get(TASK.TITLE);
@@ -84,7 +106,24 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 })
                 .build();
 
-        JooqDataStore<TaskRecord> taskStore = new JooqDataStore<>(TASK.getRecordType(), dsl, taskHooks);
+        var workflowTransitionStore = new JooqDataStore<>(WORKFLOW_TRANSITION.getRecordType(), dsl);
+        var taskWorkflow = TaskWorkflow.define(workflowTransitionStore, notificationStore);
+        JooqDataStore<TaskRecord> taskStore = new JooqDataStore<>(TASK.getRecordType(), dsl, taskHooks) {
+            @Override
+            public void updateRecordById(TaskRecord task) {
+                transactions.executeWithoutResult(() -> {
+                    var current = getRecordById(task.getId());
+                    if (task.equals(current)) return;
+                    if (current == null || !taskWorkflow.apply(Objects.requireNonNullElse(current.getStatus(), "todo"),
+                            task.getStatus(), task,
+                            () -> super.updateRecordByIdIfUnchanged(task, TASK.STATUS, current.getStatus()))) {
+                        throw HookValidationException.forField(TASK.STATUS, "Task status changed. Reload the task.");
+                    }
+                });
+            }
+        };
+        KanbanWorkflow<TableRecord<?>, TableField<?, ?>, TableImpl<?>> kanbanTaskWorkflow =
+                (from, to, context) -> taskWorkflow.isTransitionAllowed(Objects.requireNonNullElse((String) from, "todo"), (String) to);
         JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
         JooqDataStore<LabelRecord> labelStore = new JooqDataStore<>(LABEL.getRecordType(), dsl);
         JooqDataStore<TaskCommentRecord> taskCommentStore = new JooqDataStore<>(TASK_COMMENT.getRecordType(), dsl);
@@ -95,7 +134,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         JooqDataStore<TimeEntryRecord> timeEntryStore = new JooqDataStore<>(TIME_ENTRY.getRecordType(), dsl);
         JooqDataStore<AttachmentRecord> attachmentStore = new JooqDataStore<>(ATTACHMENT.getRecordType(), dsl);
         JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
-        JooqDataStore<WorkflowTransitionRecord> workflowTransitionStore = new JooqDataStore<>(WORKFLOW_TRANSITION.getRecordType(), dsl);
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -178,7 +216,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         Map.entry(TASK.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 300 characters", 0, 300))).build()),
                         Map.entry(TASK.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(new StringLengthValidator("Maximum 2000 characters", 0, 2000))).build()),
                         Map.entry(TASK.TASK_TYPE, JooqSelectField.builder().values("task-type").build()),
-                        Map.entry(TASK.STATUS, JooqSelectField.builder().values("task-status").build()),
+                        Map.entry(TASK.STATUS, JooqSelectField.builder().values("workflow-status").build()),
                         Map.entry(TASK.PRIORITY, JooqSelectField.builder().values("priority").build()),
                         Map.entry(TASK.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(TASK.REPORTER_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK.REPORTER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
@@ -262,6 +300,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         WORKFLOW_TRANSITION.ENTITY_TYPE, JooqSelectField.builder().values("custom-field-entity-type").required(true).build(),
                         WORKFLOW_TRANSITION.FROM_STATUS, JooqSelectField.builder().values("workflow-status").required(true).build(),
                         WORKFLOW_TRANSITION.TO_STATUS, JooqSelectField.builder().values("workflow-status").required(true).build(),
+                        WORKFLOW_TRANSITION.CHECK_KEY, JooqSelectField.builder().values("workflow-check").build(),
+                        WORKFLOW_TRANSITION.ACTION_KEY, JooqSelectField.builder().values("workflow-action").build(),
                         WORKFLOW_TRANSITION.DESCRIPTION, JooqTextAreaField.builder().build()))
                 .build();
 
@@ -362,21 +402,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                     button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
                                     return button;
                                 })
-                                .handler(context -> {
-                                    TableRecord<?> record = context.getFirstSelectedEntity();
-                                    record.set((TableField) TASK.STATUS, "in_progress");
-                                    context.dataStore().updateRecord(record);
-                                    context.refreshCallback().run();
-                                })
+                                .handler(context -> transitionTask(context, "in_progress"))
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> new Button("Review"))
-                                .handler(context -> {
-                                    TableRecord<?> record = context.getFirstSelectedEntity();
-                                    record.set((TableField) TASK.STATUS, "in_review");
-                                    context.dataStore().updateRecord(record);
-                                    context.refreshCallback().run();
-                                })
+                                .handler(context -> transitionTask(context, "in_review"))
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> {
@@ -384,12 +414,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                     button.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
                                     return button;
                                 })
-                                .handler(context -> {
-                                    TableRecord<?> record = context.getFirstSelectedEntity();
-                                    record.set((TableField) TASK.STATUS, "done");
-                                    context.dataStore().updateRecord(record);
-                                    context.refreshCallback().run();
-                                })
+                                .handler(context -> transitionTask(context, "done"))
                                 .build(),
                         SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> new Button("Go to Parent", LucideIcon.ARROW_UP.create()))
@@ -548,19 +573,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(SPRINT.STATUS, "route.sprints.labels.status").build()))
                 .build();
 
-        // Jira-like workflow: the allowed status transitions live in the workflow_transition
-        // table (manageable at runtime via the "workflow" route), not in this configuration
-        var taskWorkflow = DynamicKanbanWorkflow.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .definitionsDataStoreConfig(workflowTransitionConfig)
-                .entityTypeField(WORKFLOW_TRANSITION.ENTITY_TYPE)
-                .entityType("task")
-                .fromField(WORKFLOW_TRANSITION.FROM_STATUS)
-                .toField(WORKFLOW_TRANSITION.TO_STATUS)
-                .columnValueMapper(status -> status instanceof TaskStatus taskStatus
-                        ? taskStatus.getValue()
-                        : String.valueOf(status))
-                .build();
-
         var projectTasksRoute = JooqKanbanRoute.builder()
                 .dataStoreConfig(taskConfig)
                 .title("route.tasks.title")
@@ -569,7 +581,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .columnField(TASK.STATUS)
                 .searchField(TASK.TITLE)
                 .writeRoles(List.of("admin", "manager", "developer"))
-                .workflow(taskWorkflow)
+                .workflow(kanbanTaskWorkflow)
                 .form(taskForm)
                 .build();
 
@@ -655,7 +667,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                             return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
                         })
                         .build())
-                .workflow(taskWorkflow)
+                .workflow(kanbanTaskWorkflow)
                 .form(taskForm)
                 .build());
 
@@ -780,7 +792,9 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
-                        JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
+                        JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()
                         .titleField(WORKFLOW_TRANSITION.FROM_STATUS)
@@ -788,6 +802,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
                                 JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
                                 JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
                                 JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                         .build())
                 .build());
@@ -838,7 +854,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         // Select Options
         var projectStatuses = Selects.fromEnum(ProjectStatus.class, "selects.project-status");
-        var taskStatuses = Selects.fromEnum(TaskStatus.class, "selects.task-status");
         var taskTypes = Selects.fromEnum(TaskType.class, "selects.task-type");
         var priorities = Selects.fromEnum(Priority.class, "selects.priority");
         var sprintStatuses = Selects.fromEnum(SprintStatus.class, "selects.sprint-status");
@@ -849,6 +864,12 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         workflowStatuses.put("in_review", "selects.task-status.in_review");
         workflowStatuses.put("done", "selects.task-status.done");
         workflowStatuses.put("blocked", "selects.task-status.blocked");
+        LinkedHashMap<String, String> workflowChecks = new LinkedHashMap<>();
+        workflowChecks.put("none", "workflow.none");
+        workflowChecks.put("assignee_required", "workflow.assignee-required");
+        LinkedHashMap<String, String> workflowActions = new LinkedHashMap<>();
+        workflowActions.put("none", "workflow.none");
+        workflowActions.put("notify_assignee", "workflow.notify-assignee");
 
         LinkedHashMap<String, String> customFieldEntityTypes = new LinkedHashMap<>();
         customFieldEntityTypes.put("project", "selects.custom-field-entity-type.project");
@@ -911,14 +932,15 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "project-status", projectStatuses,
-                                "task-status", taskStatuses,
                                 "task-type", taskTypes,
                                 "priority", priorities,
                                 "sprint-status", sprintStatuses,
                                 "project-roles", projectRoles,
                                 "custom-field-entity-type", customFieldEntityTypes,
                                 "custom-field-type", customFieldTypes,
-                                "workflow-status", workflowStatuses))
+                                "workflow-status", workflowStatuses,
+                                "workflow-check", workflowChecks,
+                                "workflow-action", workflowActions))
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)

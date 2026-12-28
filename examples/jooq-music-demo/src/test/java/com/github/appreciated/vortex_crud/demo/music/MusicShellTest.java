@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MusicShellTest {
     @Autowired MusicCatalog db;
     @Autowired ReflectionService<TableField<?, ?>> fields;
+    @Autowired PlaylistService playlists;
 
     @Test
     void playlistOrderingAndRemovalUseEntryIdentityAndRespectOwnership() {
@@ -38,8 +39,11 @@ class MusicShellTest {
             entries.insertRecord(entry);
         }
         var link = QueryParameters.simple(Map.of("view", "playlist", "q", String.valueOf(id)));
-        assertTrue(buttons(new MusicShell(db, fields, "sam").library(link), "Move up").isEmpty());
-        var page = new MusicShell(db, fields, "alex").library(link);
+        var original = playlists.entries("alex", id);
+        playlists.move("sam", id, original.getLast().getId(), original.getFirst().getId());
+        assertEquals(List.of(1, 2, 1), order(id));
+        assertTrue(buttons(new MusicShell(db, playlists, "sam").library(link), "Move up").isEmpty());
+        var page = new MusicShell(db, playlists, "alex").library(link);
         buttons(page, "Move up").get(2).click();
         assertEquals(List.of(1, 1, 2), order(id));
         buttons(page, "Remove from playlist").getFirst().click();
@@ -48,15 +52,22 @@ class MusicShellTest {
     }
 
     @Test
+    void creatingAPlaylistRollsBackWhenItsFirstTrackCannotBeAdded() {
+        assertThrows(org.jooq.exception.DataAccessException.class,
+                () -> playlists.create("rollback-listener", "Failed playlist", Integer.MAX_VALUE));
+        assertTrue(playlists.playlists("rollback-listener").isEmpty());
+    }
+
+    @Test
     void searchLikesAndPlayerPersistAcrossSections() {
-        var shell = new MusicShell(db, fields, "mira");
+        var shell = new MusicShell(db, playlists, "mira");
         var player = shell.getChildren().filter(Player.class::isInstance).findFirst().orElseThrow();
         var page = shell.library(QueryParameters.simple(Map.of("view", "search", "q", "quartet")));
         buttons(page, "Like Side Street").getFirst().click();
         buttons(page, "Play Side Street").getFirst().click();
         var likes = QueryParameters.simple(Map.of("view", "likes"));
         assertEquals(1, buttons(shell.library(likes), "Play Side Street").size());
-        assertTrue(buttons(new MusicShell(db, fields, "sam").library(likes), "Play Side Street").isEmpty());
+        assertTrue(buttons(new MusicShell(db, playlists, "sam").library(likes), "Play Side Street").isEmpty());
         assertSame(player, shell.getChildren().filter(Player.class::isInstance).findFirst().orElseThrow());
         assertEquals("audio/2.wav", player.getElement().getChild(2).getAttribute("src"));
     }

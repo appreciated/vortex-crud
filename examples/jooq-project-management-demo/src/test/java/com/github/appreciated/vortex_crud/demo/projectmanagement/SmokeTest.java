@@ -1,6 +1,12 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.TaskRecord;
+import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.WorkflowTransitionRecord;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
@@ -10,7 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tables.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
 class SmokeTest {
@@ -34,5 +41,41 @@ class SmokeTest {
         consistencyValidator.validate(app);
         List<String> fieldErrors = fieldValidator.validateAndCollectErrors(app);
         assertTrue(fieldErrors.isEmpty(), "Field validation errors:\n - " + String.join("\n - ", fieldErrors));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anEditedWorkflowChecksAndActsWhenTheTaskStoreSaves() {
+        var routes = configService.configuration().routes();
+        var tasks = (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) routes.get("my-tasks").dataStoreInstance();
+        var definitions = (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) routes.get("workflow").dataStoreInstance();
+        var rule = (WorkflowTransitionRecord) definitions.getRecordsFromTableWhereColumnEquals(
+                WORKFLOW_TRANSITION.FROM_STATUS, "todo", 0, 30).stream().map(WorkflowTransitionRecord.class::cast)
+                .filter(record -> "in_progress".equals(record.getToStatus())).findFirst().orElseThrow();
+        rule.setCheckKey("assignee_required");
+        rule.setActionKey("notify_assignee");
+        definitions.updateRecordById(rule);
+
+        var task = (TaskRecord) tasks.newInstance();
+        task.setTitle("Check workflow on save");
+        task.setProjectId(1);
+        task.setTaskNumber(900);
+        task.setReporterId(1);
+        task.setStatus("todo");
+        tasks.insertRecord(task);
+        task.setStatus("done");
+        assertThrows(HookValidationException.class, () -> tasks.updateRecordById(task));
+        task.setStatus("in_progress");
+        var missingAssignee = assertThrows(HookValidationException.class, () -> tasks.updateRecordById(task));
+        assertTrue(missingAssignee.getFieldErrors().containsKey(TASK.ASSIGNEE_ID));
+        assertEquals("todo", ((TaskRecord) tasks.getRecordById(task.getId())).getStatus());
+
+        task.setAssigneeId(1);
+        tasks.updateRecordById(task);
+        assertEquals("in_progress", ((TaskRecord) tasks.getRecordById(task.getId())).getStatus());
+        var notifications = configService.configuration().notificationPanelConfiguration().dataStoreConfig().dataStoreInstance();
+        assertEquals(1, notifications.getRecordsFromTable(0, 1000).stream()
+                .map(com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.NotificationRecord.class::cast)
+                .filter(notification -> "Task moved: Check workflow on save".equals(notification.getTitle())).count());
     }
 }
