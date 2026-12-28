@@ -79,6 +79,23 @@ public interface VortexCrudBaseDataStore<ModelClass> {
     int count();
 
     /**
+     * Converts the text form of an ID to the type of the ID field.
+     *
+     * @throws IllegalArgumentException if the text is not a valid ID
+     */
+    default Object parseId(String id) {
+        return id;
+    }
+
+    /**
+     * Copies a loaded record so that it can be changed while hooks still read the stored state.
+     * Only needed if the data store hands out the same instance for repeated reads.
+     */
+    default ModelClass copyForUpdate(ModelClass entity) {
+        return entity;
+    }
+
+    /**
      * Gets the model class managed by this data store.
      *
      * @return The class object for ModelClass

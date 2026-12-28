@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
+import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -208,6 +209,29 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     }
 
     @Override
+    @SuppressWarnings("unchecked")
+    public TableField<ModelClass, ?> getIdField() {
+        UniqueKey<?> primaryKey = getTable().getPrimaryKey();
+        if (primaryKey == null || primaryKey.getFields().size() != 1) {
+            throw new UnsupportedOperationException("Table " + getTable().getName() + " does not have a single primary key field");
+        }
+        return (TableField<ModelClass, ?>) primaryKey.getFields().getFirst();
+    }
+
+    @Override
+    public Object parseId(String id) {
+        try {
+            Object parsed = getIdField().getDataType().convert(id);
+            if (parsed != null) {
+                return parsed;
+            }
+        } catch (DataTypeException e) {
+            throw new IllegalArgumentException("Invalid ID: " + id, e);
+        }
+        throw new IllegalArgumentException("Invalid ID: " + id);
+    }
+
+    @Override
     public int count() {
         return dslContext.fetchCount(getTable());
     }
@@ -252,6 +276,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         return dslContext.select()
                 .from(getTable())
                 .where(condition)
+                .orderBy(getTable().getPrimaryKey() == null ? List.of() : getTable().getPrimaryKey().getFields())
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)

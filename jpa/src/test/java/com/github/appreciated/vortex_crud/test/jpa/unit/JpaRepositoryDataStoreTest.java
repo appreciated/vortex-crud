@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.test.jpa.unit;
 
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_crud.jpa.service.config.JpaRepositoryDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.datastore.JpaFieldTypeResolverService;
@@ -69,6 +71,20 @@ class JpaRepositoryDataStoreTest {
     void filteringByUnknownFieldFailsInsteadOfMatchingEveryRecord() {
         assertThrows(IllegalArgumentException.class,
                 () -> dataStore.getRecordsFromTableWhereColumnEquals("nmae", "John Doe", 0, 1));
+    }
+
+    @Test
+    void routeFiltersOnlyMatchRecordsWithTheirValue() {
+        insertTestRecord("Alice", 25);
+        insertTestRecord("Bob", 35);
+
+        List<RouteFilter<String>> byName = List.of(new StaticRouteFilter<>("name", "Bob"));
+        assertEquals(List.of(35), dataStore.getRecordsFromTableWhereFiltersEqual(byName, 0, 10).stream().map(TestEntity::getAge).toList());
+        assertEquals(1, dataStore.countWhereFiltersEqual(byName));
+
+        List<RouteFilter<String>> withoutValue = List.of(new StaticRouteFilter<>("name", null));
+        assertEquals(List.of(), dataStore.getRecordsFromTableWhereFiltersEqual(withoutValue, 0, 10));
+        assertEquals(0, dataStore.countWhereFiltersEqual(withoutValue));
     }
 
     @Test

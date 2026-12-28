@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.entity.data_store;
 
+import java.util.function.BiFunction;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -50,6 +51,16 @@ public class HookValidationException extends RuntimeException {
 
     public static HookValidationException forFieldKey(Object fieldKey, String i18nKey, Object... parameters) {
         return new HookValidationException(i18nKey, Map.of(fieldKey, i18nKey), parameters);
+    }
+
+    /** Copy with plain texts for callers without a view. */
+    public HookValidationException translated(BiFunction<String, Object[], String> translator) {
+        if (keyParameters == null) {
+            return this;
+        }
+        Map<Object, String> translatedErrors = new LinkedHashMap<>();
+        fieldErrors.forEach((field, key) -> translatedErrors.put(field, translator.apply(key, keyParameters)));
+        return new HookValidationException(translator.apply(getMessage(), keyParameters), translatedErrors);
     }
 
     /** The message in the language of the given component. */

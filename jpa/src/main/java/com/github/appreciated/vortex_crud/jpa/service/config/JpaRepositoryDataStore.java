@@ -377,6 +377,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     @Override
     public int countWhereFiltersEqual(java.util.List<RouteFilter<String>> filters) {
+        if (hasFilterWithoutValue(filters)) {
+            return 0;
+        }
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
@@ -385,14 +388,20 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     @Override
     public List<ModelClass> getRecordsFromTableWhereFiltersEqual(java.util.List<RouteFilter<String>> filters, int offset, int limit) {
+        if (hasFilterWithoutValue(filters)) {
+            return List.of();
+        }
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return repository.findAll(example, Pageable.ofSize(limit).withPage(offset / limit)).getContent();
+        return repository.findAll(example, PageRequest.of(offset / limit, limit, Sort.by(idField.getName()))).getContent();
     }
 
     @Override
     public List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqual(String searchField, Object searchValue, java.util.List<RouteFilter<String>> filters, int offset, int limit) {
+        if (hasFilterWithoutValue(filters)) {
+            return List.of();
+        }
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
@@ -401,10 +410,18 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     @Override
     public int countWhereColumnLikeAndFiltersEqual(String searchField, String searchValue, java.util.List<RouteFilter<String>> filters) {
+        if (hasFilterWithoutValue(filters)) {
+            return 0;
+        }
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return (int) repository.count(example);
+    }
+
+    /** Query by example skips null values, so such a filter would match every record. */
+    private boolean hasFilterWithoutValue(List<RouteFilter<String>> filters) {
+        return filters != null && filters.stream().anyMatch(filter -> filter.value() == null);
     }
 
     private ExampleMatcher configureProbeAndMatcher(ModelClass probe, ExampleMatcher matcher, String searchField, Object searchValue, java.util.List<RouteFilter<String>> filters) {
@@ -428,10 +445,43 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                     matcher = matcher.withMatcher(filter.field(), propertyMatcher);
                 }
             }
-            return matcher;
+            return matcher.withIgnorePaths(propertiesExcept(searchField, filters));
         } catch (Exception e) {
             throw new RuntimeException("Error configuring probe", e);
         }
+    }
+
+    /** Primitive and preset properties of the probe are never null and would otherwise restrict the result. */
+    private String[] propertiesExcept(String searchField, List<RouteFilter<String>> filters) {
+        Set<String> names = new HashSet<>();
+        for (Class<?> type = getModelClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                names.add(field.getName());
+            }
+        }
+        names.remove(searchField);
+        if (filters != null) {
+            filters.forEach(filter -> names.remove(filter.field()));
+        }
+        return names.toArray(String[]::new);
+    }
+
+    @Override
+    public String getIdField() {
+        return idField.getName();
+    }
+
+    @Override
+    public Object parseId(String id) {
+        return convertToFieldType(id, idField.getType());
+    }
+
+    /** Within a request or transaction the entity is managed, so repeated reads return the changed instance. */
+    @Override
+    public ModelClass copyForUpdate(ModelClass entity) {
+        ModelClass copy = newInstance();
+        org.springframework.beans.BeanUtils.copyProperties(entity, copy);
+        return copy;
     }
 
     public Collection<java.lang.reflect.Field> getFields() {

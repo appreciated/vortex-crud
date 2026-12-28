@@ -46,6 +46,11 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
      */
     private NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration;
 
+    /** Resources published to API clients by their public name. */
+    @Builder.Default
+    @lombok.NonNull
+    private Map<String, ApiResource<ModelClass, FieldType, RepositoryType>> apiResources = Map.of();
+
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
@@ -53,6 +58,6 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        Map<String, RouteRenderer<?, ?, ?>> routes,
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
         this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects, versioning, auditing,
-                routes, Set.of(), notificationPanelConfiguration);
+                routes, Set.of(), notificationPanelConfiguration, Map.of());
     }
 }

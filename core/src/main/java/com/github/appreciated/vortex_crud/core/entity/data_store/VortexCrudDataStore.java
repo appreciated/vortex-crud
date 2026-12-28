@@ -15,6 +15,15 @@ import java.util.List;
 public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBaseDataStore<ModelClass> {
 
     /**
+     * Gets the field that identifies a record.
+     *
+     * @throws UnsupportedOperationException if this datastore has no single ID field
+     */
+    default FieldType getIdField() {
+        throw new UnsupportedOperationException("This datastore does not have a single ID field");
+    }
+
+    /**
      * Updates the record by ID only if the stored field still equals the expected value.
      * Implementations must check the condition in the same database operation as the update.
      *
