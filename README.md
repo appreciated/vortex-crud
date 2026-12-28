@@ -750,29 +750,41 @@ Complement to export functionality:
 
 ## 🔌 API & Integration
 
+### Resource Layer
+**Impact**: High | **Effort**: High
+
+A shared, UI-independent basis for REST, GraphQL and MCP. Forms bind database records directly, which is fine on the server but must not become a public contract. A resource describes what an application offers to the outside, much like a route does for the UI:
+- Publish resources explicitly, each with a list of its fields. Nothing is exposed by default
+- Exchange plain field/value data instead of records or entities, and reject unknown and read-only fields
+- Give fields a public name that defaults to the column name, so that columns can be renamed without breaking clients
+- Apply roles, record filters, required fields and validators in one place. Today they only take effect in routes and forms, which should use the same rules instead of defining them twice
+- Write through the data store, so that hooks and workflows stay in force
+
+Business operations with their own shape, such as placing an order across several tables, stay in the application.
+
+**First step**: One read-only resource in one example, then writes.
+
 ### REST API Generation
 **Impact**: High | **Effort**: High
 
-Auto-generate REST endpoints from data stores:
+Auto-generate REST endpoints from the [resource layer](#resource-layer):
 - OpenAPI/Swagger documentation
-- Configurable endpoint exposure
 - JWT authentication
 - Rate limiting and throttling
 - API versioning
 - CORS configuration
-- Request/response transformers
 
 ### MCP Server for AI Agents
 **Impact**: High | **Effort**: Medium
 
 Let agents work with an application through the [Model Context Protocol](https://modelcontextprotocol.io), as an opt-in module. The configuration already describes the fields, validators, roles and workflows, so applications should not have to write tools by hand:
-- Generate search, read, create, update and delete tools from the configured data stores, exposed per data store and read-only by default
-- Derive tool schemas from the field configuration, including select values, required fields and references
+- Generate search, read, create, update and delete tools from the published resources, read-only by default
+- Derive tool schemas from the resource fields, including select values, required fields and references
 - Offer the allowed workflow transitions of a record as tools and return check failures as structured errors
 - Let applications register their own tools for business operations such as placing an order
 - Act on behalf of an authenticated user and record agent writes in the audit log
 
-**Prerequisite**: Roles and record scopes are enforced in routes and forms today. They must be enforced at the data access boundary first, because an MCP client bypasses the UI.
+**Prerequisite**: The [resource layer](#resource-layer), because an MCP client bypasses the UI and its checks.
 
 **Value**: Every `vortex-crud` application becomes usable by agents through configuration alone, under the same rules as its users.
 
@@ -790,7 +802,7 @@ Let agents work with an application through the [Model Context Protocol](https:/
 **Impact**: Medium | **Effort**: High
 
 Optional GraphQL endpoint generation:
-- Schema generation from data stores
+- Schema generation from the [resource layer](#resource-layer)
 - Query and mutation resolvers
 - Filtering and pagination
 - Real-time subscriptions
