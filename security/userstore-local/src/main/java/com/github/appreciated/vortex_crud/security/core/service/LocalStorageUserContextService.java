@@ -14,7 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Service for resolving user context and roles in a local storage scenario.
@@ -83,9 +82,10 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return Collections.emptyList();
         }
 
-        return Stream.concat(
-                roles.stream().filter(SimpleGrantedAuthority.class::isInstance).map(SimpleGrantedAuthority.class::cast),
-                signInRoles()).toList();
+        return roles.stream()
+                .filter(SimpleGrantedAuthority.class::isInstance)
+                .map(SimpleGrantedAuthority.class::cast)
+                .toList();
     }
 
     /**
@@ -133,17 +133,9 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return Collections.emptySet();
         }
 
-        return Stream.concat(resolveRolesForEntity(userEntity).stream(), signInRoles())
+        return resolveRolesForEntity(userEntity).stream()
                 .map(SimpleGrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
-    }
-
-    private Stream<SimpleGrantedAuthority> signInRoles() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || getIdentityAndAccessManagement().externalLogin() == null) {
-            return Stream.empty();
-        }
-        return authentication.getAuthorities().stream().map(authority -> new SimpleGrantedAuthority(authority.getAuthority()));
     }
 
     private IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> getIdentityAndAccessManagement() {

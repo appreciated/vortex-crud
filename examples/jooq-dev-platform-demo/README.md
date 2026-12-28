@@ -66,7 +66,9 @@ curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/j
   -d '{"query": "{ issues(size: 5) { total items { number title state } } }"}' http://localhost:8082/api/graphql
 ```
 
-The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again. Private repositories are visible to every signed-in user with a role, in the user interface as well.
+The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again.
+
+Private repositories and everything in them are only visible to administrators, their owner, their collaborators and members of their organization. This applies to the user interface, both APIs and Git over SSH.
 
 ## Sign in with Keycloak
 
@@ -77,7 +79,7 @@ cd examples/jooq-dev-platform-demo && podman compose up -d keycloak && cd ../..
 ./gradlew :examples:jooq-dev-platform-demo:bootRun --args='--server.port=8082 --spring.profiles.active=keycloak'
 ```
 
-Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have no rights, because API clients only get roles from the user table.
+Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in.
 
 If you started an older version of this Keycloak before, recreate its container so that it imports the changed realm.
 

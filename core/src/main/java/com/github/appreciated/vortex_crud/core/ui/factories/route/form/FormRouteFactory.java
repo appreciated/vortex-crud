@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.form;
 
+import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -105,6 +106,9 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             // Traditional mode: fetch by ID from URL path
             String lastSegment = routeResolver.getLastSegment();
             entity = dataStore.getRecordById(lastSegment);
+            if (entity == null) {
+                throw new NotFoundException();
+            }
         }
 
         java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, routeRenderer, routeRenderer.fields(), entity, context, tables, binder, form);

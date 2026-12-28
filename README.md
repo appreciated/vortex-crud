@@ -510,11 +510,11 @@ vortex-crud.oidc.roles-claim=realm_access.roles
 vortex-crud.oidc.username-claim=preferred_username
 ```
 
-The user table stays, because permissions and other records refer to it. Name the column for the permanent ID at the provider, and the claims for further fields:
+The user table stays, because permissions and other records refer to it. Name the columns for the permanent ID at the provider and for the roles, and the claims for further fields:
 
 ```java
 LocalIdentityAndAccessManagement.builder()
-    .externalLogin(new ExternalLogin<>(USERS.EXTERNAL_ID, Map.of(
+    .externalLogin(new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, Map.of(
         USERS.FIRST_NAME, "given_name",
         USERS.LAST_NAME, "family_name")))
 ```
@@ -522,16 +522,24 @@ LocalIdentityAndAccessManagement.builder()
 - **Users** are created at their first sign-in and then found by the permanent ID, even if their name changes at the provider. If the username already belongs to a local user, the sign-in is rejected. To connect existing users, fill in their ID column.
 - **Roles** come from the provider at every sign-in, in addition to roles in the user table. They must have the names in `availableRoles`; others are ignored. Without any role, the sign-in is rejected. The provider has to put them into the ID token or the user info, which Keycloak doesn't do by default.
 - **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
-- **API clients** still need a local password or API key, and only get the roles from the user table.
+- **API clients** still need an API key or local password. They have the roles of the last sign-in, so revoke the keys of people who leave.
 
 [Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
 
-For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users yourself. Many SAML and LDAP directories can also be connected through Keycloak.
+For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users with their roles yourself. Many SAML and LDAP directories can also be connected through Keycloak.
 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
 - **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
+- **Record Level** (jOOQ only): Pass a condition to the datastore. It limits which records a user can read, update and delete, in every route, search, selection and API that uses this datastore:
+
+```java
+new JooqDataStore<>(PROJECTS.getRecordType(), dsl, new DataStoreHooks<>(),
+        () -> PROJECTS.OWNER_ID.eq(currentUserId()))
+```
+
+The condition is evaluated for every query. Your own jOOQ queries don't use it, and background tasks need their own datastore without it. [Mergeyard](examples/jooq-dev-platform-demo) hides private repositories and everything in them this way.
 
 ### User Entity Example
 
@@ -679,9 +687,13 @@ The codebase must hold up to the scrutiny of teams building their company tools 
 - Hard review pass over core: remove leftover exploratory comments, dead code, and unused classes
 - Broader unit test coverage for core behaviors (data binding, route resolution, RBAC checks, dynamic fields, workflows) — not just browser tests
 - Extend the startup validation, which already covers select keys, undeclared roles and i18n keys, to field/DB type mismatches
-- Run the browser tests in CI, which currently skips them with `-PrunUiTests=false`
 
 **Value**: Trust is the product. A framework that asks teams to build on it gets judged on exactly this.
+
+### Smaller Demo Configurations
+**Impact**: Medium | **Effort**: Medium | **Priority**: Low
+
+Some demos describe the whole application in one class, up to 1,500 lines in Mergeyard. Split them into pieces that are easy to read, such as one per area with its datastores, forms and routes.
 
 ### Honest Runtime Typing
 **Impact**: High | **Effort**: Medium
@@ -798,18 +810,11 @@ Modern UX improvement for quick edits. Route models already have an `inlineEdit`
 - Inline node editing
 - Breadcrumb navigation
 
-### Dashboard Route
-**Impact**: High | **Effort**: High
+### Responsive Dashboard Grid
+**Impact**: Medium | **Effort**: Low
 
-Configurable analytics and overview pages:
-- Widget-based layout system
-- Metric cards (counts, sums, averages)
-- Chart widgets based on the existing Vega-Lite module
-- Recent activity feeds
-- Quick action buttons
-- Responsive grid layout
-
-**Value**: High visibility feature. Great for demos and marketing.
+Dashboards differ too much between applications for a route type of their own. They stay custom pages, and the [Vega-Lite module](charts/vega-lite/README.md) supplies the layout. Mergeyard and Slotwell already use its responsive CSS grid for metrics and charts. Still open:
+- Rename the styles, which are still called `demo-dashboard`, and document them as supported API
 
 ### Report Route
 **Impact**: Medium | **Effort**: Medium
@@ -870,7 +875,7 @@ Complement to export functionality:
 ### Advanced Authorization
 - **Permission inheritance**: Hierarchical role structures
 - **Field-level permissions**: Hide fields based on roles (`readOnlyForRoles` already makes them read-only)
-- **Row-level security**: Filter data based on user context
+- **[Record-level permissions](#granular-permissions) with JPA**: Today, only the jOOQ datastore can limit records per user
 - **Dynamic permissions**: Rules evaluated at runtime
 - **Audit trail**: Track who accessed/modified what data
 

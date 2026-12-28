@@ -67,7 +67,7 @@ jooq {
                 forcedTypes {
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Visibilities"
                         includeExpression = "repository.visibility"
                         includeTypes = "VARCHAR"
                     }
@@ -85,7 +85,7 @@ jooq {
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Priorities"
                         includeExpression = "issue.priority"
                         includeTypes = "VARCHAR"
                     }

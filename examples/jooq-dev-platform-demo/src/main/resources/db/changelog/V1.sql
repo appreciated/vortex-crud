@@ -699,3 +699,10 @@ INSERT INTO user_api_key (user_id, title, key_hash) VALUES
 -- changeset mergeyard:external-login
 ALTER TABLE users ADD COLUMN external_id VARCHAR(255);
 CREATE UNIQUE INDEX idx_users_external_id ON users (external_id);
+
+-- changeset mergeyard:external-roles
+ALTER TABLE users ADD COLUMN external_roles VARCHAR(255);
+
+-- changeset mergeyard:unique-slugs
+-- The files of a repository are found by its slug
+CREATE UNIQUE INDEX idx_repository_slug ON repository (slug);

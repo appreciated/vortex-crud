@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.view;
 
+import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
@@ -34,6 +35,9 @@ public class CustomViewFactoryRouteFactory<ModelClass, FieldType, RepositoryType
             // Traditional mode: fetch by ID from URL path
             String lastSegment = routeResolver.getLastSegment();
             entity = dataStore.getRecordById(lastSegment);
+            if (entity == null) {
+                throw new NotFoundException();
+            }
         }
 
         return routeRenderer.viewFactory().create(entity);

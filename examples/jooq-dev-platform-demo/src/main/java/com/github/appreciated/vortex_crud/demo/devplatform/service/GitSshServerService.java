@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.service;
 
+import com.github.appreciated.vortex_crud.demo.devplatform.security.RepositoryAccess;
+import org.jooq.impl.DSL;
+import org.apache.sshd.common.AttributeRepository;
+import java.util.Optional;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UserSshKeyRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import jakarta.annotation.PostConstruct;
@@ -21,6 +25,7 @@ import java.nio.file.Path;
 import java.security.PublicKey;
 import java.util.List;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.REPOSITORY;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
 
 /**
@@ -37,6 +42,9 @@ public class GitSshServerService {
 
     private static final Logger log = LoggerFactory.getLogger(GitSshServerService.class);
 
+    private static final AttributeRepository.AttributeKey<Integer> USER_ID = new AttributeRepository.AttributeKey<>();
+
+    private final DSLContext dsl;
     private final JooqDataStore<UserSshKeyRecord> sshKeyStore;
     private final GitService gitService;
     private final boolean enabled;
@@ -49,6 +57,7 @@ public class GitSshServerService {
             GitService gitService,
             @Value("${devplatform.ssh.enabled:false}") boolean enabled,
             @Value("${devplatform.ssh.port:2222}") int configuredPort) {
+        this.dsl = dsl;
         this.sshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl);
         this.gitService = gitService;
         this.enabled = enabled;
@@ -70,15 +79,29 @@ public class GitSshServerService {
         sshd.setHost("127.0.0.1");
         sshd.setPort(port);
         sshd.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(hostKeyPath));
-        sshd.setPublickeyAuthenticator((username, incomingKey, session) -> isAuthorizedKey(incomingKey));
-        sshd.setCommandFactory(new GitPackCommandFactory(GitLocationResolver.constantPath(reposRoot)));
+        sshd.setPublickeyAuthenticator((username, incomingKey, session) -> {
+            Optional<Integer> owner = findKeyOwner(incomingKey);
+            owner.ifPresent(userId -> session.setAttribute(USER_ID, userId));
+            return owner.isPresent();
+        });
+        sshd.setCommandFactory(new GitPackCommandFactory((command, args, session, fileSystem) -> {
+            requireVisibleRepository(args[args.length - 1], session.getAttribute(USER_ID));
+            return reposRoot;
+        }));
         sshd.start();
         log.info("Dev Platform Git SSH server listening on 127.0.0.1:{}", sshd.getPort());
     }
 
-    public boolean isAuthorizedKey(PublicKey incomingKey) {
+    private void requireVisibleRepository(String path, Integer userId) throws IOException {
+        String slug = path.replaceAll("^/+|(\\.git)?/*$", "");
+        if (!dsl.fetchExists(REPOSITORY, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.visibleTo(DSL.val(userId))))) {
+            throw new IOException("Repository not found");
+        }
+    }
+
+    public Optional<Integer> findKeyOwner(PublicKey incomingKey) {
         if (incomingKey == null) {
-            return false;
+            return Optional.empty();
         }
         List<UserSshKeyRecord> storedKeys = sshKeyStore.getRecordsFromTable(0, 1000);
         for (UserSshKeyRecord record : storedKeys) {
@@ -90,13 +113,13 @@ public class GitSshServerService {
                 AuthorizedKeyEntry entry = AuthorizedKeyEntry.parseAuthorizedKeyEntry(raw.trim());
                 PublicKey authorized = entry.resolvePublicKey(null, null);
                 if (authorized != null && KeyUtils.compareKeys(authorized, incomingKey)) {
-                    return true;
+                    return Optional.of(record.getUserId());
                 }
             } catch (Exception e) {
                 log.debug("Ignoring unparseable SSH key id={}: {}", record.getId(), e.getMessage());
             }
         }
-        return false;
+        return Optional.empty();
     }
 
     public int getBoundPort() {

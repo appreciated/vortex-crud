@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.jooq.UpdatableRecord;
+import org.jooq.Condition;
+import java.util.function.Supplier;
+import com.github.appreciated.vortex_crud.demo.devplatform.security.RepositoryAccess;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -50,6 +54,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.*;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.security.RepositoryAccess.inVisibleRepository;
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.jooq.impl.DSL.coalesce;
@@ -110,11 +115,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
-        JooqDataStore<RepositoryRecord> repositoryStore = new JooqDataStore<>(REPOSITORY.getRecordType(), dsl);
+        JooqDataStore<RepositoryRecord> repositoryStore = new JooqDataStore<>(REPOSITORY.getRecordType(), dsl,
+                DataStoreHooks.<RepositoryRecord>builder().beforeCreate(this::completeNewRepository).build(), RepositoryAccess::visibleRepositories);
         JooqDataStore<RepositoryStarRecord> repositoryStarStore = new JooqDataStore<>(REPOSITORY_STAR.getRecordType(), dsl);
-        JooqDataStore<WikiPageRecord> wikiPageStore = new JooqDataStore<>(WIKI_PAGE.getRecordType(), dsl);
-        JooqDataStore<GitCommitRecord> gitCommitStore = new JooqDataStore<>(GIT_COMMIT.getRecordType(), dsl);
-        JooqDataStore<GitBranchRecord> gitBranchStore = new JooqDataStore<>(GIT_BRANCH.getRecordType(), dsl);
+        JooqDataStore<WikiPageRecord> wikiPageStore = visible(WIKI_PAGE.getRecordType(), () -> inVisibleRepository(WIKI_PAGE.REPOSITORY_ID));
+        JooqDataStore<GitCommitRecord> gitCommitStore = visible(GIT_COMMIT.getRecordType(), () -> inVisibleRepository(GIT_COMMIT.REPOSITORY_ID));
+        JooqDataStore<GitBranchRecord> gitBranchStore = visible(GIT_BRANCH.getRecordType(), () -> inVisibleRepository(GIT_BRANCH.REPOSITORY_ID));
 
         // Notification Hooks
         DataStoreHooks<IssueRecord> issueHooks = DataStoreHooks.<IssueRecord>builder()
@@ -186,7 +192,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 })
                 .build();
 
-        var issueStore = JooqWorkflowDataStore.of(new JooqDataStore<>(ISSUE.getRecordType(), dsl, issueHooks), ISSUE.STATE,
+        var issueStore = JooqWorkflowDataStore.of(new JooqDataStore<>(ISSUE.getRecordType(), dsl, issueHooks, () -> inVisibleRepository(ISSUE.REPOSITORY_ID)), ISSUE.STATE,
                 StateWorkflow.<IssueState, IssueRecord>builder()
                         .transition(IssueState.OPEN, IssueState.IN_PROGRESS)
                         .transition(IssueState.OPEN, IssueState.CLOSED)
@@ -194,18 +200,18 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .transition(IssueState.IN_PROGRESS, IssueState.CLOSED)
                         .transition(IssueState.CLOSED, IssueState.OPEN)
                         .build(), transactions);
-        JooqDataStore<PullRequestRecord> pullRequestStore = new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks);
+        JooqDataStore<PullRequestRecord> pullRequestStore = new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks, () -> inVisibleRepository(PULL_REQUEST.REPOSITORY_ID));
         JooqDataStore<OrganizationRecord> organizationStore = new JooqDataStore<>(ORGANIZATION.getRecordType(), dsl);
-        JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
-        JooqDataStore<LabelRecord> labelStore = new JooqDataStore<>(LABEL.getRecordType(), dsl);
-        JooqDataStore<CommentRecord> commentStore = new JooqDataStore<>(COMMENT.getRecordType(), dsl);
-        JooqDataStore<IssueLabelRecord> issueLabelStore = new JooqDataStore<>(ISSUE_LABEL.getRecordType(), dsl);
-        JooqDataStore<PullRequestLabelRecord> pullRequestLabelStore = new JooqDataStore<>(PULL_REQUEST_LABEL.getRecordType(), dsl);
+        JooqDataStore<MilestoneRecord> milestoneStore = visible(MILESTONE.getRecordType(), () -> inVisibleRepository(MILESTONE.REPOSITORY_ID));
+        JooqDataStore<LabelRecord> labelStore = visible(LABEL.getRecordType(), () -> inVisibleRepository(LABEL.REPOSITORY_ID));
+        JooqDataStore<CommentRecord> commentStore = visible(COMMENT.getRecordType(), RepositoryAccess::visibleComments);
+        JooqDataStore<IssueLabelRecord> issueLabelStore = visible(ISSUE_LABEL.getRecordType(), () -> inVisibleRepository(ISSUE_LABEL.ISSUE_ID, ISSUE.ID, ISSUE.REPOSITORY_ID));
+        JooqDataStore<PullRequestLabelRecord> pullRequestLabelStore = visible(PULL_REQUEST_LABEL.getRecordType(), () -> inVisibleRepository(PULL_REQUEST_LABEL.PULL_REQUEST_ID, PULL_REQUEST.ID, PULL_REQUEST.REPOSITORY_ID));
         JooqDataStore<OrganizationMemberRecord> organizationMemberStore = new JooqDataStore<>(ORGANIZATION_MEMBER.getRecordType(), dsl);
-        JooqDataStore<RepositoryCollaboratorRecord> repositoryCollaboratorStore = new JooqDataStore<>(REPOSITORY_COLLABORATOR.getRecordType(), dsl);
+        JooqDataStore<RepositoryCollaboratorRecord> repositoryCollaboratorStore = visible(REPOSITORY_COLLABORATOR.getRecordType(), () -> inVisibleRepository(REPOSITORY_COLLABORATOR.REPOSITORY_ID));
         JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
-        JooqDataStore<ReleaseRecord> releaseStore = new JooqDataStore<>(RELEASE.getRecordType(), dsl);
-        JooqDataStore<ReleaseAssetRecord> releaseAssetStore = new JooqDataStore<>(RELEASE_ASSET.getRecordType(), dsl);
+        JooqDataStore<ReleaseRecord> releaseStore = visible(RELEASE.getRecordType(), () -> inVisibleRepository(RELEASE.REPOSITORY_ID));
+        JooqDataStore<ReleaseAssetRecord> releaseAssetStore = visible(RELEASE_ASSET.getRecordType(), () -> inVisibleRepository(RELEASE_ASSET.RELEASE_ID, RELEASE.ID, RELEASE.REPOSITORY_ID));
         DataStoreHooks<PipelineRecord> pipelineHooks = DataStoreHooks.<PipelineRecord>builder()
                 .beforeCreate(record -> {
                     if (record.getDefinitionYaml() != null && !record.getDefinitionYaml().isBlank()) {
@@ -226,10 +232,10 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     }
                 })
                 .build();
-        JooqDataStore<PipelineJobRecord> pipelineJobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
-        var pipelineStore = PipelineWorkflow.guard(new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks),
+        JooqDataStore<PipelineJobRecord> pipelineJobStore = visible(PIPELINE_JOB.getRecordType(), () -> inVisibleRepository(PIPELINE_JOB.PIPELINE_ID, PIPELINE.ID, PIPELINE.REPOSITORY_ID));
+        var pipelineStore = PipelineWorkflow.guard(new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks, () -> inVisibleRepository(PIPELINE.REPOSITORY_ID)),
                 pipelineJobStore, notificationStore, transactions);
-        JooqDataStore<PipelineSecretRecord> pipelineSecretStore = new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl);
+        JooqDataStore<PipelineSecretRecord> pipelineSecretStore = visible(PIPELINE_SECRET.getRecordType(), () -> inVisibleRepository(PIPELINE_SECRET.REPOSITORY_ID));
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
                 .beforeCreate(record -> validateAndFingerprintSshKey(record))
@@ -1370,7 +1376,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "developer"))
                         .externalLogin(keycloakLogin
-                                ? new ExternalLogin<>(USERS.EXTERNAL_ID, Map.of(USERS.FIRST_NAME, "given_name", USERS.LAST_NAME, "family_name"))
+                                ? new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, Map.of(USERS.FIRST_NAME, "given_name", USERS.LAST_NAME, "family_name"))
                                 : null)
                         .signUpEnabled(true)
                         .loginView(DemoLoginView.class)
@@ -1463,14 +1469,29 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
     }
 
+    private <R extends UpdatableRecord<R>> JooqDataStore<R> visible(Class<R> recordType, Supplier<Condition> visibleRecords) {
+        return new JooqDataStore<>(recordType, dsl, new DataStoreHooks<>(), visibleRecords);
+    }
+
+    /** Otherwise nobody could see a new private repository without an organization. */
+    private void completeNewRepository(RepositoryRecord repository) {
+        if (repository.getOwnerId() == null) {
+            repository.setOwnerId(currentUserId());
+        }
+    }
+
+    private Integer currentUserId() {
+        var user = SecurityContextHolder.getContext().getAuthentication();
+        return user == null ? null : dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(user.getName())).fetchOne(USERS.ID);
+    }
+
     private void completeNewIssue(IssueRecord issue) {
         if (issue.getIssueNumber() == null) {
             issue.setIssueNumber(dsl.select(coalesce(max(ISSUE.ISSUE_NUMBER), 0).plus(1)).from(ISSUE)
                     .where(ISSUE.REPOSITORY_ID.eq(issue.getRepositoryId())).fetchSingle().value1());
         }
-        var user = SecurityContextHolder.getContext().getAuthentication();
-        if (issue.getAuthorId() == null && user != null) {
-            issue.setAuthorId(dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(user.getName())).fetchOne(USERS.ID));
+        if (issue.getAuthorId() == null) {
+            issue.setAuthorId(currentUserId());
         }
         if (issue.getState() == null) {
             issue.setState(IssueState.OPEN);

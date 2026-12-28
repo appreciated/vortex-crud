@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
+import java.util.stream.Stream;
 import com.github.appreciated.vortex_crud.core.config.model.ApiKeys;
 import com.github.appreciated.vortex_crud.core.config.model.ExternalLogin;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
@@ -45,44 +46,26 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
 
     @Override
     public List<SimpleGrantedAuthority> resolveRolesForEntity(ReflectionService<FieldType> reflectionService, Object userEntity) {
-        if (roleResolutionStrategy == null) {
-            return Collections.emptyList();
-        }
-        // Pass null as targetEntity to get global roles only
-        Collection<? extends GrantedAuthority> roles = roleResolutionStrategy.resolveRoles(reflectionService, userEntity, null);
-        return roles.stream()
-                .map(ga -> new SimpleGrantedAuthority(Objects.requireNonNull(ga.getAuthority())))
-                .toList();
+        return Stream.concat(assignedRoles(reflectionService, userEntity, null), externalRoles(reflectionService, userEntity)).toList();
     }
 
     @Override
     public List<? extends Serializable> resolveRolesForTarget(ReflectionService<FieldType> reflectionService, Object userEntity, Object targetEntity) {
-        if (roleResolutionStrategy == null) {
-            return Collections.emptyList();
-        }
+        List<SimpleGrantedAuthority> globalRoles = resolveRolesForEntity(reflectionService, userEntity);
+        return targetEntity == null ? globalRoles
+                : Stream.concat(globalRoles.stream(), assignedRoles(reflectionService, userEntity, targetEntity)).toList();
+    }
 
-        // Get global roles (targetEntity = null)
-        Collection<? extends GrantedAuthority> globalRoles = roleResolutionStrategy.resolveRoles(reflectionService, userEntity, null);
+    /** @param targetEntity null for the global roles */
+    private Stream<SimpleGrantedAuthority> assignedRoles(ReflectionService<FieldType> reflectionService, Object userEntity, Object targetEntity) {
+        return roleResolutionStrategy == null ? Stream.empty()
+                : roleResolutionStrategy.resolveRoles(reflectionService, userEntity, targetEntity).stream()
+                        .map(role -> new SimpleGrantedAuthority(Objects.requireNonNull(role.getAuthority())));
+    }
 
-        // If no targetEntity provided, return global roles only
-        if (targetEntity == null) {
-            return globalRoles.stream()
-                    .map(ga -> new SimpleGrantedAuthority(Objects.requireNonNull(ga.getAuthority())))
-                    .toList();
-        }
-
-        // Get entity-specific roles (with targetEntity)
-        Collection<? extends GrantedAuthority> entityRoles = roleResolutionStrategy.resolveRoles(reflectionService, userEntity, targetEntity);
-
-        // Combine global and entity-specific roles
-        List<SimpleGrantedAuthority> combined = new ArrayList<>();
-        for (GrantedAuthority ga : globalRoles) {
-            combined.add(new SimpleGrantedAuthority(Objects.requireNonNull(ga.getAuthority())));
-        }
-        for (GrantedAuthority ga : entityRoles) {
-            combined.add(new SimpleGrantedAuthority(Objects.requireNonNull(ga.getAuthority())));
-        }
-        return combined;
+    private Stream<SimpleGrantedAuthority> externalRoles(ReflectionService<FieldType> reflectionService, Object userEntity) {
+        String roles = externalLogin == null ? null : reflectionService.getString(userEntity, externalLogin.rolesField());
+        return roles == null || roles.isBlank() ? Stream.empty() : Arrays.stream(roles.split(",")).map(SimpleGrantedAuthority::new);
     }
 
     @Override

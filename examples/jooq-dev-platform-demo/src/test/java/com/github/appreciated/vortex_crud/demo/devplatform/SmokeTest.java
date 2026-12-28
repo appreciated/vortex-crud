@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.io.CleanupMode;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.ListRoute;
@@ -21,6 +26,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,8 +90,8 @@ class SmokeTest {
         KeyPair registeredPair = kpg.generateKeyPair();
         KeyPair unknownPair = kpg.generateKeyPair();
 
-        assertFalse(gitSshServerService.isAuthorizedKey(registeredPair.getPublic()));
-        assertFalse(gitSshServerService.isAuthorizedKey(unknownPair.getPublic()));
+        assertTrue(gitSshServerService.findKeyOwner(registeredPair.getPublic()).isEmpty());
+        assertTrue(gitSshServerService.findKeyOwner(unknownPair.getPublic()).isEmpty());
 
         String openSshPublicKey = PublicKeyEntry.toString(registeredPair.getPublic());
         var record = dsl.newRecord(USER_SSH_KEY);
@@ -94,7 +100,38 @@ class SmokeTest {
         record.setPublicKey(openSshPublicKey);
         record.store();
 
-        assertTrue(gitSshServerService.isAuthorizedKey(registeredPair.getPublic()));
-        assertFalse(gitSshServerService.isAuthorizedKey(unknownPair.getPublic()));
+        assertTrue(gitSshServerService.findKeyOwner(registeredPair.getPublic()).isPresent());
+        assertTrue(gitSshServerService.findKeyOwner(unknownPair.getPublic()).isEmpty());
+    }
+
+    @Test
+    void privateRepositoriesCanOnlyBeClonedByTheirPeople(@TempDir(cleanup = CleanupMode.NEVER) Path directory) throws Exception {
+        Path repositories = Files.createDirectories(directory.resolve("repositories"));
+        for (String slug : List.of("demo-repo", "data-pipeline")) {
+            new GitService(repositories).initBareRepository(slug);
+        }
+        String owner = registerSshKey(1, directory.resolve("owner"));
+        String stranger = registerSshKey(3, directory.resolve("stranger"));
+        gitSshServerService.start(0, repositories, directory.resolve("hostkey.ser"));
+        try {
+            assertEquals(0, listRemote(directory, stranger, "demo-repo"));
+            assertEquals(0, listRemote(directory, owner, "data-pipeline"));
+            assertNotEquals(0, listRemote(directory, stranger, "data-pipeline"));
+            assertNotEquals(0, listRemote(directory, stranger, "demo-repo/../data-pipeline"));
+        } finally {
+            gitSshServerService.stop();
+        }
+    }
+
+    private String registerSshKey(int userId, Path file) throws Exception {
+        KeyPair pair = GitSshRoundtripIntegrationTest.generateRsaKeyPair();
+        dsl.insertInto(USER_SSH_KEY).set(USER_SSH_KEY.USER_ID, userId).set(USER_SSH_KEY.TITLE, "Test")
+                .set(USER_SSH_KEY.PUBLIC_KEY, PublicKeyEntry.toString(pair.getPublic())).execute();
+        return GitSshRoundtripIntegrationTest.buildGitSshCommand(GitSshRoundtripIntegrationTest.writePkcs8PrivateKey(file, pair));
+    }
+
+    private int listRemote(Path directory, String sshCommand, String path) throws Exception {
+        String url = "ssh://git@127.0.0.1:" + gitSshServerService.getBoundPort() + "/" + path;
+        return GitSshRoundtripIntegrationTest.runGit(directory, sshCommand, "ls-remote", url).exitCode();
     }
 }

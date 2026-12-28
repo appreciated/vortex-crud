@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jooq.unit;
 
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
@@ -175,5 +176,41 @@ class JooqDataStoreTest {
         hookedStore.deleteRecord(hookedStore.getRecordById(id));
 
         assertEquals(2, calls.get());
+    }
+
+    @Test
+    void recordsOutsideTheVisibleOnesCannotBeReadOrChanged() {
+        insert("Visible", 10);
+        Object hidden = insert("Hidden", 20);
+        TestTableRecord hiddenRecord = dataStore.getRecordById(hidden);
+        JooqDataStore<TestTableRecord> limited = new JooqDataStore<>(TestTableRecord.class, dslContext, new DataStoreHooks<>(),
+                () -> TestTable.TEST_TABLE.NAME.eq("Visible"));
+        List<RouteFilter<TableField<TestTableRecord, ?>>> noFilters = List.of();
+
+        assertNull(limited.getRecordById(hidden));
+        assertEquals(1, limited.count());
+        assertEquals(1, limited.countWhereFiltersEqual(noFilters));
+        assertEquals(0, limited.countWhereColumnLike(TestTable.TEST_TABLE.NAME, "Hid"));
+        assertEquals(1, limited.getRecordsFromTable(0, 10).size());
+        assertEquals(1, limited.getRecordsFromTableWhereFiltersEqual(noFilters, 0, 10).size());
+        assertEquals(List.of(), limited.getRecordsFromTableWhereColumnEquals(TestTable.TEST_TABLE.AGE, 20, 0, 10));
+        assertEquals(List.of(), limited.getRecordsFromTableWhereColumnEqualsOrdered(TestTable.TEST_TABLE.AGE, 20, TestTable.TEST_TABLE.ID, 0, 10));
+        assertEquals(List.of(), limited.getRecordsFromTableWhereColumnLike(TestTable.TEST_TABLE.NAME, "Hid", 0, 10));
+        assertEquals(List.of(), limited.getRecordsFromTableWhereColumnIn(TestTable.TEST_TABLE.NAME, List.of("Hidden"), 0, 10));
+        assertEquals(List.of(), limited.getRecordsFromTableWhereColumnLikeAndFiltersEqual(TestTable.TEST_TABLE.NAME, "Hid", noFilters, 0, 10));
+        assertEquals(0, limited.countWhereColumnLikeAndFiltersEqual(TestTable.TEST_TABLE.NAME, "Hid", noFilters));
+
+        hiddenRecord.setAge(21);
+        assertThrows(IllegalArgumentException.class, () -> limited.updateRecordById(hiddenRecord));
+        assertFalse(limited.updateRecordByIdIfUnchanged(hiddenRecord, TestTable.TEST_TABLE.NAME, "Hidden"));
+        limited.deleteRecordById(hidden);
+        assertEquals(20, dataStore.getRecordById(hidden).getAge());
+    }
+
+    private Object insert(String name, int age) {
+        TestTableRecord record = dataStore.newInstance();
+        record.setName(name);
+        record.setAge(age);
+        return dataStore.insertRecord(record);
     }
 }

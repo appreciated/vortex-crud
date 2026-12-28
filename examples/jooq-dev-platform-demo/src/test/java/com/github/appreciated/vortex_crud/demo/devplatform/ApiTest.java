@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.jooq.DSLContext;
 import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -24,6 +29,9 @@ class ApiTest {
 
     private static final String MAX = "max@mustermann.de:mergeyard-demo-key-max";
     private static final String ERIKA = "erika@musterfrau.de:mergeyard-demo-key-erika";
+
+    @Autowired
+    private DSLContext dsl;
 
     @LocalServerPort
     private int port;
@@ -54,6 +62,26 @@ class ApiTest {
 
         assertEquals(200, send("PATCH", issue, ERIKA, "{\"state\": \"CLOSED\"}").statusCode());
         assertEquals(400, send("PATCH", issue, ERIKA, "{\"state\": \"IN_PROGRESS\"}").statusCode(), "Closed issues have to be reopened first");
+    }
+
+    @Test
+    void privateRepositoriesAreOnlyVisibleToTheirPeople() throws Exception {
+        String privateRepository = "/api/rest/repositories/" + dsl.select(REPOSITORY.ID).from(REPOSITORY).where(REPOSITORY.SLUG.eq("data-pipeline")).fetchSingle().value1();
+        int id = Integer.parseInt(privateRepository.substring(privateRepository.lastIndexOf('/') + 1));
+        String newIssue = "{\"repository\": " + id + ", \"title\": \"From the API\"}";
+        String issues = "/api/rest/issues?filter.repository=" + id;
+        dsl.insertInto(ISSUE).set(ISSUE.REPOSITORY_ID, id).set(ISSUE.ISSUE_NUMBER, 999).set(ISSUE.TITLE, "Secret").set(ISSUE.AUTHOR_ID, 1).execute();
+
+        assertEquals(200, send("GET", privateRepository, MAX, null).statusCode());
+        assertEquals(404, send("GET", privateRepository, ERIKA, null).statusCode());
+        assertFalse(send("GET", "/api/rest/repositories", ERIKA, null).body().contains("data-pipeline"));
+        assertEquals(0, (int) JsonPath.read(send("GET", issues, ERIKA, null).body(), "$.total"));
+        assertEquals(400, send("POST", "/api/rest/issues", ERIKA, newIssue).statusCode());
+
+        dsl.insertInto(REPOSITORY_COLLABORATOR).set(REPOSITORY_COLLABORATOR.REPOSITORY_ID, id).set(REPOSITORY_COLLABORATOR.USER_ID, 2).execute();
+        assertEquals(200, send("GET", privateRepository, ERIKA, null).statusCode());
+        assertTrue(send("GET", issues, ERIKA, null).body().contains("Secret"));
+        dsl.deleteFrom(REPOSITORY_COLLABORATOR).where(REPOSITORY_COLLABORATOR.USER_ID.eq(2)).execute();
     }
 
     @Test

@@ -43,17 +43,21 @@ class LocalOidcUserService<ModelClass, FieldType, RepositoryType> implements OAu
     OidcUser toLocalUser(OidcUser externalUser) {
         List<String> roles = roles(externalUser.getClaims());
         ModelClass user = findUser(externalLogin.idField(), externalUser.getSubject());
-        if (roles.isEmpty() && (user == null || userManagement.resolveRolesForEntity(reflectionService, user).isEmpty())) {
-            throw rejected("User '" + externalUser.getSubject() + "' has no role of this application in the claim '" + properties.rolesClaim() + "'");
+        if (user == null && !roles.isEmpty()) {
+            user = createUser(externalUser, roles);
+        } else if (user != null) {
+            // Also if the sign-in gets rejected, because the API keys of the user keep working
+            reflectionService.setValue(user, externalLogin.rolesField(), String.join(",", roles));
+            users.updateRecordById(user);
         }
-        if (user == null) {
-            user = createUser(externalUser);
+        if (user == null || userManagement.resolveRolesForEntity(reflectionService, user).isEmpty()) {
+            throw rejected("User '" + externalUser.getSubject() + "' has no role of this application in the claim '" + properties.rolesClaim() + "'");
         }
         String username = reflectionService.getString(user, userManagement.username().field());
         return new LocalOidcUser(username, roles.stream().map(SimpleGrantedAuthority::new).toList(), externalUser);
     }
 
-    private ModelClass createUser(OidcUser externalUser) {
+    private ModelClass createUser(OidcUser externalUser, List<String> roles) {
         FieldType usernameField = userManagement.username().field();
         String username = externalUser.getClaimAsString(properties.usernameClaim());
         if (username == null || username.isBlank()) {
@@ -66,6 +70,7 @@ class LocalOidcUserService<ModelClass, FieldType, RepositoryType> implements OAu
         ModelClass user = users.newInstance();
         reflectionService.setValue(user, externalLogin.idField(), externalUser.getSubject());
         reflectionService.setValue(user, usernameField, username);
+        reflectionService.setValue(user, externalLogin.rolesField(), String.join(",", roles));
         externalLogin.userFields().forEach((field, claim) -> reflectionService.setValue(user, field, externalUser.getClaimAsString(claim)));
         users.insertRecord(user);
         return user;

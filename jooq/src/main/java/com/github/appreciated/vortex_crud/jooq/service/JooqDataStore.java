@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
+import java.util.function.Supplier;
+import java.util.Objects;
 import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
@@ -23,24 +25,25 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     private final JooqVortexCrudDataStoreUtilStrategy utilStrategy;
     private final DataStoreHooks<ModelClass> hooks;
 
+    private final Supplier<Condition> visibleRecords;
+
     public JooqDataStore(Class<ModelClass> record, DSLContext dslContext) {
-        this.dslContext = dslContext;
-        if (record == null) {
-            throw new IllegalArgumentException("Table name cannot be null");
-        }
-        this.record = record;
-        this.hooks = new DataStoreHooks<>();
-        utilStrategy = new JooqVortexCrudDataStoreUtilStrategy();
+        this(record, dslContext, new DataStoreHooks<>());
     }
 
     public JooqDataStore(Class<ModelClass> record, DSLContext dslContext, DataStoreHooks<ModelClass> hooks) {
+        this(record, dslContext, hooks, DSL::noCondition);
+    }
+
+    /**
+     * @param visibleRecords limits all reads, updates and deletions, usually depending on the current user. It applies
+     *                       wherever this datastore is used, so background tasks need their own datastore without it.
+     */
+    public JooqDataStore(Class<ModelClass> record, DSLContext dslContext, DataStoreHooks<ModelClass> hooks, Supplier<Condition> visibleRecords) {
+        this.record = Objects.requireNonNull(record, "record");
         this.dslContext = dslContext;
-        if (record == null) {
-            throw new IllegalArgumentException("Table name cannot be null");
-        }
-        this.record = record;
-        assert hooks != null;
-        this.hooks = hooks;
+        this.hooks = Objects.requireNonNull(hooks, "hooks");
+        this.visibleRecords = visibleRecords;
         utilStrategy = new JooqVortexCrudDataStoreUtilStrategy();
     }
 
@@ -86,6 +89,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public List<ModelClass> getRecordsFromTable(int offset, int limit) {
         return dslContext.select()
                 .from(getTable())
+                .where(visibleRecords.get())
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)
@@ -101,7 +105,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         return dslContext.select()
                 .from(getTable())
-                .where(((Field<Object>) filterField).eq(filterValue))
+                .where(visible(((Field<Object>) filterField).eq(filterValue)))
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)
@@ -121,7 +125,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         return dslContext.select()
                 .from(getTable())
-                .where(((Field<Object>) filterField).eq(filterValue))
+                .where(visible(((Field<Object>) filterField).eq(filterValue)))
                 .orderBy(orderField.asc())
                 .limit(limit)
                 .offset(offset)
@@ -135,7 +139,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public List<ModelClass> getRecordsFromTableWhereColumnIn(TableField<ModelClass, ?> filterField, List<String> filterValues, int offset, int limit) {
         return dslContext.select()
                 .from(getTable())
-                .where(((Field<String>)filterField).in(filterValues))
+                .where(visible(((Field<String>)filterField).in(filterValues)))
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)
@@ -147,7 +151,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public List<ModelClass> getRecordsFromTableWhereColumnLike(TableField<ModelClass, ?> filterField, Object filterValue, int offset, int limit) {
         return dslContext.select()
                 .from(getTable())
-                .where(filterField.like("%" + filterValue + "%"))
+                .where(visible(filterField.like("%" + filterValue + "%")))
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)
@@ -160,7 +164,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public ModelClass getRecordById(Object id) {
         return dslContext.select()
                 .from(getTable())
-                .where(((Field<Object>) getPrimaryKeyField()).eq(id))
+                .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
                 .fetchOptionalInto(record)
                 .orElse(null);
     }
@@ -168,6 +172,10 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     @Override
     public void updateRecordById(ModelClass entity) {
         hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+        Condition visible = visibleRecords.get();
+        if (!visible.equals(DSL.noCondition()) && !dslContext.fetchExists(getTable(), DSL.condition(entity.key()).and(visible))) {
+            throw new IllegalArgumentException("There is no record to update that the current user can see");
+        }
         dslContext.executeUpdate(entity);
         hooks.afterUpdates().forEach(hook -> hook.execute(entity));
     }
@@ -177,7 +185,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public boolean updateRecordByIdIfUnchanged(ModelClass entity, TableField<ModelClass, ?> field, Object expectedValue) {
         Field<Object> comparedField = (Field<Object>) field;
         hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
-        Condition unchanged = DSL.condition(entity.key()).and(comparedField.isNotDistinctFrom(expectedValue));
+        Condition unchanged = visible(DSL.condition(entity.key())).and(comparedField.isNotDistinctFrom(expectedValue));
         // jOOQ skips the statement and reports no match if there is nothing to write
         int matched = entity.changed()
                 ? dslContext.executeUpdate(entity, unchanged)
@@ -198,7 +206,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
             // Execute before delete hooks
             hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
             dslContext.deleteFrom(getTable())
-                    .where(((Field<Object>) getPrimaryKeyField()).eq(id))
+                    .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
                     .execute();
 
             // Execute after delete hooks
@@ -231,7 +239,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public int count() {
-        return dslContext.fetchCount(getTable());
+        return dslContext.fetchCount(getTable(), visibleRecords.get());
     }
 
     @SuppressWarnings("unchecked")
@@ -246,7 +254,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public int countWhereColumnLike(TableField<ModelClass, ?> filterField, String filterValue) {
         return dslContext.fetchCount(
                 getTable(),
-                DSL.field(filterField).like("%" + filterValue + "%")
+                visible(DSL.field(filterField).like("%" + filterValue + "%"))
         );
     }
 
@@ -259,7 +267,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
                 condition = condition.and(conditionFor(filter));
             }
         }
-        return dslContext.fetchCount(getTable(), condition);
+        return dslContext.fetchCount(getTable(), visible(condition));
     }
 
     @Override
@@ -273,7 +281,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         return dslContext.select()
                 .from(getTable())
-                .where(condition)
+                .where(visible(condition))
                 .orderBy(getTable().getPrimaryKey() == null ? List.of() : getTable().getPrimaryKey().getFields())
                 .limit(limit)
                 .offset(offset)
@@ -293,7 +301,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         return dslContext.select()
                 .from(getTable())
-                .where(condition)
+                .where(visible(condition))
                 .limit(limit)
                 .offset(offset)
                 .fetchInto(record)
@@ -312,8 +320,12 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         return dslContext.fetchCount(
                 getTable(),
-                condition
+                visible(condition)
         );
+    }
+
+    private Condition visible(Condition condition) {
+        return condition.and(visibleRecords.get());
     }
 
     @NotNull

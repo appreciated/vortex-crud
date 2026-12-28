@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.oidc;
 
+import java.util.stream.Stream;
 import com.github.appreciated.vortex_crud.core.config.model.ExternalLogin;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
@@ -50,16 +51,17 @@ class LocalOidcUserServiceTest {
                 .when(reflectionService).setValue(any(), any(), any());
         when(userManagement.dataStoreInstance()).thenReturn(users);
         when(userManagement.username().field()).thenReturn("username");
-        when(userManagement.externalLogin()).thenReturn(new ExternalLogin<>("externalId", Map.of("firstName", "given_name")));
+        when(userManagement.externalLogin()).thenReturn(new ExternalLogin<>("externalId", "roles", Map.of("firstName", "given_name")));
         when(userManagement.availableRoles()).thenReturn(Roles.builder().roles(List.of("admin", "viewer")).build());
-        when(userManagement.resolveRolesForEntity(any(), any())).thenReturn(List.of());
+        doAnswer(call -> Stream.of(call.<Map<String, String>>getArgument(1).get("roles").split(",")).filter(role -> !role.isEmpty()).toList())
+                .when(userManagement).resolveRolesForEntity(any(), any());
     }
 
     @Test
     void createsTheUserAtTheFirstSignIn() {
         OidcUser user = signIn("roles", "42", "erika", Map.of("roles", List.of("viewer", "offline_access")));
 
-        assertEquals(List.of(Map.of("externalId", "42", "username", "erika", "firstName", "Erika")), table);
+        assertEquals(List.of(Map.of("externalId", "42", "username", "erika", "roles", "viewer", "firstName", "Erika")), table);
         assertEquals("erika", user.getName());
         assertEquals(List.of("viewer"), roles(user));
     }
@@ -84,6 +86,14 @@ class LocalOidcUserServiceTest {
         assertThrows(OAuth2AuthenticationException.class, () -> signIn("roles", "42", "erika", Map.of("roles", List.of("offline_access"))));
         assertThrows(OAuth2AuthenticationException.class, () -> signIn("roles", "42", "erika", Map.of()));
         assertEquals(List.of(), table);
+    }
+
+    @Test
+    void losesTheStoredRolesWithTheRejectedSignIn() {
+        signIn("roles", "42", "erika", Map.of("roles", List.of("viewer")));
+
+        assertThrows(OAuth2AuthenticationException.class, () -> signIn("roles", "42", "erika", Map.of()));
+        assertEquals("", table.getFirst().get("roles"));
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.security.core.service.ApiKey;
+import java.util.Base64;
 import com.github.appreciated.vortex_crud.security.core.service.LocalStorageUserContextService;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -43,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_API_KEY;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USERS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -92,6 +95,21 @@ class KeycloakLoginTest {
         var users = dsl.selectFrom(USERS).where(USERS.USERNAME.eq(USERNAME)).fetch();
         assertEquals(1, users.size());
         assertEquals("Developer", users.getFirst().getFirstName());
+    }
+
+    @Test
+    void apiKeysHaveTheRolesOfTheLastSignIn() throws Exception {
+        roles = List.of("viewer");
+        signIn();
+        int userId = dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(USERNAME)).fetchSingle().value1();
+        dsl.insertInto(USER_API_KEY).set(USER_API_KEY.USER_ID, userId).set(USER_API_KEY.TITLE, "Test").set(USER_API_KEY.KEY_HASH, ApiKey.hash("test-key")).execute();
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/rest/repositories"))
+                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((USERNAME + ":test-key").getBytes())).build();
+
+        assertEquals(200, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+        roles = List.of();
+        signIn();
+        assertEquals(403, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
     }
 
     @Test

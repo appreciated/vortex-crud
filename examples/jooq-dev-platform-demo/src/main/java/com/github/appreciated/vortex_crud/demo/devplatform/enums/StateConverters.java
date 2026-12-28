@@ -23,6 +23,22 @@ public final class StateConverters {
         @Override public String to(PullRequestState state) { return state == null ? null : state.getValue(); }
     }
 
+    public static final class Visibilities extends AbstractConverter<String, RepositoryVisibility> {
+        public Visibilities() { super(String.class, RepositoryVisibility.class); }
+
+        @Override public RepositoryVisibility from(String value) { return read(RepositoryVisibility.class, value); }
+
+        @Override public String to(RepositoryVisibility value) { return value == null ? null : value.getValue(); }
+    }
+
+    public static final class Priorities extends AbstractConverter<String, Priority> {
+        public Priorities() { super(String.class, Priority.class); }
+
+        @Override public Priority from(String value) { return read(Priority.class, value); }
+
+        @Override public String to(Priority value) { return value == null ? null : value.getValue(); }
+    }
+
     private static <E extends Enum<E>> E read(Class<E> type, String value) {
         if (value == null) return null;
         try {

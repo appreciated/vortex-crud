@@ -118,13 +118,13 @@ class GitSshRoundtripIntegrationTest {
         }
     }
 
-    private static KeyPair generateRsaKeyPair() throws Exception {
+    static KeyPair generateRsaKeyPair() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         return generator.generateKeyPair();
     }
 
-    private static Path writePkcs8PrivateKey(Path path, KeyPair keyPair) throws IOException {
+    static Path writePkcs8PrivateKey(Path path, KeyPair keyPair) throws IOException {
         String encoded = Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
                 .encodeToString(keyPair.getPrivate().getEncoded());
         String pem = "-----BEGIN PRIVATE KEY-----\n" + encoded + "\n-----END PRIVATE KEY-----\n";
@@ -137,12 +137,12 @@ class GitSshRoundtripIntegrationTest {
         return path;
     }
 
-    private static String buildGitSshCommand(Path privateKeyFile) {
+    static String buildGitSshCommand(Path privateKeyFile) {
         String normalizedKeyPath = privateKeyFile.toAbsolutePath().toString().replace("\\", "/");
         return "ssh -i \"" + normalizedKeyPath + "\" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o IdentitiesOnly=yes -o BatchMode=yes";
     }
 
-    private static ProcessResult runGit(Path workingDir, String gitSshCommand, String... args) throws Exception {
+    static ProcessResult runGit(Path workingDir, String gitSshCommand, String... args) throws Exception {
         List<String> command = new java.util.ArrayList<>();
         command.add("git");
         command.addAll(List.of(args));
@@ -164,5 +164,5 @@ class GitSshRoundtripIntegrationTest {
         assertEquals(0, result.exitCode(), "Git command failed (exit " + result.exitCode() + "):\n" + result.output());
     }
 
-    private record ProcessResult(int exitCode, String output) {}
+    record ProcessResult(int exitCode, String output) {}
 }

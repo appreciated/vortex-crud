@@ -48,10 +48,7 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
         dataStoreInstance().insertRecord((ModelClass) userEntity);
     }
 
-    /**
-     * Replaces the login and sign-up of the framework. The authorities of the sign-in then count as roles, in addition
-     * to those in the user store. Null if users sign in with a password.
-     */
+    /** Replaces the login and sign-up of the framework. Null if users sign in with a password. */
     default ExternalLogin<FieldType> externalLogin() {
         return null;
     }
