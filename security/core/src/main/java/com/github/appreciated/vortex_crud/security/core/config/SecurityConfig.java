@@ -10,6 +10,7 @@ import org.springframework.core.annotation.Order;
 import com.github.appreciated.vortex_crud.security.core.service.PasswordAuthentication;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.vaadin.flow.spring.security.NavigationAccessControlConfigurer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -70,6 +71,11 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    PasswordHasher passwordHasher(PasswordEncoder passwordEncoder) {
+        return passwordEncoder::encode;
     }
 
     @Bean

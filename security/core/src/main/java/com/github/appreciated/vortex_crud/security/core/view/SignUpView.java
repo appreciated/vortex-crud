@@ -29,7 +29,6 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Map;
@@ -44,7 +43,6 @@ public class SignUpView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     public SignUpView(
             VortexCrudContextProvider contextProvider,
-            PasswordEncoder passwordEncoder,
             VortexCrudTransactions transactions
     ) {
         VortexCrudContext<ModelClass, FieldType, RepositoryType> context = (VortexCrudContext<ModelClass, FieldType, RepositoryType>) contextProvider.getContext();
@@ -115,14 +113,6 @@ public class SignUpView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 if (!dataStore.getRecordsFromTableWhereColumnEquals(usernameField, username, 0, 1).isEmpty()) {
                     showError(components.get(usernameField), "sign-up.username-taken");
                     return;
-                }
-
-                // Hash the password before saving
-                FieldType passwordField = config.password().field();
-                Object passwordValue = reflectionService.getValue(entity, passwordField);
-                if (passwordValue != null) {
-                    String hashedPassword = passwordEncoder.encode(passwordValue.toString());
-                    reflectionService.setValue(entity, passwordField, hashedPassword);
                 }
 
                 if (config.signUpRole() == null) {

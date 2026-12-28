@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField
 import com.github.appreciated.vortex_crud.core.config.model.fields.DoubleField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.data.binder.Binder;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,36 @@ class DataBinderConverterTest {
         public <T> Class<?> getCollectionType(T entity, String fieldName) {
             return null;
         }
+    }
+
+    @Test
+    void passwordsAreHashedAndAnEmptyFieldKeepsTheCurrentOne() {
+        Map<String, Object> store = new HashMap<>(Map.of("id", 1, "password", "old hash"));
+        PasswordField input = new PasswordField();
+        Binder<Object> binder = bindRequiredPassword(input, store);
+
+        assertEquals("", input.getValue());
+        assertTrue(binder.writeBeanIfValid(new Object()));
+        assertEquals("old hash", store.get("password"));
+
+        input.setValue("new");
+        assertEquals("hash of new", store.get("password"));
+        input.setValue("");
+        assertEquals("old hash", store.get("password"));
+    }
+
+    @Test
+    void newUsersNeedAPassword() {
+        assertFalse(bindRequiredPassword(new PasswordField(), new HashMap<>()).validate().isOk());
+    }
+
+    private Binder<Object> bindRequiredPassword(PasswordField input, Map<String, Object> store) {
+        Binder<Object> binder = new Binder<>(Object.class);
+        new DataBinder<Object, String, Object>().bindNewPassword(input, "password",
+                com.github.appreciated.vortex_crud.core.config.model.fields.PasswordField.<Object, String, Object>builder().required(true).build(),
+                new Object(), binder, new MapReflectionService(store), password -> "hash of " + password);
+        binder.setBean(new Object());
+        return binder;
     }
 
     @Test

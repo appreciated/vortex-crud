@@ -1,9 +1,11 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
+import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.data.binder.Binder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class FormCreator<ModelClass, FieldType, RepositoryType> {
@@ -18,14 +21,17 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
     private final FormBuilder<ModelClass, FieldType, RepositoryType> formBuilder;
     private final DataBinder<ModelClass, FieldType, RepositoryType> dataBinder;
     private final VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker;
+    private final PasswordHasher passwordHasher;
 
     @Autowired
     public FormCreator(FormBuilder<ModelClass, FieldType, RepositoryType> formBuilder,
                        DataBinder<ModelClass, FieldType, RepositoryType> dataBinder,
-                       @Autowired(required = false) VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker) {
+                       @Autowired(required = false) VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker,
+                       @Autowired(required = false) PasswordHasher passwordHasher) {
         this.formBuilder = formBuilder;
         this.dataBinder = dataBinder;
         this.permissionChecker = permissionChecker;
+        this.passwordHasher = passwordHasher;
     }
 
     public Map<FieldType, Component> bindAndAddToLayout(RepositoryType dataStoreKey,
@@ -93,7 +99,15 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 Component component = formBuilder.createComponent(dataStoreKey, fieldName, field, context);
                 createdComponents.put(fieldName, component);
 
-                dataBinder.bindComponent(component, fieldName, field, entity, binder, context.reflectionService(), modelFieldType);
+                if (isUserPassword(context, dataStoreConfig, fieldName)) {
+                    dataBinder.bindNewPassword(component, fieldName, field, entity, binder, context.reflectionService(),
+                            Objects.requireNonNull(passwordHasher, "Forms with the user password need the security module"));
+                    if (component instanceof HasHelper withHelper && context.reflectionService().getId(entity) != null) {
+                        withHelper.setHelperText(component.getTranslation("form.password.keep-current"));
+                    }
+                } else {
+                    dataBinder.bindComponent(component, fieldName, field, entity, binder, context.reflectionService(), modelFieldType);
+                }
 
                 // Apply RBAC field-level permissions AFTER binding
                 if (permissionChecker != null && userFieldAccess != null) {
@@ -106,5 +120,13 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
             }
         }
         return createdComponents;
+    }
+
+    private boolean isUserPassword(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                   DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig, FieldType fieldName) {
+        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> users = context.configService().configuration().identityAndAccessManagement();
+        return users != null && users.password() != null
+                && fieldName.equals(users.password().field())
+                && Objects.equals(dataStoreConfig.factory(), users.dataStoreConfig().factory());
     }
 }

@@ -88,7 +88,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 72 characters", 0, 72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 

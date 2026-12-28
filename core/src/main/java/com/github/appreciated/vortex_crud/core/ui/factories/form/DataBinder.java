@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.components.NumericIdTextField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasValue;
@@ -9,6 +10,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.Result;
+import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
 import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.converter.Converter;
@@ -17,6 +19,30 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class DataBinder<ModelClass, FieldType, RepositoryType> {
+
+    /** Never shows the stored hash. An empty field keeps the current password. */
+    @SuppressWarnings("unchecked")
+    public void bindNewPassword(Component component,
+                                FieldType fieldName,
+                                Field<ModelClass, FieldType, RepositoryType> field,
+                                Object entity,
+                                Binder<Object> binder,
+                                ReflectionService<FieldType> reflectionService,
+                                PasswordHasher passwordHasher) {
+        Object currentHash = reflectionService.getValue(entity, fieldName);
+        Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) component);
+        if (field.required() && reflectionService.getId(entity) == null) {
+            builder = builder.asRequired();
+        }
+        if (field.validators() != null) {
+            for (Validator<?> validator : field.validators()) {
+                builder = builder.withValidator((password, context) ->
+                        password.isEmpty() ? ValidationResult.ok() : ((Validator<String>) validator).apply(password, context));
+            }
+        }
+        builder.bind(user -> "", (user, password) ->
+                reflectionService.setValue(user, fieldName, password.isEmpty() ? currentHash : passwordHasher.hash(password)));
+    }
 
     public void bindComponent(Component component,
                               FieldType fieldName,

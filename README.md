@@ -498,7 +498,11 @@ LocalIdentityAndAccessManagement.builder()
     .disabledField(USERS.DISABLED)
 ```
 
-A disabled user can't sign in anymore, neither with a password nor with OpenID Connect, and the APIs reject their password and keys. Sessions that are already open end with the next request, including buttons on open pages. Nothing is deleted, so enabling the user again also makes the old password and keys work again, even stolen ones.
+A disabled user can't sign in anymore, neither with a password nor with OpenID Connect, and the APIs reject their password and keys. Sessions that are already open end with the next request, including buttons on open pages. Nothing is deleted, so enabling the user again also makes the old password and keys work again, even stolen ones. After an attack, delete the keys and set a new password first. [Mergeyard](examples/jooq-dev-platform-demo/README.md) asks the administrator about it with a `formLogic` on the user form.
+
+### Passwords in Forms
+
+The column named in `.password(...)` is hashed whenever a form saves it, so administrators can set passwords in the user form and users can change theirs in a profile. The form never shows the stored hash, and an empty field keeps the current password. Code that writes to the datastore itself has to hash the password with the `PasswordEncoder` bean.
 
 ### Sign in with OpenID Connect
 
