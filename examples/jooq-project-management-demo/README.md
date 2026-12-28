@@ -41,10 +41,10 @@ Configured in `ProjectManagementConfiguration` via `JooqFormRoute.builder()...dy
 
 ## Kanban Workflow
 
-Uses the core `KanbanWorkflow` feature: the kanban boards only allow status transitions that are
-declared in the `workflow_transition` table (`DynamicKanbanWorkflow`). Invalid target columns don't
-accept drops, and rejected transitions show a notification. The flow is manageable at runtime via
-the `workflow` route. A `StaticKanbanWorkflow` variant exists for defining the flow in code.
+`TaskWorkflow` builds a core `DynamicStateWorkflow` from the `workflow_transition` table and registers the
+available checks and actions. `ProjectManagementConfiguration` binds it to `TASK.STATUS` with
+`JooqWorkflowDataStore`, so task forms, action buttons and Kanban boards share one definition. Invalid
+target columns don't accept drops, and rejected transitions show a notification.
 
 ## Technology
 

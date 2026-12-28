@@ -283,6 +283,9 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             // Store original column value
             Object originalColumnValue = reflectionService.getValue(draggedItem, kanbanRoute.columnField());
 
+            Object originalRowIndex = kanbanRoute.rowIndexField() == null ? null
+                    : reflectionService.getValue(draggedItem, kanbanRoute.rowIndexField());
+
             // Enforce the configured workflow: reject transitions it does not permit
             if (!isTransitionAllowed(originalColumnValue, columnDatabaseValue)) {
                 Notification notification = Notification.show(getTranslation("kanban.transition-not-allowed"));
@@ -334,7 +337,11 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             try {
                 dataStore.updateRecordById(draggedItem);
             } catch (HookValidationException rejected) {
+                // Datastores may hand out shared instances, which a refresh would not reset
                 reflectionService.setValue(draggedItem, kanbanRoute.columnField(), originalColumnValue);
+                if (kanbanRoute.rowIndexField() != null) {
+                    reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), originalRowIndex);
+                }
                 Notification.show(rejected.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
             refreshColumns();
@@ -367,8 +374,9 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     }
 
     private boolean isTransitionAllowed(Object sourceColumnValue, Object targetColumnValue) {
-        return kanbanRoute.workflow() == null
-                || kanbanRoute.workflow().isTransitionAllowed(sourceColumnValue, targetColumnValue, context);
+        return dataStore.isTransitionAllowed(kanbanRoute.columnField(), sourceColumnValue, targetColumnValue)
+                && (kanbanRoute.workflow() == null
+                || kanbanRoute.workflow().isTransitionAllowed(sourceColumnValue, targetColumnValue, context));
     }
 
     private Integer rowIndexOf(Object item) {

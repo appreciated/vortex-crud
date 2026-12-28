@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
-import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
@@ -15,6 +15,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisib
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
@@ -39,6 +40,7 @@ import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -54,6 +56,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     private final DSLContext dsl;
     private final GitService gitService;
     private final PipelineExecutionService pipelineExecutionService;
+    private final VortexCrudTransactions transactions;
     private final boolean s3Enabled;
     private final String s3Endpoint;
     private final String s3Region;
@@ -65,15 +68,17 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
             DSLContext dsl,
             GitService gitService,
             PipelineExecutionService pipelineExecutionService,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.enabled:false}") boolean s3Enabled,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.endpoint:http://localhost:9000}") String s3Endpoint,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.region:us-east-1}") String s3Region,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.access-key:vortexadmin}") String s3AccessKey,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.secret-key:vortexsecret}") String s3SecretKey,
-            @org.springframework.beans.factory.annotation.Value("${devplatform.s3.bucket:vortex-releases}") String s3Bucket) {
+            VortexCrudTransactions transactions,
+            @Value("${devplatform.s3.enabled:false}") boolean s3Enabled,
+            @Value("${devplatform.s3.endpoint:http://localhost:9000}") String s3Endpoint,
+            @Value("${devplatform.s3.region:us-east-1}") String s3Region,
+            @Value("${devplatform.s3.access-key:vortexadmin}") String s3AccessKey,
+            @Value("${devplatform.s3.secret-key:vortexsecret}") String s3SecretKey,
+            @Value("${devplatform.s3.bucket:vortex-releases}") String s3Bucket) {
         this.dsl = dsl;
         this.gitService = gitService;
         this.pipelineExecutionService = pipelineExecutionService;
+        this.transactions = transactions;
         this.s3Enabled = s3Enabled;
         this.s3Endpoint = s3Endpoint;
         this.s3Region = s3Region;
@@ -205,8 +210,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     }
                 })
                 .build();
-        JooqDataStore<PipelineRecord> pipelineStore = new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks);
         JooqDataStore<PipelineJobRecord> pipelineJobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
+        var pipelineStore = PipelineWorkflow.guard(new JooqDataStore<>(PIPELINE.getRecordType(), dsl, pipelineHooks),
+                pipelineJobStore, notificationStore, transactions);
         JooqDataStore<PipelineSecretRecord> pipelineSecretStore = new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl);
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()

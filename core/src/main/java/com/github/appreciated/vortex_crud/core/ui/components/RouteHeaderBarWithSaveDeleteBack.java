@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
 import com.vaadin.flow.component.*;
@@ -99,7 +100,7 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
             // Register click listener if component supports clicking
             if (component instanceof ClickNotifier) {
                 ((ClickNotifier<?>) component).addClickListener(event -> {
-                    contextProvider.accept(context -> action.handle(context));
+                    contextProvider.accept(context -> run(action, context));
                 });
             }
 
@@ -113,6 +114,15 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
             // Add to layout
             add(component);
+        }
+    }
+
+    private static <FieldType, ModelClass> void run(RouteAction<FieldType, ModelClass> action,
+                                                    RouteActionContext<FieldType, ModelClass> context) {
+        try {
+            action.handle(context);
+        } catch (HookValidationException rejected) {
+            context.showErrorNotification(rejected.getMessage());
         }
     }
 

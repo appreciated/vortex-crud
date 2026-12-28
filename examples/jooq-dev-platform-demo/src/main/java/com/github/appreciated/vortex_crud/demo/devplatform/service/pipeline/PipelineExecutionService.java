@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline;
 
-import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.NotificationRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
@@ -9,6 +10,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.P
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
+import org.jooq.TableField;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -33,30 +35,18 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 @Component
 public class PipelineExecutionService {
 
-    private final JooqDataStore<PipelineRecord> pipelineStore;
+    private final VortexCrudDataStore<TableField<PipelineRecord, ?>, PipelineRecord> pipelineStore;
     private final JooqDataStore<PipelineJobRecord> jobStore;
     private final JooqDataStore<PipelineSecretRecord> secretStore;
-    private final JooqDataStore<NotificationRecord> notificationStore;
     private final GitService gitService;
     private final List<PipelineStepRunner> runners;
     private final Set<Integer> executing = ConcurrentHashMap.newKeySet();
-    private final StateWorkflow<PipelineStatus, PipelineRecord> workflow =
-            StateWorkflow.<PipelineStatus, PipelineRecord>builder()
-                    .transitionsWhen((from, to) -> to == PipelineStatus.RUNNING && from != PipelineStatus.RUNNING,
-                            rule -> {})
-                    .transitionsWhen((from, to) -> to == PipelineStatus.CANCELLED &&
-                                    (from == PipelineStatus.PENDING || from == PipelineStatus.RUNNING),
-                            rule -> rule.action(transition -> jobs(transition.context().getId()).forEach(this::cancelJob)))
-                    .transition(PipelineStatus.RUNNING, PipelineStatus.SUCCESS,
-                            rule -> rule.action(transition -> sendCompletionNotification(transition.context())))
-                    .transition(PipelineStatus.RUNNING, PipelineStatus.FAILED,
-                            rule -> rule.action(transition -> sendCompletionNotification(transition.context())))
-                    .build();
 
     @Autowired
     public PipelineExecutionService(
             DSLContext dsl,
             GitService gitService,
+            VortexCrudTransactions transactions,
             @Value("${devplatform.pipeline.runner:auto}") String runnerMode) {
         this(
                 new JooqDataStore<>(PIPELINE.getRecordType(), dsl),
@@ -64,6 +54,7 @@ public class PipelineExecutionService {
                 new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl),
                 new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl),
                 gitService,
+                transactions,
                 createRunners(runnerMode)
         );
     }
@@ -73,8 +64,9 @@ public class PipelineExecutionService {
             JooqDataStore<PipelineJobRecord> jobStore,
             JooqDataStore<NotificationRecord> notificationStore,
             GitService gitService,
+            VortexCrudTransactions transactions,
             List<PipelineStepRunner> runners) {
-        this(pipelineStore, jobStore, null, notificationStore, gitService, runners);
+        this(pipelineStore, jobStore, null, notificationStore, gitService, transactions, runners);
     }
 
     public PipelineExecutionService(
@@ -83,11 +75,11 @@ public class PipelineExecutionService {
             JooqDataStore<PipelineSecretRecord> secretStore,
             JooqDataStore<NotificationRecord> notificationStore,
             GitService gitService,
+            VortexCrudTransactions transactions,
             List<PipelineStepRunner> runners) {
-        this.pipelineStore = pipelineStore;
+        this.pipelineStore = PipelineWorkflow.guard(pipelineStore, jobStore, notificationStore, transactions);
         this.jobStore = jobStore;
         this.secretStore = secretStore;
-        this.notificationStore = notificationStore;
         this.gitService = gitService;
         this.runners = runners;
     }
@@ -123,7 +115,7 @@ public class PipelineExecutionService {
             }
             return runJobs(pipeline);
         } catch (RuntimeException failure) {
-            transition(pipeline, PipelineStatus.FAILED);
+            transition(pipelineStore.getRecordById(pipelineId), PipelineStatus.FAILED);
             throw failure;
         } finally {
             executing.remove(pipelineId);
@@ -164,7 +156,7 @@ public class PipelineExecutionService {
             }
             current = pipelineStore.getRecordById(pipelineId);
             if (current.getStatus() != PipelineStatus.RUNNING) {
-                cancelJob(job);
+                PipelineWorkflow.cancelJob(job, jobStore);
                 return current;
             }
 
@@ -199,28 +191,17 @@ public class PipelineExecutionService {
 
     private boolean transition(PipelineRecord pipeline, PipelineStatus target) {
         var previous = pipeline.getStatus();
-        if (previous == target || !workflow.isTransitionAllowed(previous, target)) {
+        if (previous == target || !pipelineStore.isTransitionAllowed(PIPELINE.STATUS, previous, target)) {
             return false;
         }
-        return workflow.apply(previous, target, pipeline, () -> {
-            pipeline.setStatus(target);
-            if (target == PipelineStatus.RUNNING) {
-                pipeline.setStartedAt(LocalDateTime.now());
-                pipeline.setFinishedAt(null);
-            } else {
-                pipeline.setFinishedAt(LocalDateTime.now());
-            }
-            return pipelineStore.updateRecordByIdIfUnchanged(pipeline, PIPELINE.STATUS, previous);
-        });
-    }
-
-    private void cancelJob(PipelineJobRecord job) {
-        var previous = job.getStatus();
-        if (previous == PipelineStatus.PENDING || previous == PipelineStatus.RUNNING) {
-            job.setStatus(PipelineStatus.CANCELLED);
-            job.setFinishedAt(LocalDateTime.now());
-            jobStore.updateRecordByIdIfUnchanged(job, PIPELINE_JOB.STATUS, previous);
+        pipeline.setStatus(target);
+        if (target == PipelineStatus.RUNNING) {
+            pipeline.setStartedAt(LocalDateTime.now());
+            pipeline.setFinishedAt(null);
+        } else {
+            pipeline.setFinishedAt(LocalDateTime.now());
         }
+        return pipelineStore.updateRecordByIdIfUnchanged(pipeline, PIPELINE.STATUS, previous);
     }
 
     private List<PipelineJobRecord> jobs(Integer pipelineId) {
@@ -290,18 +271,5 @@ public class PipelineExecutionService {
             }
         }
         return runners.getLast();
-    }
-
-    private void sendCompletionNotification(PipelineRecord pipeline) {
-        if (pipeline.getTriggeredBy() == null) {
-            return;
-        }
-        NotificationRecord notification = notificationStore.newInstance();
-        notification.setUserId(pipeline.getTriggeredBy());
-        notification.setTitle("Pipeline " + pipeline.getStatus() + ": " + pipeline.getName());
-        notification.setMessage("Branch " + pipeline.getTriggerBranch() + " finished with status " + pipeline.getStatus());
-        notification.setIsRead(0);
-        notification.setCreatedAt(LocalDateTime.now());
-        notificationStore.insertRecord(notification);
     }
 }

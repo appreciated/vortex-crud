@@ -9,6 +9,9 @@ import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.Loca
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineStepRunner;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PodmanStepRunner;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,26 @@ class PipelineExecutionIntegrationTest {
     @Autowired
     private DSLContext dsl;
 
+    @Autowired
+    private VortexCrudTransactions transactions;
+
+    @Test
+    void aFormSaveCannotResetARunningPipeline() {
+        var pipelines = PipelineWorkflow.guard(new JooqDataStore<>(PIPELINE.getRecordType(), dsl),
+                new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl),
+                new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl), transactions);
+        var pipeline = pipelines.newInstance();
+        pipeline.setRepositoryId(1);
+        pipeline.setName("Guarded form save");
+        pipeline.setTriggerBranch("main");
+        pipeline.setStatus(PipelineStatus.RUNNING);
+        pipelines.insertRecord(pipeline);
+
+        pipeline.setStatus(PipelineStatus.PENDING);
+        assertThrows(HookValidationException.class, () -> pipelines.updateRecord(pipeline));
+        assertEquals(PipelineStatus.RUNNING, pipelines.getRecordById(pipeline.getId()).getStatus());
+    }
+
     @Test
     void aLateStepResultCannotOverwriteCancellation(@TempDir Path tempWorkspace) {
         var pipelines = new JooqDataStore<>(PIPELINE.getRecordType(), dsl);
@@ -40,7 +63,7 @@ class PipelineExecutionIntegrationTest {
         var runner = mock(PipelineStepRunner.class);
         when(runner.canExecute(any())).thenReturn(true);
         var service = new PipelineExecutionService(pipelines, jobs, notifications,
-                new GitService(tempWorkspace), List.of(runner));
+                new GitService(tempWorkspace), transactions, List.of(runner));
 
         var pipeline = pipelines.newInstance();
         pipeline.setRepositoryId(1);
@@ -76,7 +99,7 @@ class PipelineExecutionIntegrationTest {
         JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         PipelineExecutionService service = new PipelineExecutionService(
-                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), transactions, List.of(new LocalProcessStepRunner())
         );
 
         PipelineRecord pipeline = pipelineStore.newInstance();
@@ -132,7 +155,7 @@ class PipelineExecutionIntegrationTest {
         JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         PipelineExecutionService service = new PipelineExecutionService(
-                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), transactions, List.of(new LocalProcessStepRunner())
         );
 
         PipelineRecord pipeline = pipelineStore.newInstance();
@@ -192,7 +215,7 @@ class PipelineExecutionIntegrationTest {
         JooqDataStore<PipelineJobRecord> jobStore = new JooqDataStore<>(PIPELINE_JOB.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         PipelineExecutionService service = new PipelineExecutionService(
-                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+                pipelineStore, jobStore, notifStore, new GitService(tempWorkspace), transactions, List.of(new LocalProcessStepRunner())
         );
 
         String woodpeckerYaml = """
@@ -244,7 +267,7 @@ class PipelineExecutionIntegrationTest {
                 new JooqDataStore<>(PIPELINE_SECRET.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notifStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         PipelineExecutionService service = new PipelineExecutionService(
-                pipelineStore, jobStore, secretStore, notifStore, new GitService(tempWorkspace), List.of(new LocalProcessStepRunner())
+                pipelineStore, jobStore, secretStore, notifStore, new GitService(tempWorkspace), transactions, List.of(new LocalProcessStepRunner())
         );
 
         var secret = secretStore.newInstance();

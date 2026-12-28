@@ -2,7 +2,6 @@ package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
-import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -29,8 +28,6 @@ import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
@@ -60,16 +57,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
     }
 
     private static void transitionTask(RouteActionContext<TableField<?, ?>, TableRecord<?>> context, String status) {
-        var task = (TaskRecord) context.getFirstSelectedEntity();
-        var previous = task.getStatus();
+        var selected = (TaskRecord) context.getFirstSelectedEntity();
+        var task = (TaskRecord) context.dataStore().getRecordById(selected.getId());
         task.setStatus(status);
-        try {
-            context.dataStore().updateRecord(task);
-            context.refreshCallback().run();
-        } catch (HookValidationException rejected) {
-            task.setStatus(previous);
-            Notification.show(rejected.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
-        }
+        context.dataStore().updateRecord(task);
+        context.refreshCallback().run();
     }
 
     @Override
@@ -107,23 +99,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build();
 
         var workflowTransitionStore = new JooqDataStore<>(WORKFLOW_TRANSITION.getRecordType(), dsl);
-        var taskWorkflow = TaskWorkflow.define(workflowTransitionStore, notificationStore);
-        JooqDataStore<TaskRecord> taskStore = new JooqDataStore<>(TASK.getRecordType(), dsl, taskHooks) {
-            @Override
-            public void updateRecordById(TaskRecord task) {
-                transactions.executeWithoutResult(() -> {
-                    var current = getRecordById(task.getId());
-                    if (task.equals(current)) return;
-                    if (current == null || !taskWorkflow.apply(Objects.requireNonNullElse(current.getStatus(), "todo"),
-                            task.getStatus(), task,
-                            () -> super.updateRecordByIdIfUnchanged(task, TASK.STATUS, current.getStatus()))) {
-                        throw HookValidationException.forField(TASK.STATUS, "Task status changed. Reload the task.");
-                    }
-                });
-            }
-        };
-        KanbanWorkflow<TableRecord<?>, TableField<?, ?>, TableImpl<?>> kanbanTaskWorkflow =
-                (from, to, context) -> taskWorkflow.isTransitionAllowed(Objects.requireNonNullElse((String) from, "todo"), (String) to);
+        var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TASK.getRecordType(), dsl, taskHooks),
+                TASK.STATUS, TaskWorkflow.define(workflowTransitionStore, notificationStore), transactions);
         JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
         JooqDataStore<LabelRecord> labelStore = new JooqDataStore<>(LABEL.getRecordType(), dsl);
         JooqDataStore<TaskCommentRecord> taskCommentStore = new JooqDataStore<>(TASK_COMMENT.getRecordType(), dsl);
@@ -581,7 +558,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .columnField(TASK.STATUS)
                 .searchField(TASK.TITLE)
                 .writeRoles(List.of("admin", "manager", "developer"))
-                .workflow(kanbanTaskWorkflow)
                 .form(taskForm)
                 .build();
 
@@ -667,7 +643,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                             return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
                         })
                         .build())
-                .workflow(kanbanTaskWorkflow)
                 .form(taskForm)
                 .build());
 

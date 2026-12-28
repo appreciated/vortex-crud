@@ -29,7 +29,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 ## Custom Fields System
 
-The project management and development platform demos implement a flexible custom fields architecture using JSON storage and meta tables. Both use `DynamicFieldsConfiguration` to render typed form inputs from definitions. The project management demo also uses `DynamicKanbanWorkflow` with the `workflow_transition` table to configure transitions at runtime.
+The project management and development platform demos implement a flexible custom fields architecture using JSON storage and meta tables. Both use `DynamicFieldsConfiguration` to render typed form inputs from definitions. The project management demo also uses `DynamicStateWorkflow` with the `workflow_transition` table to configure transitions at runtime.
 
 ### Architecture
 

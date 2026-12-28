@@ -26,6 +26,14 @@ public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBa
     }
 
     /**
+     * Previews whether a workflow lets the field change between the given values.
+     * Views use it to offer valid targets. The datastore enforces the workflow on update.
+     */
+    default boolean isTransitionAllowed(FieldType field, Object from, Object to) {
+        return true;
+    }
+
+    /**
      * Gets records from the data store where a column equals a value, with pagination.
      *
      * @param filterField The field to filter on

@@ -78,4 +78,35 @@ class SmokeTest {
                 .map(com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.NotificationRecord.class::cast)
                 .filter(notification -> "Task moved: Check workflow on save".equals(notification.getTitle())).count());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyAStoredStatusChangeCountsAsATransition() {
+        var tasks = (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>)
+                configService.configuration().routes().get("my-tasks").dataStoreInstance();
+        assertTrue(tasks.isTransitionAllowed(TASK.STATUS, "todo", "in_progress"));
+        assertFalse(tasks.isTransitionAllowed(TASK.STATUS, "todo", "done"));
+        assertTrue(tasks.isTransitionAllowed(TASK.PRIORITY, "low", "high"));
+
+        var task = (TaskRecord) tasks.newInstance();
+        task.setTitle("Stale edit");
+        task.setProjectId(1);
+        task.setTaskNumber(901);
+        task.setReporterId(1);
+        task.setAssigneeId(1);
+        task.setStatus("in_progress");
+        tasks.insertRecord(task);
+        assertDoesNotThrow(() -> tasks.updateRecordById(tasks.getRecordById(task.getId())));
+
+        var stale = (TaskRecord) tasks.getRecordById(task.getId());
+        var moved = (TaskRecord) tasks.getRecordById(task.getId());
+        moved.setStatus("todo");
+        tasks.updateRecordById(moved);
+        stale.setTitle("Renamed from a stale form");
+        assertThrows(HookValidationException.class, () -> tasks.updateRecordById(stale));
+
+        var stored = (TaskRecord) tasks.getRecordById(task.getId());
+        assertEquals("todo", stored.getStatus());
+        assertEquals("Stale edit", stored.getTitle());
+    }
 }
