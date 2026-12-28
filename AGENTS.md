@@ -1,14 +1,16 @@
-# AGENTS Instructions
+# Guide for AI agents
 
-## ⚠️ CRITICAL: This is vortex-crud, NOT vanilla Spring Boot!
+vortex-crud is a framework on Spring Boot and Vaadin Flow for CRUD applications with relational data. Applications describe routes, forms, tables, workflows and permissions in Java, and the framework renders the UI and serves the APIs. **It has its own patterns and is not a vanilla Spring Boot application.**
 
-### DO NOT:
+This file is the only guide for agents; `CLAUDE.md` just imports it. For features and configuration see [README.md](README.md), for the developer introduction [DEV_README.md](DEV_README.md).
+
+## DO NOT:
 - Create custom repository methods
 - Create `@Service` classes for data access
 - Use `@Transactional` for CRUD operations
 - Create custom implementations like `UserDetailsService`
 
-### DO:
+## DO:
 - **Write through `VortexCrudDataStore`, always.** Hooks and workflows are enforced there.
 - Read through `VortexCrudDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules. Never load a whole table to filter or sort it in Java.
 - Do not add a general query API to core. Extend the datastore only when a core route needs it.
@@ -20,50 +22,148 @@
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 
----
+**Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
 
-## Key Pattern
+## Key pattern
 
 ```java
-// Get DataStore from configuration
-VortexCrudDataStore<FieldType, Object> dataStore = routeRenderer.dataStoreInstance();
+VortexCrudDataStore<FieldType, ModelClass> dataStore = routeRenderer.dataStoreInstance();
 
-// Create/save entities
-Object entity = dataStore.newInstance();
-// ... set values with reflectionService.setValue() ...
+ModelClass entity = dataStore.newInstance();
+reflectionService.setValue(entity, field, value);
 dataStore.insertRecord(entity);
 ```
 
----
+## Terms
 
-## Common Pitfalls (Why Previous Agents Failed)
+| Term | Meaning |
+|------|---------|
+| **Application** | Root of the configuration, returned by the application's `VortexCrudConfigurationProvider` |
+| **Datastore** | Access to one table, described by a `DataStoreConfig` with its fields. Not a Spring repository |
+| **Route** | A page or menu entry, such as a grid, Kanban or form (`RouteRenderer`) |
+| **Route factory** | Renders a route type (`VortexCrudRouteFactory`) |
+| **Element** | An input in a form, bound to a field of the datastore |
+| **API resource** | Selected fields of a datastore, published for REST and GraphQL |
 
-- Saw `UserRepository` exists → thought "I need to add methods to it" ❌
-- Saw Spring Security → thought "I need a UserDetailsService" ❌
-- Didn't look at `FormRouteFactory` to understand the data access pattern ❌
-- Tried to create separate service classes instead of handling logic directly in Views ❌
+`InternalDynamicRoute` resolves the URL against the configuration at runtime, and the route factory creates the Vaadin component.
 
-**The framework is elegant once you understand it, but easy to get wrong coming from vanilla Spring Boot!**
+## JPA and jOOQ
 
-### Golden Rule for New Features:
-**Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
+| | JPA | jOOQ |
+|---|-----|------|
+| **Type parameters** of `VortexCrudConfigurationProvider` | `JpaRepository<?, ?>, String, JpaRepository<?, ?>` | `TableRecord<?>, TableField<?, ?>, TableImpl<?>` |
+| **Fields** | Found through annotations on the entities | Listed in `JooqDataStoreConfig` |
+| **Datastore** | `JpaRepositoryDataStore` | `JooqDataStore` |
+| **Complete example** | `ExampleJpaConfiguration` | `ExampleJooqConfiguration` |
 
----
+Copy configuration from these two examples, which are compiled and tested.
 
-## Demo assets
+## Modules
 
-- In IAM-enabled demos, serve public branding assets from `src/main/resources/static/VAADIN/branding`. Verify that the stylesheet, logo, and Lucide SVGs render in the browser, including on guest pages.
+```
+vortex-crud-root/
+├── core/                    # Core framework, UI factories, config models, published resources
+├── jpa/                     # JPA implementation with annotations
+├── jooq/                    # jOOQ implementation with type-safety
+├── security/
+│   ├── core/               # Security framework integration, login and API sign-in
+│   ├── userstore-local/    # Users and roles in the application's database
+│   └── oidc/               # Login with an OpenID Connect provider
+├── api/
+│   ├── rest/               # REST endpoints for published resources
+│   └── graphql/            # GraphQL endpoint for published resources
+├── charts/
+│   └── vega-lite/          # Optional Vega-Lite charts
+├── ui-test-base/           # Shared Playwright test infrastructure, API contract tests
+└── examples/
+    ├── jpa-sqlite-example/              # All field and route types with JPA
+    ├── jooq-sqlite-example/             # All field and route types with jOOQ
+    ├── jooq-project-management-demo/    # Relayboard: 20 tables, custom fields, editable workflows
+    ├── jooq-dev-platform-demo/          # Mergeyard: 28 tables, GitHub-like, REST/GraphQL, Keycloak login
+    ├── jooq-ressource-planner-demo/     # Slotwell: 12 tables, appointments, public booking
+    ├── jooq-music-demo/                 # Fader: 7 tables, music library, mostly custom views
+    └── jooq-shopping-demo/              # Ridgeline: 5 tables, shop with checkout
+```
 
-## Task Completion Checklist
+### Core
 
-1. ✅ Write through VortexCrudDataStore (NOT custom repos/services)
-2. ✅ Update examples (jpa-sqlite-example AND jooq-sqlite-example) if adding features
-3. ✅ Keep `vaadin { optimizeBundle = false }` in Vaadin 25 app modules (dynamic routes are not visible to Vaadin's static bytecode route scanner)
-4. ✅ Always leave a clean git working tree (commit changes when done)
-5. ✅ Update AGENTS.md if you learned something universally valuable
+```
+core/src/main/java/com/github/appreciated/vortex_crud/core/
+├── config/                          # Configuration models & route generation
+│   ├── model/                       # POJOs (Application, RouteRenderer, etc.)
+│   │   └── fields/                  # Field type definitions
+│   ├── DynamicRouteGenerator.java   # VaadinServiceInitListener - registers routes
+│   └── VortexCrudPathToRouteResolver.java
+│
+├── service/
+│   ├── VortexCrudConfigurationProvider.java # Implemented by applications
+│   ├── VortexCrudConfigService.java # Gives core access to that configuration
+│   ├── api/                         # Resource layer and versions for REST and GraphQL
+│   └── validation/                  # Startup checks (texts, fields, roles)
+│
+├── workflow/                        # State workflows on datastores
+├── data_provider/                   # Filterable data providers
+├── file_provider/                   # Storage for uploaded files
+│
+├── entity/
+│   ├── data_store/
+│   │   └── VortexCrudDataStore.java # Core CRUD interface (NOT Spring Repo!)
+│   └── reflection/                  # Field access utilities
+│
+├── ui/
+│   ├── actions/                     # Route actions (buttons)
+│   ├── components/                  # Reusable Vaadin components
+│   ├── factories/
+│   │   ├── route/                   # Route factory implementations
+│   │   │   ├── grid/               # GridRouteFactory
+│   │   │   ├── list/               # ListRouteFactory
+│   │   │   ├── kanban/             # KanbanFactory
+│   │   │   ├── calendar/           # CalendarFactory
+│   │   │   ├── form/               # FormRouteFactory, MultiFormRouteFactory
+│   │   │   ├── master_detail/      # MasterDetailRouteFactory
+│   │   │   ├── story_map/, tree_grid/, search/, page/, single_component/, custom/
+│   │   │   └── submenu/            # SubmenuRouteFactory
+│   │   ├── form/elements/          # Form field components
+│   │   ├── dialog/                 # Dialog factories
+│   │   └── item/                   # Card/item renderers
+│   └── routes/
+│       ├── InternalDynamicRoute.java    # Dynamic route resolver
+│       └── ProxyRouterLayout.java       # Layout wrapper
+│
+└── security/                        # Security integration
+```
+
+## Commands
+
+The build uses Gradle. Versions are in `gradle/libs.versions.toml`.
+
+```bash
+sh ./gradlew check                                       # Everything, including browser tests
+sh ./gradlew check -PrunUiTests=false                    # Without the browser tests of jpa, jooq and security
+sh ./gradlew :jooq:test --tests '*JooqGridTest'          # One test class
+sh ./gradlew :examples:jooq-dev-platform-demo:bootRun    # Run an example
+```
+
+The examples run Liquibase and the jOOQ code generation before compiling. Never edit generated classes. Add a changeset to `src/main/resources/db/changelog/V1.sql` instead; changing one that already ran makes Liquibase fail on existing local databases.
+
+## Tests
+
+- Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both.
+- The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 
 ## Texts
 
 - When core shows a text by a fixed key, declare the key with `@UsesI18nKeys` on the configuration that leads to it. The startup check can't find it otherwise.
 - Never hardcode visible texts in core. Code without a UI, such as datastores and workflows, rejects with `HookValidationException.ofKey` or `forFieldKey`, and the view translates the key.
 - Every example has a `SmokeTest` that fails on missing texts through `ConfigurationI18nValidator.validateAndCollectErrors`. Add the text to every language of the example instead of relaxing the test.
+
+## Demo assets
+
+- In IAM-enabled demos, serve public branding assets from `src/main/resources/static/VAADIN/branding`. Verify that the stylesheet, logo, and Lucide SVGs render in the browser, including on guest pages.
+
+## Before you finish
+
+1. Update both `jpa-sqlite-example` and `jooq-sqlite-example` when adding features.
+2. Keep `vaadin { optimizeBundle = false }` in Vaadin app modules. Vaadin's static route scanner can't see dynamic routes.
+3. Update `README.md` for user-facing changes, and this file if you learned something universally valuable.
+4. Leave a clean working tree and commit when done.

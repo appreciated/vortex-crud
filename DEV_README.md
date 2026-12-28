@@ -45,7 +45,7 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 
 The `core` module contains the building blocks of the framework. Important packages include:
 
-- `config` – Interfaces for declarative configuration (e.g., `VortexCrudConfigService`).
+- `config` – Interfaces for declarative configuration (e.g., `VortexCrudConfigurationProvider`).
 - `service` – Services that orchestrate runtime behavior such as `DynamicRouteGenerator`.
 - `data_provider` – Defines the `VortexCrudDataStore` interface with CRUD and filtering methods.
 - `ui` – Factories and renderers for dynamic UI generation, including `InternalDynamicRoute` that resolves the correct
@@ -85,7 +85,7 @@ persistence module to define its own test cases and seed data.
 
 1. **Configuration Objects**  
    Understand `Application`, `DataStoreConfig`, and `RouteRenderer`. Your application implements
-   `VortexCrudConfigService` to supply these objects.
+   `VortexCrudConfigurationProvider` to supply these objects.
 
 2. **Routing and UI Factories**  
    Route factories generate UI components dynamically. Components such as `DetailRouteSetting` and
