@@ -15,6 +15,7 @@ include(
     ":jooq",
     ":security:core",
     ":security:userstore-local",
+    ":security:oidc",
     ":examples:jpa-sqlite-example",
     ":examples:jooq-sqlite-example",
     ":examples:jooq-dev-platform-demo",

@@ -140,7 +140,7 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
 
     private Stream<SimpleGrantedAuthority> signInRoles() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !getIdentityAndAccessManagement().rolesFromSignIn()) {
+        if (authentication == null || getIdentityAndAccessManagement().externalLogin() == null) {
             return Stream.empty();
         }
         return authentication.getAuthorities().stream().map(authority -> new SimpleGrantedAuthority(authority.getAuthority()));

@@ -179,7 +179,8 @@ vortex-crud-root/
 ├── jooq/                    # jOOQ implementation with type-safety
 ├── security/
 │   ├── core/               # Security framework integration
-│   └── userstore-local/    # Local database authentication
+│   ├── userstore-local/    # Local database authentication
+│   └── oidc/               # Login with an OpenID Connect provider
 ├── api/
 │   ├── rest/               # REST endpoints for published resources
 │   └── graphql/            # GraphQL endpoint for published resources

@@ -32,13 +32,18 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnMissingBean(name = "securityFilterChain")
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        permitPublicResources(http);
+        return http.with(vaadin(), configurer -> configurer.loginView(LoginView.class)).build();
+    }
+
+    /** For every login: icons, frontend files and error pages have to be visible before the sign-in. */
+    public static void permitPublicResources(HttpSecurity http) {
         http.authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/lucide/*.svg").permitAll()
                 .requestMatchers("/frontend/**").permitAll()
                 .requestMatchers("/VAADIN/**").permitAll()
         );
-        return http.with(vaadin(), configurer -> configurer.loginView(LoginView.class)).build();
     }
 
     /** API clients send their credentials with every request, so no session of the UI can be used or created. */

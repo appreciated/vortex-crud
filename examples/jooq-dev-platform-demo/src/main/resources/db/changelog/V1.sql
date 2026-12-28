@@ -695,3 +695,7 @@ CREATE TABLE user_api_key (
 INSERT INTO user_api_key (user_id, title, key_hash) VALUES
 (1, 'Demo key', '3c75e2b343d3685254904cbbdad1ce2ef1c3221689fe5599b0b92865d31acfb1'),
 (2, 'Demo key', '8fc6cc8cdfd887c8dca2a0de056f0b3be8a1bf2c74487aca87f5752311f133b1');
+
+-- changeset mergeyard:external-login
+ALTER TABLE users ADD COLUMN external_id VARCHAR(255);
+CREATE UNIQUE INDEX idx_users_external_id ON users (external_id);

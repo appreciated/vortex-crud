@@ -18,7 +18,6 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
 
     List<InternalFormElement<FieldType>> signUpFields();
 
-    /** Null if users only sign in elsewhere, for example with OpenID Connect. */
     Class<? extends Component> loginView();
 
     Class<? extends Component> signUpView();
@@ -50,11 +49,11 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
     }
 
     /**
-     * Whether the authorities of the sign-in count as roles, in addition to those in the user store.
-     * For logins such as OpenID Connect, SAML or LDAP that bring the roles of a user with them.
+     * Replaces the login and sign-up of the framework. The authorities of the sign-in then count as roles, in addition
+     * to those in the user store. Null if users sign in with a password.
      */
-    default boolean rolesFromSignIn() {
-        return false;
+    default ExternalLogin<FieldType> externalLogin() {
+        return null;
     }
 
     /** Without it, API clients can only sign in with a password. */

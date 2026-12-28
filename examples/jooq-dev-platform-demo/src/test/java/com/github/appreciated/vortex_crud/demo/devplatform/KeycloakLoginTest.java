@@ -95,6 +95,12 @@ class KeycloakLoginTest {
     }
 
     @Test
+    void aRejectedSignInEndsWithAnError() throws Exception {
+        roles = List.of("offline_access");
+        assertEquals(403, client(HttpClient.Redirect.ALWAYS).send(request("/"), HttpResponse.BodyHandlers.discarding()).statusCode());
+    }
+
+    @Test
     void theLoginPageOfTheFrameworkIsNotReachable() throws Exception {
         for (String path : List.of("/", "/login", "/sign-up")) {
             var response = client(HttpClient.Redirect.NEVER).send(request(path), HttpResponse.BodyHandlers.ofString());

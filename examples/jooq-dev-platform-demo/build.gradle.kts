@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.lucide.icons)
     implementation(project(":charts:vega-lite"))
     implementation(project(":security:userstore-local"))
+    implementation(project(":security:oidc"))
     implementation(project(":api:rest"))
     implementation(project(":api:graphql"))
     implementation(libs.spring.boot.liquibase)
@@ -26,7 +27,6 @@ dependencies {
     implementation(libs.jgit)
     implementation(libs.sshd.git)
     implementation(libs.aws.sdk.s3)
-    implementation(libs.spring.boot.starter.oauth2.client)
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)

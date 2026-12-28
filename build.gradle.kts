@@ -35,6 +35,7 @@ dependencies {
     jacocoAggregation(project(":jooq"))
     jacocoAggregation(project(":security:core"))
     jacocoAggregation(project(":security:userstore-local"))
+    jacocoAggregation(project(":security:oidc"))
 }
 
 tasks.named<JacocoReport>("testCodeCoverageReport") {

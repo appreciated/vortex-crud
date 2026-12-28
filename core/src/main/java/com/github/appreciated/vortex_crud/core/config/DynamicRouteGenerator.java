@@ -56,10 +56,8 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener {
         });
 
         IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> userManagement = application.identityAndAccessManagement();
-        if (userManagement != null) {
-            if (userManagement.loginView() != null) {
-                configuration.setRoute("login", userManagement.loginView());
-            }
+        if (userManagement != null && userManagement.externalLogin() == null) {
+            configuration.setRoute("login", userManagement.loginView());
             if (userManagement.isSignUpEnabled()) {
                 configuration.setRoute("sign-up", userManagement.signUpView());
             }

@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
 import com.github.appreciated.vortex_crud.core.config.model.ApiKeys;
+import com.github.appreciated.vortex_crud.core.config.model.ExternalLogin;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
@@ -38,7 +39,7 @@ public class LocalIdentityAndAccessManagement<ModelClass, FieldType, RepositoryT
     private List<String> defaultWriteRoles;
     private boolean signUpEnabled;
     private String signUpRole;
-    private boolean rolesFromSignIn;
+    private ExternalLogin<FieldType> externalLogin;
     private ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys;
 
 

@@ -17,7 +17,7 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 | **core**                     | Core framework functionality such as configuration, UI factories, and data store interfaces.                                                          |
 | **jpa**                      | `VortexCrud` implementation using JPA and helper classes for configuration. Also contains the UI test implementations based on `ui-test-base`.        |
 | **jooq**                     | `VortexCrud` implementation using jOOQ and related helpers. Also contains the UI test implementations based on `ui-test-base`.                        |
-| **security**                 | Security integration (`security:core`, `security:userstore-local`) for authentication and RBAC.                                                       |
+| **security**                 | Security integration (`security:core`, `security:userstore-local`, `security:oidc`) for authentication and RBAC.                                                       |
 | **api**                      | Optional modules (`api:rest`, `api:graphql`) that serve published resources to other programs.                                                         |
 | **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
 | **ui-test-base**             | Shared Playwright Page Objects, base UI test classes, and i18n tuples.                                                                                |

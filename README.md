@@ -85,7 +85,7 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
 - **Custom Routes**: Add routes not visible in the menu.
 - **Lifecycle Hooks**: Intercept operations with before/after hooks for Create, Update, Delete, and Read operations
 - **Field Validation**: Use built-in Vaadin validators (email, URL, regex, range, string length) with support for custom validation logic
-- **Users and Roles**: Login, sign-up and role-based access to routes and fields with the optional security modules
+- **Users and Roles**: Login with a password or OpenID Connect, sign-up and role-based access to routes and fields with the optional security modules
 - **REST and GraphQL**: Publish selected data as an API with the same rules as the UI, [API versions](#api-versions), API keys and an OpenAPI document
 - **Demo Applications**: Five demo apps that model real products:
   - **Relayboard, project management** (Projects & Subprojects Hierarchy, User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
@@ -489,26 +489,44 @@ Configure authentication and user management in your application configuration. 
 )
 ```
 
-### Other logins: OpenID Connect, SAML, LDAP
+### Sign in with OpenID Connect
 
-To use another login, add the matching Spring Security library and declare your own bean named `securityFilterChain`. It replaces the login of the framework, while the sign-in for the [API](#rest-graphql) stays as it is:
+With the module `security:oidc`, users sign in at a provider such as Keycloak, Entra ID, Okta or Authentik instead of with a local password:
 
-```java
-@Bean
-SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    http.with(vaadin(), login -> login.oauth2LoginPage("/oauth2/authorization/keycloak", "{baseUrl}"));
-    http.oauth2Login(Customizer.withDefaults());
-    return http.build();
-}
+```kotlin
+implementation(project(":security:oidc"))
 ```
 
-Then adjust the user management:
-- **`loginView(null)`** and `signUpEnabled(false)` remove the login and sign-up pages of the framework.
-- **`rolesFromSignIn(true)`** makes the authorities of the sign-in count as roles, in addition to those in the user table. Map the roles of your provider to the names in `availableRoles`.
-- **Create the local user** at the first sign-in, because permissions and references need one. It is found by the username, so only use providers where users can't choose the name of somebody else.
-- **API clients** still sign in with a local password or API key, and only get the roles from the user table.
+```properties
+spring.security.oauth2.client.registration.keycloak.client-id=my-app
+spring.security.oauth2.client.registration.keycloak.client-secret=...
+spring.security.oauth2.client.registration.keycloak.scope=openid,profile,email
+spring.security.oauth2.client.provider.keycloak.issuer-uri=https://login.example.com/realms/my-realm
 
-[Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) shows this with Keycloak. OpenID Connect is tested there. SAML and LDAP should work the same way but have no example yet.
+vortex-crud.oidc.registration=keycloak
+# Default: roles
+vortex-crud.oidc.roles-claim=realm_access.roles
+# Default: preferred_username
+vortex-crud.oidc.username-claim=preferred_username
+```
+
+The user table stays, because permissions and other records refer to it. Name the column for the permanent ID at the provider, and the claims for further fields:
+
+```java
+LocalIdentityAndAccessManagement.builder()
+    .externalLogin(new ExternalLogin<>(USERS.EXTERNAL_ID, Map.of(
+        USERS.FIRST_NAME, "given_name",
+        USERS.LAST_NAME, "family_name")))
+```
+
+- **Users** are created at their first sign-in and then found by the permanent ID, even if their name changes at the provider. If the username already belongs to a local user, the sign-in is rejected. To connect existing users, fill in their ID column.
+- **Roles** come from the provider at every sign-in, in addition to roles in the user table. They must have the names in `availableRoles`; others are ignored. Without any role, the sign-in is rejected. The provider has to put them into the ID token or the user info, which Keycloak doesn't do by default.
+- **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
+- **API clients** still need a local password or API key, and only get the roles from the user table.
+
+[Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
+
+For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users yourself. Many SAML and LDAP directories can also be connected through Keycloak.
 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
@@ -845,10 +863,9 @@ Complement to export functionality:
 ## 🔐 Security & Authentication
 
 ### Enhanced Authentication Options
-- Ready-made modules for OpenID Connect, SAML 2.0 and LDAP. Today, applications [connect them with Spring Security](#other-logins-openid-connect-saml-ldap)
-- API access with the roles of an external login
+- API access with the tokens and roles of an [OpenID Connect provider](#sign-in-with-openid-connect)
+- SAML 2.0 and LDAP modules
 - Multi-factor authentication (MFA)
-- Social login providers
 
 ### Advanced Authorization
 - **Permission inheritance**: Hierarchical role structures
