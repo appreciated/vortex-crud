@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.jpa.service.config;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import jakarta.persistence.Id;
@@ -183,8 +184,13 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     @Override
     public List<ModelClass> getRecordsFromTableWhereColumnIn(String filterField, List<String> filterValues, int offset, int limit) {
-        return repository.findAll(Pageable.ofSize(limit).withPage(offset / limit))
-                .getContent();
+        int end = (int) Math.min(Integer.MAX_VALUE, (long) offset + limit);
+        Map<Object, ModelClass> records = new LinkedHashMap<>();
+        for (String value : filterValues) {
+            getRecordsFromTableWhereFiltersEqual(List.of(new StaticRouteFilter<>(filterField, value)), 0, end)
+                    .forEach(record -> records.putIfAbsent(getId(record), record));
+        }
+        return records.values().stream().skip(offset).limit(limit).toList();
     }
 
     @Override
@@ -356,9 +362,12 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
      */
     @Transactional
     public void deleteRecordById(Object id) {
-        if (hooks != null) hooks.beforeDeletes().forEach(hook -> hook.execute(null));
-        repository.deleteById(id);
-        if (hooks != null) hooks.afterDeletes().forEach(hook -> hook.execute(null));
+        ModelClass entity = getRecordById(id);
+        if (entity != null) {
+            hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
+            repository.deleteById(id);
+            hooks.afterDeletes().forEach(hook -> hook.execute(entity));
+        }
     }
 
     public int count() {
@@ -518,9 +527,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     }
 
     @Override
+    @Transactional
     public void deleteRecord(ModelClass entity) {
-
-        repository.delete(entity);
+        deleteRecordById(getId(entity));
     }
 
     @Override

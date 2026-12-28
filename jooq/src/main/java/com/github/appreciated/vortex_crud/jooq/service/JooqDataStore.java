@@ -55,9 +55,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public void deleteRecord(ModelClass entity) {
-        hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
         deleteRecordById(utilStrategy.getId(entity));
-        hooks.afterDeletes().forEach(hook -> hook.execute(entity));
     }
 
     @Override

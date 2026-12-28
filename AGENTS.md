@@ -148,6 +148,7 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 ## Tests
 
+- CI skips the browser tests to save budget, so run the full `check` locally before committing. Don't add costly jobs to CI.
 - Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both.
 - The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 

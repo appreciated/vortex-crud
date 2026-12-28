@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -157,5 +158,22 @@ class JooqDataStoreTest {
 
         assertTrue(beforeDelete.get(), "beforeDelete hook not called");
         assertTrue(afterDelete.get(), "afterDelete hook not called");
+    }
+
+    @Test
+    void deletingARecordRunsItsHooksOnce() {
+        AtomicInteger calls = new AtomicInteger();
+        JooqDataStore<TestTableRecord> hookedStore = new JooqDataStore<>(TestTableRecord.class, dslContext, DataStoreHooks.<TestTableRecord>builder()
+                .beforeDelete(r -> calls.incrementAndGet())
+                .afterDelete(r -> calls.incrementAndGet())
+                .build());
+        TestTableRecord record = hookedStore.newInstance();
+        record.setName("HookTest");
+        record.setAge(10);
+        Object id = hookedStore.insertRecord(record);
+
+        hookedStore.deleteRecord(hookedStore.getRecordById(id));
+
+        assertEquals(2, calls.get());
     }
 }

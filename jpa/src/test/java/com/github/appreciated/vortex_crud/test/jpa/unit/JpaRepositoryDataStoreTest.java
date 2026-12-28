@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.test.jpa.unit;
 
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import java.util.ArrayList;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
@@ -85,6 +87,38 @@ class JpaRepositoryDataStoreTest {
         List<RouteFilter<String>> withoutValue = List.of(new StaticRouteFilter<>("name", null));
         assertEquals(List.of(), dataStore.getRecordsFromTableWhereFiltersEqual(withoutValue, 0, 10));
         assertEquals(0, dataStore.countWhereFiltersEqual(withoutValue));
+    }
+
+    @Test
+    void columnInOnlyMatchesTheGivenValues() {
+        insertTestRecord("Alice", 25);
+        insertTestRecord("Bob", 35);
+        insertTestRecord("Carol", 45);
+
+        assertEquals(List.of("Alice", "Carol"), names(dataStore.getRecordsFromTableWhereColumnIn("name", List.of("Alice", "Carol"), 0, 10)));
+        assertEquals(List.of("Carol"), names(dataStore.getRecordsFromTableWhereColumnIn("name", List.of("Alice", "Carol"), 1, 10)));
+        assertEquals(List.of(), names(dataStore.getRecordsFromTableWhereColumnIn("name", List.of(), 0, 10)));
+    }
+
+    private List<String> names(List<TestEntity> records) {
+        return records.stream().map(TestEntity::getName).toList();
+    }
+
+    @Test
+    void deleteHooksGetTheRecordOnce() {
+        List<String> calls = new ArrayList<>();
+        dataStore = new JpaRepositoryDataStore<>(testRepository, jpaFieldAnnotationRegistryService, DataStoreHooks.<TestEntity>builder()
+                .beforeDelete(record -> calls.add("before " + record.getName()))
+                .afterDelete(record -> calls.add("after " + record.getName()))
+                .build());
+        insertTestRecord("Alice", 25);
+        insertTestRecord("Bob", 35);
+
+        dataStore.deleteRecord(dataStore.getRecordById(1));
+        dataStore.deleteRecordById(2);
+
+        assertEquals(List.of("before Alice", "after Alice", "before Bob", "after Bob"), calls);
+        assertEquals(0, dataStore.count());
     }
 
     @Test
