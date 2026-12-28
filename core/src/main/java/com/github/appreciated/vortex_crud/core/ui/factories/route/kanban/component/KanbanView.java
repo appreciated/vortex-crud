@@ -311,15 +311,13 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 return;
             }
 
-            // Update column value
-            reflectionService.setValue(draggedItem, kanbanRoute.columnField(), columnDatabaseValue);
-
-            if (kanbanRoute.rowIndexField() != null) {
-                Integer newPosition = rowIndexNextTo(event.getDropTargetItem().orElse(null),
-                        event.getDropLocation() == GridDropLocation.BELOW, columnFilters);
-                reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), newPosition);
-            }
             try {
+                Integer newPosition = kanbanRoute.rowIndexField() == null ? null
+                        : rowIndexNextTo(event.getDropTargetItem().orElse(null), event.getDropLocation() == GridDropLocation.BELOW, columnFilters);
+                reflectionService.setValue(draggedItem, kanbanRoute.columnField(), columnDatabaseValue);
+                if (kanbanRoute.rowIndexField() != null) {
+                    reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), newPosition);
+                }
                 dataStore.updateRecordById(draggedItem);
             } catch (HookValidationException rejected) {
                 // Datastores may hand out shared instances, which a refresh would not reset
@@ -343,21 +341,63 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     /** Reads the column in pages up to the target. Without a target, the card goes to the end. */
     private Integer rowIndexNextTo(Object target, boolean below, List<RouteFilter<FieldType>> columnFilters) {
         Object targetId = target == null ? null : reflectionService.getId(target);
+        Object draggedId = reflectionService.getId(draggedItem);
+        if (draggedId.equals(targetId)) {
+            return rowIndexOf(draggedItem);
+        }
         Object previous = null;
         List<Object> cards;
         int offset = 0;
         do {
             cards = dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(null, null, columnFilters, kanbanRoute.rowIndexField(), offset, PAGE_SIZE);
             for (Object card : cards) {
+                if (draggedId.equals(reflectionService.getId(card))) {
+                    continue;
+                }
                 Object neighbor = below ? previous : card;
                 if (targetId != null && neighbor != null && targetId.equals(reflectionService.getId(neighbor))) {
-                    return generateKeyBetween(previous == null ? null : rowIndexOf(previous), rowIndexOf(card));
+                    return rowIndexBetween(previous, card, columnFilters);
                 }
                 previous = card;
             }
             offset += PAGE_SIZE;
         } while (cards.size() == PAGE_SIZE);
-        return generateKeyBetween(previous == null ? null : rowIndexOf(previous), null);
+        return rowIndexBetween(previous, null, columnFilters);
+    }
+
+    private Integer rowIndexBetween(Object previous, Object next, List<RouteFilter<FieldType>> columnFilters) {
+        Integer lower = previous == null ? null : rowIndexOf(previous);
+        Integer upper = next == null ? null : rowIndexOf(next);
+        boolean neighborsHavePositions = (previous == null || lower != null) && (next == null || upper != null);
+        if (neighborsHavePositions) {
+            Integer position = generateKeyBetween(lower, upper);
+            if (lower == null || position > lower) {
+                return position;
+            }
+        }
+        return spreadOutAround(previous, columnFilters);
+    }
+
+    /** Renumbers the column and returns the position that it leaves free after the given card. */
+    private Integer spreadOutAround(Object previous, List<RouteFilter<FieldType>> columnFilters) {
+        Object draggedId = reflectionService.getId(draggedItem);
+        List<Object> cards = new ArrayList<>(dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(
+                null, null, columnFilters, kanbanRoute.rowIndexField(), 0, Integer.MAX_VALUE));
+        cards.removeIf(card -> draggedId.equals(reflectionService.getId(card)));
+        List<Object> cardIds = cards.stream().map(reflectionService::getId).toList();
+        int freeSlot = previous == null ? 0 : cardIds.indexOf(reflectionService.getId(previous)) + 1;
+
+        context.transactions().executeWithoutResult(() -> {
+            for (int i = 0; i < cards.size(); i++) {
+                Object card = cards.get(i);
+                Integer position = (i < freeSlot ? i : i + 1) * FractionalIndex.GAP;
+                if (!position.equals(rowIndexOf(card))) {
+                    reflectionService.setValue(card, kanbanRoute.rowIndexField(), position);
+                    dataStore.updateRecordById(card);
+                }
+            }
+        });
+        return freeSlot * FractionalIndex.GAP;
     }
 
     private boolean isTransitionAllowed(Object sourceColumnValue, Object targetColumnValue) {

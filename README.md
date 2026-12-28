@@ -111,7 +111,7 @@ List view with scrollable card display for browsing entities.
 <img width="600px" src="./img/screenshot-card-view.png">
 
 ### Kanban
-Kanban board with drag-and-drop support and static/dynamic workflow transition rules. Below another record, `parentRouteName` and `parentRouteField` limit a board or list to the records of that parent.
+Kanban board with drag-and-drop support and static/dynamic workflow transition rules. Below another record, `parentRouteName` and `parentRouteField` limit a board or list to the records of that parent. With `rowIndexField`, an integer column, users can also order the cards within a column by hand.
 <img width="600px" src="./img/screenshot-kanban-view.png">
 
 ### Story Map

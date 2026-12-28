@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStr
 import com.github.appreciated.vortex_crud.core.entity.data_store.ManyToManyPersistenceStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudForeignKeyResolutionStrategy;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValidator;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
@@ -30,6 +31,7 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
     private final GlobalSearchService<ModelClass, FieldType, RepositoryType> globalSearchService;
     private final ReferenceFieldValueStrategy referenceFieldValueStrategy;
     private final FieldTypeValidator<FieldType> fieldTypeValidator;
+    private final VortexCrudTransactions transactions;
 
     public VortexCrudContext(
             VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService,
@@ -45,7 +47,8 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
             @Autowired(required = false) VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> rbacPermissionChecker,
             GlobalSearchService<ModelClass, FieldType, RepositoryType> globalSearchService,
             ReferenceFieldValueStrategy referenceFieldValueStrategy,
-            @Autowired(required = false) FieldTypeValidator<FieldType> fieldTypeValidator
+            @Autowired(required = false) FieldTypeValidator<FieldType> fieldTypeValidator,
+            VortexCrudTransactions transactions
     ) {
         this.configService = configService;
         this.reflectionService = reflectionService;
@@ -61,6 +64,7 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
         this.globalSearchService = globalSearchService;
         this.referenceFieldValueStrategy = referenceFieldValueStrategy;
         this.fieldTypeValidator = fieldTypeValidator;
+        this.transactions = transactions;
     }
 
     public VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService() {
@@ -131,5 +135,9 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
 
     public FieldTypeValidator<FieldType> fieldTypeValidator() {
         return fieldTypeValidator;
+    }
+
+    public VortexCrudTransactions transactions() {
+        return transactions;
     }
 }

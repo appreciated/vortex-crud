@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public abstract class AbstractKanbanTest extends BaseUITest {
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     protected String getPath() {
         return "tasks";
@@ -187,6 +192,36 @@ public abstract class AbstractKanbanTest extends BaseUITest {
         page.waitForTimeout(1000);
 
         verifyColumnOrder(col1, refreshedItems1, textA, textC, textB);
+    }
+
+    @Test
+    void cardsCanBeDroppedBetweenConsecutivePositions() {
+        dropTaskCAndThenTaskDAboveTheSecondCard();
+    }
+
+    @Test
+    void cardsWithoutAPositionCanBeOrdered() {
+        jdbc.update("update kanban_tasks set row_index = null");
+        dropTaskCAndThenTaskDAboveTheSecondCard();
+    }
+
+    private void dropTaskCAndThenTaskDAboveTheSecondCard() {
+        navigateTo(getPath());
+        Locator column = getGridForColumn(getExpectedColumnTitles()[0]);
+        Locator cards = column.locator("tbody#items tr");
+        for (int source : new int[]{1, 2}) {
+            Locator card = getGridForColumn(getExpectedColumnTitles()[source]).locator("tbody#items tr").first();
+            card.waitFor();
+            cards.nth(1).waitFor();
+            dragAndDrop(card, cards.nth(1));
+            page.waitForTimeout(1000);
+        }
+        verifyColumnOrder(column, cards, "Task A", "Task D", "Task C", "Task B");
+
+        page.reload();
+        cards.nth(3).waitFor();
+        page.waitForTimeout(1000);
+        verifyColumnOrder(column, cards, "Task A", "Task D", "Task C", "Task B");
     }
 
     private void dragAndDrop(Locator source, Locator target) {

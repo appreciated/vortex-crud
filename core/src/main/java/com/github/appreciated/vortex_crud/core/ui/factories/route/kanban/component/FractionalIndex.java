@@ -3,6 +3,9 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.compon
 public class FractionalIndex {
     private static final int BASE_POSITION = 0;
 
+    /** Left free next to new positions, so that others fit in between later. */
+    public static final int GAP = 1024;
+
     /**
      * Generate a position key between two positions.
      * <p>
@@ -12,7 +15,8 @@ public class FractionalIndex {
      *     <li>If both {@code prev} and {@code next} are {@code null}, the base position is returned.</li>
      *     <li>If {@code prev} is {@code null}, a position before {@code next} is generated.</li>
      *     <li>If {@code next} is {@code null}, a position after {@code prev} is generated.</li>
-     *     <li>If both are present, a position strictly between {@code prev} and {@code next} is returned.</li>
+     *     <li>If both are present, the position halfway between them is returned. It equals {@code prev} if there is no
+     *     free position, and the caller has to spread out the positions first.</li>
      * </ul>
      */
     public static Integer generateKeyBetween(Integer prev, Integer next) {
@@ -20,10 +24,10 @@ public class FractionalIndex {
             return BASE_POSITION;
         }
         if (prev == null) {
-            return next - 1;
+            return next - GAP;
         }
         if (next == null) {
-            return prev + 1;
+            return prev + GAP;
         }
         return prev + (next - prev) / 2;
     }
