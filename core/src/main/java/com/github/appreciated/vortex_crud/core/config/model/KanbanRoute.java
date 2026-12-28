@@ -54,6 +54,11 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
 
     private FieldType searchField;
 
+    /** Optional parent from the URL. The board only shows its records, and new records belong to it. */
+    private String parentRouteName;
+
+    private FieldType parentRouteField;
+
     @lombok.NonNull
     private FieldType columnField;
 
@@ -88,6 +93,8 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
             VortexCrudResourceProvider resourceProvider,
             boolean inlineEdit,
             FieldType searchField,
+            String parentRouteName,
+            FieldType parentRouteField,
             @lombok.NonNull FieldType columnField,
             FieldType rowIndexField,
             SerializableSupplier<Component> iconFactory,
@@ -111,6 +118,11 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
         this.resourceProvider = resourceProvider;
         this.inlineEdit = inlineEdit;
         this.searchField = searchField;
+        if ((parentRouteName == null) != (parentRouteField == null)) {
+            throw new IllegalArgumentException("Kanban routes require both parentRouteName and parentRouteField when scoped");
+        }
+        this.parentRouteName = parentRouteName;
+        this.parentRouteField = parentRouteField;
         this.columnField = columnField;
         this.rowIndexField = rowIndexField;
         this.iconFactory = iconFactory;

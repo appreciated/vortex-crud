@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.kanban;
 
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaGridRoute;
+import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
+import com.vaadin.flow.component.html.Div;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -68,6 +71,26 @@ public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigura
                 .form(taskForm)
                 .build()
         );
+
+        routes.put("boards", JpaGridRoute.builder()
+                .hiddenInMenu(true)
+                .dataStoreConfig(taskConfig)
+                .title("route.tasks.title")
+                .titleField("title")
+                .form(CustomViewFactoryRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                        .dataStoreConfig(taskConfig)
+                        .title("route.tasks.title")
+                        .viewFactory(record -> new Div())
+                        .routes(Map.of("tasks", JpaKanbanRoute.builder()
+                                .parentRouteName("boards")
+                                .parentRouteField("id")
+                                .dataStoreConfig(taskConfig)
+                                .title("route.open-tasks.title")
+                                .titleField("title")
+                                .columnField("status")
+                                .build()))
+                        .build())
+                .build());
 
         return JpaApplication.builder()
                 .applicationName("application.name")

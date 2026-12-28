@@ -925,6 +925,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         // Repository Child Routes (project-scoped routes)
         var repositoryIssuesRoute = JooqKanbanRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(ISSUE.REPOSITORY_ID)
                 .dataStoreConfig(issueConfig)
                 .title("route.issues.title")
                 .titleField(ISSUE.TITLE)

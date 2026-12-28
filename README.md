@@ -111,7 +111,7 @@ List view with scrollable card display for browsing entities.
 <img width="600px" src="./img/screenshot-card-view.png">
 
 ### Kanban
-Kanban board with drag-and-drop support and static/dynamic workflow transition rules.
+Kanban board with drag-and-drop support and static/dynamic workflow transition rules. Below another record, `parentRouteName` and `parentRouteField` limit a board or list to the records of that parent.
 <img width="600px" src="./img/screenshot-kanban-view.png">
 
 ### Story Map
@@ -532,7 +532,7 @@ For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
 - **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
-- **Record Level** (jOOQ only): Pass a condition to the datastore. It limits which records a user can read, update and delete, in every route, search, selection and API that uses this datastore:
+- **Record Level** (jOOQ only): Pass a condition to the datastore. It becomes part of the `WHERE` of every query, so that a user can only read, update and delete the matching records, in every route, search, selection and API that uses this datastore:
 
 ```java
 new JooqDataStore<>(PROJECTS.getRecordType(), dsl, new DataStoreHooks<>(),
@@ -708,8 +708,7 @@ The configuration API is type-safe by design — the generics are the deliberate
 ### Scalable Data Paths
 **Impact**: High | **Effort**: Medium
 
-Current hot paths cap out early (Kanban fetches up to 1000 rows for each column and filters them in memory; JSON-stored dynamic field values cannot be filtered or sorted):
-- Push kanban column filtering into the data store (one query per column, or one grouped query)
+Current hot paths cap out early (Kanban boards with a manual order show up to 1000 cards per column; JSON-stored dynamic field values cannot be filtered or sorted):
 - Query strategy for dynamic fields (JSON functions where the DB supports them, optional index/shadow columns)
 - Cache dynamic workflow/field definitions per request instead of querying per interaction
 - Define and document an honest scale envelope (target: 10k+ entities per board/grid)
@@ -875,7 +874,7 @@ Complement to export functionality:
 ### Advanced Authorization
 - **Permission inheritance**: Hierarchical role structures
 - **Field-level permissions**: Hide fields based on roles (`readOnlyForRoles` already makes them read-only)
-- **[Record-level permissions](#granular-permissions) with JPA**: Today, only the jOOQ datastore can limit records per user
+- **[Record-level permissions](#granular-permissions) with JPA**: Today, only the jOOQ datastore can filter records per user
 - **Dynamic permissions**: Rules evaluated at runtime
 - **Audit trail**: Track who accessed/modified what data
 

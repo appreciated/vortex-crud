@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.config;
 
+import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipleChildren;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
@@ -234,6 +235,21 @@ public class VortexCrudPathToRouteResolver {
      */
     public RouteIdContext getRouteIdContext(int index) {
         return indexToContext.getOrDefault(index, new RouteIdContext());
+    }
+
+    /** Reads the record of a parent route, whose ID is part of the path before the given index. */
+    public Object getParentRecord(int index, String parentRouteName) {
+        Object id = getRouteIdContext(index).getIdForRoute(parentRouteName);
+        for (int i = index - 1; i >= 0; i--) {
+            if (parentRouteName.equals(getRouteNameForIndex(i))) {
+                Object parent = getRouteForIndex(i).dataStoreInstance().getRecordById(id);
+                if (parent == null) {
+                    throw new NotFoundException("No record " + id + " in " + parentRouteName);
+                }
+                return parent;
+            }
+        }
+        throw new IllegalStateException("Missing parent route " + parentRouteName);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component;
 
+import com.vaadin.flow.data.provider.CallbackDataProvider;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -54,7 +55,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     private final Map<Object, Grid<Object>> columns = new HashMap<>();
     private final Map<Object, ConfigurableFilterDataProvider<Object, Void, String>> columnProviders = new HashMap<>();
 
-    private final GenericFilterableDataProvider<FieldType> dataProvider;
+    private final List<RouteFilter<FieldType>> boardFilters = new ArrayList<>();
+    private final Object parentId;
 
     private Object draggedItem;
     private Grid<Object> dragSource;
@@ -82,7 +84,15 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
         this.itemFactory = kanbanRoute.itemFactory();
 
-        dataProvider = new GenericFilterableDataProvider<>(this.dataStore, kanbanRoute.searchField(), typedRouteRenderer.filters());
+        if (kanbanRoute.filters() != null) {
+            boardFilters.addAll(kanbanRoute.filters());
+        }
+        int routeIndex = routeResolver.determineActiveRouteIndex();
+        parentId = kanbanRoute.parentRouteField() == null ? null
+                : reflectionService.getId(routeResolver.getParentRecord(routeIndex, kanbanRoute.parentRouteName()));
+        if (parentId != null) {
+            boardFilters.add(new StaticRouteFilter<>(kanbanRoute.parentRouteField(), parentId));
+        }
 
         itemRenderer = new ComponentRenderer<>(entity -> {
             Div cardWrapper = new Div(itemFactory.renderItem(this.routeRenderer,
@@ -133,7 +143,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 null,
                 !context.canWrite(this.kanbanRoute.form()) ? null : event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
                 null,
-                null,
+                parentId == null ? null : event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(routeIndex - 1, null)),
                 routeHeader);
 
         // Render custom route actions if configured
@@ -234,24 +244,11 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         grid.addComponentColumn(itemRenderer::createComponent).setWidth("100%").setFlexGrow(1);
         grid.setAllRowsVisible(true);
 
+        List<RouteFilter<FieldType>> columnFilters = new ArrayList<>(boardFilters);
+        columnFilters.add(new StaticRouteFilter<>(kanbanRoute.columnField(), columnDatabaseValue));
+        var records = new GenericFilterableDataProvider<>(dataStore, kanbanRoute.searchField(), columnFilters);
         ConfigurableFilterDataProvider<Object, Void, String> provider =
-                DataProvider.<Object, String>fromFilteringCallbacks(query -> {
-                            Query<Object, String> baseQuery = new Query<>(0, 1000, Collections.emptyList(), null, query.getFilter().orElse(null));
-                            java.util.stream.Stream<Object> stream = dataProvider.fetch(baseQuery)
-                                    .filter(item -> Objects.equals(
-                                            reflectionService.getValue(item, kanbanRoute.columnField()),
-                                            columnDatabaseValue));
-                            if (kanbanRoute.rowIndexField() != null) {
-                                stream = stream.sorted(Comparator.comparing(o -> (Comparable) reflectionService.getValue(o, kanbanRoute.rowIndexField())));
-                            }
-                            return stream.skip(query.getOffset()).limit(query.getLimit());
-                        },
-                        query -> (int) dataProvider.fetch(new Query<>(0, 1000, Collections.emptyList(), null, query.getFilter().orElse(null)))
-                                .filter(item -> Objects.equals(
-                                        reflectionService.getValue(item, kanbanRoute.columnField()),
-                                        columnDatabaseValue))
-                                .count()
-                ).withConfigurableFilter();
+                (kanbanRoute.rowIndexField() == null ? records : sortedByRowIndex(records)).withConfigurableFilter();
 
         grid.setDataProvider(provider);
         columnProviders.put(columnDatabaseValue, provider);
@@ -277,6 +274,15 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         titleLabel.getStyle().set("font-weight", "bold").set("margin-bottom", "10px");
         wrapper.add(titleLabel, grid);
         return wrapper;
+    }
+
+    private CallbackDataProvider<Object, String> sortedByRowIndex(GenericFilterableDataProvider<FieldType> records) {
+        return DataProvider.fromFilteringCallbacks(
+                query -> records.fetch(new Query<>(0, 1000, Collections.emptyList(), null, query.getFilter().orElse(null)))
+                        .sorted(Comparator.comparing(this::rowIndexOf, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .skip(query.getOffset())
+                        .limit(query.getLimit()),
+                query -> Math.min(1000, records.size(query)));
     }
 
     private void enableDragging(Grid<Object> grid, Object columnDatabaseValue) {
@@ -400,8 +406,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
             Dialog dialog = routeRenderer.form().dialogFactory().create(
                     null,
-                    null,
-                    null,
+                    parentId,
+                    kanbanRoute.parentRouteField(),
                     routeRenderer.form(),
                     null,
                     dataStore,

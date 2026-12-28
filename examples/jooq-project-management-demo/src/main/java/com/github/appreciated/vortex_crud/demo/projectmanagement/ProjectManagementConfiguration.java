@@ -550,6 +550,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build();
 
         var projectTasksRoute = JooqKanbanRoute.builder()
+                .parentRouteName("projects")
+                .parentRouteField(TASK.PROJECT_ID)
                 .dataStoreConfig(taskConfig)
                 .title("route.tasks.title")
                 .titleField(TASK.TITLE)
@@ -561,6 +563,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build();
 
         var projectSprintsRoute = JooqListRoute.builder()
+                .parentRouteName("projects")
+                .parentRouteField(SPRINT.PROJECT_ID)
                 .dataStoreConfig(sprintConfig)
                 .title("route.sprints.title")
                 .searchField(SPRINT.NAME)
@@ -573,6 +577,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .build();
 
         var projectMilestonesRoute = JooqListRoute.builder()
+                .parentRouteName("projects")
+                .parentRouteField(MILESTONE.PROJECT_ID)
                 .dataStoreConfig(milestoneConfig)
                 .title("route.milestones.title")
                 .searchField(MILESTONE.TITLE)

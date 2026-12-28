@@ -15,7 +15,6 @@ import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
 import com.vaadin.flow.data.provider.DataProvider;
 
 import java.util.Collections;
-import java.util.Objects;
 
 public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
     private final GenericEntityGrid<ModelClass, FieldType, RepositoryType> entityGrid;
@@ -79,14 +78,7 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                                    VortexCrudPathToRouteResolver resolver, int index,
                                    VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
         if (route.parentRouteField() == null) return null;
-        Object id = resolver.getRouteIdContext(index).getIdForRoute(route.parentRouteName());
-        for (int i = index - 1; i >= 0; i--) {
-            if (route.parentRouteName().equals(resolver.getRouteNameForIndex(i))) {
-                var parent = resolver.getRouteForIndex(i).dataStoreInstance().getRecordById(id);
-                return context.reflectionService().getId(Objects.requireNonNull(parent, "Missing list parent"));
-            }
-        }
-        throw new IllegalStateException("Missing parent route " + route.parentRouteName());
+        return context.reflectionService().getId(resolver.getParentRecord(index, route.parentRouteName()));
     }
 
     private void onAdd(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,

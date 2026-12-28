@@ -48,6 +48,13 @@ public abstract class AbstractKanbanTest extends BaseUITest {
         }
     }
 
+    @Test
+    void aBoardWithAParentOnlyShowsItsRecords() {
+        navigateTo("boards/1/tasks");
+        waitForAnyElementContainingText("Task A");
+        assertEquals(0, page.getByText("Task B").count());
+    }
+
     private Locator getGridForColumn(String title) {
         Locator header = waitForElement("//h4[contains(text(), '" + title + "')]");
         Locator wrapper = header.locator("xpath=../..");

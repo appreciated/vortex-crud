@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jooq.ui.kanban;
 
+import com.vaadin.flow.component.html.Div;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
@@ -65,6 +66,26 @@ public class JooqKanbanTestVortexCrudConfiguration implements VortexCrudConfigur
                 .form(taskForm)
                 .build()
         );
+
+        routes.put("boards", JooqGridRoute.builder()
+                .hiddenInMenu(true)
+                .dataStoreConfig(config)
+                .title("route.tasks.title")
+                .titleField(KANBAN_TASKS.TITLE)
+                .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                        .dataStoreConfig(config)
+                        .title("route.tasks.title")
+                        .viewFactory(record -> new Div())
+                        .routes(Map.of("tasks", JooqKanbanRoute.builder()
+                                .parentRouteName("boards")
+                                .parentRouteField(KANBAN_TASKS.ID)
+                                .dataStoreConfig(config)
+                                .title("route.open-tasks.title")
+                                .titleField(KANBAN_TASKS.TITLE)
+                                .columnField(KANBAN_TASKS.STATUS)
+                                .build()))
+                        .build())
+                .build());
 
         return JooqApplication.builder()
                 .applicationName("application.name")
