@@ -40,7 +40,13 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
         this.context = context;
         this.transactions = transactions;
         this.converter = new ApiValueConverter<>(context);
-        context.configService().configuration().apiResources()
+        var configuration = context.configService().configuration();
+        if (!configuration.apiResources().isEmpty()
+                && (context.rbacPermissionChecker() == null || configuration.identityAndAccessManagement() == null)) {
+            throw new IllegalStateException("API resources need user management and role checks. Add a user store such as "
+                    + "security:userstore-local and set Application.identityAndAccessManagement()");
+        }
+        configuration.apiResources()
                 .forEach((name, resource) -> definitions.put(name, ApiResourceDefinition.of(name, resource, context)));
     }
 
@@ -115,8 +121,7 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
         if (definition == null) {
             throw new ApiResourceException(Code.NOT_FOUND, "There is no resource '" + name + "'");
         }
-        var permissionChecker = context.rbacPermissionChecker();
-        if (permissionChecker != null && !permissionChecker.hasUserReadAccessToRoute(definition.resource())) {
+        if (!context.rbacPermissionChecker().hasUserReadAccessToRoute(definition.resource())) {
             throw forbidden();
         }
         return definition;
@@ -133,10 +138,8 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
     /** Access of the current user by public field name. Fields without access are missing. */
     private Map<String, FieldAccessLevel> access(ApiResourceDefinition<ModelClass, FieldType, RepositoryType> definition) {
         Map<String, FieldAccessLevel> access = new LinkedHashMap<>();
-        var permissionChecker = context.rbacPermissionChecker();
         definition.attributes().forEach(attribute -> {
-            var level = permissionChecker == null ? FieldAccessLevel.WRITE
-                    : permissionChecker.getUserFieldAccess(definition.resource(), attribute.field());
+            var level = context.rbacPermissionChecker().getUserFieldAccess(definition.resource(), attribute.field());
             if (level != FieldAccessLevel.NONE) {
                 access.put(attribute.name(), attribute.readOnly() ? FieldAccessLevel.READ_ONLY : level);
             }

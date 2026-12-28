@@ -24,9 +24,12 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /** Returns an empty result if the user is unknown or the password is wrong. */
+    /** Returns an empty result if there is no user management, the user is unknown or the password is wrong. */
     @SuppressWarnings("unchecked")
     public Optional<UsernamePasswordAuthenticationToken> authenticate(String username, String password) {
+        if (userManagement == null) {
+            return Optional.empty();
+        }
         var dataStore = (VortexCrudDataStore<FieldType, Object>) userManagement.dataStoreInstance();
         List<Object> users = dataStore.getRecordsFromTableWhereColumnEquals(userManagement.username().field(), username, 0, 1);
         if (users.isEmpty()) {

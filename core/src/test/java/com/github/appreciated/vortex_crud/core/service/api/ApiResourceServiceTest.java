@@ -30,6 +30,7 @@ class ApiResourceServiceTest {
 
     private final VortexCrudContext<Object, String, Object> context = mock(VortexCrudContext.class, RETURNS_DEEP_STUBS);
     private final VortexCrudDataStore<String, Object> store = mock(VortexCrudDataStore.class);
+    private final VortexCrudRbacPermissionChecker<Object, String, Object> checker = mock(VortexCrudRbacPermissionChecker.class);
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private final Map<String, Object> stored = new HashMap<>(Map.of("key", "1", "title", "Old", "secret", "hidden"));
 
@@ -42,7 +43,9 @@ class ApiResourceServiceTest {
         when(context.reflectionService()).thenReturn(reflection);
         when(context.fieldNameResolver().getKeyForFieldType(any())).thenAnswer(call -> call.getArgument(0));
         when(context.fieldTypeValidator()).thenReturn(null);
-        when(context.rbacPermissionChecker()).thenReturn(null);
+        when(context.rbacPermissionChecker()).thenReturn(checker);
+        when(checker.hasUserReadAccessToRoute(any())).thenReturn(true);
+        when(checker.getUserFieldAccess(any(), any())).thenReturn(FieldAccessLevel.WRITE);
         when(context.canWrite(any())).thenReturn(true);
         when(context.canWrite(any(), any())).thenReturn(true);
         when(context.translationService().getTranslation(eq("task.locked"), any(), any(Object[].class))).thenReturn("The task is locked");
@@ -87,9 +90,6 @@ class ApiResourceServiceTest {
 
     @Test
     void hidesFieldsWithoutAccess() {
-        VortexCrudRbacPermissionChecker<Object, String, Object> checker = mock(VortexCrudRbacPermissionChecker.class);
-        when(context.rbacPermissionChecker()).thenReturn(checker);
-        when(checker.hasUserReadAccessToRoute(any())).thenReturn(true);
         when(checker.getUserFieldAccess(any(), any())).thenReturn(FieldAccessLevel.READ_ONLY, FieldAccessLevel.NONE);
         var service = service(null, "title", "secret");
 
@@ -109,6 +109,16 @@ class ApiResourceServiceTest {
         var rejection = assertThrows(ApiResourceException.class, () -> service(null, "title").update("tasks", "1", Map.of("title", "New")));
         assertEquals("The task is locked", rejection.getMessage());
         assertEquals(Map.of("title", "The task is locked"), rejection.fieldErrors());
+    }
+
+    @Test
+    void resourcesNeedUserManagementAndRoleChecks() {
+        when(context.rbacPermissionChecker()).thenReturn(null);
+        assertThrows(IllegalStateException.class, () -> service(null, "title"));
+
+        when(context.rbacPermissionChecker()).thenReturn(checker);
+        when(context.configService().configuration().identityAndAccessManagement()).thenReturn(null);
+        assertThrows(IllegalStateException.class, () -> service(null, "title"));
     }
 
     @Test
