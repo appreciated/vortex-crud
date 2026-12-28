@@ -174,22 +174,27 @@ graph TD
 
 ```
 vortex-crud-root/
-├── core/                    # Core framework, UI factories, config models
+├── core/                    # Core framework, UI factories, config models, published resources
 ├── jpa/                     # JPA implementation with annotations
 ├── jooq/                    # jOOQ implementation with type-safety
 ├── security/
-│   ├── core/               # Security framework integration
-│   ├── userstore-local/    # Local database authentication
+│   ├── core/               # Security framework integration, login and API sign-in
+│   ├── userstore-local/    # Users and roles in the application's database
 │   └── oidc/               # Login with an OpenID Connect provider
 ├── api/
 │   ├── rest/               # REST endpoints for published resources
 │   └── graphql/            # GraphQL endpoint for published resources
-├── ui-test-base/           # Shared Selenium test infrastructure
+├── charts/
+│   └── vega-lite/          # Optional Vega-Lite charts
+├── ui-test-base/           # Shared Playwright test infrastructure, API contract tests
 └── examples/
-    ├── jpa-sqlite-example/              # Simple JPA demo
-    ├── jooq-sqlite-example/             # Simple jOOQ demo
-    ├── jooq-project-management-demo/    # Advanced: 8 tables, custom fields
-    └── jooq-dev-platform-demo/          # Advanced: 12 tables, GitHub-like
+    ├── jpa-sqlite-example/              # All field and route types with JPA
+    ├── jooq-sqlite-example/             # All field and route types with jOOQ
+    ├── jooq-project-management-demo/    # Relayboard: 20 tables, custom fields, editable workflows
+    ├── jooq-dev-platform-demo/          # Mergeyard: 28 tables, GitHub-like, REST/GraphQL, Keycloak login
+    ├── jooq-ressource-planner-demo/     # Slotwell: 12 tables, appointments, public booking
+    ├── jooq-music-demo/                 # Fader: 7 tables, music library, mostly custom views
+    └── jooq-shopping-demo/              # Ridgeline: 5 tables, shop with checkout
 ```
 
 ### Core Module Structure
@@ -203,7 +208,14 @@ core/src/main/java/com/github/appreciated/vortex_crud/core/
 │   └── VortexCrudPathToRouteResolver.java
 │
 ├── service/
-│   └── VortexCrudConfigService.java # Main configuration entry point
+│   ├── VortexCrudConfigurationProvider.java # Implemented by applications
+│   ├── VortexCrudConfigService.java # Gives core access to that configuration
+│   ├── api/                         # Resource layer and versions for REST and GraphQL
+│   └── validation/                  # Startup checks (texts, fields, roles)
+│
+├── workflow/                        # State workflows on datastores
+├── data_provider/                   # Filterable data providers
+├── file_provider/                   # Storage for uploaded files
 │
 ├── entity/
 │   ├── data_store/
@@ -211,14 +223,17 @@ core/src/main/java/com/github/appreciated/vortex_crud/core/
 │   └── reflection/                  # Field access utilities
 │
 ├── ui/
+│   ├── actions/                     # Route actions (buttons)
+│   ├── components/                  # Reusable Vaadin components
 │   ├── factories/
 │   │   ├── route/                   # Route factory implementations
 │   │   │   ├── grid/               # GridRouteFactory
 │   │   │   ├── list/               # ListRouteFactory
 │   │   │   ├── kanban/             # KanbanFactory
 │   │   │   ├── calendar/           # CalendarFactory
-│   │   │   ├── form/               # FormRouteFactory, FormSlideRouteFactory
+│   │   │   ├── form/               # FormRouteFactory, MultiFormRouteFactory
 │   │   │   ├── master_detail/      # MasterDetailRouteFactory
+│   │   │   ├── story_map/, tree_grid/, search/, page/, single_component/, custom/
 │   │   │   └── submenu/            # SubmenuRouteFactory
 │   │   ├── form/elements/          # Form field components
 │   │   ├── dialog/                 # Dialog factories
