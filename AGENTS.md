@@ -151,6 +151,12 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 - CI skips the browser tests to save budget, so run the full `check` locally before committing. Don't add costly jobs to CI.
 - Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both.
+- The datastore tests also run on PostgreSQL when `POSTGRES_TEST_URL` is set. Run them locally after changing a datastore; CI skips them:
+  ```bash
+  podman run -d --rm --name vortex-postgres -e POSTGRES_PASSWORD=test -p 127.0.0.1:54329:5432 docker.io/library/postgres:18
+  export POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:54329/postgres?user=postgres&password=test'
+  sh ./gradlew :jooq:test --tests '*DataStorePostgresTest' :jpa:test --tests '*DataStorePostgresTest'
+  ```
 - The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 
 ## Texts

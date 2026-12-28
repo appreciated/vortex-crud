@@ -152,7 +152,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
      * @return A list of records.
      */
     public List<ModelClass> getRecordsFromTable(int offset, int limit) {
-        return repository.findAll(Pageable.ofSize(limit).withPage(offset / limit))
+        return repository.findAll(page(offset, limit, Sort.unsorted()))
                 .getContent();
     }
 
@@ -178,7 +178,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
         return repository.findAll(
                 example,
-                PageRequest.of(offset / limit, limit, Sort.by(orderField))
+                page(offset, limit, Sort.by(orderField))
         ).getContent();
     }
 
@@ -206,7 +206,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     private List<ModelClass> getRecordsForFieldAndValueAndMatcher(String filterField, Object filterValue, ExampleMatcher matcher, int limit, int offset) {
         Example<ModelClass> example = getExample(filterField, filterValue, matcher);
-        return repository.findAll(example, Pageable.ofSize(limit).withPage(offset / limit))
+        return repository.findAll(example, page(offset, limit, Sort.unsorted()))
                 .getContent();
     }
 
@@ -403,7 +403,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return repository.findAll(example, PageRequest.of(offset / limit, limit, Sort.by(idField.getName()))).getContent();
+        return repository.findAll(example, page(offset, limit, Sort.unsorted())).getContent();
     }
 
     @Override
@@ -414,7 +414,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return repository.findAll(example, Pageable.ofSize(limit).withPage(offset / limit)).getContent();
+        return repository.findAll(example, page(offset, limit, Sort.unsorted())).getContent();
     }
 
     @Override
@@ -426,6 +426,11 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return (int) repository.count(example);
+    }
+
+    /** Always sorted by the ID in the end. Otherwise records could be missing or appear twice when paging. */
+    private Pageable page(int offset, int limit, Sort order) {
+        return PageRequest.of(offset / limit, limit, order.and(Sort.by(idField.getName())));
     }
 
     /** Query by example skips null values, so such a filter would match every record. */

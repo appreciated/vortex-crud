@@ -31,5 +31,6 @@ dependencies {
     testImplementation(project(":ui-test-base"))
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.sqlite.jdbc)
+    testRuntimeOnly(libs.postgresql)
     testImplementation(libs.hibernate.community.dialects)
 }

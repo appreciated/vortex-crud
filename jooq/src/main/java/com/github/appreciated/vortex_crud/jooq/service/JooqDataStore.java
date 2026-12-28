@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
+import java.util.ArrayList;
 import java.util.function.Supplier;
 import java.util.Objects;
 import org.jooq.exception.DataTypeException;
@@ -87,14 +88,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public List<ModelClass> getRecordsFromTable(int offset, int limit) {
-        return dslContext.select()
-                .from(getTable())
-                .where(visibleRecords.get())
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        return fetch(DSL.noCondition(), List.of(), offset, limit);
     }
 
     @Override
@@ -103,14 +97,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (filterValue == null) {
             return Collections.emptyList();
         }
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(((Field<Object>) filterField).eq(filterValue)))
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        return fetch(((Field<Object>) filterField).eq(filterValue), List.of(), offset, limit);
     }
 
     @Override
@@ -123,40 +110,18 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (filterValue == null) {
             return Collections.emptyList();
         }
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(((Field<Object>) filterField).eq(filterValue)))
-                .orderBy(orderField.asc())
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        return fetch(((Field<Object>) filterField).eq(filterValue), List.of(orderField.asc()), offset, limit);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public List<ModelClass> getRecordsFromTableWhereColumnIn(TableField<ModelClass, ?> filterField, List<String> filterValues, int offset, int limit) {
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(((Field<String>)filterField).in(filterValues)))
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        return fetch(((Field<String>)filterField).in(filterValues), List.of(), offset, limit);
     }
 
     @Override
     public List<ModelClass> getRecordsFromTableWhereColumnLike(TableField<ModelClass, ?> filterField, Object filterValue, int offset, int limit) {
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(filterField.like("%" + filterValue + "%")))
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        return fetch(filterField.likeIgnoreCase("%" + filterValue + "%"), List.of(), offset, limit);
     }
 
     @Override
@@ -254,74 +219,58 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public int countWhereColumnLike(TableField<ModelClass, ?> filterField, String filterValue) {
         return dslContext.fetchCount(
                 getTable(),
-                visible(DSL.field(filterField).like("%" + filterValue + "%"))
+                visible(filterField.likeIgnoreCase("%" + filterValue + "%"))
         );
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public int countWhereFiltersEqual(java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters) {
-        org.jooq.Condition condition = DSL.trueCondition();
-        if (filters != null) {
-            for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(conditionFor(filter));
-            }
-        }
+        Condition condition = conditionFor(filters);
         return dslContext.fetchCount(getTable(), visible(condition));
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public List<ModelClass> getRecordsFromTableWhereFiltersEqual(java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters, int offset, int limit) {
-        org.jooq.Condition condition = DSL.trueCondition();
-        if (filters != null) {
-            for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(conditionFor(filter));
-            }
-        }
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(condition))
-                .orderBy(getTable().getPrimaryKey() == null ? List.of() : getTable().getPrimaryKey().getFields())
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        Condition condition = conditionFor(filters);
+        return fetch(condition, List.of(), offset, limit);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqual(TableField<ModelClass, ?> searchField, Object searchValue, java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters, int offset, int limit) {
-        org.jooq.Condition condition = DSL.field(searchField).like("%" + searchValue + "%");
-        if (filters != null) {
-            for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(conditionFor(filter));
-            }
-        }
-        return dslContext.select()
-                .from(getTable())
-                .where(visible(condition))
-                .limit(limit)
-                .offset(offset)
-                .fetchInto(record)
-                .stream()
-                .toList();
+        Condition condition = searchField.likeIgnoreCase("%" + searchValue + "%").and(conditionFor(filters));
+        return fetch(condition, List.of(), offset, limit);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public int countWhereColumnLikeAndFiltersEqual(TableField<ModelClass, ?> searchField, String searchValue, java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters) {
-        org.jooq.Condition condition = DSL.field(searchField).like("%" + searchValue + "%");
-        if (filters != null) {
-            for (RouteFilter<TableField<ModelClass, ?>> filter : filters) {
-                condition = condition.and(conditionFor(filter));
-            }
-        }
+        Condition condition = searchField.likeIgnoreCase("%" + searchValue + "%").and(conditionFor(filters));
         return dslContext.fetchCount(
                 getTable(),
                 visible(condition)
         );
+    }
+
+    private Condition conditionFor(List<RouteFilter<TableField<ModelClass, ?>>> filters) {
+        return filters == null ? DSL.noCondition() : DSL.and(filters.stream().map(this::conditionFor).toList());
+    }
+
+    /** Always sorted by the primary key in the end. Otherwise records could be missing or appear twice when paging. */
+    private List<ModelClass> fetch(Condition condition, List<? extends OrderField<?>> order, int offset, int limit) {
+        List<OrderField<?>> fullOrder = new ArrayList<>(order);
+        UniqueKey<ModelClass> primaryKey = getTable().getPrimaryKey();
+        if (primaryKey != null) {
+            fullOrder.addAll(primaryKey.getFields());
+        }
+        return List.copyOf(dslContext.selectFrom(getTable())
+                .where(visible(condition))
+                .orderBy(fullOrder)
+                .limit(limit)
+                .offset(offset)
+                .fetchInto(record));
     }
 
     private Condition visible(Condition condition) {

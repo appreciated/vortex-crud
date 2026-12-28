@@ -57,7 +57,7 @@ class JpaRepositoryDataStoreTest {
     private void createTestTable() {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             entityManager.createNativeQuery("DROP TABLE IF EXISTS test_table").executeUpdate();
-            entityManager.createNativeQuery("CREATE TABLE test_table (id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(255), age INT)")
+            entityManager.createNativeQuery("CREATE TABLE test_table (id " + generatedId() + ", name VARCHAR(255), age INT)")
                     .executeUpdate();
         });
     }
@@ -219,5 +219,30 @@ class JpaRepositoryDataStoreTest {
         // Count after deletion
         int countAfterDelete = dataStore.count();
         assertEquals(1, countAfterDelete);
+    }
+
+    @Test
+    void searchIgnoresCase() {
+        insertTestRecord("Web Framework", 10);
+
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnLike("name", "web", 0, 10).size());
+        assertEquals(1, dataStore.countWhereColumnLike("name", "FRAME"));
+    }
+
+    @Test
+    void recordsKeepTheirPlaceWhenTheyChange() {
+        insertTestRecord("First", 10);
+        insertTestRecord("Second", 10);
+        TestEntity changed = dataStore.getRecordById(1);
+        changed.setName("First again");
+        dataStore.updateRecordById(changed);
+
+        assertEquals(1, dataStore.getRecordsFromTable(0, 1).getFirst().getId());
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnEquals("age", 10, 0, 1).getFirst().getId());
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnLike("name", "s", 0, 1).getFirst().getId());
+    }
+
+    String generatedId() {
+        return "INTEGER PRIMARY KEY AUTOINCREMENT";
     }
 }

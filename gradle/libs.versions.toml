@@ -48,6 +48,7 @@ spring-tx = { module = "org.springframework:spring-tx" }
 # Persistence & Codegen
 jooq-meta = { module = "org.jooq:jooq-meta" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+postgresql = { module = "org.postgresql:postgresql" }
 hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects" }
 liquibase-core = { module = "org.liquibase:liquibase-core" }
 picocli = { module = "info.picocli:picocli", version.ref = "picocli" }

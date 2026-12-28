@@ -1246,4 +1246,6 @@ To get started with development
 ## <a name="ui-testing">UI Testing</a>
 The project includes a shared test module `ui-test-base` which provides a robust infrastructure for UI verification using **Playwright**. This module contains abstract test classes (e.g., `AbstractGridTest`, `AbstractKanbanTest`) that can be extended to test your specific implementations, ensuring that your `vortex-crud` application works as expected across different backend implementations (JPA/jOOQ).
 
+The examples use SQLite. The datastores of both backends are also tested with PostgreSQL, see [AGENTS.md](AGENTS.md#tests).
+
 For more detailed information on the project structure, modules, and testing infrastructure, please refer to [DEV_README.md](DEV_README.md).

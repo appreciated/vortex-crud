@@ -53,7 +53,7 @@ class JooqDataStoreTest {
     void setUp() {
         dataStore = new JooqDataStore<>(TestTableRecord.class, dslContext);
         // Create table for in-memory DB
-        dslContext.execute("CREATE TABLE IF NOT EXISTS test_table (id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NOT NULL, age INTEGER NOT NULL)");
+        dslContext.execute("CREATE TABLE IF NOT EXISTS test_table (id " + generatedId() + ", name VARCHAR(255) NOT NULL, age INTEGER NOT NULL)");
         // Clear table
         dslContext.deleteFrom(TestTable.TEST_TABLE).execute();
     }
@@ -212,5 +212,39 @@ class JooqDataStoreTest {
         record.setName(name);
         record.setAge(age);
         return dataStore.insertRecord(record);
+    }
+
+    @Test
+    void searchIgnoresCase() {
+        insert("Web Framework", 10);
+
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnLike(TestTable.TEST_TABLE.NAME, "web", 0, 10).size());
+        assertEquals(1, dataStore.countWhereColumnLike(TestTable.TEST_TABLE.NAME, "FRAME"));
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(TestTable.TEST_TABLE.NAME, "web", List.of(), 0, 10).size());
+        assertEquals(1, dataStore.countWhereColumnLikeAndFiltersEqual(TestTable.TEST_TABLE.NAME, "web", List.of()));
+    }
+
+    @Test
+    void recordsKeepTheirPlaceWhenTheyChange() {
+        Object first = insert("First", 10);
+        insert("Second", 10);
+        TestTableRecord changed = dataStore.getRecordById(first);
+        changed.setName("First again");
+        dataStore.updateRecordById(changed);
+
+        assertEquals(first, String.valueOf(dataStore.getRecordsFromTable(0, 1).getFirst().getId()));
+        assertEquals(first, String.valueOf(dataStore.getRecordsFromTableWhereColumnEquals(TestTable.TEST_TABLE.AGE, 10, 0, 1).getFirst().getId()));
+        assertEquals(first, String.valueOf(dataStore.getRecordsFromTableWhereColumnLike(TestTable.TEST_TABLE.NAME, "s", 0, 1).getFirst().getId()));
+    }
+
+    @Test
+    void findsRecordsByTheIdOfTheUrl() {
+        Object id = insert("John", 30);
+
+        assertEquals("John", dataStore.getRecordById(String.valueOf(id)).getName());
+    }
+
+    String generatedId() {
+        return "INTEGER PRIMARY KEY AUTOINCREMENT";
     }
 }
