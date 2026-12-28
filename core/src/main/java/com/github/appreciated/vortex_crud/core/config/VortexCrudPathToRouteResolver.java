@@ -156,6 +156,13 @@ public class VortexCrudPathToRouteResolver {
         return sections[sections.length - 1];
     }
 
+    /** The ID of the record a page shows: the last segment, or the one before a named page such as {@code /projects/5/edit}. */
+    public String getRecordId() {
+        int last = sections.length - 1;
+        boolean namedPageOfRecord = last > 0 && getRouteNameForIndex(last) != null && getRouteNameForIndex(last - 1) == null;
+        return sections[namedPageOfRecord ? last - 1 : last];
+    }
+
     public String getPathForEntity(Integer currentPathIndex, Object entity) {
         return buildPathUpToIndex(currentPathIndex, dataStoreUtil.getId(entity));
     }

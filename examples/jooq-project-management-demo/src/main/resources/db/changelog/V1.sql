@@ -558,3 +558,8 @@ INSERT INTO user_story (activity_id, release_id, title, description, status) VAL
 (4, 2, 'Get a pickup reminder', 'Get a message when the order is ready.', 'todo'),
 (1, NULL, 'Find gear for a weekend trip', 'Browse a checklist for an overnight hike.', 'todo'),
 (4, NULL, 'Change a pickup time', 'Choose a new window before heading out.', 'todo');
+
+-- changeset relayboard:broken-references
+DELETE FROM task_comment WHERE task_id NOT IN (SELECT id FROM task);
+DELETE FROM task_label WHERE task_id NOT IN (SELECT id FROM task);
+DELETE FROM time_entry WHERE task_id NOT IN (SELECT id FROM task);

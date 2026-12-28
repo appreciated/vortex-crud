@@ -104,8 +104,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             entity = results.get(0);  // Take first result
         } else {
             // Traditional mode: fetch by ID from URL path
-            String lastSegment = routeResolver.getLastSegment();
-            entity = dataStore.getRecordById(lastSegment);
+            entity = dataStore.getRecordById(routeResolver.getRecordId());
             if (entity == null) {
                 throw new NotFoundException();
             }

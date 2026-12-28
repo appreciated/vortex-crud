@@ -91,8 +91,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
             entity = dataStore.newInstance();
         } else {
             // Traditional mode: fetch by ID from URL path
-            String lastSegment = routeResolver.getLastSegment();
-            entity = dataStore.getRecordById(lastSegment);
+            entity = dataStore.getRecordById(routeResolver.getRecordId());
             if (entity == null) {
                 throw new NotFoundException();
             }

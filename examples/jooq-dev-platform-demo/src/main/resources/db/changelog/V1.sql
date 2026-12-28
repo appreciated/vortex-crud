@@ -706,3 +706,8 @@ ALTER TABLE users ADD COLUMN external_roles VARCHAR(255);
 -- changeset mergeyard:unique-slugs
 -- The files of a repository are found by its slug
 CREATE UNIQUE INDEX idx_repository_slug ON repository (slug);
+
+-- changeset mergeyard:broken-references
+DELETE FROM issue_label WHERE issue_id NOT IN (SELECT id FROM issue);
+DELETE FROM issue_label WHERE label_id NOT IN (SELECT id FROM label);
+DELETE FROM pull_request_label WHERE label_id NOT IN (SELECT id FROM label);
