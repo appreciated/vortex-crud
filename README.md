@@ -7,7 +7,7 @@ Beyond basic CRUD, the framework makes it easy to interconnect and navigate rela
 
 Thanks to its **modular** design, `vortex-crud` allows developers to fully customize the user interface using Vaadin components. This provides high flexibility in designing the frontend while still benefiting from the default implementations of `vortex-crud`, which can be extended or replaced as needed.
 
-To keep route configuration lean and type-safe, renderer-specific models now implement a minimal `RouteConfig` interface instead of inheriting from a monolithic base class.
+To keep route configuration lean and type-safe, renderer-specific models such as `GridRoute` and `KanbanRoute` implement the small `RouteRenderer` interface.
 
 ## Table of Contents
 
@@ -15,7 +15,7 @@ To keep route configuration lean and type-safe, renderer-specific models now imp
    - **[Inspiration](#inspiration)**
    - **[Tech Stack](#tech-stack)**
    - **[Key Features](#key-features)**
-2. **[Features in Detail](#features-in-detail)**
+2. **[Features in Detail](#supported-routes-inputs)**
    - **[Listing Data](#listing-data)**
       - **[Grid](#grid)**
       - **[Cards](#cards)**
@@ -27,20 +27,19 @@ To keep route configuration lean and type-safe, renderer-specific models now imp
    - **[Nesting routes using Subroute](#nesting-routes-using-subroute)**
    - **[Editing Data](#editing-data)**
       - **[Input Types](#input-types)**
-      - **[Relationships](#relationships)**
 3. **[Code Examples](#code-examples)**
-4. **[Getting Started](#getting-started)**
+4. **[Getting Started](#configuration)**
    - **[Terminology](#terminology)**
-   - **[Configuration with jOOQ](#configuration-with-jooq)**
-   - **[Configuration with JPA](#configuration-with-jpa)**
-5. **[Database Modeling](#database-modeling)**
-   - **[System-Defined Tables](#system-defined-tables)**
-   - **[Example User-Defined Tables](#example-user-defined-tables)**
+   - **[Configuration with jOOQ](#configuration-jooq)**
+   - **[Configuration with JPA](#configuration-jpa)**
+5. **[Database Modeling](#core-concept)**
+   - **[Example User-Defined Tables](#data-model-example)**
 6. **[Architecture](#architecture)**
    - **[Basic Principles](#basic-principles)**
    - **[Relationship Between Routes and Forms](#relationship-routes-forms)**
    - **[Data Handling](#data-handling)**
    - **[Data Access](#data-access)**
+   - **[State workflows](#state-workflows)**
 7. **[Roadmap](#roadmap)**
 8. **[Contributing](#contributing)**
 9. **[Further Development](#further-development)**
@@ -66,7 +65,7 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
     - **JPA Support**
         - **Database Schema Validation**: Receive notifications if the data model no longer fits your application.
 - **i18n Support**
-- **Entity Relationship Support**: Manage relationships between entities (One-to-One, One-to-Many, Many-to-Many).
+- **Entity Relationship Support**: Manage relationships between entities (Many-to-One, One-to-Many, Many-to-Many).
 - **Menu**
 - **Appbar**: With app name and icon
 - **Nested Hierarchies**
@@ -74,13 +73,18 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
 - **Media Support**: Image, video, PDF, and file field types available
 - **Multi-Selection Fields**: Support for multi-select with ComboBox and CheckboxGroup variants
 - **Custom Action Buttons**: Add custom action buttons to routes for specialized workflows
+- **State Workflows**: Declare allowed transitions with their checks and actions once and enforce them on every update
+- **Dynamic Fields**: Let users define additional fields at runtime, without a migration
+- **Charts**: Opt-in Vega-Lite module
 - **Custom Routes**: Add routes not visible in the menu.
 - **Lifecycle Hooks**: Intercept operations with before/after hooks for Create, Update, Delete, and Read operations
 - **Field Validation**: Use built-in Vaadin validators (email, URL, regex, range, string length) with support for custom validation logic
-- **Demo Applications**: Three production-style demo apps showcasing real-world usage:
-  - **Project Management Demo** (Projects & Subprojects Hierarchy, User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
-  - **Development Platform** (GitHub/GitLab-style: Repositories, Issues, PRs, Releases & Assets, Woodpecker CI / Podman Pipelines & Secrets, SSH Keys & Git Server, Wiki, Notifications)
-  - **Resource Planner Demo** (Cal.com-style: Calendar Scheduling, Conflict & Working-Hours Validation, Recurrence, Resource View, Public Booking & Cancellation)
+- **Demo Applications**: Five demo apps that model real products:
+  - **Relayboard, project management** (Projects & Subprojects Hierarchy, User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
+  - **Mergeyard, development platform** (GitHub/GitLab-style: Repositories, Issues, PRs, Releases & Assets, Woodpecker CI / Podman Pipelines & Secrets, SSH Keys & Git Server, Wiki, Notifications)
+  - **Slotwell, resource planner** (Cal.com-style: Calendar Scheduling, Conflict & Working-Hours Validation, Recurrence, Resource View, Public Booking & Cancellation)
+  - **Fader, music library** (Persistent Player, Searchable Catalog, Ordered Playlists, Uploads)
+  - **Ridgeline, shop** (Catalog, Product Variants, Cart, Checkout, Limited Stock)
 
 # <a name="supported-routes-inputs">Features in Detail</a>
 
@@ -127,19 +131,18 @@ Standard form view for creating and editing entities.
 - **Form Slide**: Form displayed in a slide-out side panel. This is configured by using a `FormRoute` (or `JooqFormRoute`/`JpaFormRoute`) and setting the dialog factory to `FormSlideFactory`.
 - **Single Form**: Allows form routes to function as root routes for editing a specific entity instance by ID (e.g., user profile editing). Configured via `SingleFormRoute` model.
 - **Multi-Form**: Handles multiple forms in a single route configuration, enabling complex multi-step or multi-entity editing workflows. Configured via `MultiFormRoute` model, which accepts a list of `FormRoute` instances.
-- **Kanban**: Kanban board with drag-and-drop columns (configured via `KanbanFactory` or `KanbanRoute`)
-- **Calendar**: Calendar and timeline views for date-based entities (configured via `CalendarFactory` or `CalendarRoute`)
 - **Submenu**: Creates nested menu structures for hierarchical navigation, allowing grouping of related routes (configured via `SubmenuRoute` model).
 - **Search**: Global search results view, aggregating results from configured routes (configured via `SearchRoute` model)
 - **Single Component**: Route displaying a single full-page input component, useful for document editing or specific single-field workflows (configured via `SingleComponentRoute` model)
 - **Custom**: Enables the integration of fully custom Vaadin components/views into the routing system (configured via `CustomRoute` model)
+- **Page**: Combines custom sections on one page, created on each navigation (configured via `PageRoute` model)
 
 ## <a name="ui-actions">UI Actions</a>
 A flexible action system to add interactivity to views:
 
 - **GlobalRouteAction**: Buttons placed at the top of a view (e.g., "Add New", "Export").
-- **SingleEntityRouteAction**: Actions available for individual items/rows (e.g., "Edit", "Delete", "View Details").
-- **MultiEntityRouteAction**: Bulk actions for selected groups of items (e.g., "Delete Selected").
+- **SingleEntityRouteAction**: Actions for the entity that is open in a form (e.g., "Start Progress").
+- **MultiEntityRouteAction**: Bulk actions for selected groups of items. The built-in list routes don't support selection yet, so these actions stay disabled there (see [Bulk Operations](#bulk-operations--multi-select-actions)).
 - **DataStoreDropdownMenuAction**: Dropdown menu actions for compact interfaces.
 
 ## <a name="ui-components">UI Components & Factories</a>
@@ -179,7 +182,7 @@ A rich set of fields for data input and display, handling various data types and
     - `PdfField`: For uploading and viewing PDF documents.
     - `FileField`: For generic file upload and download.
 - **Rich Content**: `MarkDownField` for rich text editing.
-- **System**: `IdField`, `NumericIdField`, `StringIdField` for handling entity identifiers.
+- **System**: `NumericIdField`, `StringIdField` for handling entity identifiers.
 
 ## <a name="configuration-models">Configuration & Data Models</a>
 Models that define the application's structure and behavior:
@@ -188,7 +191,7 @@ Models that define the application's structure and behavior:
 - **IdentityAndAccessManagement (IAM)**: Configuration for Role-Based Access Control (RBAC), defining Roles and permissions.
 - **NotificationPanelConfiguration**: Configuration for the global notification panel (bell icon), including message sources, timestamps, and read status management.
 - **Relationships**: Configuration support for OneToMany and ManyToMany relationships.
-- **Auditing & Versioning**: Configuration models for tracking changes (implementation depends on the backend).
+- **Auditing & Versioning**: Configuration models only. Changes are not recorded yet (see the [roadmap](#entity-versioning)).
 
 ### Lifecycle Hooks
 `vortex-crud` supports lifecycle hooks to intercept data operations. These are configured using the `DataStoreHooks` builder:
@@ -212,7 +215,7 @@ Comprehensive examples demonstrating all available field types, route renderers,
   The primary reference implementation for jOOQ integration. It provides a complete overview of the framework's capabilities, including:
   - **All Field Types**: From basic text/numbers to rich media (Image, Video, PDF) and collections.
   - **All Route Types**: Grid, List, Kanban, Master-Detail, Calendar, Form Slide, Submenus, and Custom routes.
-  - **Advanced Features**: Many-to-Many relationships, Security (RBAC, Login/Signup), Auditing, Versioning, and Custom DataStores.
+  - **Advanced Features**: Many-to-Many relationships, Security (RBAC, Login/Signup), and Custom DataStores.
 
 - **[JPA SQLite Example](examples/jpa-sqlite-example)** (`examples/jpa-sqlite-example`)
   The counterpart to the jOOQ example, demonstrating the same comprehensive feature set using JPA. It highlights:
@@ -231,15 +234,15 @@ The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explain
 
   [![Fader music library](img/screenshot-fader.png)](examples/jooq-music-demo)
 
-- **[Project Management Demo](examples/jooq-project-management-demo)** (`examples/jooq-project-management-demo`)
+- **[Relayboard project management demo](examples/jooq-project-management-demo)** (`examples/jooq-project-management-demo`)
   A project management tool featuring Projects, Tasks, Milestones, and Labels. It demonstrates a **Custom Field System** where users can dynamically define new fields for entities, stored as JSON.
-  - **Key Features**: Time Tracking, Subtasks, Comments, Attachments, and complex Role-Based Access Control using strategies. It also showcases **Workflow Transitions** (e.g., Start Progress, Review, Done) implemented via `SingleEntityRouteAction`.
+  - **Key Features**: Time Tracking, Subtasks, Comments, Attachments, and complex Role-Based Access Control using strategies. Task status changes follow a **state workflow** that users can edit at runtime. Forms, action buttons and Kanban boards share it.
 
-- **[Developer Platform Demo](examples/jooq-dev-platform-demo)** (`examples/jooq-dev-platform-demo`)
+- **[Mergeyard developer platform demo](examples/jooq-dev-platform-demo)** (`examples/jooq-dev-platform-demo`)
   A platform similar to GitHub/GitLab, managing Repositories, Issues, Pull Requests, and Organizations. Like the Project Management demo, it utilizes the custom field system for extensibility.
   - **Key Features**: Dashboard with analytics, Wiki/Git integration, Star/Watch repositories, and a Notification system.
 
-- **[Resource Planner Demo](examples/jooq-ressource-planner-demo)** (`examples/jooq-ressource-planner-demo`)
+- **[Slotwell resource planner demo](examples/jooq-ressource-planner-demo)** (`examples/jooq-ressource-planner-demo`)
   An application for scheduling appointments and managing resources.
   - **Key Features**:
     - **Public booking links** let guests book available times without a staff account.
@@ -275,28 +278,26 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
         // Configure accessible data and its editable fields for vortex-crud
-        var projectsConfig = JooqDataStoreConfig.builder(PROJECTS, dsl)
-                        .fields(Map.of(
-                                PROJECTS.ID, new JooqNumericIdField(),
-                                PROJECTS.NAME, new JooqTextField(),
-                                PROJECTS.DESCRIPTION, new JooqTextAreaField()
-                        ))
-                        .build();
+        var projectsConfig = JooqDataStoreConfig.of(PROJECTS)
+                .dataStoreInstance(new JooqDataStore<>(PROJECTS.getRecordType(), dsl))
+                .fields(Map.of(
+                        PROJECTS.ID, JooqNumericIdField.builder().build(),
+                        PROJECTS.NAME, JooqTextField.builder().build(),
+                        PROJECTS.DESCRIPTION, JooqTextAreaField.builder().build()
+                ))
+                .build();
 
-        // Define a reusable form for editing entities from the "PROJECTS" datastore
+        // Define a reusable form. It edits the entities of the route it is attached to
         var projectForm = JooqFormRoute.builder()
-                .dataStoreConfig(projectsConfig)
-                .title("route.projects.title-cards")
-                .itemFactory(new CardFactory())
                 .titleField(PROJECTS.NAME)
                 .fields(List.of(
-                        JooqFieldElement.of(PROJECTS.NAME, "route.projects.labels.name").build()
+                        JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build()
                         // ...
                 ))
                 .build();
 
         // Configure a grid route for displaying and navigating PROJECTS entries
-        Map<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> routes = Map.of(
+        Map<String, RouteRenderer<?, ?, ?>> routes = Map.of(
                 "projects-cards", JooqGridRoute.builder()
                         .defaultRoute(true)
                         .dataStoreConfig(projectsConfig)
@@ -347,7 +348,7 @@ Unlike jOOQ (which uses manual field configuration), **JPA field types are defin
 
 **Selection Fields:**
 - `@CheckboxField` - Boolean input
-- `@SelectField` - Dropdown selection (for enums)
+- `@SelectField` - Dropdown selection
 - `@ReferenceField` - Foreign key reference to another entity
 
 **Media Fields:**
@@ -355,6 +356,10 @@ Unlike jOOQ (which uses manual field configuration), **JPA field types are defin
 - `@VideoField` - Video handling
 - `@PdfField` - PDF file upload and handling
 - `@FileField` - General file upload and handling
+
+**Rich Text and Identifiers:**
+- `@MarkDownField` - Markdown editor
+- `@NumericIdField` / `@StringIdField` - Entity identifiers
 
 **Multi-Selection Fields:**
 - `@MultiSelectField` - Multi-selection with ComboBox or CheckboxGroup
@@ -392,34 +397,35 @@ public class Project {
 public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
 
     private final ProjectRepository projectRepository;
-    private final JpaFieldAnnotationRegistryService fieldService;
+    private final JpaFieldAnnotationRegistryService annotationRegistryService;
+    private final JpaFieldService fieldService;
 
-    public ExampleJpaConfiguration(ProjectRepository projectRepository, JpaFieldAnnotationRegistryService fieldService) {
+    public ExampleJpaConfiguration(ProjectRepository projectRepository,
+                                   JpaFieldAnnotationRegistryService annotationRegistryService,
+                                   JpaFieldService fieldService) {
         this.projectRepository = projectRepository;
+        this.annotationRegistryService = annotationRegistryService;
         this.fieldService = fieldService;
     }
 
     @Override
     public Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
-        var projectStore = new JpaRepositoryDataStore<>(projectRepository, fieldService);
+        var projectStore = new JpaRepositoryDataStore<>(projectRepository, annotationRegistryService);
         var projectsConfig = JpaDataStoreConfig.builder(projectRepository, projectStore)
-             .withServices(fieldService, Map.of())
-             .build();
+                .withServices(fieldService, Map.of(projectStore.getModelClass(), projectStore))
+                .build();
 
         var projectForm = JpaFormRoute.builder()
-                .dataStoreConfig(projectsConfig)
-                .title("route.projects.title-cards")
-                .itemFactory(new CardFactory())
                 .titleField("name")
                 .fields(List.of(
-                        JpaFieldElement.builder("name", "route.projects.labels.name").build(),
-                        JpaFieldElement.builder("description", "route.projects.labels.description").build(),
-                        JpaFieldElement.builder("endDate", "route.projects.labels.end_date").build()
+                        JpaFormElement.builder("name", "route.projects.labels.name").build(),
+                        JpaFormElement.builder("description", "route.projects.labels.description").build(),
+                        JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()
                         // Fields are automatically detected from entity annotations
                 ))
                 .build();
 
-        Map<String, RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>>> routes = Map.of(
+        Map<String, RouteRenderer<?, ?, ?>> routes = Map.of(
                 "projects-cards", JpaGridRoute.builder()
                         .defaultRoute(true)
                         .dataStoreConfig(projectsConfig)
@@ -463,13 +469,13 @@ Configure authentication and user management in your application configuration. 
         .signUpEnabled(true)
         .loginView(LoginView.class)
         .signUpView(SignUpView.class)
-        .username(JpaFieldElement.builder("username", "labels.username").build())
-        .password(JpaFieldElement.builder("passwordHash", "labels.password").build())
+        .username(JpaFormElement.builder("username", "labels.username").build())
+        .password(JpaFormElement.builder("passwordHash", "labels.password").build())
         .signUpFields(List.of(
-            JpaFieldElement.builder("firstName", "labels.firstName")
+            JpaFormElement.builder("firstName", "labels.firstName")
                 .readOnlyForRoles(List.of("guest")) // Field-level permission
                 .build(),
-            JpaFieldElement.builder("lastName", "labels.lastName").build()
+            JpaFormElement.builder("lastName", "labels.lastName").build()
         ))
         .build()
 )
@@ -478,7 +484,7 @@ Configure authentication and user management in your application configuration. 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access.
-- **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFieldElement` or `JooqFieldElement`) to make specific fields read-only for certain user roles.
+- **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
 
 ### User Entity Example
 
@@ -543,9 +549,9 @@ Before growing the feature surface further, the existing core needs to earn the 
 
 The codebase must hold up to the scrutiny of teams building their company tools on it:
 - Hard review pass over core: remove leftover exploratory comments, dead code, and unused classes
-- Unit test coverage for core behaviors (data binding, route resolution, RBAC checks, dynamic fields, kanban workflow) — not just Selenium smoke tests
-- Startup-time configuration validation with actionable error messages (unknown select keys, roles referenced in `writeRoles` but not declared/seeded, missing i18n keys, field/DB type mismatches)
-- CI enforcement: examples must compile and boot on every change
+- Broader unit test coverage for core behaviors (data binding, route resolution, RBAC checks, dynamic fields, workflows) — not just browser tests
+- Extend the startup validation, which already covers select keys, undeclared roles and i18n keys, to field/DB type mismatches
+- Run the browser tests in CI, which currently skips them with `-PrunUiTests=false`
 
 **Value**: Trust is the product. A framework that asks teams to build on it gets judged on exactly this.
 
@@ -562,7 +568,7 @@ The configuration API is type-safe by design — the generics are the deliberate
 ### Scalable Data Paths
 **Impact**: High | **Effort**: Medium
 
-Current hot paths cap out early (kanban fetches up to 1000 rows per column and filters in memory; JSON-stored dynamic field values cannot be filtered or sorted):
+Current hot paths cap out early (Kanban fetches up to 1000 rows for each column and filters them in memory; JSON-stored dynamic field values cannot be filtered or sorted):
 - Push kanban column filtering into the data store (one query per column, or one grouped query)
 - Query strategy for dynamic fields (JSON functions where the DB supports them, optional index/shadow columns)
 - Cache dynamic workflow/field definitions per request instead of querying per interaction
@@ -573,7 +579,7 @@ Current hot paths cap out early (kanban fetches up to 1000 rows per column and f
 ### First-Class Escape Hatches
 **Impact**: High | **Effort**: Medium
 
-Every real internal tool needs at least one thing the framework doesn't provide. Today that means dropping to raw Vaadin in a `CustomRoute` and losing binding, RBAC, and i18n support:
+Every real internal tool needs at least one thing the framework doesn't provide. Today that means dropping to raw Vaadin in a `CustomRoute` or `PageRoute` and losing form binding and field-level permissions:
 - Document `FormLogic` as stable, supported API with examples (auto-calculation, dynamic filtering)
 - Stable typed accessors for form components (no `instanceof` against internal wrapper types)
 - Helpers so `CustomRoute`/`CustomViewFactoryRoute` views can reuse data stores, permission checks, i18n, and navigation
@@ -588,7 +594,7 @@ Change is the hardest part of the current model: every schema change requires a 
 - Config-first migration drafting: diff the declared configuration/entities against the actual schema and generate Liquibase changeset drafts for review
 - One-command change workflow: apply changeset → regenerate jOOQ classes → surface the config locations that need updating
 - Extend startup schema validation (today JPA-only via Hibernate `validate`) to the jOOQ side with actionable mismatch errors
-- Lean on dynamic fields and dynamic workflows for the volatile parts of a domain — they exist precisely so that day-to-day change needs **no** migration; reserve real migrations for structural changes
+- Lean on dynamic fields and `DynamicStateWorkflow` for the volatile parts of a domain — they exist precisely so that day-to-day change needs **no** migration; reserve real migrations for structural changes
 - Migration linting: catch destructive changes (dropped columns with data, type narrowing) before they run
 
 **Value**: A framework for evolving internal tools is judged by the cost of change, not the cost of the first version.
@@ -631,23 +637,20 @@ Power user feature for complex data queries:
 - Quick filters for common queries
 - Filter templates
 
-### Vega/Vega-Lite Charting Support
+### Declarative Charts
 **Impact**: Medium | **Effort**: Medium
 
-Integration with [Vega-Lite](https://vega.github.io/vega-lite/) for declarative charting:
-- **Research Phase**: Evaluate if Vega-Lite is a good fit for the framework's architecture and user needs
-- Declarative JSON/YAML-based chart configuration using the Vega-Lite grammar
-- Dynamic data binding from DataStores to Vega-Lite data sources
-- Support for complex visualizations (multi-view, interactive filtering, layering)
-- Reusable chart templates based on Vega-Lite specifications
-- Real-time chart preview in configuration
+The opt-in [Vega-Lite module](charts/vega-lite/README.md) renders charts from specifications that application code fills with data. Still open:
+- Bind charts to configured data stores instead of passing rows by hand
+- Aggregate in the database rather than loading all rows into memory
+- Reusable chart templates for common cases
 
-**Value**: Dramatically improves usability for data-heavy applications.
+**Value**: Applications get charts from configuration instead of writing queries and specifications for each one.
 
 ### Inline Grid Editing
 **Impact**: Medium | **Effort**: Medium
 
-Modern UX improvement for quick edits:
+Modern UX improvement for quick edits. Route models already have an `inlineEdit` option, but no route evaluates it yet:
 - Double-click cell to edit in place
 - Field-specific inline editors
 - Client-side and server-side validation
@@ -659,17 +662,13 @@ Modern UX improvement for quick edits:
 
 ## 🚀 New Route Types
 
-### TreeRoute (Hierarchical Data)
-**Impact**: High | **Effort**: Medium
+### TreeGrid Enhancements
+**Impact**: Medium | **Effort**: Medium
 
-For displaying hierarchical relationships:
-- Tree/accordion views for parent-child data
-- Expandable/collapsable nodes
-- Drag-and-drop reordering
+`TreeGridRoute` already shows hierarchical data with expandable nodes and per-row child creation. Still open:
+- Drag-and-drop reordering and moving nodes to another parent
 - Inline node editing
 - Breadcrumb navigation
-
-**Use Cases**: Organization charts, category trees, file systems, comment threads, menu structures
 
 ### Dashboard Route
 **Impact**: High | **Effort**: High
@@ -677,8 +676,7 @@ For displaying hierarchical relationships:
 Configurable analytics and overview pages:
 - Widget-based layout system
 - Metric cards (counts, sums, averages)
-- Chart widgets (bar, line, pie, etc.)
-- **Vega-Lite Integration**: Support for the [Vega-Lite](https://vega.github.io/vega-lite/) grammar to configure complex ECharts-based or standalone visualizations (including a research phase to verify fit)
+- Chart widgets based on the existing Vega-Lite module
 - Recent activity feeds
 - Quick action buttons
 - Responsive grid layout
@@ -737,15 +735,14 @@ Complement to export functionality:
 ## 🔐 Security & Authentication
 
 ### Enhanced Authentication Options
-- Integration with [Keycloak](https://github.com/keycloak/keycloak)
-- OAuth2 / OpenID Connect support
+- OAuth2 / OpenID Connect support in the security module. Mergeyard shows a [Keycloak](https://github.com/keycloak/keycloak) login as application code
 - SAML 2.0 support
 - Multi-factor authentication (MFA)
 - Social login providers
 
 ### Advanced Authorization
 - **Permission inheritance**: Hierarchical role structures
-- **Field-level permissions**: Show/hide/read-only fields based on roles
+- **Field-level permissions**: Hide fields based on roles (`readOnlyForRoles` already makes them read-only)
 - **Row-level security**: Filter data based on user context
 - **Dynamic permissions**: Rules evaluated at runtime
 - **Audit trail**: Track who accessed/modified what data
@@ -763,6 +760,30 @@ Auto-generate REST endpoints from data stores:
 - API versioning
 - CORS configuration
 - Request/response transformers
+
+### MCP Server for AI Agents
+**Impact**: High | **Effort**: Medium
+
+Let agents work with an application through the [Model Context Protocol](https://modelcontextprotocol.io), as an opt-in module. The configuration already describes the fields, validators, roles and workflows, so applications should not have to write tools by hand:
+- Generate search, read, create, update and delete tools from the configured data stores, exposed per data store and read-only by default
+- Derive tool schemas from the field configuration, including select values, required fields and references
+- Offer the allowed workflow transitions of a record as tools and return check failures as structured errors
+- Let applications register their own tools for business operations such as placing an order
+- Act on behalf of an authenticated user and record agent writes in the audit log
+
+**Prerequisite**: Roles and record scopes are enforced in routes and forms today. They must be enforced at the data access boundary first, because an MCP client bypasses the UI.
+
+**Value**: Every `vortex-crud` application becomes usable by agents through configuration alone, under the same rules as its users.
+
+### WebMCP Support
+**Impact**: Medium | **Effort**: Medium
+
+[WebMCP](https://github.com/webmachinelearning/webmcp) lets a page offer tools to an agent in the user's browser, within the user's existing session:
+- Register tools for the current route, such as filtering a list, filling a form or running a route action
+- Reuse the tool definitions of the MCP module and remove tools when the user navigates away
+- Leave the final save to the user by default
+
+**Status**: The API is experimental in Chrome and still changing. Start with a small prototype behind a flag, and build the MCP server first.
 
 ### GraphQL API Support
 **Impact**: Medium | **Effort**: High
@@ -815,13 +836,10 @@ Recoverable deletion:
 - Filter to show/hide deleted records
 
 ### Prefiltered Routes
-**Status**: Planned
+**Status**: Partly implemented
 
-Routes that show filtered data subsets:
-- "My Tasks", "Overdue Projects", etc.
-- Declarative filter configuration
+List, grid, Kanban, calendar, story map, tree grid and master-detail routes accept `filters(...)` with static and dynamic values. Still open:
 - Count badges for filtered views
-- Combined with role-based access
 
 ## ⚡ Performance & Optimization
 
@@ -878,7 +896,6 @@ Routes that show filtered data subsets:
 - Configuration cookbook
 
 ### Developer Tools
-- Configuration validation at startup
 - Clear error messages with fix suggestions
 - Performance monitoring dashboard
 - Debug mode with detailed logging
@@ -904,7 +921,6 @@ Allow custom data sources beyond databases:
 - Hybrid data sources
 
 ### Notifications
-- In-app notification system
 - Email notifications
 - Push notifications
 - Notification preferences per user
@@ -1071,9 +1087,16 @@ var workflow = StateWorkflow.<Status, Task>builder()
         .build();
 ```
 
-Use `isTransitionAllowed` to preview allowed edges in a view. Call `apply` at the write boundary with the current state, target state, record, and a guarded write callback. A check can throw a validation exception to reject the change. Actions run only after the write succeeds. Wrap the call in `VortexCrudTransactions` when actions perform datastore writes that must commit with the transition.
+Bind the workflow to a datastore's state field in the configuration. With jOOQ:
 
-Relayboard defines task transitions in its **Workflow** table. Rows can select a registered check or action and take effect on the next save. Mergeyard declares its pipeline transitions in Java. [Relayboard](examples/jooq-project-management-demo/README.md)
+```java
+var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TaskRecord.class, dsl),
+        TASK.STATUS, workflow, transactions);
+```
+
+Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For other datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged`. The JPA datastore does not implement it yet, so its updates fail with an `UnsupportedOperationException`.
+
+To let users edit transitions at runtime, build the workflow from a table with `DynamicStateWorkflow`. The application registers its checks and actions by key, and each row selects from them. [Relayboard](examples/jooq-project-management-demo/README.md) uses this for tasks. Mergeyard declares its pipeline lifecycle in Java.
 
 # <a name="contributing">Contributing</a>
 `vortex-crud` is open-source and welcomes contributions! If you’d like to contribute, open an issue and let's discuss.
@@ -1083,11 +1106,15 @@ Relayboard defines task transitions in its **Workflow** table. Rows can select a
 To get started with development
 
 1. **Clone the repository**
-2. **Run the `install` goal at the project root module `vortex-crud`**
-3. **Run the jooq example application**:
-    - Go to: `examples\jooq-sqlite-example\`
-    - Run `com.github.appreciated.vortex_crud.example.jooq.Application`
-    - Make sure to set the working directory according to the Maven module `jooq-sqlite-example`
+2. **Install Java 21.** The Gradle wrapper downloads Gradle, and the build runs Liquibase and the jOOQ code generation
+3. **Run the jOOQ example application** from the repository root and open [http://localhost:8080](http://localhost:8080):
+
+   ```bash
+   sh ./gradlew :examples:jooq-sqlite-example:bootRun
+   ```
+
+   On Windows, use `gradlew.bat`. To start it from your IDE, run `com.github.appreciated.vortex_crud.example.jooq.Application` with `examples/jooq-sqlite-example` as the working directory.
+4. **Run all checks** with `sh ./gradlew check`. Add `-PrunUiTests=false` to skip the browser tests.
 
 ## <a name="ui-testing">UI Testing</a>
 The project includes a shared test module `ui-test-base` which provides a robust infrastructure for UI verification using **Playwright**. This module contains abstract test classes (e.g., `AbstractGridTest`, `AbstractKanbanTest`) that can be extended to test your specific implementations, ensuring that your `vortex-crud` application works as expected across different backend implementations (JPA/jOOQ).
