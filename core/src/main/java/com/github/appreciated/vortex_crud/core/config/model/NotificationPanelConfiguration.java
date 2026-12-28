@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -70,7 +71,8 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
 
     @Builder.Default
     @I18nKey
-    private String ariaLabel = "Notifications";
+    private String ariaLabel = "notifications.heading";
 
+    @UsesI18nKeys("notifications.show_all")
     private String showAllRoute;
 }

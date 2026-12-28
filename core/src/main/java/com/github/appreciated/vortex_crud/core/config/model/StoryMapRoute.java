@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
@@ -64,6 +65,7 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private boolean inlineEdit;
 
+    @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
     /**

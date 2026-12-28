@@ -24,14 +24,17 @@ public class ConfigurationI18nValidator {
     }
 
     public <ModelClass, FieldType, RepositoryType> void validate(Application<ModelClass, FieldType, RepositoryType> application) {
+        validateAndCollectErrors(application).forEach(LOGGER::warn);
+    }
+
+    /** Returns the missing texts, so that a smoke test can fail on them. */
+    public <ModelClass, FieldType, RepositoryType> List<String> validateAndCollectErrors(Application<ModelClass, FieldType, RepositoryType> application) {
         List<Locale> locales = translationService.getProvidedLocales();
         if (locales.isEmpty()) {
-            LOGGER.warn("No supported locales found. Skipping i18n validation.");
-            return;
+            return List.of("No supported locales found for bundle '%s'".formatted(application.i18nBundlePrefix()));
         }
-
-        // Use the I18nValidationStrategy to validate i18n keys
         I18nValidationStrategy strategy = new I18nValidationStrategy(translationService, locales);
         application.validateWith(strategy);
+        return strategy.errors();
     }
 }

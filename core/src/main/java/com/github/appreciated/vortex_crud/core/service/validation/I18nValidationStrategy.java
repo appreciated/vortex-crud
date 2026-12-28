@@ -1,25 +1,30 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.service.TranslationService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.core.annotation.MergedAnnotations;
 
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Validation strategy for i18n keys in configuration.
- * Validates that all i18n keys referenced in the configuration exist in the translation bundles.
+ * Validates that all i18n keys referenced in the configuration, and the keys core uses to show it, exist in the
+ * translation bundles.
  */
 public class I18nValidationStrategy implements ValidationStrategy {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(I18nValidationStrategy.class);
     private final List<Locale> locales;
     private final TranslationService translationService;
+    private final Set<String> errors = new LinkedHashSet<>();
 
     public I18nValidationStrategy(TranslationService translationService, List<Locale> locales) {
         this.translationService = translationService;
@@ -31,6 +36,19 @@ public class I18nValidationStrategy implements ValidationStrategy {
         if (field != null && field.isAnnotationPresent(I18nKey.class)) {
             validateI18nValue(value, locales, context + "." + field.getName());
         }
+        validateUsedKeys(owner.getClass());
+        validateUsedKeys(value.getClass());
+        validateUsedKeys(field);
+    }
+
+    public List<String> errors() {
+        return List.copyOf(errors);
+    }
+
+    private void validateUsedKeys(AnnotatedElement element) {
+        MergedAnnotations.from(element, MergedAnnotations.SearchStrategy.TYPE_HIERARCHY).stream(UsesI18nKeys.class)
+                .flatMap(used -> Arrays.stream(used.getStringArray("value")))
+                .forEach(key -> validateKey(key, locales, "core"));
     }
 
     @Override
@@ -57,18 +75,10 @@ public class I18nValidationStrategy implements ValidationStrategy {
     private void validateI18nValue(Object value, List<Locale> locales, String context) {
         if (value instanceof String) {
             validateKey((String) value, locales, context);
-        } else if (value instanceof Collection<?>) {
-            ((Collection<?>) value).forEach(item -> {
-                if (item instanceof String) {
-                    validateKey((String) item, locales, context);
-                }
-            });
-        } else if (value instanceof Map<?, ?>) {
-            ((Map<?, ?>) value).values().forEach(item -> {
-                if (item instanceof String) {
-                    validateKey((String) item, locales, context);
-                }
-            });
+        } else if (value instanceof Collection<?> items) {
+            items.forEach(item -> validateI18nValue(item, locales, context));
+        } else if (value instanceof Map<?, ?> items) {
+            items.values().forEach(item -> validateI18nValue(item, locales, context));
         }
     }
 
@@ -78,7 +88,7 @@ public class I18nValidationStrategy implements ValidationStrategy {
         }
         for (Locale locale : locales) {
             if (!translationService.containsKey(key, locale)) {
-                LOGGER.warn("Missing i18n key '{}' for locale '{}' in context: {}", key, locale, context);
+                errors.add("Missing i18n key '%s' for locale '%s' in context: %s".formatted(key, locale, context));
             }
         }
     }

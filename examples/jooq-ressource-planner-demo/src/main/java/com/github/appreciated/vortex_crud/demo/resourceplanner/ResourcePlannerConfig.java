@@ -512,11 +512,11 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .build());
 
         LinkedHashMap<String, String> recurrenceFrequencies = new LinkedHashMap<>();
-        recurrenceFrequencies.put("NONE", "None");
-        recurrenceFrequencies.put("DAILY", "Daily");
-        recurrenceFrequencies.put("WEEKLY", "Weekly");
-        recurrenceFrequencies.put("MONTHLY", "Monthly");
-        recurrenceFrequencies.put("YEARLY", "Yearly");
+        recurrenceFrequencies.put("NONE", "selects.recurrence-frequency.none");
+        recurrenceFrequencies.put("DAILY", "selects.recurrence-frequency.daily");
+        recurrenceFrequencies.put("WEEKLY", "selects.recurrence-frequency.weekly");
+        recurrenceFrequencies.put("MONTHLY", "selects.recurrence-frequency.monthly");
+        recurrenceFrequencies.put("YEARLY", "selects.recurrence-frequency.yearly");
 
         LinkedHashMap<String, String> appointmentStatuses = new LinkedHashMap<>();
         appointmentStatuses.put("SCHEDULED", "selects.appointment-status.scheduled");

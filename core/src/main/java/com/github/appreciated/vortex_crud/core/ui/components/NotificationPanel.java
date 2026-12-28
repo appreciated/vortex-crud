@@ -68,7 +68,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         // Bell button with ARIA label for testing
         bellBtn = new Button(VaadinIcon.BELL.create());
         bellBtn.addThemeVariants(ButtonVariant.LUMO_ICON);
-        bellBtn.getElement().setAttribute("aria-label", config.ariaLabel());
+        bellBtn.getElement().setAttribute("aria-label", getTranslation(config.ariaLabel()));
 
         popover.setTarget(bellBtn);
         popover.setWidth("350px");

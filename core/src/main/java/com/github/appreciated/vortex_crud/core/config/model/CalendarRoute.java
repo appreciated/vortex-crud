@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import org.vaadin.stefan.fullcalendar.Entry;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
@@ -71,6 +72,7 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private boolean inlineEdit;
 
+    @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
     private SerializableSupplier<Component> iconFactory;

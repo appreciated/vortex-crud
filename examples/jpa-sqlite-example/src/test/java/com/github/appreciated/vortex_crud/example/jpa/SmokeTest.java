@@ -9,6 +9,7 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationConsistencyValidator;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationFieldValidator;
+import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationI18nValidator;
 import com.github.appreciated.vortex_crud.example.jpa.entity.User;
 import com.github.appreciated.vortex_crud.example.jpa.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,9 @@ class SmokeTest {
 
     @Autowired
     private ConfigurationFieldValidator fieldValidator;
+
+    @Autowired
+    private ConfigurationI18nValidator i18nValidator;
 
     @Autowired
     private VortexCrudTransactions transactions;
@@ -69,6 +73,8 @@ class SmokeTest {
         consistencyValidator.validate(app);
         List<String> fieldErrors = fieldValidator.validateAndCollectErrors(app);
         assertTrue(fieldErrors.isEmpty(), "Field validation errors:\n - " + String.join("\n - ", fieldErrors));
+        List<String> missingTexts = i18nValidator.validateAndCollectErrors(app);
+        assertTrue(missingTexts.isEmpty(), "Missing texts:\n - " + String.join("\n - ", missingTexts));
     }
 
     @Test

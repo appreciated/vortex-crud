@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.single_component.SingleComponentRouteFactory;
 import com.vaadin.flow.component.Component;
@@ -18,6 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 @Getter
 @Builder
+@UsesI18nKeys({"form.notification.successfully-saved", "form.notification.failed-to-save"})
 public class SingleComponentRoute<ModelClass, FieldType, RepositoryType> implements RouteRenderer<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

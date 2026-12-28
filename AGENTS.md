@@ -61,3 +61,8 @@ dataStore.insertRecord(entity);
 3. ✅ Keep `vaadin { optimizeBundle = false }` in Vaadin 25 app modules (dynamic routes are not visible to Vaadin's static bytecode route scanner)
 4. ✅ Always leave a clean git working tree (commit changes when done)
 5. ✅ Update AGENTS.md if you learned something universally valuable
+
+## Texts
+
+- When core shows a text by a fixed key, declare the key with `@UsesI18nKeys` on the configuration that leads to it. The startup check can't find it otherwise.
+- Every example has a `SmokeTest` that fails on missing texts through `ConfigurationI18nValidator.validateAndCollectErrors`. Add the text to every language of the example instead of relaxing the test.
