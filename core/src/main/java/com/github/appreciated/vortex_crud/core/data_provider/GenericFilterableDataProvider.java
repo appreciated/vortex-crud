@@ -23,14 +23,23 @@ public class GenericFilterableDataProvider<FieldType> extends CallbackDataProvid
      * @param filters The default filters to apply.
      */
     public GenericFilterableDataProvider(VortexCrudDataStore<FieldType, ?> dataStore, FieldType filterField, java.util.List<RouteFilter<FieldType>> filters) {
+        this(dataStore, filterField, filters, null);
+    }
+
+    /** @param orderField The field to order by, with empty values last. If null, records are ordered by their ID. */
+    public GenericFilterableDataProvider(VortexCrudDataStore<FieldType, ?> dataStore, FieldType filterField, java.util.List<RouteFilter<FieldType>> filters, FieldType orderField) {
         super(
-                query -> fetchFromDataStore(dataStore, filterField, filters, query),
+                query -> fetchFromDataStore(dataStore, filterField, filters, orderField, query),
                 query -> countFromDataStore(dataStore, filterField, filters, query)
         );
     }
 
-    private static <FieldType> Stream<Object> fetchFromDataStore(VortexCrudDataStore<FieldType, ?> dataStore, FieldType filterField, java.util.List<RouteFilter<FieldType>> filters, Query<Object, String> query) {
+    private static <FieldType> Stream<Object> fetchFromDataStore(VortexCrudDataStore<FieldType, ?> dataStore, FieldType filterField, java.util.List<RouteFilter<FieldType>> filters, FieldType orderField, Query<Object, String> query) {
         String filterText = query.getFilter().orElse("");
+        if (orderField != null) {
+            FieldType searchField = filterText.isEmpty() ? null : filterField;
+            return dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(searchField, filterText, filters, orderField, query.getOffset(), query.getLimit()).stream().map(obj -> (Object) obj);
+        }
         if ((filterText.isEmpty() || filterField == null) && (filters == null || filters.isEmpty())) {
             return dataStore.getRecordsFromTable(query.getOffset(), query.getLimit()).stream().map(obj -> (Object) obj);
         } else if (filterText.isEmpty() || filterField == null) {

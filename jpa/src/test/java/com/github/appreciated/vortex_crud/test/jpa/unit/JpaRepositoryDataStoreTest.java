@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jpa.unit;
 
-import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import java.util.ArrayList;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -219,6 +219,55 @@ class JpaRepositoryDataStoreTest {
         // Count after deletion
         int countAfterDelete = dataStore.count();
         assertEquals(1, countAfterDelete);
+    }
+
+    @Test
+    void ordersFilteredRecordsWithEmptyValuesLast() {
+        insertTestRecord("Card c", 30);
+        insertTestRecord("Card a", 10);
+        insertTestRecord("Card b", 20);
+        insertTestRecord("Other", 5);
+        transactionTemplate.executeWithoutResult(status ->
+                entityManager.createNativeQuery("INSERT INTO test_table (name, age) VALUES ('Card without age', NULL)").executeUpdate());
+        List<RouteFilter<String>> filters = List.of(new ContainsRouteFilter<>("name", "Card"));
+
+        assertEquals(List.of("Card a", "Card b"), names(orderedByAge(null, null, filters, 0)));
+        assertEquals(List.of("Card c", "Card without age"), names(orderedByAge(null, null, filters, 2)));
+        assertEquals(List.of("Card a"), names(orderedByAge("name", "CARD A", List.of(), 0)));
+    }
+
+    private List<TestEntity> orderedByAge(String searchField, String search, List<RouteFilter<String>> filters, int offset) {
+        return dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(searchField, search, filters, "age", offset, 2);
+    }
+
+    @Test
+    void recordsOutsideTheVisibleOnesCannotBeReadOrChanged() {
+        insertTestRecord("Visible", 10);
+        insertTestRecord("Hidden", 20);
+        TestEntity hidden = dataStore.getRecordById(2);
+        JpaRepositoryDataStore<TestEntity> filtered = new JpaRepositoryDataStore<>(testRepository, jpaFieldAnnotationRegistryService, new DataStoreHooks<>(),
+                (record, query, builder) -> builder.equal(record.get("name"), "Visible"));
+        List<RouteFilter<String>> noFilters = List.of();
+
+        assertNull(filtered.getRecordById(2));
+        assertEquals("Visible", filtered.getRecordById(1).getName());
+        assertEquals(1, filtered.count());
+        assertEquals(1, filtered.countWhereFiltersEqual(noFilters));
+        assertEquals(0, filtered.countWhereColumnLike("name", "Hid"));
+        assertEquals(0, filtered.countWhereColumnLikeAndFiltersEqual("name", "Hid", noFilters));
+        assertEquals(List.of("Visible"), names(filtered.getRecordsFromTable(0, 10)));
+        assertEquals(List.of("Visible"), names(filtered.getRecordsFromTableWhereFiltersEqual(noFilters, 0, 10)));
+        assertEquals(List.of("Visible"), names(filtered.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(null, null, noFilters, "age", 0, 10)));
+        assertEquals(List.of(), filtered.getRecordsFromTableWhereColumnEquals("age", 20, 0, 10));
+        assertEquals(List.of(), filtered.getRecordsFromTableWhereColumnEqualsOrdered("age", 20, "id", 0, 10));
+        assertEquals(List.of(), filtered.getRecordsFromTableWhereColumnLike("name", "Hid", 0, 10));
+        assertEquals(List.of(), filtered.getRecordsFromTableWhereColumnIn("name", List.of("Hidden"), 0, 10));
+        assertEquals(List.of(), filtered.getRecordsFromTableWhereColumnLikeAndFiltersEqual("name", "Hid", noFilters, 0, 10));
+
+        hidden.setAge(21);
+        assertThrows(IllegalArgumentException.class, () -> filtered.updateRecordById(hidden));
+        filtered.deleteRecordById(2);
+        assertEquals(20, dataStore.getRecordById(2).getAge());
     }
 
     @Test

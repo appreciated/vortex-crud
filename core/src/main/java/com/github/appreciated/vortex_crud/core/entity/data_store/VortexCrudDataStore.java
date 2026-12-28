@@ -128,6 +128,17 @@ public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBa
     List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqual(FieldType searchField, Object searchValue, java.util.List<RouteFilter<FieldType>> filters, int offset, int limit);
 
     /**
+     * Like {@link #getRecordsFromTableWhereColumnLikeAndFiltersEqual}, but ordered by a field. Records without a value
+     * in that field come last.
+     *
+     * @param searchField The field to search (like), or null to skip the search
+     * @throws UnsupportedOperationException if this datastore does not support ordered filters
+     */
+    default List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(FieldType searchField, Object searchValue, java.util.List<RouteFilter<FieldType>> filters, FieldType orderField, int offset, int limit) {
+        throw new UnsupportedOperationException("This datastore does not support ordered filters");
+    }
+
+    /**
      * Counts the number of records in the data store where a column is like a value AND filters match.
      *
      * @param searchField The field to search (like)

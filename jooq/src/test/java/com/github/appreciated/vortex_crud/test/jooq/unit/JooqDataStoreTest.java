@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.test.jooq.unit;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.jooq.models.tables.TestTable;
@@ -205,6 +206,24 @@ class JooqDataStoreTest {
         assertFalse(limited.updateRecordByIdIfUnchanged(hiddenRecord, TestTable.TEST_TABLE.NAME, "Hidden"));
         limited.deleteRecordById(hidden);
         assertEquals(20, dataStore.getRecordById(hidden).getAge());
+    }
+
+    @Test
+    void ordersFilteredRecordsAndPagesThroughThem() {
+        insert("Card c", 30);
+        insert("Card a", 10);
+        insert("Card b", 20);
+        insert("Other", 5);
+        List<RouteFilter<TableField<TestTableRecord, ?>>> filters = List.of(new ContainsRouteFilter<>(TestTable.TEST_TABLE.NAME, "Card"));
+
+        assertEquals(List.of(10, 20), orderedByAge(null, null, filters, 0));
+        assertEquals(List.of(30), orderedByAge(null, null, filters, 2));
+        assertEquals(List.of(20), orderedByAge(TestTable.TEST_TABLE.NAME, "B", filters, 0));
+    }
+
+    private List<Integer> orderedByAge(TableField<TestTableRecord, ?> searchField, String search, List<RouteFilter<TableField<TestTableRecord, ?>>> filters, int offset) {
+        return dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(searchField, search, filters, TestTable.TEST_TABLE.AGE, offset, 2)
+                .stream().map(TestTableRecord::getAge).toList();
     }
 
     private Object insert(String name, int age) {

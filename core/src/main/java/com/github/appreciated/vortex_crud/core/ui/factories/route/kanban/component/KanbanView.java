@@ -1,6 +1,5 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component;
 
-import com.vaadin.flow.data.provider.CallbackDataProvider;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -32,8 +31,6 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
-import com.vaadin.flow.data.provider.DataProvider;
-import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 
 import java.util.*;
@@ -41,6 +38,8 @@ import java.util.*;
 import static com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component.FractionalIndex.generateKeyBetween;
 
 public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
+
+    private static final int PAGE_SIZE = 200;
 
     private final VortexCrudItemFactory<FieldType> itemFactory;
     private final KanbanRoute<ModelClass, FieldType, RepositoryType> kanbanRoute;
@@ -246,15 +245,14 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
         List<RouteFilter<FieldType>> columnFilters = new ArrayList<>(boardFilters);
         columnFilters.add(new StaticRouteFilter<>(kanbanRoute.columnField(), columnDatabaseValue));
-        var records = new GenericFilterableDataProvider<>(dataStore, kanbanRoute.searchField(), columnFilters);
         ConfigurableFilterDataProvider<Object, Void, String> provider =
-                (kanbanRoute.rowIndexField() == null ? records : sortedByRowIndex(records)).withConfigurableFilter();
+                new GenericFilterableDataProvider<>(dataStore, kanbanRoute.searchField(), columnFilters, kanbanRoute.rowIndexField()).withConfigurableFilter();
 
         grid.setDataProvider(provider);
         columnProviders.put(columnDatabaseValue, provider);
 
         if (context.canWrite(kanbanRoute)) {
-            enableDragging(grid, columnDatabaseValue);
+            enableDragging(grid, columnDatabaseValue, columnFilters);
         }
 
         columns.put(columnDatabaseValue, grid);
@@ -276,16 +274,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         return wrapper;
     }
 
-    private CallbackDataProvider<Object, String> sortedByRowIndex(GenericFilterableDataProvider<FieldType> records) {
-        return DataProvider.fromFilteringCallbacks(
-                query -> records.fetch(new Query<>(0, 1000, Collections.emptyList(), null, query.getFilter().orElse(null)))
-                        .sorted(Comparator.comparing(this::rowIndexOf, Comparator.nullsLast(Comparator.naturalOrder())))
-                        .skip(query.getOffset())
-                        .limit(query.getLimit()),
-                query -> Math.min(1000, records.size(query)));
-    }
-
-    private void enableDragging(Grid<Object> grid, Object columnDatabaseValue) {
+    private void enableDragging(Grid<Object> grid, Object columnDatabaseValue, List<RouteFilter<FieldType>> columnFilters) {
         grid.setRowsDraggable(true);
         // Drop mode is enabled on drag start across all grids
         grid.setDropMode(null);
@@ -326,41 +315,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             reflectionService.setValue(draggedItem, kanbanRoute.columnField(), columnDatabaseValue);
 
             if (kanbanRoute.rowIndexField() != null) {
-                // Get fresh items in target column
-                List<Object> targetColumnItems = dataStore.getRecordsFromTableWhereColumnEqualsOrdered(
-                        kanbanRoute.columnField(),
-                        columnDatabaseValue,
-                        kanbanRoute.rowIndexField(),
-                        0,
-                        1000
-                );
-
-                Integer newPosition;
-
-                if (event.getDropTargetItem().isEmpty()) {
-                    // Dropping at the end
-                    Integer lastPosition = targetColumnItems.isEmpty() ? null :
-                            rowIndexOf(targetColumnItems.get(targetColumnItems.size() - 1));
-                    newPosition = generateKeyBetween(lastPosition, null);
-                } else {
-                    Object targetItem = event.getDropTargetItem().get();
-                    Integer targetPosition = rowIndexOf(targetItem);
-
-                    if (event.getDropLocation() == GridDropLocation.BELOW) {
-                        // Find next item's position
-                        int targetIndex = targetColumnItems.indexOf(targetItem);
-                        Integer nextPosition = (targetIndex < targetColumnItems.size() - 1) ?
-                                rowIndexOf(targetColumnItems.get(targetIndex + 1)) : null;
-                        newPosition = generateKeyBetween(targetPosition, nextPosition);
-                    } else {
-                        // Find previous item's position
-                        int targetIndex = targetColumnItems.indexOf(targetItem);
-                        Integer prevPosition = (targetIndex > 0) ?
-                                rowIndexOf(targetColumnItems.get(targetIndex - 1)) : null;
-                        newPosition = generateKeyBetween(prevPosition, targetPosition);
-                    }
-                }
-
+                Integer newPosition = rowIndexNextTo(event.getDropTargetItem().orElse(null),
+                        event.getDropLocation() == GridDropLocation.BELOW, columnFilters);
                 reflectionService.setValue(draggedItem, kanbanRoute.rowIndexField(), newPosition);
             }
             try {
@@ -382,6 +338,26 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             // Reset drop modes after drag ends
             columns.values().forEach(g -> g.setDropMode(null));
         });
+    }
+
+    /** Reads the column in pages up to the target. Without a target, the card goes to the end. */
+    private Integer rowIndexNextTo(Object target, boolean below, List<RouteFilter<FieldType>> columnFilters) {
+        Object targetId = target == null ? null : reflectionService.getId(target);
+        Object previous = null;
+        List<Object> cards;
+        int offset = 0;
+        do {
+            cards = dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(null, null, columnFilters, kanbanRoute.rowIndexField(), offset, PAGE_SIZE);
+            for (Object card : cards) {
+                Object neighbor = below ? previous : card;
+                if (targetId != null && neighbor != null && targetId.equals(reflectionService.getId(neighbor))) {
+                    return generateKeyBetween(previous == null ? null : rowIndexOf(previous), rowIndexOf(card));
+                }
+                previous = card;
+            }
+            offset += PAGE_SIZE;
+        } while (cards.size() == PAGE_SIZE);
+        return generateKeyBetween(previous == null ? null : rowIndexOf(previous), null);
     }
 
     private boolean isTransitionAllowed(Object sourceColumnValue, Object targetColumnValue) {

@@ -19,7 +19,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexCrudDataStore`.
 - Use `VortexCrudTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
-- Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore`, not in single routes. Background tasks need their own datastore without it.
+- Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 

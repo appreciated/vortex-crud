@@ -254,6 +254,12 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         );
     }
 
+    @Override
+    public List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(TableField<ModelClass, ?> searchField, Object searchValue, java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters, TableField<ModelClass, ?> orderField, int offset, int limit) {
+        Condition search = searchField == null ? DSL.noCondition() : searchField.likeIgnoreCase("%" + searchValue + "%");
+        return fetch(search.and(conditionFor(filters)), List.of(orderField.asc().nullsLast()), offset, limit);
+    }
+
     private Condition conditionFor(List<RouteFilter<TableField<ModelClass, ?>>> filters) {
         return filters == null ? DSL.noCondition() : DSL.and(filters.stream().map(this::conditionFor).toList());
     }

@@ -8,7 +8,10 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import jakarta.persistence.Id;
 import org.springframework.data.domain.*;
+import org.springframework.data.jpa.convert.QueryByExamplePredicateBuilder;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.InvocationTargetException;
@@ -29,6 +32,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     private final Map<String, java.lang.reflect.Field> fields;
     private final java.lang.reflect.Field idField;
     private final DataStoreHooks<ModelClass> hooks;
+    private final Specification<ModelClass> visibleRecords;
 
     public JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository,
                                   JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService) {
@@ -38,6 +42,25 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     public JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository,
                                   JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService,
                                   DataStoreHooks<ModelClass> hooks) {
+        this(repository, hooks, null, jpaFieldAnnotationRegistryService);
+    }
+
+    /**
+     * @param visibleRecords filters all reads, updates and deletions, usually depending on the current user. It applies
+     *                       wherever this datastore is used, so background tasks need their own datastore without it.
+     */
+    public <Repository extends JpaRepository<ModelClass, ?> & JpaSpecificationExecutor<ModelClass>> JpaRepositoryDataStore(
+            Repository repository,
+            JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService,
+            DataStoreHooks<ModelClass> hooks,
+            Specification<ModelClass> visibleRecords) {
+        this(repository, hooks, Objects.requireNonNull(visibleRecords, "visibleRecords"), jpaFieldAnnotationRegistryService);
+    }
+
+    @SuppressWarnings("unchecked")
+    private JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository, DataStoreHooks<ModelClass> hooks,
+                                   Specification<ModelClass> visibleRecords, JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService) {
+        this.visibleRecords = visibleRecords;
         this.repository = (JpaRepository<ModelClass, Object>) repository;
         this.repositoryModelClass = getEntityClass(repository);
         this.jpaFieldAnnotationRegistryService = jpaFieldAnnotationRegistryService;
@@ -104,6 +127,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             // Fetch the current state of the entity
             Optional<ModelClass> existingEntityOpt = repository.findById(id);
             if (existingEntityOpt.isPresent()) {
+                if (visibleRecords != null && getRecordById(id) == null) {
+                    throw new IllegalArgumentException("There is no record to update that the current user can see");
+                }
                 ModelClass existingEntity = existingEntityOpt.get();
 
                 // Update only non-relationship fields
@@ -152,8 +178,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
      * @return A list of records.
      */
     public List<ModelClass> getRecordsFromTable(int offset, int limit) {
-        return repository.findAll(page(offset, limit, Sort.unsorted()))
-                .getContent();
+        Pageable page = page(offset, limit, Sort.unsorted());
+        return (visibleRecords == null ? repository.findAll(page) : filtered().findAll(visibleRecords, page)).getContent();
     }
 
     @Override
@@ -176,10 +202,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         Example<ModelClass> example = getExample(filterField, filterValue,
                 ExampleMatcher.matchingAny().withIgnoreCase().withStringMatcher(ExampleMatcher.StringMatcher.EXACT));
 
-        return repository.findAll(
-                example,
-                page(offset, limit, Sort.by(orderField))
-        ).getContent();
+        return find(example, page(offset, limit, Sort.by(orderField)));
     }
 
     @Override
@@ -206,8 +229,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     private List<ModelClass> getRecordsForFieldAndValueAndMatcher(String filterField, Object filterValue, ExampleMatcher matcher, int limit, int offset) {
         Example<ModelClass> example = getExample(filterField, filterValue, matcher);
-        return repository.findAll(example, page(offset, limit, Sort.unsorted()))
-                .getContent();
+        return find(example, page(offset, limit, Sort.unsorted()));
     }
 
     private Example<ModelClass> getExample(String filterField, Object filterValue, ExampleMatcher matcher) {
@@ -319,7 +341,10 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         if (id == null) {
             return null;
         }
-        return repository.findById(id).orElse(null);
+        if (visibleRecords == null) {
+            return repository.findById(id).orElse(null);
+        }
+        return filtered().findOne(visibleRecords.and((record, query, builder) -> builder.equal(record.get(idField.getName()), id))).orElse(null);
     }
 
     /**
@@ -371,7 +396,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     }
 
     public int count() {
-        return (int) repository.count();
+        return (int) (visibleRecords == null ? repository.count() : filtered().count(visibleRecords));
     }
 
     @Override
@@ -381,7 +406,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                 filterValue,
                 ExampleMatcher.matchingAny().withIgnoreCase().withStringMatcher(ExampleMatcher.StringMatcher.CONTAINING)
         );
-        return (int) repository.count(example);
+        return count(example);
     }
 
     @Override
@@ -392,7 +417,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return (int) repository.count(example);
+        return count(example);
     }
 
     @Override
@@ -403,7 +428,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return repository.findAll(example, page(offset, limit, Sort.unsorted())).getContent();
+        return find(example, page(offset, limit, Sort.unsorted()));
     }
 
     @Override
@@ -414,7 +439,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return repository.findAll(example, page(offset, limit, Sort.unsorted())).getContent();
+        return find(example, page(offset, limit, Sort.unsorted()));
     }
 
     @Override
@@ -425,7 +450,35 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return (int) repository.count(example);
+        return count(example);
+    }
+
+    @Override
+    public List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(String searchField, Object searchValue, java.util.List<RouteFilter<String>> filters, String orderField, int offset, int limit) {
+        if (hasFilterWithoutValue(filters)) {
+            return List.of();
+        }
+        ModelClass probe = newInstance();
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
+        return find(Example.of(probe, matcher), page(offset, limit, Sort.by(Sort.Order.asc(orderField).nullsLast())));
+    }
+
+    private List<ModelClass> find(Example<ModelClass> example, Pageable page) {
+        return (visibleRecords == null ? repository.findAll(example, page) : filtered().findAll(visibleAnd(example), page)).getContent();
+    }
+
+    private int count(Example<ModelClass> example) {
+        return (int) (visibleRecords == null ? repository.count(example) : filtered().count(visibleAnd(example)));
+    }
+
+    private Specification<ModelClass> visibleAnd(Example<ModelClass> example) {
+        return visibleRecords.and((record, query, builder) -> QueryByExamplePredicateBuilder.getPredicate(record, builder, example));
+    }
+
+    /** The constructor only accepts visible records together with such a repository. */
+    @SuppressWarnings("unchecked")
+    private JpaSpecificationExecutor<ModelClass> filtered() {
+        return (JpaSpecificationExecutor<ModelClass>) repository;
     }
 
     /** Always sorted by the ID in the end. Otherwise records could be missing or appear twice when paging. */
