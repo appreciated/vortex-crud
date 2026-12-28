@@ -9,10 +9,16 @@ import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.util.ReflectionUtils;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** A checked {@link ApiResource} with resolved names and types. */
 public record ApiResourceDefinition<ModelClass, FieldType, RepositoryType>(
@@ -59,9 +65,18 @@ public record ApiResourceDefinition<ModelClass, FieldType, RepositoryType>(
                 throw invalid(name, "field '" + attributeName + "' of type " + field.getClass().getSimpleName() + " cannot be published");
             }
             boolean readOnly = published.readOnly() || type == ApiFieldType.ID || type == ApiFieldType.FILE;
-            attributes.add(new ApiAttribute<>(attributeName, type, readOnly, key, field, modelType, options(field, context)));
+            attributes.add(new ApiAttribute<>(attributeName, type, readOnly, isRequired(field, dataStore.getModelClass(), key), key, field, modelType, options(field, context)));
         }
         return new ApiResourceDefinition<>(name, resource, dataStore, idField, List.copyOf(attributes));
+    }
+
+    /** Entities can also declare required properties with bean validation annotations. */
+    private static boolean isRequired(Field<?, ?, ?> field, Class<?> modelClass, Object key) {
+        if (field.required()) {
+            return true;
+        }
+        java.lang.reflect.Field property = key instanceof String name ? ReflectionUtils.findField(modelClass, name) : null;
+        return property != null && Stream.of(NotNull.class, NotBlank.class, NotEmpty.class).anyMatch(property::isAnnotationPresent);
     }
 
     private static List<String> options(Field<?, ?, ?> field, VortexCrudContext<?, ?, ?> context) {

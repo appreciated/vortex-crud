@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jooq.unit;
 
+import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = JooqDataStoreTest.Config.class)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite::memory:")
@@ -34,7 +36,9 @@ class JooqDataStoreTest {
     static class Config {
         @Bean
         public VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configurationProvider() {
-            return () -> mock(Application.class);
+            Application application = mock(Application.class);
+            when(application.apiVersions()).thenReturn(ApiVersions.startingWith("1"));
+            return () -> application;
         }
     }
 

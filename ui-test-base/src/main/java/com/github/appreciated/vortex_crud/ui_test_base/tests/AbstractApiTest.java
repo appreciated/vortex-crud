@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
+import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,10 @@ public abstract class AbstractApiTest {
     private static final String GUEST = "john@doe.com";
     private static final String PROJECTS = "/api/rest/projects";
 
+    private static final String OLDEST = "2026-12-01";
+    private static final String NEWEST = "2026-12-28";
+
+    private String version = NEWEST;
     private final HttpClient client = HttpClient.newHttpClient();
 
     @Autowired
@@ -113,6 +119,7 @@ public abstract class AbstractApiTest {
     void appliesLoginAndRoles() throws Exception {
         assertEquals(401, rest("GET", PROJECTS, null, null).statusCode());
         assertEquals(401, rest("GET", PROJECTS, "nobody", null).statusCode());
+        assertEquals(401, rest("GET", "/api/graphql/schema.graphqls", null, null).statusCode());
         assertEquals(401, graphQl(null, "{ projects { total } }").statusCode());
         assertEquals(403, rest("GET", PROJECTS, GUEST, null).statusCode());
 
@@ -166,6 +173,30 @@ public abstract class AbstractApiTest {
         return rest("POST", "/api/graphql", user, "{\"query\": \"" + query.replace("\"", "\\\"") + "\"}");
     }
 
+    @Test
+    void oldClientsKeepWorking() throws Exception {
+        for (String old : Arrays.asList(OLDEST, null)) {
+            version = old;
+            var tasks = rest("GET", "/api/rest/tasks?filter.status=CLOSED&filter.assignee=2", VIEWER, null);
+            assertEquals(List.of(2, 2), read(tasks, "$.items[*].assignee"), tasks.body());
+            assertEquals(400, rest("GET", "/api/rest/tasks?filter.assignedTo=2", VIEWER, null).statusCode());
+            assertEquals("2", read(graphQl(VIEWER, "{ tasks(filter: {assignee: 2}, size: 1) { items { assignee } } }"), "$.data.tasks.items[0].assignee"));
+        }
+        version = "1999-01-01";
+        assertEquals(400, rest("GET", "/api/rest/tasks", VIEWER, null).statusCode());
+        assertEquals(400, graphQl(VIEWER, "{ tasks { total } }").statusCode());
+    }
+
+    @Test
+    void apiOnlyChangesOnPurpose() throws Exception {
+        for (String published : List.of(OLDEST, NEWEST)) {
+            version = published;
+            Path directory = Path.of("src/test/api", published);
+            ApiContract.verifyJson(directory.resolve("openapi.json"), rest("GET", "/api/rest/openapi.json", VIEWER, null).body());
+            ApiContract.verify(directory.resolve("schema.graphqls"), rest("GET", "/api/graphql/schema.graphqls", VIEWER, null).body());
+        }
+    }
+
     protected HttpResponse<String> rest(String method, String path, String user, String body) throws Exception {
         return send(method, path, user, body, "application/json");
     }
@@ -174,6 +205,9 @@ public abstract class AbstractApiTest {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + environment.getProperty("local.server.port") + path))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", contentType);
+        if (version != null) {
+            request.header("Api-Version", version);
+        }
         if (user != null) {
             request.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((user + ":password").getBytes()));
         }

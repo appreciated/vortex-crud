@@ -487,6 +487,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                 .build()
                 )
                 .routes(routes)
+                .apiVersions(ApiVersions.startingWith("2026-12-01")
+                        .version("2026-12-28", changes -> changes.renameField("tasks", "assignee", "assignedTo")))
                 .apiResources(Map.of(
                         "projects", JpaApiResource.builder()
                                 .dataStoreConfig(projectConfig)

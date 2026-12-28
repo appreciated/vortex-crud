@@ -13,6 +13,7 @@ public record ApiAttribute<ModelClass, FieldType, RepositoryType>(
         String name,
         ApiFieldType type,
         boolean readOnly,
+        boolean required,
         FieldType key,
         Field<ModelClass, FieldType, RepositoryType> field,
         Class<?> modelType,

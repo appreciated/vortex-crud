@@ -103,7 +103,7 @@ class ApiValueConverter<ModelClass, FieldType, RepositoryType> {
     @SuppressWarnings("unchecked")
     Optional<String> validate(ApiAttribute<ModelClass, FieldType, RepositoryType> attribute, Object formValue, Class<?> modelClass) {
         Object value = formValue == null && attribute.type() == ApiFieldType.TEXT ? "" : formValue;
-        if (isEmpty(value) && (attribute.field().required() || attribute.modelType() != null && attribute.modelType().isPrimitive() && value == null)) {
+        if (isEmpty(value) && (attribute.required() || attribute.modelType() != null && attribute.modelType().isPrimitive() && value == null)) {
             return Optional.of("is required");
         }
         List<Validator<Object>> validators = new ArrayList<>();

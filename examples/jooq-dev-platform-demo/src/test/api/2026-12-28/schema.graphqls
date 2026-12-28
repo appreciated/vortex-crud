@@ -1,0 +1,144 @@
+"This directive allows results to be deferred during execution"
+directive @defer(
+    "Deferred behaviour is controlled by this argument"
+    if: Boolean! = true,
+    "A unique label that represents the fragment being deferred"
+    label: String
+  ) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Marks the field, argument, input field or enum value as deprecated"
+directive @deprecated(
+    "The reason for the deprecation"
+    reason: String! = "No longer supported"
+  ) on FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM_VALUE | INPUT_FIELD_DEFINITION
+
+"This directive disables error propagation when a non nullable field returns null for the given operation."
+directive @experimental_disableErrorPropagation on QUERY | MUTATION | SUBSCRIPTION
+
+"Directs the executor to include this field or fragment only when the `if` argument is true"
+directive @include(
+    "Included when true."
+    if: Boolean!
+  ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Indicates an Input Object is a OneOf Input Object."
+directive @oneOf on INPUT_OBJECT
+
+"Directs the executor to skip this field or fragment when the `if` argument is true."
+directive @skip(
+    "Skipped when true."
+    if: Boolean!
+  ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Exposes a URL that specifies the behaviour of this scalar."
+directive @specifiedBy(
+    "The URL that specifies the behaviour of this scalar."
+    url: String!
+  ) on SCALAR
+
+type Issues {
+  assignee: ID
+  author: ID
+  createdAt: String
+  description: String
+  id: ID!
+  number: Int
+  priority: String
+  repository: ID
+  state: String
+  title: String
+}
+
+type IssuesPage {
+  items: [Issues!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Mutation {
+  createIssues(input: IssuesInput!): Issues
+  updateIssues(id: ID!, input: IssuesInput!): Issues
+}
+
+type PullRequests {
+  author: ID
+  id: ID!
+  number: Int
+  repository: ID
+  sourceBranch: String
+  state: String
+  targetBranch: String
+  title: String
+}
+
+type PullRequestsPage {
+  items: [PullRequests!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Query {
+  issues(filter: IssuesFilter, page: Int! = 0, size: Int! = 50): IssuesPage!
+  issuesById(id: ID!): Issues
+  pullRequests(filter: PullRequestsFilter, page: Int! = 0, size: Int! = 50): PullRequestsPage!
+  pullRequestsById(id: ID!): PullRequests
+  repositories(filter: RepositoriesFilter, page: Int! = 0, size: Int! = 50): RepositoriesPage!
+  repositoriesById(id: ID!): Repositories
+}
+
+type Repositories {
+  defaultBranch: String
+  description: String
+  id: ID!
+  language: String
+  name: String
+  visibility: String
+}
+
+type RepositoriesPage {
+  items: [Repositories!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+input IssuesFilter {
+  assignee: ID
+  author: ID
+  createdAt: String
+  description: String
+  number: Int
+  priority: String
+  repository: ID
+  state: String
+  title: String
+}
+
+input IssuesInput {
+  assignee: ID
+  description: String
+  priority: String
+  repository: ID
+  state: String
+  title: String
+}
+
+input PullRequestsFilter {
+  author: ID
+  number: Int
+  repository: ID
+  sourceBranch: String
+  state: String
+  targetBranch: String
+  title: String
+}
+
+input RepositoriesFilter {
+  defaultBranch: String
+  description: String
+  language: String
+  name: String
+  visibility: String
+}

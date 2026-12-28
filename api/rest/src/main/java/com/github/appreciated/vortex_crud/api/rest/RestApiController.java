@@ -1,10 +1,12 @@
 package com.github.appreciated.vortex_crud.api.rest;
 
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.service.api.ApiPage;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceDefinition;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceException;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -50,13 +53,13 @@ public class RestApiController {
     }
 
     @GetMapping("/openapi.json")
-    Map<String, Object> openApi() {
-        return new OpenApiDocument(ServletUriComponentsBuilder.fromCurrentContextPath().path(PATH).toUriString())
-                .create(resources.definitions());
+    Map<String, Object> openApi(@RequestHeader(name = ApiVersions.HEADER, required = false) String version, HttpServletRequest request) {
+        return new OpenApiDocument(request.getContextPath() + PATH).create(resources.version(version));
     }
 
     @GetMapping("/{resource}")
-    ApiPage list(@PathVariable String resource,
+    ApiPage list(@RequestHeader(name = ApiVersions.HEADER, required = false) String version,
+                 @PathVariable String resource,
                  @RequestParam(defaultValue = "0") int page,
                  @RequestParam(defaultValue = "" + ApiResourceService.DEFAULT_PAGE_SIZE) int size,
                  @RequestParam Map<String, String> parameters) {
@@ -66,31 +69,31 @@ public class RestApiController {
                 filters.put(name.substring(FILTER_PREFIX.length()), value);
             }
         });
-        return resources.list(resource, filters, page, size);
+        return resources.version(version).list(resource, filters, page, size);
     }
 
     @GetMapping("/{resource}/{id}")
-    Map<String, Object> get(@PathVariable String resource, @PathVariable String id) {
-        return resources.get(resource, id);
+    Map<String, Object> get(@RequestHeader(name = ApiVersions.HEADER, required = false) String version, @PathVariable String resource, @PathVariable String id) {
+        return resources.version(version).get(resource, id);
     }
 
     @PostMapping(path = "/{resource}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Map<String, Object>> create(@PathVariable String resource, @RequestBody byte[] body) {
-        Map<String, Object> created = resources.create(resource, parse(body));
+    ResponseEntity<Map<String, Object>> create(@RequestHeader(name = ApiVersions.HEADER, required = false) String version, @PathVariable String resource, @RequestBody byte[] body) {
+        Map<String, Object> created = resources.version(version).create(resource, parse(body));
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .pathSegment(String.valueOf(created.get(ApiResourceDefinition.ID))).build().toUri();
         return ResponseEntity.created(location).body(created);
     }
 
     @PatchMapping(path = "/{resource}/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, Object> update(@PathVariable String resource, @PathVariable String id, @RequestBody byte[] body) {
-        return resources.update(resource, id, parse(body));
+    Map<String, Object> update(@RequestHeader(name = ApiVersions.HEADER, required = false) String version, @PathVariable String resource, @PathVariable String id, @RequestBody byte[] body) {
+        return resources.version(version).update(resource, id, parse(body));
     }
 
     @DeleteMapping("/{resource}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable String resource, @PathVariable String id) {
-        resources.delete(resource, id);
+    void delete(@RequestHeader(name = ApiVersions.HEADER, required = false) String version, @PathVariable String resource, @PathVariable String id) {
+        resources.version(version).delete(resource, id);
     }
 
     private Map<String, Object> parse(byte[] body) {

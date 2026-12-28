@@ -1,0 +1,565 @@
+{
+  "components" : {
+    "schemas" : {
+      "Problem" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Messages by field name",
+            "type" : "object"
+          },
+          "status" : {
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "projects" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "budget" : {
+            "type" : [ "number", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tags" : {
+            "items" : {
+              "enum" : [ "tag1", "tag2", "tag3" ],
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "projects-input" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "budget" : {
+            "type" : [ "number", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tags" : {
+            "items" : {
+              "enum" : [ "tag1", "tag2", "tag3" ],
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "tasks" : {
+        "properties" : {
+          "assignee" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "status" : {
+            "enum" : [ "TODO", "OPEN", "WORK_IN_PROGRESS", "CLOSED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "updatedAt" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "basic" : {
+        "scheme" : "basic",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "REST API",
+    "version" : "2026-12-01"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/projects" : {
+      "get" : {
+        "operationId" : "list-projects",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.description",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.budget",
+          "schema" : {
+            "type" : [ "number" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.active",
+          "schema" : {
+            "type" : [ "boolean" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.startDate",
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.endDate",
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/projects"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "projects" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-01" ],
+          "type" : "string"
+        }
+      } ],
+      "post" : {
+        "operationId" : "create-projects",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "allOf" : [ {
+                  "$ref" : "#/components/schemas/projects-input"
+                }, {
+                  "required" : [ ]
+                } ]
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/projects"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "projects" ]
+      }
+    },
+    "/projects/{id}" : {
+      "delete" : {
+        "operationId" : "delete-projects",
+        "parameters" : [ ],
+        "responses" : {
+          "204" : {
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "projects" ]
+      },
+      "get" : {
+        "operationId" : "get-projects",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/projects"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "projects" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ],
+      "patch" : {
+        "description" : "Changes the given fields and keeps all others.",
+        "operationId" : "update-projects",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/projects-input"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/projects"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "projects" ]
+      }
+    },
+    "/tasks" : {
+      "get" : {
+        "operationId" : "list-tasks",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.title",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.status",
+          "schema" : {
+            "enum" : [ "TODO", "OPEN", "WORK_IN_PROGRESS", "CLOSED" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.assignee",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.dueDate",
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.updatedAt",
+          "schema" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/tasks"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "tasks" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-01" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/tasks/{id}" : {
+      "get" : {
+        "operationId" : "get-tasks",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/tasks"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "tasks" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    }
+  },
+  "security" : [ {
+    "basic" : [ ]
+  } ],
+  "servers" : [ {
+    "url" : "/api/rest"
+  } ]
+}

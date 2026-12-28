@@ -1,0 +1,749 @@
+{
+  "components" : {
+    "schemas" : {
+      "Problem" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Messages by field name",
+            "type" : "object"
+          },
+          "status" : {
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "issues" : {
+        "properties" : {
+          "assignee" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "author" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "createdAt" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "number" : {
+            "type" : [ "integer", "null" ]
+          },
+          "priority" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL", null ],
+            "type" : [ "string", "null" ]
+          },
+          "repository" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "state" : {
+            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "issues-input" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "assignee" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "priority" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL", null ],
+            "type" : [ "string", "null" ]
+          },
+          "repository" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "state" : {
+            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string" ]
+          }
+        },
+        "type" : "object"
+      },
+      "pull-requests" : {
+        "properties" : {
+          "author" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "number" : {
+            "type" : [ "integer", "null" ]
+          },
+          "repository" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "sourceBranch" : {
+            "type" : [ "string", "null" ]
+          },
+          "state" : {
+            "enum" : [ "OPEN", "MERGED", "CLOSED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "targetBranch" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "repositories" : {
+        "properties" : {
+          "defaultBranch" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "language" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "visibility" : {
+            "enum" : [ "PUBLIC", "PRIVATE", "INTERNAL", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "basic" : {
+        "scheme" : "basic",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "REST API",
+    "version" : "2026-12-28"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/issues" : {
+      "get" : {
+        "operationId" : "list-issues",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.repository",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.number",
+          "schema" : {
+            "type" : [ "integer" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.title",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.description",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.state",
+          "schema" : {
+            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.priority",
+          "schema" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.author",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.assignee",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.createdAt",
+          "schema" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/issues"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "issues" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      } ],
+      "post" : {
+        "operationId" : "create-issues",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "allOf" : [ {
+                  "$ref" : "#/components/schemas/issues-input"
+                }, {
+                  "required" : [ "title" ]
+                } ]
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/issues"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "issues" ]
+      }
+    },
+    "/issues/{id}" : {
+      "get" : {
+        "operationId" : "get-issues",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/issues"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "issues" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ],
+      "patch" : {
+        "description" : "Changes the given fields and keeps all others.",
+        "operationId" : "update-issues",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/issues-input"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/issues"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "issues" ]
+      }
+    },
+    "/pull-requests" : {
+      "get" : {
+        "operationId" : "list-pull-requests",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.repository",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.number",
+          "schema" : {
+            "type" : [ "integer" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.title",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.state",
+          "schema" : {
+            "enum" : [ "OPEN", "MERGED", "CLOSED" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.sourceBranch",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.targetBranch",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.author",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/pull-requests"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "pull-requests" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/pull-requests/{id}" : {
+      "get" : {
+        "operationId" : "get-pull-requests",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/pull-requests"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "pull-requests" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    },
+    "/repositories" : {
+      "get" : {
+        "operationId" : "list-repositories",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.description",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.visibility",
+          "schema" : {
+            "enum" : [ "PUBLIC", "PRIVATE", "INTERNAL" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.language",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.defaultBranch",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/repositories"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "repositories" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/repositories/{id}" : {
+      "get" : {
+        "operationId" : "get-repositories",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/repositories"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "repositories" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2026-12-28" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    }
+  },
+  "security" : [ {
+    "basic" : [ ]
+  } ],
+  "servers" : [ {
+    "url" : "/api/rest"
+  } ]
+}

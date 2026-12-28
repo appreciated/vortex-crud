@@ -50,7 +50,7 @@ public class SecurityConfig {
                 new PasswordAuthentication<>(configService.configuration().identityAndAccessManagement(), reflectionService, passwordEncoder)
                         .authenticateApiClient(credentials.getName(), String.valueOf(credentials.getCredentials()))
                         .orElseThrow(() -> new BadCredentialsException("Unknown user or wrong password"));
-        return http.securityMatcher("/api/rest/**", "/api/graphql")
+        return http.securityMatcher("/api/rest/**", "/api/graphql/**")
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .authenticationManager(authenticationManager)
                 .httpBasic(Customizer.withDefaults())

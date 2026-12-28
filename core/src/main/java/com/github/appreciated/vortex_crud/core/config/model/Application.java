@@ -51,6 +51,10 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private Map<String, ApiResource<ModelClass, FieldType, RepositoryType>> apiResources = Map.of();
 
+    @Builder.Default
+    @lombok.NonNull
+    private ApiVersions apiVersions = ApiVersions.startingWith("1");
+
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
@@ -58,6 +62,6 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        Map<String, RouteRenderer<?, ?, ?>> routes,
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
         this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects, versioning, auditing,
-                routes, Set.of(), notificationPanelConfiguration, Map.of());
+                routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"));
     }
 }

@@ -1374,6 +1374,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH))
                         .build())
                 .routes(routes)
+                .apiVersions(ApiVersions.startingWith("2026-12-28"))
                 .apiResources(Map.of(
                         "repositories", JooqApiResource.builder()
                                 .dataStoreConfig(repositoryConfig)

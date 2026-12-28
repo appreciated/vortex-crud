@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +61,13 @@ class ApiTest {
         var issues = send("POST", "/api/graphql", MAX, "{\"query\": \"{ issues(filter: {repository: 1}, size: 1) { items { number title } } }\"}");
         assertEquals(200, issues.statusCode(), issues.body());
         assertEquals("Sample issue", JsonPath.read(issues.body(), "$.data.issues.items[0].title"), issues.body());
+    }
+
+    @Test
+    void apiOnlyChangesOnPurpose() throws Exception {
+        Path directory = Path.of("src/test/api/2026-12-28");
+        ApiContract.verifyJson(directory.resolve("openapi.json"), send("GET", "/api/rest/openapi.json", MAX, null).body());
+        ApiContract.verify(directory.resolve("schema.graphqls"), send("GET", "/api/graphql/schema.graphqls", MAX, null).body());
     }
 
     private HttpResponse<String> send(String method, String path, String credentials, String body) throws Exception {

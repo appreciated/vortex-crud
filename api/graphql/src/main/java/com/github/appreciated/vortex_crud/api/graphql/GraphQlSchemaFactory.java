@@ -1,10 +1,12 @@
 package com.github.appreciated.vortex_crud.api.graphql;
 
 import com.github.appreciated.vortex_crud.core.config.model.ApiOperation;
-import com.github.appreciated.vortex_crud.core.service.api.ApiAttribute;
 import com.github.appreciated.vortex_crud.core.service.api.ApiFieldType;
+import com.github.appreciated.vortex_crud.core.service.api.ApiProperty;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceDefinition;
+import com.github.appreciated.vortex_crud.core.service.api.ApiResourceDescription;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceService;
+import com.github.appreciated.vortex_crud.core.service.api.ApiVersion;
 import graphql.Scalars;
 import graphql.schema.DataFetcher;
 import graphql.schema.FieldCoordinates;
@@ -35,22 +37,22 @@ class GraphQlSchemaFactory {
     private static final String QUERY = "Query";
     private static final String MUTATION = "Mutation";
 
-    private final ApiResourceService<?, ?, ?> resources;
+    private final ApiVersion version;
     private final GraphQLObjectType.Builder query = GraphQLObjectType.newObject().name(QUERY);
     private final GraphQLObjectType.Builder mutation = GraphQLObjectType.newObject().name(MUTATION);
     private final GraphQLCodeRegistry.Builder fetchers = GraphQLCodeRegistry.newCodeRegistry();
     private final Set<String> names = new HashSet<>();
     private boolean hasMutations;
 
-    GraphQlSchemaFactory(ApiResourceService<?, ?, ?> resources) {
-        this.resources = resources;
+    GraphQlSchemaFactory(ApiVersion version) {
+        this.version = version;
     }
 
     GraphQLSchema create() {
-        if (resources.definitions().isEmpty()) {
+        if (version.resources().isEmpty()) {
             throw new IllegalStateException("The GraphQL module needs at least one resource in Application.apiResources()");
         }
-        resources.definitions().forEach(this::addResource);
+        version.resources().forEach(this::addResource);
         return GraphQLSchema.newSchema()
                 .query(query)
                 .mutation(hasMutations ? mutation.build() : null)
@@ -58,12 +60,12 @@ class GraphQlSchemaFactory {
                 .build();
     }
 
-    private void addResource(ApiResourceDefinition<?, ?, ?> definition) {
-        String resource = definition.name();
+    private void addResource(ApiResourceDescription description) {
+        String resource = description.name();
         String type = pascalCase(resource);
         String field = Character.toLowerCase(type.charAt(0)) + type.substring(1);
 
-        GraphQLObjectType record = recordType(type, definition);
+        GraphQLObjectType record = recordType(type, description);
         GraphQLObjectType page = GraphQLObjectType.newObject().name(type + "Page")
                 .field(output("items", GraphQLNonNull.nonNull(GraphQLList.list(GraphQLNonNull.nonNull(record)))))
                 .field(output("page", GraphQLNonNull.nonNull(Scalars.GraphQLInt)))
@@ -75,34 +77,33 @@ class GraphQlSchemaFactory {
         GraphQLFieldDefinition.Builder list = output(field, GraphQLNonNull.nonNull(page))
                 .argument(argument("page", GraphQLNonNull.nonNull(Scalars.GraphQLInt)).transform(a -> a.defaultValueProgrammatic(0)))
                 .argument(argument("size", GraphQLNonNull.nonNull(Scalars.GraphQLInt)).transform(a -> a.defaultValueProgrammatic(ApiResourceService.DEFAULT_PAGE_SIZE)));
-        Predicate<ApiAttribute<?, ?, ?>> filterable = attribute ->
-                attribute.type() != ApiFieldType.SELECT_LIST && attribute.type() != ApiFieldType.FILE;
-        if (definition.attributes().stream().anyMatch(filterable)) {
-            list.argument(argument("filter", inputType(type + "Filter", definition, filterable)));
+        Predicate<ApiProperty> filterable = ApiProperty::filterable;
+        if (description.properties().stream().anyMatch(filterable)) {
+            list.argument(argument("filter", inputType(type + "Filter", description, filterable)));
         }
         addQuery(list, environment -> {
             Map<String, Object> filter = environment.getArgument("filter");
-            return resources.list(resource, filter != null ? filter : Map.of(), environment.getArgument("page"), environment.getArgument("size"));
+            return version.list(resource, filter != null ? filter : Map.of(), environment.getArgument("page"), environment.getArgument("size"));
         });
         addQuery(output(field + "ById", record).argument(id),
-                environment -> resources.get(resource, environment.getArgument("id")));
+                environment -> version.get(resource, environment.getArgument("id")));
 
-        Predicate<ApiAttribute<?, ?, ?>> writable = attribute -> !attribute.readOnly();
-        boolean hasInput = definition.attributes().stream().anyMatch(writable);
+        Predicate<ApiProperty> writable = property -> !property.readOnly();
+        boolean hasInput = description.properties().stream().anyMatch(writable);
         GraphQLArgument input = hasInput
-                ? argument("input", GraphQLNonNull.nonNull(inputType(type + "Input", definition, writable)))
+                ? argument("input", GraphQLNonNull.nonNull(inputType(type + "Input", description, writable)))
                 : null;
-        if (hasInput && definition.operations().contains(ApiOperation.CREATE)) {
+        if (hasInput && description.operations().contains(ApiOperation.CREATE)) {
             addMutation(output("create" + type, record).argument(input),
-                    environment -> resources.create(resource, environment.getArgument("input")));
+                    environment -> version.create(resource, environment.getArgument("input")));
         }
-        if (hasInput && definition.operations().contains(ApiOperation.UPDATE)) {
+        if (hasInput && description.operations().contains(ApiOperation.UPDATE)) {
             addMutation(output("update" + type, record).argument(id).argument(input),
-                    environment -> resources.update(resource, environment.getArgument("id"), environment.getArgument("input")));
+                    environment -> version.update(resource, environment.getArgument("id"), environment.getArgument("input")));
         }
-        if (definition.operations().contains(ApiOperation.DELETE)) {
+        if (description.operations().contains(ApiOperation.DELETE)) {
             addMutation(output("delete" + type, Scalars.GraphQLID).argument(id), environment -> {
-                resources.delete(resource, environment.getArgument("id"));
+                version.delete(resource, environment.getArgument("id"));
                 return environment.getArgument("id");
             });
         }
@@ -129,19 +130,19 @@ class GraphQlSchemaFactory {
         }
     }
 
-    private GraphQLObjectType recordType(String name, ApiResourceDefinition<?, ?, ?> definition) {
+    private GraphQLObjectType recordType(String name, ApiResourceDescription description) {
         GraphQLObjectType.Builder type = GraphQLObjectType.newObject().name(name)
                 .field(output(ApiResourceDefinition.ID, GraphQLNonNull.nonNull(Scalars.GraphQLID)));
-        definition.attributes().forEach(attribute -> type.field(output(attribute.name(),
-                attribute.type() == ApiFieldType.SELECT_LIST ? GraphQLList.list(Scalars.GraphQLString) : scalar(attribute.type()))));
+        description.properties().forEach(property -> type.field(output(property.name(),
+                property.type() == ApiFieldType.SELECT_LIST ? GraphQLList.list(Scalars.GraphQLString) : scalar(property.type()))));
         return type.build();
     }
 
-    private GraphQLInputObjectType inputType(String name, ApiResourceDefinition<?, ?, ?> definition, Predicate<ApiAttribute<?, ?, ?>> included) {
+    private GraphQLInputObjectType inputType(String name, ApiResourceDescription description, Predicate<ApiProperty> included) {
         GraphQLInputObjectType.Builder type = GraphQLInputObjectType.newInputObject().name(name);
-        definition.attributes().stream().filter(included).forEach(attribute -> type.field(field -> field
-                .name(attribute.name())
-                .type(attribute.type() == ApiFieldType.SELECT_LIST ? GraphQLList.list(Scalars.GraphQLString) : scalar(attribute.type()))));
+        description.properties().stream().filter(included).forEach(property -> type.field(field -> field
+                .name(property.name())
+                .type(property.type() == ApiFieldType.SELECT_LIST ? GraphQLList.list(Scalars.GraphQLString) : scalar(property.type()))));
         return type.build();
     }
 

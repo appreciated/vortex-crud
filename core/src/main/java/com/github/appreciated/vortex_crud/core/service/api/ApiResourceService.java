@@ -35,6 +35,7 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
     private final VortexCrudTransactions transactions;
     private final ApiValueConverter<ModelClass, FieldType, RepositoryType> converter;
     private final Map<String, ApiResourceDefinition<ModelClass, FieldType, RepositoryType>> definitions = new LinkedHashMap<>();
+    private final Map<String, ApiVersion> versions = new LinkedHashMap<>();
 
     public ApiResourceService(VortexCrudContext<ModelClass, FieldType, RepositoryType> context, VortexCrudTransactions transactions) {
         this.context = context;
@@ -48,10 +49,29 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
         }
         configuration.apiResources()
                 .forEach((name, resource) -> definitions.put(name, ApiResourceDefinition.of(name, resource, context)));
+        var declared = configuration.apiVersions().versions();
+        for (int i = 0; i < declared.size(); i++) {
+            var newerChanges = declared.subList(i + 1, declared.size()).stream().flatMap(version -> version.changes().stream()).toList();
+            versions.put(declared.get(i).name(), new ApiVersion(declared.get(i).name(), this, newerChanges));
+        }
     }
 
     public Collection<ApiResourceDefinition<ModelClass, FieldType, RepositoryType>> definitions() {
         return Collections.unmodifiableCollection(definitions.values());
+    }
+
+    /** From the oldest to the newest. */
+    public Collection<ApiVersion> versions() {
+        return Collections.unmodifiableCollection(versions.values());
+    }
+
+    /** Clients that don't name a version get the oldest one, so that a new version never breaks them. */
+    public ApiVersion version(String name) {
+        ApiVersion version = name == null ? versions.values().iterator().next() : versions.get(name);
+        if (version == null) {
+            throw new ApiResourceException(Code.INVALID, "There is no API version '" + name + "'. Available: " + String.join(", ", versions.keySet()));
+        }
+        return version;
     }
 
     /** @param filters expected values by public field name */
@@ -87,7 +107,7 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
             Object entity = definition.dataStore().newInstance();
             Map<String, Object> allValues = new LinkedHashMap<>(values);
             definition.attributes().stream()
-                    .filter(attribute -> attribute.field().required() && !attribute.readOnly())
+                    .filter(attribute -> attribute.required() && !attribute.readOnly())
                     .forEach(attribute -> allValues.putIfAbsent(attribute.name(), null));
             apply(definition, access, entity, allValues);
             Object id = definition.dataStore().insertRecord(entity);

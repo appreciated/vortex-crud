@@ -121,6 +121,19 @@ class ApiResourceServiceTest {
         assertThrows(IllegalStateException.class, () -> service(null, "title"));
     }
 
+    private static class Task {
+        @jakarta.validation.constraints.NotBlank
+        private String title;
+    }
+
+    @Test
+    void annotatedPropertiesAreRequired() {
+        when(store.getModelClass()).thenReturn((Class) Task.class);
+
+        assertEquals(Map.of("title", "is required"), assertThrows(ApiResourceException.class,
+                () -> service(null, "title").create("tasks", Map.of())).fieldErrors());
+    }
+
     @Test
     void passwordsCannotBePublished() {
         assertTrue(assertThrows(IllegalStateException.class, () -> service(null, "password")).getMessage().contains("password"));
@@ -144,6 +157,7 @@ class ApiResourceServiceTest {
                 .filters(filter == null ? List.of() : List.of(filter))
                 .build();
         when(context.configService().configuration().apiResources()).thenReturn(Map.of("tasks", resource));
+        when(context.configService().configuration().apiVersions()).thenReturn(ApiVersions.startingWith("1"));
         ObjectProvider<PlatformTransactionManager> managers = mock(ObjectProvider.class);
         when(managers.getIfUnique()).thenReturn(transactionManager);
         return new ApiResourceService<>(context, new VortexCrudTransactions(managers));

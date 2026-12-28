@@ -24,6 +24,9 @@ To keep route configuration lean and type-safe, renderer-specific models such as
       - **[TreeGrid](#treegrid)**
       - **[Calendar](#calendar)**
       - **[Master-Detail](#master-detail)**
+      - **[Form](#form)**
+      - **[Additional Route Types](#additional-route-types)**
+   - **[UI Actions](#ui-actions)**
    - **[Nesting routes using Subroute](#nesting-routes-using-subroute)**
    - **[Editing Data](#editing-data)**
       - **[Input Types](#input-types)**
@@ -32,7 +35,9 @@ To keep route configuration lean and type-safe, renderer-specific models such as
    - **[Terminology](#terminology)**
    - **[Configuration with jOOQ](#configuration-jooq)**
    - **[Configuration with JPA](#configuration-jpa)**
+   - **[Security & Authentication](#security--authentication)**
    - **[REST and GraphQL](#rest-graphql)**
+      - **[API versions](#api-versions)**
 5. **[Database Modeling](#core-concept)**
    - **[Example User-Defined Tables](#data-model-example)**
 6. **[Architecture](#architecture)**
@@ -80,6 +85,8 @@ The key difference to **Vaadin Flow** is that `vortex-crud` operates at a much h
 - **Custom Routes**: Add routes not visible in the menu.
 - **Lifecycle Hooks**: Intercept operations with before/after hooks for Create, Update, Delete, and Read operations
 - **Field Validation**: Use built-in Vaadin validators (email, URL, regex, range, string length) with support for custom validation logic
+- **Users and Roles**: Login, sign-up and role-based access to routes and fields with the optional security modules
+- **REST and GraphQL**: Publish selected data as an API with the same rules as the UI, [API versions](#api-versions), API keys and an OpenAPI document
 - **Demo Applications**: Five demo apps that model real products:
   - **Relayboard, project management** (Projects & Subprojects Hierarchy, User Story Map, Task Hierarchy TreeGrid, Dynamic Workflows, Time Tracking, Subtasks, Custom Fields)
   - **Mergeyard, development platform** (GitHub/GitLab-style: Repositories, Issues, PRs, Releases & Assets, Woodpecker CI / Podman Pipelines & Secrets, SSH Keys & Git Server, Wiki, Notifications)
@@ -144,7 +151,6 @@ A flexible action system to add interactivity to views:
 - **GlobalRouteAction**: Buttons placed at the top of a view (e.g., "Add New", "Export").
 - **SingleEntityRouteAction**: Actions for the entity that is open in a form (e.g., "Start Progress").
 - **MultiEntityRouteAction**: Bulk actions for selected groups of items. The built-in list routes don't support selection yet, so these actions stay disabled there (see [Bulk Operations](#bulk-operations--multi-select-actions)).
-- **DataStoreDropdownMenuAction**: Dropdown menu actions for compact interfaces.
 
 ## <a name="ui-components">UI Components & Factories</a>
 Reusable building blocks for a consistent user interface:
@@ -568,21 +574,48 @@ LocalIdentityAndAccessManagement.builder()
 
 `ApiKey.generate()` and `ApiKey.hash(key)` create them. [Mergeyard](examples/jooq-dev-platform-demo/README.md#api) has a page where users manage their keys.
 
- A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
+A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
 
-The REST module describes its resources as an [OpenAPI](https://www.openapis.org) document at `/api/rest/openapi.json`, for example to generate clients. It needs a sign-in as well and lists the published resources and fields for every user, also those a role has no access to.
+The REST module describes its resources as an [OpenAPI](https://www.openapis.org) document at `/api/rest/openapi.json`, for example to generate clients. It describes the version named in the `Api-Version` header. It needs a sign-in as well and lists the published resources and fields for every user, also those a role has no access to.
+
+GraphQL clients find their schema at `/api/graphql/schema.graphqls`.
+
+### <a name="api-versions">API versions</a>
+
+The published resources always describe the newest version of the API. Declare every change that would break existing clients, similar to a Liquibase changelog. The requests and responses of older clients are then converted for REST and GraphQL:
+
+```java
+.apiVersions(ApiVersions.startingWith("2026-12-01")
+    .version("2027-01-15", changes -> changes
+        .renameField("tasks", "assignee", "assignedTo"))
+    .version("2027-03-01", changes -> changes
+        .removeField("projects", "budget", ApiFieldType.DECIMAL, project -> null)
+        .requireField("tasks", "priority", "MEDIUM")))
+```
+
+- **Clients** name their version in the `Api-Version` header. Without it they get the oldest version, so a new version doesn't break them.
+- **New optional fields** need no entry.
+- **To end support** for the oldest version, remove its `startingWith` and start with the next one. Clients that still name the old version get an error.
+- **Other changes**, such as splitting a resource, need a second resource like `projects-v2` on the same datastore.
+
+**Recommended: test your API against regressions.** The API follows from the configuration, so an edit that looks harmless can break clients. Generate the OpenAPI document of every version, commit it, and compare it with the running application in a test:
+
+```java
+ApiContract.verifyJson(Path.of("src/test/api/2026-12-01/openapi.json"), openApiOfTheRunningApplication);
+```
+
+`ApiContract` is part of `ui-test-base`. The test fails as soon as a document differs. If existing clients would break, declare the change. Then run the tests with `UPDATE_API_CONTRACT=true` and review the diff. After a declared change, the documents of older versions should stay the same, apart from new optional fields and filters on removed fields. Also test important requests against the application, because the documents don't cover roles, hooks and validators. See `AbstractApiTest` and the [SQLite example](examples/jooq-sqlite-example/src/test/api).
 
 Operations that span several tables, such as placing an order, remain endpoints of the application.
 
 # <a name="core-concept">Database Modeling</a>
-`vortex-crud` does not impose its own database model. Instead, users define their own data model, and `vortex-crud` integrates seamlessly with it. The JPA implementation of `vortex-crud` ensures that the view representation is consistent with the provided model. However, certain system-defined tables are required, particularly those for auditing, user management, and role management:
+`vortex-crud` does not impose its own database model. Instead, users define their own data model, and `vortex-crud` integrates seamlessly with it. The JPA implementation of `vortex-crud` ensures that the view representation is consistent with the provided model. If you use the local user management, you also need tables for users and roles. Their names and columns are up to you:
 
 ```sql
--- Predefined system tables (examples)
+-- User management (examples)
 CREATE TABLE users (...);
 CREATE TABLE roles (...);
 CREATE TABLE user_roles (...);
-CREATE TABLE audit_log (...);
 ```
 
 ## <a name="data-model-example">Example User-Defined Tables</a>
@@ -808,9 +841,9 @@ Complement to export functionality:
 ### Resource Layer
 **Impact**: Medium | **Effort**: Medium
 
-[Published resources](#rest-graphql) are the shared basis for REST, GraphQL and MCP. Still open:
+REST and GraphQL share the [published resources](#rest-graphql), and the planned MCP server will use them too. Still open:
 - Let forms and resources use the same rules for required fields and validators instead of defining them twice
-- Resolve the permissions of a user once per request instead of once per field
+- Resolve the permissions of a user once per request instead of once per field, if it turns out to be too slow
 - Sorting, and filters other than "equals"
 
 ### REST and GraphQL Enhancements
@@ -818,7 +851,7 @@ Complement to export functionality:
 
 - Token-based sign-in (JWT) next to HTTP Basic
 - Rate limiting and throttling
-- API versioning
+- Changes of field types between [API versions](#api-versions)
 - CORS configuration
 - Follow references between resources in one GraphQL query
 - Real-time subscriptions
@@ -914,8 +947,7 @@ List, grid, Kanban, calendar, story map, tree grid and master-detail routes acce
 - Comprehensive theming support
 - White-labeling capabilities
 - Custom CSS variable sets
-- Theme preview/switcher
-- Dark mode support
+- Theme preview/switcher (the app layout can already switch between light and dark)
 
 ### Responsive Design
 - Mobile-optimized layouts
@@ -992,19 +1024,21 @@ The framework is powered by several core services:
 - **Data Store Abstraction**: `VortexCrudDataStore` provides a unified API for data access, including complex filtering, sorting, and pagination, allowing the core UI to be backend-agnostic.
 - **Security**: `VortexCrudRbacPermissionChecker` ensures users only access routes and actions permitted by their roles.
 - **Internationalization**: `TranslationService` manages localization across the application.
-- **File Management**: `LocalFileResourceProvider` (and variants) handles the storage and retrieval of file assets.
+- **File Management**: `LocalFileResourceProvider` and its variants for images, PDFs and videos store and serve files. Implement `VortexCrudResourceProvider` for other storage.
 - **Context**: `VortexCrudContext` aggregates application services and provides execution context to stateless UI factories.
 
 ## Basic Principles
-At its core, `vortex-crud` relies on dependency injection, with the `VortexCrudConfigService` as the entry point. The implementation of this service is provided by the user. Based on the configuration defined in `VortexCrudConfigService`, the `DynamicRouteGenerator` automatically registers the necessary routes.
+At its core, `vortex-crud` relies on dependency injection, with the `VortexCrudConfigurationProvider` as the entry point. You implement it and return the configuration of your application. Core services read this configuration through `VortexCrudConfigService`. Based on it, the `DynamicRouteGenerator` automatically registers the necessary routes.
 
 ```mermaid
 classDiagram
+    class VortexCrudConfigurationProvider
     class VortexCrudConfigService
     class DynamicRouteGenerator
     class RouteRenderer
     class DataStore
 
+    VortexCrudConfigService --> VortexCrudConfigurationProvider: reads the configuration from
     DynamicRouteGenerator --> VortexCrudConfigService: references
     DynamicRouteGenerator --> DynamicRoute: registers as wildcard Vaadin Route
     DynamicRoute --> RouteRenderer: Based on the URL, a RouteRenderer will be resolved and rendered
@@ -1013,7 +1047,7 @@ classDiagram
 
 ## <a name="data-handling">Data Handling and Management</a>
 
-`vortex-crud` uses an SQLite database during development. The database is accessed through the `VortexCrudDataStore` service, and the validation of the data model is data store-specific to ensure that the schema matches the configuration. Custom `DataStore` implementations are also supported, requiring only the implementation of the relevant interface.
+The examples use an SQLite database. All writes go through `VortexCrudDataStore`, so that hooks and workflows apply. With JPA, Hibernate can check at startup that the entities match the schema. With jOOQ, the classes are generated from the schema. Custom `DataStore` implementations are also supported, requiring only the implementation of the relevant interface.
 
 ### The VortexCrudDataStore Pattern
 
@@ -1030,7 +1064,6 @@ To understand how to work with `VortexCrudDataStore`, examine these existing imp
 
 This abstraction allows `vortex-crud` to:
 - Support both JPA and jOOQ with the same configuration API
-- Automatically validate schema against configuration
 - Generate UI components dynamically from metadata
 - Maintain a clean separation between UI and data access
 
