@@ -484,7 +484,7 @@ Configure authentication and user management in your application configuration. 
 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
-- **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access.
+- **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
 - **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
 
 ### User Entity Example

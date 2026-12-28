@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.userstore.local.test;
 
+import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
@@ -63,9 +64,19 @@ public class SecurityIntegrationTestConfiguration implements VortexCrudConfigura
                         FormElement.<Object, String, String>builder().field("adminField").label("Admin Field").build(),
                         FormElement.<Object, String, String>builder().field("secretField").label("Secret Field").build()
                 ))
-                .writeRoles(List.of("ADMIN", "USER"))
-                .readOnlyRoles(List.of("VIEWER"))
                 .build();
+
+        DataStoreConfig<Object, String, String> boardConfig = DataStoreConfig.<Object, String, String>builder()
+                .dataStoreInstance(userDataStore)
+                .fields(Map.of(
+                        "username", TextField.<Object, String, String>builder().build(),
+                        "publicField", SelectField.<Object, String, String>builder().values("states").build(),
+                        "adminField", TextField.<Object, String, String>builder().build(),
+                        "secretField", TextField.<Object, String, String>builder().build()
+                ))
+                .build();
+        LinkedHashMap<String, String> states = new LinkedHashMap<>();
+        states.put("Public Value", "state.public");
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
         routes.put("users-grid", GridRoute.<Object, String, String>builder()
@@ -79,10 +90,22 @@ public class SecurityIntegrationTestConfiguration implements VortexCrudConfigura
                 .readOnlyRoles(List.of("VIEWER"))
                 .build());
 
+        // Shares the form with the grid, but only admins may write here
+        routes.put("users-board", KanbanRoute.<Object, String, String>builder()
+                .dataStoreConfig(boardConfig)
+                .title("route.users-board")
+                .titleField("username")
+                .columnField("publicField")
+                .form(userForm)
+                .writeRoles(List.of("ADMIN"))
+                .readOnlyRoles(List.of("USER", "VIEWER"))
+                .build());
+
         return Application.<Object, String, String>builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("ui_test_i18n")
                 .routes(routes)
+                .selects(Selects.builder().configs(Map.of("states", states)).build())
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<Object, String, String>builder()
                         .dataStoreConfig(userConfig)
                         .username(FormElement.<Object, String, String>builder().field("username").label("dummy").build())

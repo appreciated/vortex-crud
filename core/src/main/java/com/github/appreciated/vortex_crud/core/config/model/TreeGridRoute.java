@@ -131,7 +131,7 @@ public class TreeGridRoute<ModelClass, FieldType, RepositoryType>
         this.parentRouteName = parentRouteName;
         this.parentRouteField = parentRouteField;
 
-        this.form = form;
+        this.form = form != null ? form.inheritRoles(this) : null;
         if (this.form instanceof FormRoute<ModelClass, FieldType, RepositoryType> formRoute) {
             formRoute.dataStoreConfig(this.dataStoreConfig);
             if (formRoute.title() == null) {

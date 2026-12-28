@@ -68,7 +68,7 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                event -> onAdd(),
+                context.canWrite(routeRenderer.form()) ? event -> onAdd() : null,
                 null,
                 null,
                 routeHeader);

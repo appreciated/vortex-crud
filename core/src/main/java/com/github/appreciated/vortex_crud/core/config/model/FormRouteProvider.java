@@ -21,4 +21,12 @@ public interface FormRouteProvider<ModelClass, FieldType, RepositoryType> extend
     FormRouteProvider<ModelClass, FieldType, RepositoryType> dataStoreConfig(DataStoreConfig<ModelClass, FieldType, RepositoryType> config);
 
     FormRouteProvider<ModelClass, FieldType, RepositoryType> title(String title);
+
+    /**
+     * Lets a form without its own roles use those of the route or form it belongs to. Returns a copy in that case,
+     * because several routes with different roles can share one form.
+     */
+    default FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
+        return this;
+    }
 }

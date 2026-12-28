@@ -239,6 +239,41 @@ public class SecurityIntegrationTest extends BaseUITest {
     }
 
     @Test
+    void createIsOnlyOfferedWithWriteAccess() {
+        login("user", "password", "users-grid");
+        waitForAnyElementContainingText("button.create.title").click();
+        page.locator("vaadin-dialog").getByText("button.save.title").waitFor();
+        page.keyboard().press("Escape");
+
+        navigateTo("users-board");
+        page.getByText("state.public").waitFor();
+        assertEquals(0, page.getByText("button.create.title").count(), "The board only lets admins create");
+        assertEquals(false, page.locator("vaadin-grid").evaluate("grid => !!grid.rowsDraggable"));
+    }
+
+    @Test
+    void adminCanMoveCardsAndCreate() {
+        login("admin", "password", "users-grid");
+        navigateTo("users-board");
+        page.getByText("state.public").waitFor();
+
+        waitForAnyElementContainingText("button.create.title").waitFor();
+        assertEquals(true, page.locator("vaadin-grid").evaluate("grid => !!grid.rowsDraggable"));
+    }
+
+    @Test
+    void sharedFormFollowsTheRolesOfItsRoute() {
+        login("user", "password", "users-grid");
+        navigateTo("users-grid/1");
+        page.getByText("button.save.title").waitFor();
+
+        navigateTo("users-board/1");
+        page.locator("vaadin-form-layout").waitFor();
+        assertEquals(0, page.getByText("button.save.title").count());
+        assertTrue(isFieldReadOnly("username"));
+    }
+
+    @Test
     void testGuestAccess() {
         navigateTo("login");
         Locator loginForm = waitForElement("vaadin-login-form");

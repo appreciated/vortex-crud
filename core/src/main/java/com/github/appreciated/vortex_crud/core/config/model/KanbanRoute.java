@@ -121,7 +121,7 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
         this.workflow = workflow;
 
         // Inject parent's dataStoreConfig and title into child form
-        this.form = form;
+        this.form = form != null ? form.inheritRoles(this) : null;
         if (this.form != null) {
             this.form.dataStoreConfig(this.dataStoreConfig);
             this.form.title(this.title);

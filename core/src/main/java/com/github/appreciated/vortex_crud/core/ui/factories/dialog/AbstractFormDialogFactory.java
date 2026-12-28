@@ -94,7 +94,8 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         }
 
         binder.setBean(recordById);
-        createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components);
+        createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
+                context.canWrite(formRouteRenderer, recordById));
 
         dialog.add(formContent);
         return dialog;
@@ -134,7 +135,8 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                               OnStoreListener listener, OnCancelListener onCancelListener,
                               VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                               VortexCrudDataStore<FieldType, ModelClass> dataStore,
-                              java.util.Map<FieldType, Component> components) {
+                              java.util.Map<FieldType, Component> components,
+                              boolean canSave) {
 
         VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
 
@@ -142,6 +144,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             onCancelListener.onCancel();
             dialog.close();
         });
+        dialog.getFooter().add(cancelButton);
+        if (!canSave) {
+            return;
+        }
         Button saveButton = new Button(dialog.getTranslation("button.save.title"), event -> {
             try {
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
@@ -165,7 +171,6 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             }
         });
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        dialog.getFooter().add(cancelButton);
         dialog.getFooter().add(saveButton);
     }
 }

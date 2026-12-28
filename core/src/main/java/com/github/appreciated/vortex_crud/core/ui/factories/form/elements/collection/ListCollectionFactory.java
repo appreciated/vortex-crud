@@ -37,15 +37,18 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         header.setWidthFull();
         header.add(new H4(list.getTranslation(factoryConfig.label())));
-        Button button = new Button(VaadinIcon.PLUS.create());
-        button.addThemeVariants(LUMO_PRIMARY);
-        button.addClickListener(event -> openDialog(null, foreignKey, factoryConfig, list, header, context));
-        header.add(button);
-        loadCollection(foreignKey, factoryConfig, list, header, context);
+        if (context.canWrite(routeRenderer)) {
+            Button button = new Button(VaadinIcon.PLUS.create());
+            button.addThemeVariants(LUMO_PRIMARY);
+            button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, factoryConfig, list, header, context));
+            header.add(button);
+        }
+        loadCollection(foreignKey, routeRenderer, factoryConfig, list, header, context);
         return list;
     }
 
     private void loadCollection(Object foreignKeyValue,
+                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
                                 Collection<ModelClass, FieldType, RepositoryType> data,
                                 VerticalLayout list,
                                 HorizontalLayout header,
@@ -62,9 +65,9 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                 (java.util.Collection<Object>) data.oneToMany().getData(foreignKeyValue, dataStore, data);
 
         if (data.oneToMany() != null) {
-            addOneToManyItems(foreignKeyValue, data, list, header, records, dataStore, context);
+            addOneToManyItems(foreignKeyValue, parentRoute, data, list, header, records, dataStore, context);
         } else if (data.manyToMany() != null) {
-            addManyToManyItems(foreignKeyValue, data, list, header, records, dataStore, context);
+            addManyToManyItems(foreignKeyValue, parentRoute, data, list, header, records, dataStore, context);
         } else {
             throw new IllegalArgumentException("No collection found for " + foreignKeyValue);
         }
@@ -74,6 +77,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
     }
 
     private void addManyToManyItems(Object foreignKeyValue,
+                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
                                     Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
                                     VerticalLayout list,
                                     HorizontalLayout header,
@@ -83,23 +87,29 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
 
+        boolean canWrite = context.canWrite(parentRoute);
         for (Object record : records) {
             DefaultCollectionItem item = new DefaultCollectionItem();
-            item.getContent().addClickListener(event -> openDialog(foreignKeyValue, foreignKeyValue, internalFormElement, list, header, context));
+            if (canWrite) {
+                item.getContent().addClickListener(event -> openDialog(foreignKeyValue, foreignKeyValue, parentRoute, internalFormElement, list, header, context));
+            }
             List<FieldType> children = internalFormElement.children();
             children.forEach(fieldId -> item.addContent(new Text(reflectionService.getString(record, fieldId))));
-            Button remove = new Button(VaadinIcon.TRASH.create());
-            remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
-            remove.addClickListener(event -> {
-                dataStore.deleteRecordById(dataStoreUtil.getId(record));
-                loadCollection(foreignKeyValue, internalFormElement, list, header, context);
-            });
-            item.addActions(remove);
+            if (canWrite) {
+                Button remove = new Button(VaadinIcon.TRASH.create());
+                remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
+                remove.addClickListener(event -> {
+                    dataStore.deleteRecordById(dataStoreUtil.getId(record));
+                    loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context);
+                });
+                item.addActions(remove);
+            }
             list.add(item);
         }
     }
 
     private void addOneToManyItems(Object foreignKeyValue,
+                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
                                    Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
                                    VerticalLayout list,
                                    HorizontalLayout header,
@@ -109,9 +119,10 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
 
+        boolean canWrite = context.canWrite(parentRoute);
         for (Object record : records) {
             DefaultCollectionItem item = new DefaultCollectionItem();
-            item.getContent().addClickListener(event -> openDialog(reflectionService.getId(record), foreignKeyValue, internalFormElement, list, header, context));
+            item.getContent().addClickListener(event -> openDialog(reflectionService.getId(record), foreignKeyValue, parentRoute, internalFormElement, list, header, context));
 
             List<FieldType> children = internalFormElement.children();
             if (children != null && !children.isEmpty()) {
@@ -124,19 +135,22 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                 }
             }
 
-            Button remove = new Button(VaadinIcon.TRASH.create());
-            remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
-            remove.addClickListener(event -> {
-                dataStore.deleteRecordById(dataStoreUtil.getId(record));
-                loadCollection(foreignKeyValue, internalFormElement, list, header, context);
-            });
-            item.addActions(remove);
+            if (canWrite) {
+                Button remove = new Button(VaadinIcon.TRASH.create());
+                remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
+                remove.addClickListener(event -> {
+                    dataStore.deleteRecordById(dataStoreUtil.getId(record));
+                    loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context);
+                });
+                item.addActions(remove);
+            }
             list.add(item);
         }
     }
 
     private void openDialog(Object entityId,
                             Object foreignKeyValue,
+                            RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
                             Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
                             VerticalLayout list,
                             HorizontalLayout header,
@@ -156,11 +170,11 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
 
         com.vaadin.flow.component.dialog.Dialog dialog = collectionData.dialogFactory().create(
                 payload,
-                collectionData.form(),
+                collectionData.form() != null ? collectionData.form().inheritRoles(parentRoute) : null,
                 collectionData,
                 collectionData.dataStoreInstance(),
                 context,
-                () -> loadCollection(foreignKeyValue, internalFormElement, list, header, context),
+                () -> loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context),
                 () -> {
                 });
         dialog.open();

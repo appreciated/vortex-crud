@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service;
 
+import com.github.appreciated.vortex_crud.core.config.model.AccessControlled;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.ManyToManyPersistenceStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
@@ -96,6 +97,20 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
 
     public VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> rbacPermissionChecker() {
         return rbacPermissionChecker;
+    }
+
+    /**
+     * Whether views may offer to create or change records of this route. Without a permission checker everyone may.
+     */
+    public boolean canWrite(AccessControlled route) {
+        return canWrite(route, null);
+    }
+
+    /**
+     * Also counts roles the user only has for this entity.
+     */
+    public boolean canWrite(AccessControlled route, Object entity) {
+        return rbacPermissionChecker == null || rbacPermissionChecker.hasUserWriteAccessToRoute(route, entity);
     }
 
     public VortexCrudForeignKeyResolutionStrategy<FieldType> foreignKeyResolutionStrategy() {

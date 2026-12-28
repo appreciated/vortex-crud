@@ -33,7 +33,7 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                event -> onAdd(context, typedRouteRenderer, typedRouteRenderer.dataStoreInstance()),
+                !context.canWrite(typedRouteRenderer.form()) ? null : event -> onAdd(context, typedRouteRenderer, typedRouteRenderer.dataStoreInstance()),
                 null,
                 null,
                 routeHeader);

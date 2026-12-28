@@ -57,6 +57,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private final Div boardContainer = new Div();
     private String searchQuery = "";
+    private final boolean canMoveCards;
     private Object draggedCard;
 
     @SuppressWarnings("unchecked")
@@ -71,6 +72,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
         this.context = context;
+        this.canMoveCards = context.canWrite(storyMapRoute);
 
         setSizeFull();
         addClassName("vortex-story-map");
@@ -87,7 +89,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 null,
                 routeHeader
         );
-        if (storyMapRoute.form() != null) {
+        if (storyMapRoute.form() != null && context.canWrite(storyMapRoute.form())) {
             Button addStory = new Button(getTranslation("story-map.add"), event -> openCreateDialog());
             addStory.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             headerBar.add(addStory);
@@ -211,16 +213,18 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             cell.add(createCardComponent(card));
         }
 
-        DropTarget<Div> dropTarget = DropTarget.create(cell);
-        dropTarget.setDropEffect(DropEffect.MOVE);
-        dropTarget.addDropListener(event -> {
-            Object cardToMove = event.getDragData().orElse(draggedCard);
-            if (cardToMove == null) {
-                return;
-            }
-            draggedCard = null;
-            moveCard(cardToMove, col.id(), slice.id());
-        });
+        if (canMoveCards) {
+            DropTarget<Div> dropTarget = DropTarget.create(cell);
+            dropTarget.setDropEffect(DropEffect.MOVE);
+            dropTarget.addDropListener(event -> {
+                Object cardToMove = event.getDragData().orElse(draggedCard);
+                if (cardToMove == null) {
+                    return;
+                }
+                draggedCard = null;
+                moveCard(cardToMove, col.id(), slice.id());
+            });
+        }
 
         return cell;
     }
@@ -280,11 +284,13 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
 
-        DragSource<Div> dragSource = DragSource.create(card);
-        dragSource.setEffectAllowed(EffectAllowed.MOVE);
-        dragSource.setDragData(entity);
-        dragSource.addDragStartListener(e -> draggedCard = entity);
-        dragSource.addDragEndListener(e -> draggedCard = null);
+        if (canMoveCards) {
+            DragSource<Div> dragSource = DragSource.create(card);
+            dragSource.setEffectAllowed(EffectAllowed.MOVE);
+            dragSource.setDragData(entity);
+            dragSource.addDragStartListener(e -> draggedCard = entity);
+            dragSource.addDragEndListener(e -> draggedCard = null);
+        }
 
         card.addClickListener(e -> {
             String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), dataStoreUtil.getId(entity));

@@ -39,6 +39,12 @@ public class MultiFormRoute<ModelClass, FieldType, RepositoryType> implements Fo
     @Builder.Default
     private VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory = new FormDialogFactory<>();
 
+    @With
+    private List<String> writeRoles;
+
+    @With
+    private List<String> readOnlyRoles;
+
     @Override
     public boolean defaultRoute() {
         return false;
@@ -69,12 +75,8 @@ public class MultiFormRoute<ModelClass, FieldType, RepositoryType> implements Fo
     }
 
     @Override
-    public List<String> writeRoles() {
-        return List.of();
-    }
-
-    @Override
-    public List<String> readOnlyRoles() {
-        return List.of();
+    public FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
+        return withWriteRoles(writeRoles != null ? writeRoles : parent.writeRoles())
+                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles());
     }
 }

@@ -60,8 +60,10 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
 
     private SerializableSupplier<Component> iconFactory;
 
+    @With
     private List<String> writeRoles;
 
+    @With
     private List<String> readOnlyRoles;
 
     private List<RouteAction<FieldType, ModelClass>> actions;
@@ -113,5 +115,11 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.routes = routes;
         this.formLogic = formLogic;
         this.dynamicFields = dynamicFields;
+    }
+
+    @Override
+    public FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
+        return withWriteRoles(writeRoles != null ? writeRoles : parent.writeRoles())
+                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles());
     }
 }

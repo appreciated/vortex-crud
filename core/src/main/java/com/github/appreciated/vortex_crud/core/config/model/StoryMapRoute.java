@@ -211,10 +211,10 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.sliceParentField = sliceParentField;
 
         if (form != null) {
-            this.form = form;
-            form.dataStoreConfig(dataStoreConfig);
-            if (form.title() == null) {
-                form.title(title);
+            this.form = form.inheritRoles(this);
+            this.form.dataStoreConfig(dataStoreConfig);
+            if (this.form.title() == null) {
+                this.form.title(title);
             }
         }
     }

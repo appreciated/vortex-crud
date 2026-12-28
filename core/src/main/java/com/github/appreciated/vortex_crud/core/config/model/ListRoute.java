@@ -141,7 +141,7 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.filters = filters;
 
         // Inject parent's dataStoreConfig and title into child form
-        this.form = form;
+        this.form = form != null ? form.inheritRoles(this) : null;
         if (this.form != null && this.form instanceof FormRoute) {
             FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) this.form;
             formRoute.dataStoreConfig(this.dataStoreConfig);

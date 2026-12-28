@@ -131,7 +131,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
+                !context.canWrite(this.kanbanRoute.form()) ? null : event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
                 null,
                 null,
                 routeHeader);
@@ -256,7 +256,30 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         grid.setDataProvider(provider);
         columnProviders.put(columnDatabaseValue, provider);
 
-        // Enable dragging rows
+        if (context.canWrite(kanbanRoute)) {
+            enableDragging(grid, columnDatabaseValue);
+        }
+
+        columns.put(columnDatabaseValue, grid);
+
+        VerticalLayout wrapper = new VerticalLayout();
+        wrapper.setHeightFull();
+        wrapper.setWidth("300px");
+        wrapper.getStyle()
+                .set("flex", "0 0 auto")
+                .set("background", "var(--lumo-contrast-5pct)")
+                .set("border-radius", "var(--lumo-border-radius-l)");
+        wrapper.addClassNames("no-hover");
+        wrapper.setSpacing(false);
+        wrapper.setPadding(false);
+
+        Div titleLabel = new Div(new H4(title));
+        titleLabel.getStyle().set("font-weight", "bold").set("margin-bottom", "10px");
+        wrapper.add(titleLabel, grid);
+        return wrapper;
+    }
+
+    private void enableDragging(Grid<Object> grid, Object columnDatabaseValue) {
         grid.setRowsDraggable(true);
         // Drop mode is enabled on drag start across all grids
         grid.setDropMode(null);
@@ -353,24 +376,6 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             // Reset drop modes after drag ends
             columns.values().forEach(g -> g.setDropMode(null));
         });
-
-        columns.put(columnDatabaseValue, grid);
-
-        VerticalLayout wrapper = new VerticalLayout();
-        wrapper.setHeightFull();
-        wrapper.setWidth("300px");
-        wrapper.getStyle()
-                .set("flex", "0 0 auto")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border-radius", "var(--lumo-border-radius-l)");
-        wrapper.addClassNames("no-hover");
-        wrapper.setSpacing(false);
-        wrapper.setPadding(false);
-
-        Div titleLabel = new Div(new H4(title));
-        titleLabel.getStyle().set("font-weight", "bold").set("margin-bottom", "10px");
-        wrapper.add(titleLabel, grid);
-        return wrapper;
     }
 
     private boolean isTransitionAllowed(Object sourceColumnValue, Object targetColumnValue) {

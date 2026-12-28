@@ -88,10 +88,11 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         });
 
-        calendar.addTimeslotClickedListener(event -> {
-            // When clicking on an empty timeslot, create a new entry
-            onAdd(event.getDateTime());
-        });
+        boolean canCreate = calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null
+                && context.canWrite(calendarRoute.form());
+        if (canCreate) {
+            calendar.addTimeslotClickedListener(event -> onAdd(event.getDateTime()));
+        }
 
         // Load entries and jump to the first entry's date if present
         refreshCalendar();
@@ -102,7 +103,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                 .ifPresent(first -> calendar.gotoDate(first.toLocalDate()));
 
         boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
-        boolean canCreate = calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null;
         var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
                 showHeader && canCreate ? event -> onAdd(null) : null, null, null,
                 showHeader ? new RouteHeader(routeRenderer) : new com.vaadin.flow.component.html.Div());
