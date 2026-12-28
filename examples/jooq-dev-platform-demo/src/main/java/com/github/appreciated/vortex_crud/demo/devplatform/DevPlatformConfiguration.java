@@ -24,6 +24,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.Pipe
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
+import com.github.appreciated.vortex_crud.demo.devplatform.view.EnableUserDialog;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
@@ -36,7 +37,9 @@ import com.github.appreciated.vortex_crud.security.core.strategy.JoinTableRoleRe
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H2;
@@ -259,7 +262,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 72 characters", 0, 72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
                         USERS.DISABLED, JooqCheckboxField.builder().build()))
                 .build();
@@ -741,6 +744,19 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         // User Form Configuration
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> userForm = JooqFormRoute.builder()
                 .titleField(USERS.USERNAME)
+                .formLogic((binder, components, entity, context) -> {
+                    var user = (UsersRecord) entity;
+                    if (Boolean.TRUE.equals(user.getDisabled()) && components.get(USERS.DISABLED) instanceof Checkbox disabled) {
+                        disabled.addValueChangeListener(event -> {
+                            if (event.isFromClient() && !event.getValue()) {
+                                new EnableUserDialog(user.getUsername(), discardCredentials -> {
+                                    enableUser(usersStore, user.getId(), discardCredentials);
+                                    UI.getCurrent().getPage().reload();
+                                }, () -> disabled.setValue(true)).open();
+                            }
+                        });
+                    }
+                })
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build(),
                         JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build(),
@@ -1476,6 +1492,22 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         if (repository.getOwnerId() == null) {
             repository.setOwnerId(currentUserId());
         }
+    }
+
+    private void enableUser(JooqDataStore<UsersRecord> usersStore, Integer userId, boolean discardCredentials) {
+        // Without the filter for the own keys, which would hide the keys of the user from the administrator
+        var sshKeyStore = new JooqDataStore<>(USER_SSH_KEY.getRecordType(), dsl);
+        var apiKeyStore = new JooqDataStore<>(USER_API_KEY.getRecordType(), dsl);
+        transactions.executeWithoutResult(() -> {
+            UsersRecord user = usersStore.getRecordById(userId);
+            user.setDisabled(false);
+            if (discardCredentials) {
+                user.setPasswordHash(null);
+                sshKeyStore.getRecordsFromTableWhereColumnEquals(USER_SSH_KEY.USER_ID, userId, 0, Integer.MAX_VALUE).forEach(sshKeyStore::deleteRecord);
+                apiKeyStore.getRecordsFromTableWhereColumnEquals(USER_API_KEY.USER_ID, userId, 0, Integer.MAX_VALUE).forEach(apiKeyStore::deleteRecord);
+            }
+            usersStore.updateRecord(user);
+        });
     }
 
     private Integer currentUserId() {
