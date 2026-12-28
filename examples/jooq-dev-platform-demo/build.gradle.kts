@@ -18,6 +18,8 @@ dependencies {
     implementation(libs.lucide.icons)
     implementation(project(":charts:vega-lite"))
     implementation(project(":security:userstore-local"))
+    implementation(project(":api:rest"))
+    implementation(project(":api:graphql"))
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
     implementation(libs.gson)

@@ -680,3 +680,18 @@ INSERT INTO pipeline_job (pipeline_id, step_order, stage, name, container_image,
 
 INSERT INTO pipeline_secret (repository_id, name, secret_value, description) VALUES
 (1, 'REGISTRY_TOKEN', 'demo-registry-secret-token-value', 'OCI container registry push token for Podman releases');
+
+-- changeset mergeyard:api-keys
+CREATE TABLE user_api_key (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    key_hash VARCHAR(64) NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- SHA-256 of 'mergeyard-demo-key-max' and 'mergeyard-demo-key-erika'
+INSERT INTO user_api_key (user_id, title, key_hash) VALUES
+(1, 'Demo key', '3c75e2b343d3685254904cbbdad1ce2ef1c3221689fe5599b0b92865d31acfb1'),
+(2, 'Demo key', '8fc6cc8cdfd887c8dca2a0de056f0b3be8a1bf2c74487aca87f5752311f133b1');

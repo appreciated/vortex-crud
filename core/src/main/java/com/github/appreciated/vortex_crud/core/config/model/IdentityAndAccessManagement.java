@@ -48,6 +48,11 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
         dataStoreInstance().insertRecord((ModelClass) userEntity);
     }
 
+    /** Without it, API clients can only sign in with a password. */
+    default ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys() {
+        return null;
+    }
+
     Roles availableRoles();
 
     List<String> defaultReadRoles();

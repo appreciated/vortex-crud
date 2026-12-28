@@ -545,7 +545,7 @@ JooqApplication.builder()
 
 - **Fields** have a public name, so a column can be renamed without breaking clients. Passwords and custom field types can't be published.
 - **Operations** are read-only unless listed. An update only changes the fields that are sent.
-- **Rules**: roles, required fields, validators, hooks and workflows apply as in the UI. Record filters (`filters`) limit which records can be read and written.
+- **Rules**: roles, required fields, validators and hooks apply as in the UI. So does a workflow on the [datastore](#state-workflows), but not a workflow that is only set on a Kanban route. Record filters (`filters`) limit which records can be read and written.
 - **With JPA**, use `JpaApiResource` and property names instead of columns.
 
 | | REST | GraphQL |
@@ -559,7 +559,16 @@ JooqApplication.builder()
 curl -u max@mustermann.de:password "http://localhost:8080/api/rest/projects?size=2"
 ```
 
-Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
+Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. To let them use API keys in place of passwords, configure the table that holds the keys. Only hashes are stored, and a key doesn't work in the login view:
+
+```java
+LocalIdentityAndAccessManagement.builder()
+    .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH))
+```
+
+`ApiKey.generate()` and `ApiKey.hash(key)` create them. [Mergeyard](examples/jooq-dev-platform-demo/README.md#api) has a page where users manage their keys.
+
+ A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
 
 The REST module describes its resources as an [OpenAPI](https://www.openapis.org) document at `/api/rest/openapi.json`, for example to generate clients. It needs a sign-in as well and lists the published resources and fields for every user, also those a role has no access to.
 

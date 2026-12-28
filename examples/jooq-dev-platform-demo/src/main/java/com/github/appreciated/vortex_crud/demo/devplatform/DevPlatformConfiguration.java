@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteActio
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
+import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority;
@@ -16,11 +17,13 @@ import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.*
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
+import com.github.appreciated.vortex_crud.demo.devplatform.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqWorkflowDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.*;
 import com.github.appreciated.vortex_crud.security.core.strategy.ClassBasedRoleResolutionStrategy;
@@ -48,6 +51,8 @@ import java.util.*;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
+import static org.jooq.impl.DSL.coalesce;
+import static org.jooq.impl.DSL.max;
 
 @Service
 public class DevPlatformConfiguration implements VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
@@ -109,6 +114,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         // Notification Hooks
         DataStoreHooks<IssueRecord> issueHooks = DataStoreHooks.<IssueRecord>builder()
+                .beforeCreate(this::completeNewIssue)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(ISSUE.TITLE);
@@ -176,7 +182,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 })
                 .build();
 
-        JooqDataStore<IssueRecord> issueStore = new JooqDataStore<>(ISSUE.getRecordType(), dsl, issueHooks);
+        var issueStore = JooqWorkflowDataStore.of(new JooqDataStore<>(ISSUE.getRecordType(), dsl, issueHooks), ISSUE.STATE,
+                StateWorkflow.<IssueState, IssueRecord>builder()
+                        .transition(IssueState.OPEN, IssueState.IN_PROGRESS)
+                        .transition(IssueState.OPEN, IssueState.CLOSED)
+                        .transition(IssueState.IN_PROGRESS, IssueState.OPEN)
+                        .transition(IssueState.IN_PROGRESS, IssueState.CLOSED)
+                        .transition(IssueState.CLOSED, IssueState.OPEN)
+                        .build(), transactions);
         JooqDataStore<PullRequestRecord> pullRequestStore = new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks);
         JooqDataStore<OrganizationRecord> organizationStore = new JooqDataStore<>(ORGANIZATION.getRecordType(), dsl);
         JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
@@ -239,6 +252,17 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         USER_SSH_KEY.PUBLIC_KEY, JooqTextAreaField.builder().required(true).build(),
                         USER_SSH_KEY.FINGERPRINT, JooqTextField.builder().build(),
                         USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
+        JooqDataStore<UserApiKeyRecord> userApiKeyStore = new JooqDataStore<>(USER_API_KEY.getRecordType(), dsl);
+        var userApiKeyConfig = JooqDataStoreConfig.of(USER_API_KEY)
+                .dataStoreInstance(userApiKeyStore)
+                .fields(Map.of(
+                        USER_API_KEY.ID, JooqNumericIdField.builder().build(),
+                        USER_API_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_API_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).required(true).build(),
+                        USER_API_KEY.TITLE, JooqTextField.builder().required(true).build(),
+                        USER_API_KEY.KEY_HASH, JooqPasswordField.builder().build(),
+                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
         var pipelineConfig = JooqDataStoreConfig.of(PIPELINE)
@@ -889,12 +913,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .build()))
                 .build();
 
-        var issueWorkflow = StaticKanbanWorkflow.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .transition(IssueState.OPEN, List.of(IssueState.IN_PROGRESS, IssueState.CLOSED))
-                .transition(IssueState.IN_PROGRESS, List.of(IssueState.OPEN, IssueState.CLOSED))
-                .transition(IssueState.CLOSED, List.of(IssueState.OPEN))
-                .build();
-
         // Repository Child Routes (project-scoped routes)
         var repositoryIssuesRoute = JooqKanbanRoute.builder()
                 .dataStoreConfig(issueConfig)
@@ -904,7 +922,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .columnField(ISSUE.STATE)
                 .searchField(ISSUE.TITLE)
                 .writeRoles(List.of("admin", "developer", "contributor"))
-                .workflow(issueWorkflow)
                 .form(issueForm)
                 .build();
 
@@ -1095,7 +1112,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
                         })
                         .build())
-                .workflow(issueWorkflow)
                 .form(issueForm)
                 .build());
 
@@ -1204,6 +1220,13 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(userSshKeyForm)
                 .build());
 
+        routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .hiddenInMenu(true)
+                .iconFactory(LucideIcon.KEY::create)
+                .title("route.api-keys.title")
+                .section((context, query) -> new ApiKeysView(userApiKeyStore, (UsersRecord) context.rbacPermissionChecker().currentUserEntity()))
+                .build());
+
         routes.put("custom-fields", JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(customFieldDefinitionConfig)
@@ -1258,7 +1281,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     var panel = new VerticalLayout();
                     panel.add(new H2(panel.getTranslation("route.settings.account")),
                             new Anchor("profile", panel.getTranslation("route.profile.title")),
-                            new Anchor("ssh-keys", panel.getTranslation("route.ssh-keys.title")));
+                            new Anchor("ssh-keys", panel.getTranslation("route.ssh-keys.title")),
+                            new Anchor("api-keys", panel.getTranslation("route.api-keys.title")));
                     if (context.rbacPermissionChecker().hasUserWriteAccessToRoute(routes.get("users"))) {
                         panel.add(new H2(panel.getTranslation("route.settings.admin")),
                                 new Anchor("users", panel.getTranslation("route.users.title")),
@@ -1347,8 +1371,45 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())
                         .signUpFields(List.of())
+                        .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH))
                         .build())
                 .routes(routes)
+                .apiResources(Map.of(
+                        "repositories", JooqApiResource.builder()
+                                .dataStoreConfig(repositoryConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(REPOSITORY.NAME),
+                                        ApiResourceField.of(REPOSITORY.DESCRIPTION),
+                                        ApiResourceField.of(REPOSITORY.VISIBILITY),
+                                        ApiResourceField.of(REPOSITORY.LANGUAGE),
+                                        ApiResourceField.of(REPOSITORY.DEFAULT_BRANCH, "defaultBranch")))
+                                .build(),
+                        "issues", JooqApiResource.builder()
+                                .dataStoreConfig(issueConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(ISSUE.REPOSITORY_ID, "repository"),
+                                        ApiResourceField.readOnly(ISSUE.ISSUE_NUMBER, "number"),
+                                        ApiResourceField.of(ISSUE.TITLE),
+                                        ApiResourceField.of(ISSUE.DESCRIPTION),
+                                        ApiResourceField.of(ISSUE.STATE),
+                                        ApiResourceField.of(ISSUE.PRIORITY),
+                                        ApiResourceField.readOnly(ISSUE.AUTHOR_ID, "author"),
+                                        ApiResourceField.of(ISSUE.ASSIGNEE_ID, "assignee"),
+                                        ApiResourceField.readOnly(ISSUE.CREATED_AT, "createdAt")))
+                                .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE))
+                                .writeRoles(List.of("admin", "developer", "contributor"))
+                                .build(),
+                        "pull-requests", JooqApiResource.builder()
+                                .dataStoreConfig(pullRequestConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(PULL_REQUEST.REPOSITORY_ID, "repository"),
+                                        ApiResourceField.of(PULL_REQUEST.PR_NUMBER, "number"),
+                                        ApiResourceField.of(PULL_REQUEST.TITLE),
+                                        ApiResourceField.of(PULL_REQUEST.STATE),
+                                        ApiResourceField.of(PULL_REQUEST.SOURCE_BRANCH, "sourceBranch"),
+                                        ApiResourceField.of(PULL_REQUEST.TARGET_BRANCH, "targetBranch"),
+                                        ApiResourceField.of(PULL_REQUEST.AUTHOR_ID, "author")))
+                                .build()))
                 .versioning(JooqVersioning.builder().dataStores(List.of(REPOSITORY, ISSUE, PULL_REQUEST, ORGANIZATION, MILESTONE, WIKI_PAGE)).build())
                 .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(Selects.builder()
@@ -1392,6 +1453,20 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .activeField(CUSTOM_FIELD_DEFINITION.IS_ACTIVE)
                 .storageField(storageField)
                 .build();
+    }
+
+    private void completeNewIssue(IssueRecord issue) {
+        if (issue.getIssueNumber() == null) {
+            issue.setIssueNumber(dsl.select(coalesce(max(ISSUE.ISSUE_NUMBER), 0).plus(1)).from(ISSUE)
+                    .where(ISSUE.REPOSITORY_ID.eq(issue.getRepositoryId())).fetchSingle().value1());
+        }
+        var user = SecurityContextHolder.getContext().getAuthentication();
+        if (issue.getAuthorId() == null && user != null) {
+            issue.setAuthorId(dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(user.getName())).fetchOne(USERS.ID));
+        }
+        if (issue.getState() == null) {
+            issue.setState(IssueState.OPEN);
+        }
     }
 
     private void validateAndFingerprintSshKey(UserSshKeyRecord record) {

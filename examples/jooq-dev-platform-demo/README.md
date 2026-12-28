@@ -52,6 +52,22 @@ Uses a meta table approach:
 
 Access: http://localhost:8082
 
+## API
+
+Repositories, issues and pull requests are available through REST and GraphQL. Issues can also be created and changed. Every user can create API keys under **Settings > API Keys** and use them in place of the password. The demo comes with one key for an administrator (`mergeyard-demo-key-max`) and one for a developer (`mergeyard-demo-key-erika`):
+
+```bash
+curl -u max@mustermann.de:mergeyard-demo-key-max "http://localhost:8082/api/rest/issues?filter.state=OPEN"
+
+curl -u erika@musterfrau.de:mergeyard-demo-key-erika -H "Content-Type: application/json" \
+  -d '{"repository": 1, "title": "Reported by CI"}' http://localhost:8082/api/rest/issues
+
+curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/json" \
+  -d '{"query": "{ issues(size: 5) { total items { number title state } } }"}' http://localhost:8082/api/graphql
+```
+
+The OpenAPI document is at `/api/rest/openapi.json`. As in the user interface, a closed issue has to be reopened before it can be in progress again. Private repositories are visible to every signed-in user with a role, in the user interface as well.
+
 ## Repository navigation
 
 Open [repository 1](http://localhost:8082/repositories/1) and choose **Releases**. The list shows two seeded releases. [Repository 2](http://localhost:8082/repositories/2/releases) has a separate release. Use the back arrow to return to the repository. The create dialog starts with the current repository selected.

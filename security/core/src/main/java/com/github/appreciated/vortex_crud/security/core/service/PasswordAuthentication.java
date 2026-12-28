@@ -25,22 +25,53 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
     }
 
     /** Returns an empty result if there is no user management, the user is unknown or the password is wrong. */
-    @SuppressWarnings("unchecked")
     public Optional<UsernamePasswordAuthenticationToken> authenticate(String username, String password) {
+        return findUser(username)
+                .filter(user -> hasPassword(user, password))
+                .map(user -> tokenFor(user, username, password));
+    }
+
+    /** Also accepts an API key of the user in place of the password. */
+    public Optional<UsernamePasswordAuthenticationToken> authenticateApiClient(String username, String secret) {
+        return findUser(username)
+                .filter(user -> hasApiKey(user, secret) || hasPassword(user, secret))
+                .map(user -> tokenFor(user, username, secret));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Optional<Object> findUser(String username) {
         if (userManagement == null) {
             return Optional.empty();
         }
         var dataStore = (VortexCrudDataStore<FieldType, Object>) userManagement.dataStoreInstance();
-        List<Object> users = dataStore.getRecordsFromTableWhereColumnEquals(userManagement.username().field(), username, 0, 1);
-        if (users.isEmpty()) {
-            return Optional.empty();
-        }
-        Object user = users.getFirst();
+        return dataStore.getRecordsFromTableWhereColumnEquals(userManagement.username().field(), username, 0, 1).stream().findFirst();
+    }
+
+    private boolean hasPassword(Object user, String password) {
         Object passwordHash = reflectionService.getValue(user, userManagement.password().field());
-        if (passwordHash == null || !passwordEncoder.matches(password, passwordHash.toString())) {
-            return Optional.empty();
+        return passwordHash != null && passwordEncoder.matches(password, passwordHash.toString());
+    }
+
+    private boolean hasApiKey(Object user, String secret) {
+        var apiKeys = userManagement.apiKeys();
+        if (apiKeys == null) {
+            return false;
         }
+        return apiKeys.dataStoreConfig().dataStoreInstance()
+                .getRecordsFromTableWhereColumnEquals(apiKeys.hashField(), ApiKey.hash(secret), 0, 1).stream()
+                .map(key -> reflectionService.getValue(key, apiKeys.userField()))
+                .anyMatch(owner -> isSameUser(user, owner));
+    }
+
+    /** The key refers to its owner by id or, with JPA, by entity. */
+    private boolean isSameUser(Object user, Object owner) {
+        Object ownerId = user.getClass().isInstance(owner) ? reflectionService.getId(owner) : owner;
+        return ownerId != null && ownerId.equals(reflectionService.getId(user));
+    }
+
+    @SuppressWarnings("unchecked")
+    private UsernamePasswordAuthenticationToken tokenFor(Object user, String username, String secret) {
         var authorities = (List<SimpleGrantedAuthority>) userManagement.resolveRolesForEntity(reflectionService, user);
-        return Optional.of(new UsernamePasswordAuthenticationToken(username, password, authorities));
+        return new UsernamePasswordAuthenticationToken(username, secret, authorities);
     }
 }
