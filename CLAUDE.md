@@ -170,7 +170,7 @@ graph TD
 
 ## Module Structure
 
-### Maven Modules (6 total)
+### Modules
 
 ```
 vortex-crud-root/
@@ -180,6 +180,9 @@ vortex-crud-root/
 ├── security/
 │   ├── core/               # Security framework integration
 │   └── userstore-local/    # Local database authentication
+├── api/
+│   ├── rest/               # REST endpoints for published resources
+│   └── graphql/            # GraphQL endpoint for published resources
 ├── ui-test-base/           # Shared Selenium test infrastructure
 └── examples/
     ├── jpa-sqlite-example/              # Simple JPA demo

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jpa;
 
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextAreaField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
@@ -37,6 +38,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.example.jpa.entity.Status.*;
@@ -485,6 +487,29 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                 .build()
                 )
                 .routes(routes)
+                .apiResources(Map.of(
+                        "projects", JpaApiResource.builder()
+                                .dataStoreConfig(projectConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of("name"),
+                                        ApiResourceField.of("description"),
+                                        ApiResourceField.of("budget"),
+                                        ApiResourceField.of("tagsMulti", "tags"),
+                                        ApiResourceField.of("active"),
+                                        ApiResourceField.of("startDate"),
+                                        ApiResourceField.of("endDate")))
+                                .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE, ApiOperation.DELETE))
+                                .writeRoles(List.of("admin", "manager"))
+                                .build(),
+                        "tasks", JpaApiResource.builder()
+                                .dataStoreConfig(taskConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of("title"),
+                                        ApiResourceField.of("status"),
+                                        ApiResourceField.of("assignedTo"),
+                                        ApiResourceField.of("dueDate"),
+                                        ApiResourceField.readOnly("updatedAt", "updatedAt")))
+                                .build()))
                 .versioning(JpaVersioning.builder().dataStores(List.of(projectRepository, taskRepository, taskCommentRepository)).build())
                 .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(new Selects(Map.of("task-status", taskStatuses, "project-tags", projectTags)))

@@ -17,11 +17,14 @@ dependencies {
     }
     implementation(libs.vaadin.dev.server)
     implementation(project(":security:userstore-local"))
+    implementation(project(":api:rest"))
+    implementation(project(":api:graphql"))
     implementation(libs.spring.boot.liquibase)
     implementation(libs.sqlite.jdbc)
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(project(":ui-test-base"))
     testImplementation(libs.playwright)
 
     jooqCodegen(libs.sqlite.jdbc)

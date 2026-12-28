@@ -42,6 +42,7 @@ spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-star
 spring-boot-liquibase = { module = "org.springframework.boot:spring-boot-liquibase" }
 spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 spring-security-test = { module = "org.springframework.security:spring-security-test" }
+spring-jdbc = { module = "org.springframework:spring-jdbc" }
 spring-tx = { module = "org.springframework:spring-tx" }
 
 # Persistence & Codegen
@@ -57,6 +58,7 @@ jakarta-transaction-api = { module = "jakarta.transaction:jakarta.transaction-ap
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 lombok = { module = "org.projectlombok:lombok" }
+graphql-java = { module = "com.graphql-java:graphql-java" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 sshd-git = { module = "org.apache.sshd:sshd-git", version.ref = "sshd" }

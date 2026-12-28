@@ -23,4 +23,6 @@ include(
     ":examples:jooq-music-demo",
     ":examples:jooq-shopping-demo",
     ":charts:vega-lite",
+    ":api:rest",
+    ":api:graphql",
 )

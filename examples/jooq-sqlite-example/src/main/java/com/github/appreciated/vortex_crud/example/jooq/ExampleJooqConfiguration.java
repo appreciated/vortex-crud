@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextAreaField;
@@ -41,6 +42,7 @@ import org.springframework.stereotype.Service;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.example.jooq.Status.*;
@@ -562,6 +564,29 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                 .build()
                 )
                 .routes(routes)
+                .apiResources(Map.of(
+                        "projects", JooqApiResource.builder()
+                                .dataStoreConfig(projectsConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(PROJECTS.NAME, "name"),
+                                        ApiResourceField.of(PROJECTS.DESCRIPTION, "description"),
+                                        ApiResourceField.of(PROJECTS.BUDGET, "budget"),
+                                        ApiResourceField.of(PROJECTS.TAGS_MULTI, "tags"),
+                                        ApiResourceField.of(PROJECTS.ACTIVE, "active"),
+                                        ApiResourceField.of(PROJECTS.START_DATE, "startDate"),
+                                        ApiResourceField.of(PROJECTS.END_DATE, "endDate")))
+                                .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE, ApiOperation.DELETE))
+                                .writeRoles(List.of("admin", "manager"))
+                                .build(),
+                        "tasks", JooqApiResource.builder()
+                                .dataStoreConfig(tasksConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(TASKS.TITLE),
+                                        ApiResourceField.of(TASKS.STATUS),
+                                        ApiResourceField.of(TASKS.ASSIGNED_TO, "assignedTo"),
+                                        ApiResourceField.of(TASKS.DUE_DATE, "dueDate"),
+                                        ApiResourceField.readOnly(TASKS.UPDATED_AT, "updatedAt")))
+                                .build()))
                 .versioning(JooqVersioning.builder().dataStores(List.of(PROJECTS, TASKS, TASK_COMMENTS)).build())
                 .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(Selects.builder()

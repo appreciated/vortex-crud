@@ -32,6 +32,7 @@ To keep route configuration lean and type-safe, renderer-specific models such as
    - **[Terminology](#terminology)**
    - **[Configuration with jOOQ](#configuration-jooq)**
    - **[Configuration with JPA](#configuration-jpa)**
+   - **[REST and GraphQL](#rest-graphql)**
 5. **[Database Modeling](#core-concept)**
    - **[Example User-Defined Tables](#data-model-example)**
 6. **[Architecture](#architecture)**
@@ -519,6 +520,49 @@ public class User {
 
 `vortex-crud` uses its own `VortexCrudDataStore` abstraction for user management. **Do not** create traditional Spring Security components like `UserDetailsService` or custom repository methods. The framework handles data access through its own patterns - see `SignUpView.java` in the security module for a reference implementation.
 
+## <a name="rest-graphql">REST and GraphQL</a>
+
+An application can offer its data to other programs. Add one or both modules and publish **resources**. Nothing is available without being listed:
+
+```kotlin
+implementation(project(":api:rest"))
+implementation(project(":api:graphql"))
+```
+
+```java
+JooqApplication.builder()
+    .apiResources(Map.of(
+        "projects", JooqApiResource.builder()
+            .dataStoreConfig(projectsConfig)
+            .fields(List.of(
+                ApiResourceField.of(PROJECTS.NAME, "name"),
+                ApiResourceField.of(PROJECTS.TAGS_MULTI, "tags"),
+                ApiResourceField.readOnly(PROJECTS.UPDATED_AT, "updatedAt")))
+            .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE))
+            .writeRoles(List.of("admin", "manager"))
+            .build()))
+```
+
+- **Fields** have a public name, so a column can be renamed without breaking clients. Passwords and custom field types can't be published.
+- **Operations** are read-only unless listed. An update only changes the fields that are sent.
+- **Rules**: roles, required fields, validators, hooks and workflows apply as in the UI. Record filters (`filters`) limit which records can be read and written.
+- **With JPA**, use `JpaApiResource` and property names instead of columns.
+
+| | REST | GraphQL |
+| --- | --- | --- |
+| **Address** | `/api/rest/projects`, `/api/rest/projects/1` | `POST /api/graphql` |
+| **Read** | `GET`, with `page`, `size` (up to 200) and `filter.name=Alpha` | `projects(page, size, filter)`, `projectsById(id)` |
+| **Write** | `POST`, `PATCH`, `DELETE` | `createProjects`, `updateProjects`, `deleteProjects` |
+| **Errors** | Status code and problem details, with invalid fields in `errors` | `extensions.code` and `extensions.fields` |
+
+```bash
+curl -u max@mustermann.de:password "http://localhost:8080/api/rest/projects?size=2"
+```
+
+Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. A session of the UI is not accepted. **Without the security module, published resources are open to everyone.**
+
+Operations that span several tables, such as placing an order, remain endpoints of the application.
+
 # <a name="core-concept">Database Modeling</a>
 `vortex-crud` does not impose its own database model. Instead, users define their own data model, and `vortex-crud` integrates seamlessly with it. The JPA implementation of `vortex-crud` ensures that the view representation is consistent with the provided model. However, certain system-defined tables are required, particularly those for auditing, user management, and role management:
 
@@ -751,28 +795,23 @@ Complement to export functionality:
 ## 🔌 API & Integration
 
 ### Resource Layer
-**Impact**: High | **Effort**: High
+**Impact**: Medium | **Effort**: Medium
 
-A shared, UI-independent basis for REST, GraphQL and MCP. Forms bind database records directly, which is fine on the server but must not become a public contract. A resource describes what an application offers to the outside, much like a route does for the UI:
-- Publish resources explicitly, each with a list of its fields. Nothing is exposed by default
-- Exchange plain field/value data instead of records or entities, and reject unknown and read-only fields
-- Give fields a public name that defaults to the column name, so that columns can be renamed without breaking clients
-- Apply roles, record filters, required fields and validators in one place. Today they only take effect in routes and forms, which should use the same rules instead of defining them twice
-- Write through the data store, so that hooks and workflows stay in force
+[Published resources](#rest-graphql) are the shared basis for REST, GraphQL and MCP. Still open:
+- Let forms and resources use the same rules for required fields and validators instead of defining them twice
+- Resolve the permissions of a user once per request instead of once per field
+- Sorting, and filters other than "equals"
 
-Business operations with their own shape, such as placing an order across several tables, stay in the application.
+### REST and GraphQL Enhancements
+**Impact**: Medium | **Effort**: High
 
-**First step**: One read-only resource in one example, then writes.
-
-### REST API Generation
-**Impact**: High | **Effort**: High
-
-Auto-generate REST endpoints from the [resource layer](#resource-layer):
 - OpenAPI/Swagger documentation
-- JWT authentication
+- Token-based sign-in (JWT) next to HTTP Basic
 - Rate limiting and throttling
 - API versioning
 - CORS configuration
+- Follow references between resources in one GraphQL query
+- Real-time subscriptions
 
 ### MCP Server for AI Agents
 **Impact**: High | **Effort**: Medium
@@ -784,7 +823,7 @@ Let agents work with an application through the [Model Context Protocol](https:/
 - Let applications register their own tools for business operations such as placing an order
 - Act on behalf of an authenticated user and record agent writes in the audit log
 
-**Prerequisite**: The [resource layer](#resource-layer), because an MCP client bypasses the UI and its checks.
+It builds on the [published resources](#rest-graphql), because an MCP client bypasses the UI and its checks.
 
 **Value**: Every `vortex-crud` application becomes usable by agents through configuration alone, under the same rules as its users.
 
@@ -797,16 +836,6 @@ Let agents work with an application through the [Model Context Protocol](https:/
 - Leave the final save to the user by default
 
 **Status**: The API is experimental in Chrome and still changing. Start with a small prototype behind a flag, and build the MCP server first.
-
-### GraphQL API Support
-**Impact**: Medium | **Effort**: High
-
-Optional GraphQL endpoint generation:
-- Schema generation from the [resource layer](#resource-layer)
-- Query and mutation resolvers
-- Filtering and pagination
-- Real-time subscriptions
-- GraphQL Playground integration
 
 ### Webhook Support
 **Impact**: Medium | **Effort**: Medium
