@@ -57,7 +57,7 @@ class JpaRepositoryDataStoreTest {
     private void createTestTable() {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             entityManager.createNativeQuery("DROP TABLE IF EXISTS test_table").executeUpdate();
-            entityManager.createNativeQuery("CREATE TABLE test_table (id " + generatedId() + ", name VARCHAR(255), age INT)")
+            entityManager.createNativeQuery("CREATE TABLE test_table (id " + generatedId() + ", name VARCHAR(255), age INT, active BOOLEAN DEFAULT FALSE NOT NULL, parent_id INT)")
                     .executeUpdate();
         });
     }
@@ -87,6 +87,26 @@ class JpaRepositoryDataStoreTest {
         List<RouteFilter<String>> withoutValue = List.of(new StaticRouteFilter<>("name", null));
         assertEquals(List.of(), dataStore.getRecordsFromTableWhereFiltersEqual(withoutValue, 0, 10));
         assertEquals(0, dataStore.countWhereFiltersEqual(withoutValue));
+    }
+
+    @Test
+    void primitivePropertiesDoNotAffectTheResult() {
+        insertTestRecord("Alice", 25);
+        insertTestRecord("Bob", 35);
+        TestEntity parent = dataStore.getRecordById(2);
+        parent.setActive(true);
+        dataStore.updateRecordById(parent);
+        TestEntity child = new TestEntity();
+        child.setName("Carol");
+        child.setAge(45);
+        child.setParent(parent);
+        dataStore.insertRecord(child);
+
+        assertEquals(List.of("Bob"), names(dataStore.getRecordsFromTableWhereColumnEquals("name", "Bob", 0, 10)));
+        assertEquals(List.of("Bob"), names(dataStore.getRecordsFromTableWhereColumnLike("name", "bo", 0, 10)));
+        assertEquals(1, dataStore.countWhereColumnLike("name", "bo"));
+        assertEquals(List.of("Carol"), names(dataStore.getRecordsFromTableWhereColumnEquals("parent", 2, 0, 10)));
+        assertEquals(List.of("Carol"), names(dataStore.getRecordsFromTableWhereFiltersEqual(List.of(new StaticRouteFilter<>("parent", 2)), 0, 10)));
     }
 
     @Test

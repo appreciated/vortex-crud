@@ -25,4 +25,10 @@ public class TestEntity {
     @IntegerNumberField
     @Column(name = "age", nullable = false)
     private Integer age;
+
+    private boolean active;
+
+    @ManyToOne
+    @JoinColumn(name = "parent_id")
+    private TestEntity parent;
 }

@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.stream.Collectors;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -242,7 +243,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                 Object convertedValue = convertToFieldType(filterValue, field.getType());
                 field.set(probe, convertedValue);
             }
-            return Example.of(probe, matcher);
+            return Example.of(probe, matcher.withIgnorePaths(propertiesExcept(filterField, null)));
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
                  InvocationTargetException e) {
             throw new RuntimeException("Error creating example entity", e);
@@ -518,19 +519,38 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         }
     }
 
-    /** Primitive and preset properties of the probe are never null and would otherwise restrict the result. */
+    /** Primitive and preset properties of the probe are never null and would otherwise affect the result. */
     private String[] propertiesExcept(String searchField, List<RouteFilter<String>> filters) {
+        Set<String> searched = new HashSet<>();
+        searched.add(searchField);
+        if (filters != null) {
+            filters.forEach(filter -> searched.add(filter.field()));
+        }
+        Set<String> names = propertyNames(getModelClass());
+        names.removeAll(searched);
+        searched.stream().filter(Objects::nonNull).forEach(name -> names.addAll(propertiesOfReferenceExceptId(name)));
+        return names.toArray(String[]::new);
+    }
+
+    /** Records are referenced by their ID alone. */
+    private Set<String> propertiesOfReferenceExceptId(String name) {
+        Class<?> type = requireField(name).getType();
+        if (!type.isAnnotationPresent(jakarta.persistence.Entity.class)) {
+            return Set.of();
+        }
+        Set<String> names = propertyNames(type);
+        names.remove(findIdField(type).getName());
+        return names.stream().map(property -> name + "." + property).collect(Collectors.toSet());
+    }
+
+    private static Set<String> propertyNames(Class<?> entity) {
         Set<String> names = new HashSet<>();
-        for (Class<?> type = getModelClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+        for (Class<?> type = entity; type != null && type != Object.class; type = type.getSuperclass()) {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
                 names.add(field.getName());
             }
         }
-        names.remove(searchField);
-        if (filters != null) {
-            filters.forEach(filter -> names.remove(filter.field()));
-        }
-        return names.toArray(String[]::new);
+        return names;
     }
 
     @Override
