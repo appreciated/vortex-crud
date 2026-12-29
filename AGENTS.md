@@ -24,6 +24,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - The configuration is built once at startup. Put everything that depends on the user or the time into callbacks.
 - With jOOQ, use `LowerCaseEnumConverter` for enums that the database stores in lower case. jOOQ's `EnumConverter` reads such values as empty.
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.
+- API clients only sign in with API keys (`Authorization: Bearer <key>`), never with a password. An application with `apiResources` needs `apiKeys(...)` and a page with `ApiKeysView`.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 
 **Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
@@ -79,6 +80,7 @@ vortex-crud-root/
 ├── charts/
 │   └── vega-lite/          # Optional Vega-Lite charts
 ├── ui-test-base/           # Shared Playwright test infrastructure, API contract tests
+├── performance-test/        # Measures the examples with 100, 250 and 500 MB of data, not part of check
 └── examples/
     ├── jpa-sqlite-example/              # All field and route types with JPA
     ├── jooq-sqlite-example/             # All field and route types with jOOQ
@@ -147,9 +149,13 @@ sh ./gradlew check -PrunUiTests=false                    # Without the browser t
 sh ./gradlew :jooq:test --tests '*JooqGridTest'          # One test class
 sh ./gradlew :examples:jooq-dev-platform-demo:bootRun    # Run an example
 sh ./gradlew :examples:jooq-dev-platform-demo:bootJar    # Package it as build/libs/*.jar in production mode
+sh ./gradlew postgres                                    # Start PostgreSQL for the demos, happens automatically
+sh ./gradlew :performance-test:jooq-music-demo           # Measure an example, report in performance-test/build/reports
 ```
 
-The examples run Liquibase and the jOOQ code generation before compiling. Never edit generated classes. Add a changeset to `src/main/resources/db/changelog/V1.sql` instead; changing one that already ran makes Liquibase fail on existing local databases.
+The five demos use PostgreSQL. Gradle starts it in the container `vortex-crud-postgres` with Podman or Docker, unless `POSTGRES_HOST` names a server. The two SQLite examples need no server.
+
+The examples run Liquibase and the jOOQ code generation before compiling. Never edit generated classes. Add a changeset to `src/main/resources/db/changelog/V1.sql` instead; changing one that already ran makes Liquibase fail on existing local databases. Give every foreign key and the start field of every calendar an index.
 
 ## Tests
 
@@ -157,10 +163,12 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 - Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both.
 - The datastore tests also run on PostgreSQL when `POSTGRES_TEST_URL` is set. Run them locally after changing a datastore; CI skips them:
   ```bash
-  podman run -d --rm --name vortex-postgres -e POSTGRES_PASSWORD=test -p 127.0.0.1:54329:5432 docker.io/library/postgres:18
-  export POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:54329/postgres?user=postgres&password=test'
+  sh ./gradlew postgres
+  export POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:54320/postgres?user=postgres&password=postgres'
   sh ./gradlew :jooq:test --tests '*DataStorePostgresTest' :jpa:test --tests '*DataStorePostgresTest'
   ```
+- Spring tests of the demos use `@ContextConfiguration(initializers = OwnDatabase.class)`, which gives them an empty database that is dropped afterwards.
+- Custom pages must not load whole tables. Check them with the performance test of the example after changing how they read data.
 - The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 
 ## Texts

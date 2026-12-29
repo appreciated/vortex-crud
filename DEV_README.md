@@ -21,6 +21,7 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 | **api**                      | Optional modules (`api:rest`, `api:graphql`) that serve published resources to other programs.                                                         |
 | **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
 | **ui-test-base**             | Shared Playwright Page Objects, base UI test classes, and i18n tuples.                                                                                |
+| **performance-test**         | Measures the pages, API and data access of the examples with different amounts of data, see [README](README.md#performance-tests).                    |
 
 ### Common Gradle Commands
 
@@ -34,7 +35,8 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 # Run an example application
 ./gradlew :examples:jooq-dev-platform-demo:bootRun
 
-# Package an example in production mode and run it. The database and uploaded files are in the folder you start it from
+# Package an example in production mode and run it. Uploaded files and SQLite databases are in the folder you start it from.
+# The demos need the PostgreSQL server that `./gradlew postgres` starts, or another one in POSTGRES_HOST
 ./gradlew :examples:jpa-sqlite-example:bootJar
 (cd examples/jpa-sqlite-example && java -jar build/libs/jpa-sqlite-example-1.0.0-SNAPSHOT.jar)
 

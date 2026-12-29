@@ -123,7 +123,7 @@ Hierarchical tree table for self-referencing entities (e.g., Projects & Subproje
 <img width="600px" src="./img/screenshot-tree-grid-view.png">
 
 ### Calendar
-Interactive calendar view for scheduling date/time-based entities with slot click pre-filling via `FormDialogPayload`.
+Interactive calendar view for scheduling date/time-based entities with slot click pre-filling via `FormDialogPayload`. It only loads the entries of the visible period, so an index on the start field pays off. With JPA, the repository also has to extend `JpaSpecificationExecutor`. With JPA on SQLite, add `?date_class=TEXT` to the URL of the database, or Hibernate stores times as numbers.
 <img width="600px" src="./img/screenshot-calendar-view.png">
 
 ### Master-Detail
@@ -538,7 +538,7 @@ LocalIdentityAndAccessManagement.builder()
 - **Users** are created at their first sign-in and then found by the permanent ID, even if their name changes at the provider. If the username already belongs to a local user, the sign-in is rejected. To connect existing users, fill in their ID column.
 - **Roles** come from the provider at every sign-in, in addition to roles in the user table. They must have the names in `availableRoles`; others are ignored. Without any role, the sign-in is rejected. The provider has to put them into the ID token or the user info, which Keycloak doesn't do by default.
 - **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
-- **API clients** still need an API key or local password. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. To end it at once, [disable the user](#disable-users).
+- **API clients** still need an API key. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. To end it at once, [disable the user](#disable-users).
 
 [Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
 
@@ -632,17 +632,27 @@ JooqApplication.builder()
 | **Errors** | Status code and problem details, with invalid fields in `errors` | `extensions.code` and `extensions.fields` |
 
 ```bash
-curl -u max@mustermann.de:password "http://localhost:8080/api/rest/projects?size=2"
+curl -H "Authorization: Bearer demo-key-max" "http://localhost:8080/api/rest/projects?size=2"
 ```
 
-Clients sign in with the existing user accounts through HTTP Basic, so use HTTPS in production. To let them use API keys in place of passwords, configure the table that holds the keys. Only hashes are stored, and a key doesn't work in the login view:
+Clients only sign in with an API key. It identifies its owner and has the same roles. Usernames with passwords are not accepted, so that an application never has to store a password and each key can be revoked on its own. Use HTTPS in production. Configure the table that holds the keys; without it, an application with published resources does not start. Only hashes are stored:
 
 ```java
 LocalIdentityAndAccessManagement.builder()
-    .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH))
+    .apiKeys(new ApiKeys<>(userApiKeyConfig,
+        USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH, USER_API_KEY.TITLE, USER_API_KEY.CREATED_AT))
 ```
 
-`ApiKey.generate()` and `ApiKey.hash(key)` create them. [Mergeyard](examples/jooq-dev-platform-demo/README.md#api) has a page where users manage their keys.
+`ApiKeysView` lets users create and delete their own keys. A new key is only shown once:
+
+```java
+routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+    .title("api-keys.title")
+    .section((context, query) -> new ApiKeysView<>(context))
+    .build());
+```
+
+`ApiKey.create(...)` creates a key from code.
 
 A session of the UI is not accepted. The modules bring the security module with them, and the application does not start without user management and a user store such as `:security:userstore-local`, so published resources are never open to everyone.
 
@@ -913,7 +923,8 @@ REST and GraphQL share the [published resources](#rest-graphql), and the planned
 ### REST and GraphQL Enhancements
 **Impact**: Medium | **Effort**: High
 
-- Token-based sign-in (JWT) next to HTTP Basic
+- Sign-in with tokens of an OpenID Connect provider (JWT) next to API keys
+- Expiry dates and restricted rights for API keys
 - Rate limiting and throttling
 - Changes of field types between [API versions](#api-versions)
 - CORS configuration
@@ -944,13 +955,25 @@ It builds on the [published resources](#rest-graphql), because an MCP client byp
 
 **Status**: The API is experimental in Chrome and still changing. Start with a small prototype behind a flag, and build the MCP server first.
 
+### Message Bus Integration
+**Impact**: High | **Effort**: High
+
+Connect applications with other systems through a message broker such as Kafka or RabbitMQ, as opt-in modules:
+- Publish an event when a record is created, changed or deleted, or when a workflow changes its state, chosen in the configuration of the datastore
+- Describe the content of an event with the fields of the [published resources](#rest-graphql), so that internal columns stay internal and [API versions](#api-versions) apply to events too
+- Save each event in the same transaction as the change and send it afterwards (outbox), so that none gets lost and none is sent for a change that was rolled back
+- Receive messages and write them through the datastore, so that hooks, validation and workflows apply, and ignore messages that arrive twice
+- Update open pages of other users, also when the application runs on several servers
+
+**Value**: Other systems react to changes at once instead of asking the API again and again.
+
 ### Webhook Support
 **Impact**: Medium | **Effort**: Medium
 
-Trigger external systems on entity changes:
+Trigger external systems on entity changes, based on the same events as the [message bus](#message-bus-integration):
 - Configurable webhook endpoints
 - Event filtering (create, update, delete)
-- Retry logic and dead letter queues
+- Retry logic
 - Signature verification
 - Webhook testing tools
 
@@ -996,7 +1019,7 @@ List, grid, Kanban, calendar, story map, tree grid and master-detail routes acce
 - **N+1 detection**: Automatic detection and warnings
 - **Eager/lazy loading**: Configurable fetch strategies
 - **Query result caching**: Configurable cache layers
-- **Database index recommendations**: Analyze and suggest indexes
+- **Database index recommendations**: Suggest indexes for filter, search and order fields. The [performance tests](#performance-tests) already report references without an index
 - **Pagination optimization**: Efficient large dataset handling
 
 ### Smaller Browser Bundle
@@ -1116,7 +1139,7 @@ classDiagram
 
 ## <a name="data-handling">Data Handling and Management</a>
 
-The examples use an SQLite database. All writes go through `VortexCrudDataStore`, so that hooks and workflows apply. With JPA, Hibernate can check at startup that the entities match the schema. With jOOQ, the classes are generated from the schema. Custom `DataStore` implementations are also supported, requiring only the implementation of the relevant interface.
+The demos use PostgreSQL, and the two SQLite examples run without a database server. All writes go through `VortexCrudDataStore`, so that hooks and workflows apply. With JPA, Hibernate can check at startup that the entities match the schema. With jOOQ, the classes are generated from the schema. Custom `DataStore` implementations are also supported, requiring only the implementation of the relevant interface.
 
 ### The VortexCrudDataStore Pattern
 
@@ -1260,7 +1283,7 @@ To let users edit transitions at runtime, build the workflow from a table with `
 To get started with development
 
 1. **Clone the repository**
-2. **Install Java 21.** The Gradle wrapper downloads Gradle, and the build runs Liquibase and the jOOQ code generation
+2. **Install Java 21, and Podman or Docker.** The Gradle wrapper downloads Gradle, and the build runs Liquibase and the jOOQ code generation. For the demos, it starts PostgreSQL in the container `vortex-crud-postgres` on port 54320. To use your own server, set `POSTGRES_HOST`, for example to `localhost:5432`. It needs the user `postgres` with the password `postgres` and the databases `mergeyard`, `relayboard`, `slotwell`, `fader` and `ridgeline`. The two SQLite examples need no server
 3. **Run the jOOQ example application** from the repository root and open [http://localhost:8080](http://localhost:8080):
 
    ```bash
@@ -1273,6 +1296,17 @@ To get started with development
 ## <a name="ui-testing">UI Testing</a>
 The project includes a shared test module `ui-test-base` which provides a robust infrastructure for UI verification using **Playwright**. This module contains abstract test classes (e.g., `AbstractGridTest`, `AbstractKanbanTest`) that can be extended to test your specific implementations, ensuring that your `vortex-crud` application works as expected across different backend implementations (JPA/jOOQ).
 
-The examples use SQLite. The datastores of both backends are also tested with PostgreSQL, see [AGENTS.md](AGENTS.md#tests).
+The tests of the framework and of the two SQLite examples use SQLite, those of the demos PostgreSQL. The datastores of both backends are tested with both, see [AGENTS.md](AGENTS.md#tests).
+
+## <a name="performance-tests">Performance tests</a>
+The module `performance-test` starts the packaged examples, reads from their configuration which pages, API resources and datastores they have, and measures all of them. OpenTelemetry traces show which SQL statements each one leads to.
+
+```bash
+sh ./gradlew :performance-test:jooq-music-demo                     # One example
+sh ./gradlew :performance-test:performanceTest                     # All of them, takes more than an hour
+sh ./gradlew :performance-test:jooq-music-demo -Psizes=50,1000     # With other database sizes in MB
+```
+
+Each example is measured with a database of 100, 250 and 500 MB, made from copies of its sample data. The reports in `performance-test/build/reports/performance` compare the times and list everything that looks wrong: cases that get slower with more data, repeated and slow statements, references without an index, errors, and memory that a page keeps after the user left it. With JPA, set `spring.jpa.properties.hibernate.default_batch_fetch_size=50`, otherwise lists send one query per record for each relation. The tests aren't part of `check`.
 
 For more detailed information on the project structure, modules, and testing infrastructure, please refer to [DEV_README.md](DEV_README.md).

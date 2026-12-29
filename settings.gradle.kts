@@ -11,6 +11,7 @@ rootProject.name = "vortex-crud"
 include(
     ":core",
     ":ui-test-base",
+    ":performance-test",
     ":jpa",
     ":jooq",
     ":security:core",

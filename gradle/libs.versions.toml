@@ -11,6 +11,8 @@ fullcalendar = "7.0.0-alpha2"
 hugerte = "2.0.1"
 javaparser = "3.29.0"
 playwright = "1.57.0"
+opentelemetryAgent = "2.34.0"
+opentelemetryProto = "1.9.0-alpha"
 gson = "2.15.0"
 jgit = "6.9.0.202403050737-r"
 sshd = "2.14.0"
@@ -67,6 +69,11 @@ sshd-git = { module = "org.apache.sshd:sshd-git", version.ref = "sshd" }
 aws-sdk-s3 = { module = "software.amazon.awssdk:s3", version.ref = "awsSdkS3" }
 
 # Testing
+opentelemetry-agent = { module = "io.opentelemetry.javaagent:opentelemetry-javaagent", version.ref = "opentelemetryAgent" }
+opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api" }
+opentelemetry-proto = { module = "io.opentelemetry.proto:opentelemetry-proto", version.ref = "opentelemetryProto" }
+spring-security-core = { module = "org.springframework.security:spring-security-core" }
+spring-security-crypto = { module = "org.springframework.security:spring-security-crypto" }
 playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
 javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
