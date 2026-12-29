@@ -100,7 +100,7 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
             List<String> readOnlyRoles,
-            FormRoute<ModelClass, FieldType, RepositoryType> form,
+            FormRouteProvider<ModelClass, FieldType, RepositoryType> form,
             List<RouteAction<FieldType, ModelClass>> actions,
             @lombok.Singular List<RouteFilter<FieldType>> filters,
             KanbanWorkflow<ModelClass, FieldType, RepositoryType> workflow

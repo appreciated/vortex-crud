@@ -32,6 +32,7 @@ public class PageRoute<M, F, R> implements RouteRenderer<M, F, R> {
     @I18nKey @NonNull private String title;
     private boolean defaultRoute;
     private boolean hiddenInMenu;
+    private boolean publicAccess;
     private SerializableSupplier<Component> iconFactory;
     private List<String> writeRoles;
     private List<String> readOnlyRoles;

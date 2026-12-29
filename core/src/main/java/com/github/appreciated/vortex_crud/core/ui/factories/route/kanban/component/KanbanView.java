@@ -236,6 +236,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         grid.getStyle().set("--vaadin-grid-cell-padding", "0");
         grid.getStyle().set("--vaadin-background-color", "transparent");
         grid.setHeight("90%");
+        // Without a layout of a fixed height, an empty column would be too small to drop a card on
+        grid.setMinHeight("300px");
         grid.setWidthFull();
         grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addThemeVariants(GridVariant.LUMO_NO_ROW_BORDERS);

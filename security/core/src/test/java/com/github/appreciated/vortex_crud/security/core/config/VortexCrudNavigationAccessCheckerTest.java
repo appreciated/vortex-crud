@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.security.core.config;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudDefaultRouteRedirectConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
+import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -76,6 +79,22 @@ class VortexCrudNavigationAccessCheckerTest {
         doReturn(Div.class).when(context).getNavigationTarget();
         accessChecker.check(context);
         verify(context, times(2)).deny("Not authenticated");
+    }
+
+    @Test
+    void visitorsOnlyOpenPagesWithPublicAccess() {
+        RouteRenderer<?, ?, ?> shop = PageRoute.builder().title("shop").publicAccess(true).build();
+        RouteRenderer<?, ?, ?> staff = PageRoute.builder().title("staff").build();
+        when(application.identityAndAccessManagement()).thenReturn(mock(IdentityAndAccessManagement.class));
+        when(application.routes()).thenReturn(Map.of("shop", shop, "staff", staff));
+
+        when(location.getPath()).thenReturn("shop");
+        accessChecker.check(context);
+        verify(context).allow();
+
+        when(location.getPath()).thenReturn("staff");
+        accessChecker.check(context);
+        verify(context).deny("Not authenticated");
     }
 
     @Test

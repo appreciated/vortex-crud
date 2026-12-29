@@ -71,7 +71,7 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
                 return context.allow();
             }
             if (!permissionChecker.isAuthenticated()) {
-                return context.deny("Not authenticated");
+                return isPublicPage(path) ? context.allow() : context.deny("Not authenticated");
             }
 
             // If resolution service is not available, allow access
@@ -101,7 +101,7 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
             }
 
             // Check if user has read access to the route
-            if (permissionChecker.hasUserReadAccessToRoute(route)) {
+            if (route.publicAccess() || permissionChecker.hasUserReadAccessToRoute(route)) {
                 return context.allow();
             }
 
@@ -112,6 +112,15 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
             LOGGER.error("Access check failed, denying navigation to '{}'", context.getLocation().getPath(), e);
             return context.deny("Access check failed");
         }
+    }
+
+    private boolean isPublicPage(String path) {
+        if (path.isEmpty()) {
+            var defaultRoute = defaultRouteConfig.getDefaultRouteEntry();
+            return defaultRoute != null && defaultRoute.getValue().publicAccess();
+        }
+        var route = configService.configuration().routes().get(path.split("/", 2)[0]);
+        return route != null && route.publicAccess();
     }
 
     /**

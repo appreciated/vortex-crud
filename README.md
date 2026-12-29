@@ -144,7 +144,7 @@ Standard form view for creating and editing entities.
 - **Single Component**: Route displaying a single full-page input component, useful for document editing or specific single-field workflows (configured via `SingleComponentRoute` model)
 - **Custom**: Enables the integration of fully custom Vaadin components/views into the routing system (configured via `CustomRoute` model)
   - Use `CustomViewFactoryRoute` as the detail page of a list. Set its `form` to the form for new records, otherwise the list has no **Create** button
-- **Page**: Combines custom sections on one page, created on each navigation (configured via `PageRoute` model)
+- **Page**: Combines custom sections on one page, created on each navigation (configured via `PageRoute` model). With `publicAccess(true)`, visitors can open it without signing in
 
 ## <a name="ui-actions">UI Actions</a>
 A flexible action system to add interactivity to views:
@@ -238,7 +238,7 @@ The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explain
 
 - **[Vega-Lite charts](charts/vega-lite)** are available as an opt-in framework module. Mergeyard and Slotwell render responsive charts from their configured data stores.
 
-- **[Ridgeline shopping demo](examples/ridgeline)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps and competing orders for limited stock.
+- **[Ridgeline shopping demo](examples/ridgeline)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps, competing orders for limited stock and a board on which staff prepare the orders.
 
 - **[Fader music demo](examples/fader)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.
 

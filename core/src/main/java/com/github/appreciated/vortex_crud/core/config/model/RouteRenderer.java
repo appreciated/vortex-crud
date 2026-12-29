@@ -35,6 +35,11 @@ public interface RouteRenderer<ModelClass, FieldType, RepositoryType> extends Ac
 
     boolean hiddenInMenu();
 
+    /** Whether visitors may open the route without signing in. */
+    default boolean publicAccess() {
+        return false;
+    }
+
     default VortexCrudItemFactory<FieldType> itemFactory() {
         return null;
     }

@@ -25,7 +25,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - With jOOQ, use `LowerCaseEnumConverter` for enums that the database stores in lower case. jOOQ's `EnumConverter` reads such values as empty.
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.
 - API clients only sign in with API keys (`Authorization: Bearer <key>`), never with a password. An application with `apiResources` needs `apiKeys(...)` and a page with `ApiKeysView`.
-- For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
+- For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. For a `PageRoute`, set `publicAccess(true)` instead. `hiddenInMenu` only controls navigation visibility.
 
 **Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
 
@@ -88,7 +88,7 @@ vortex-crud-root/
     ├── mergeyard/              # Mergeyard: 29 tables, GitHub-like, REST/GraphQL, Keycloak login
     ├── slotwell/               # Slotwell: 13 tables, appointments, public booking
     ├── fader/                  # Fader: 7 tables, music library, mostly custom views
-    └── ridgeline/              # Ridgeline: 5 tables, shop with checkout
+    └── ridgeline/              # Ridgeline: 6 tables, shop with checkout, staff board
 ```
 
 ### Core
