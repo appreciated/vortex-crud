@@ -315,7 +315,7 @@ public class SecurityIntegrationTest extends BaseUITest {
 
         page.locator("vaadin-form-layout input").nth(1).fill("secret");
         signUp.click();
-        waitForAnyElementContainingText("sign-up.username-taken").waitFor();
+        waitForAnyElementContainingText("sign-up.username-taken").first().waitFor();
         assertEquals(4, userStore.size());
 
         username.fill("newcomer");
