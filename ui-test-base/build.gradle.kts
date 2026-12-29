@@ -1,4 +1,5 @@
 dependencies {
+    compileOnly(project(":core"))
     api(libs.spring.boot.starter.test)
     api(libs.playwright)
     api(libs.spring.jdbc)

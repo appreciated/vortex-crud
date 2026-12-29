@@ -136,7 +136,6 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         globalSearch.setPlaceholder(getTranslation("search.caption"));
                         globalSearch.setPrefixComponent(VaadinIcon.SEARCH.create());
                         globalSearch.setClearButtonVisible(true);
-                        globalSearch.setPageSize(10); // Enable lazy loading with page size
                         globalSearch.setClearButtonVisible(true);
                         // Set Item Label Generator for selected value display
                         globalSearch.setItemLabelGenerator(result -> result.title() + " (" + getTranslation(result.routeTitle()) + ")");
@@ -144,8 +143,10 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         // Set Renderer for dropdown items (show Visual Path)
                         globalSearch.setRenderer(new TextRenderer<>(result -> getTranslation(result.routeTitle()) + " > " + result.title()));
 
-                        // Use GlobalSearchService as DataProvider with filter converter (identity function for String)
-                        globalSearch.setDataProvider(globalSearchService, filter -> filter);
+                        // Without a count callback, because counting would run the whole search a second time
+                        globalSearch.setItems(query -> globalSearchService.search(query.getFilter().orElse("")).stream()
+                                .skip(query.getOffset())
+                                .limit(query.getLimit()));
 
                         globalSearch.addValueChangeListener(event -> {
                             SearchResult result = event.getValue();
