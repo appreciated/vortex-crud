@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service.api;
 
+import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import com.github.appreciated.vortex_crud.core.config.model.fields.EmailField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectValueField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
@@ -118,10 +119,17 @@ class ApiValueConverter<ModelClass, FieldType, RepositoryType> {
         }
         ValueContext valueContext = new ValueContext(LocaleContextHolder.getLocale());
         return validators.stream()
-                .map(validator -> validator.apply(value, valueContext))
-                .filter(ValidationResult::isError)
-                .map(ValidationResult::getErrorMessage)
+                .map(validator -> error(validator, validator.apply(value, valueContext)))
+                .flatMap(Optional::stream)
                 .findFirst();
+    }
+
+    private Optional<String> error(Validator<Object> validator, ValidationResult result) {
+        if (!result.isError()) {
+            return Optional.empty();
+        }
+        return Optional.of(!(validator instanceof I18nValidator<?> translated) ? result.getErrorMessage()
+                : translated.message((key, parameters) -> context.translationService().getTranslation(key, LocaleContextHolder.getLocale(), parameters)));
     }
 
     /** An unchecked checkbox counts as empty, as it does in forms. */

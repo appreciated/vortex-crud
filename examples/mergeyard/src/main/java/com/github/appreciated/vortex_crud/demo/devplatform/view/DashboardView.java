@@ -30,10 +30,10 @@ public class DashboardView extends Div {
                          DSLContext dsl,
                          ReflectionService<TableField<?, ?>> fields) {
         addClassName("demo-dashboard");
-        add(row("dashboard-header", new Div(new H1("Work overview"),
-                new Paragraph("Issues you reported or were assigned, and pull requests you opened."))));
+        add(row("dashboard-header", new Div(new H1(getTranslation("dashboard.overview")),
+                new Paragraph(getTranslation("dashboard.overview-hint")))));
         if (userId == null) {
-            add(new Paragraph("Your account has no local work yet."));
+            add(new Paragraph(getTranslation("dashboard.no-account")));
             return;
         }
         var visibleIssue = RepositoryAccess.inVisibleRepository(ISSUE.REPOSITORY_ID);
@@ -46,22 +46,22 @@ public class DashboardView extends Div {
         int underway = issues.getOrDefault("IN_PROGRESS", 0);
         int openRequests = requests.getOrDefault("OPEN", 0);
         int mergedRequests = requests.getOrDefault("MERGED", 0);
-        add(row("dashboard-summary", metric("Active issues", openIssues + underway, assigned + " assigned to you"),
-                metric("Open pull requests", openRequests, requests.values().stream().mapToInt(Integer::intValue).sum() + " opened by you"),
-                metric("Merged pull requests", mergedRequests, "All repositories")));
+        add(row("dashboard-summary", metric(getTranslation("dashboard.active-issues"), openIssues + underway, getTranslation("dashboard.assigned", assigned)),
+                metric(getTranslation("dashboard.open-pull-requests"), openRequests, getTranslation("dashboard.opened", requests.values().stream().mapToInt(Integer::intValue).sum())),
+                metric(getTranslation("dashboard.merged-pull-requests"), mergedRequests, getTranslation("dashboard.all-repositories"))));
         add(row("dashboard-panels",
-                panel("My issues", "By state", Dashboard.bar("Issue state", "Issues", List.of(
-                        point("Open", openIssues, 0), point("In progress", underway, 1),
-                        point("Closed", issues.getOrDefault("CLOSED", 0), 2)),
+                panel(getTranslation("route.my-issues.title"), getTranslation("dashboard.by-state"), Dashboard.bar(getTranslation("route.issues.labels.state"), getTranslation("route.issues.title"), List.of(
+                        point(getTranslation("selects.issue-state.open"), openIssues, 0), point(getTranslation("selects.issue-state.in_progress"), underway, 1),
+                        point(getTranslation("selects.issue-state.closed"), issues.getOrDefault("CLOSED", 0), 2)),
                         "#609eff", true)),
-                panel("My pull requests", "By review outcome", Dashboard.bar("Pull request state", "Pull requests", List.of(
-                        point("Open", openRequests, 0), point("Merged", mergedRequests, 1),
-                        point("Closed", requests.getOrDefault("CLOSED", 0), 2)),
+                panel(getTranslation("route.my-pull-requests.title"), getTranslation("dashboard.by-outcome"), Dashboard.bar(getTranslation("route.pull-requests.labels.state"), getTranslation("route.pull-requests.title"), List.of(
+                        point(getTranslation("selects.pull-request-state.open"), openRequests, 0), point(getTranslation("selects.pull-request-state.merged"), mergedRequests, 1),
+                        point(getTranslation("selects.pull-request-state.closed"), requests.getOrDefault("CLOSED", 0), 2)),
                         "#44c6e4", true))));
         add(row("dashboard-panels",
-                panel("Recent issues", "Open a row to view the issue", grid(dsl.selectFrom(ISSUE).where(myIssues).orderBy(ISSUE.ID.desc()).limit(RECENT).fetch(), fields, ISSUE.TITLE, ISSUE.STATE, ISSUE.REPOSITORY_ID, "issues")),
-                panel("Pull requests", "Open a row to view the request", grid(dsl.selectFrom(PULL_REQUEST).where(myRequests).orderBy(PULL_REQUEST.ID.desc()).limit(RECENT).fetch(), fields, PULL_REQUEST.TITLE,
-                        PULL_REQUEST.STATE, PULL_REQUEST.REPOSITORY_ID, "pull-requests"))));
+                panel(getTranslation("dashboard.recent-issues"), getTranslation("dashboard.open-row"), grid(dsl.selectFrom(ISSUE).where(myIssues).orderBy(ISSUE.ID.desc()).limit(RECENT).fetch(), fields, ISSUE.TITLE, ISSUE.STATE, ISSUE.REPOSITORY_ID, "issues", "issue-state")),
+                panel(getTranslation("route.pull-requests.title"), getTranslation("dashboard.open-row"), grid(dsl.selectFrom(PULL_REQUEST).where(myRequests).orderBy(PULL_REQUEST.ID.desc()).limit(RECENT).fetch(), fields, PULL_REQUEST.TITLE,
+                        PULL_REQUEST.STATE, PULL_REQUEST.REPOSITORY_ID, "pull-requests", "pull-request-state"))));
     }
 
     private static Map<String, Integer> countByState(DSLContext dsl, TableField<?, ?> state, Condition condition) {
@@ -75,12 +75,12 @@ public class DashboardView extends Div {
         return Map.of("label", label, "value", value, "order", order);
     }
 
-    private static Grid<TableRecord<?>> grid(List<? extends TableRecord<?>> rows, ReflectionService<TableField<?, ?>> fields,
+    private Grid<TableRecord<?>> grid(List<? extends TableRecord<?>> rows, ReflectionService<TableField<?, ?>> fields,
                                              TableField<?, ?> title, TableField<?, ?> state,
-                                             TableField<?, ?> repository, String route) {
+                                             TableField<?, ?> repository, String route, String states) {
         var grid = new Grid<TableRecord<?>>();
-        grid.addColumn(row -> fields.getString(row, title)).setHeader("Title").setFlexGrow(1);
-        grid.addColumn(row -> stateLabel(fields.getString(row, state))).setHeader("State").setWidth("110px").setFlexGrow(0);
+        grid.addColumn(row -> fields.getString(row, title)).setHeader(getTranslation("route.issues.labels.title")).setFlexGrow(1);
+        grid.addColumn(row -> getTranslation("selects." + states + "." + fields.getString(row, state).toLowerCase(Locale.ROOT))).setHeader(getTranslation("route.issues.labels.state")).setWidth("110px").setFlexGrow(0);
         grid.setItems(List.copyOf(rows));
         grid.setAllRowsVisible(true);
         grid.addItemClickListener(event -> {
@@ -89,11 +89,5 @@ public class DashboardView extends Div {
             UI.getCurrent().navigate("repositories/" + repositoryId + "/" + route + "/" + fields.getId(record));
         });
         return grid;
-    }
-
-    private static String stateLabel(String state) {
-        if (state == null || state.isBlank()) return "Unknown";
-        String label = state.toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(label.charAt(0)) + label.substring(1);
     }
 }

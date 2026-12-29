@@ -1,5 +1,12 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import com.vaadin.flow.server.VaadinService;
+import com.github.appreciated.vortex_crud.core.service.TranslationService;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -24,6 +31,21 @@ class MusicShellTest {
     @Autowired MusicCatalog db;
     @Autowired ReflectionService<TableField<?, ?>> fields;
     @Autowired PlaylistService playlists;
+    @Autowired TranslationService translations;
+
+    /** Vaadin only keeps a weak reference to the current service. */
+    private final VaadinService service = mock(VaadinService.class, RETURNS_DEEP_STUBS);
+
+    @BeforeEach
+    void translateTexts() {
+        when(service.getInstantiator().getI18NProvider()).thenReturn(translations);
+        VaadinService.setCurrent(service);
+    }
+
+    @AfterEach
+    void stopTranslating() {
+        VaadinService.setCurrent(null);
+    }
 
     @Test
     void playlistOrderingAndRemovalUseEntryIdentityAndRespectOwnership() {

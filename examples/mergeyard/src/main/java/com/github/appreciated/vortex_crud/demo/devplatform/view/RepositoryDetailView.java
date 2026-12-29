@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.view;
 
+import java.util.Locale;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryStarRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
@@ -125,7 +126,7 @@ public class RepositoryDetailView extends VerticalLayout {
         HorizontalLayout actions = new HorizontalLayout();
         actions.setSpacing(true);
 
-        starButton = new Button("Star", LucideIcon.STAR.create());
+        starButton = new Button(getTranslation("repository.star"), LucideIcon.STAR.create());
         starButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         updateStarButtonState();
         starButton.addClickListener(e -> toggleStar());
@@ -149,11 +150,11 @@ public class RepositoryDetailView extends VerticalLayout {
                     .fetchOne();
 
             if (existingStar != null) {
-                starButton.setText("Unstar");
+                starButton.setText(getTranslation("repository.unstar"));
                 starButton.setIcon(LucideIcon.STAR.create());
                 starButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             } else {
-                starButton.setText("Star");
+                starButton.setText(getTranslation("repository.star"));
                 starButton.setIcon(LucideIcon.STAR.create());
                 starButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
             }
@@ -192,7 +193,7 @@ public class RepositoryDetailView extends VerticalLayout {
         starIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
         starCount = new Span(String.valueOf(repository.getStarCount() != null ? repository.getStarCount() : 0));
         starCount.getStyle().set("font-weight", "600");
-        Span starLabel = new Span("stars");
+        Span starLabel = new Span(getTranslation("repository.stars"));
         starLabel.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         HorizontalLayout starStat = new HorizontalLayout(starIcon, starCount, starLabel);
@@ -205,7 +206,7 @@ public class RepositoryDetailView extends VerticalLayout {
         forkIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
         Span forkCount = new Span(String.valueOf(repository.getForkCount() != null ? repository.getForkCount() : 0));
         forkCount.getStyle().set("font-weight", "600");
-        Span forkLabel = new Span("forks");
+        Span forkLabel = new Span(getTranslation("repository.forks"));
         forkLabel.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         HorizontalLayout forkStat = new HorizontalLayout(forkIcon, forkCount, forkLabel);
@@ -226,11 +227,11 @@ public class RepositoryDetailView extends VerticalLayout {
                 .set("border-radius", "var(--lumo-border-radius-m)")
                 .set("border", "1px solid var(--lumo-contrast-10pct)");
 
-        Tab overviewTab = new Tab("Overview");
-        Tab codeTab = new Tab("Code");
-        Tab issuesTab = new Tab("Issues");
-        Tab prsTab = new Tab("Pull Requests");
-        Tab wikiTab = new Tab("Wiki");
+        Tab overviewTab = new Tab(getTranslation("repository.overview"));
+        Tab codeTab = new Tab(getTranslation("repository.code"));
+        Tab issuesTab = new Tab(getTranslation("route.issues.title"));
+        Tab prsTab = new Tab(getTranslation("route.pull-requests.title"));
+        Tab wikiTab = new Tab(getTranslation("route.wiki.title"));
 
         Tabs tabs = new Tabs(overviewTab, codeTab, issuesTab, prsTab, wikiTab);
 
@@ -277,7 +278,7 @@ public class RepositoryDetailView extends VerticalLayout {
         }
         List<GitService.FileEntry> files = gitService.listFiles(repository.getId(), path);
         if (files.isEmpty()) {
-            container.add(new Paragraph("No files found."));
+            container.add(new Paragraph(getTranslation("repository.no-files")));
             return;
         }
 
@@ -291,7 +292,7 @@ public class RepositoryDetailView extends VerticalLayout {
             row.setAlignItems(FlexComponent.Alignment.CENTER);
             row.setSpacing(true);
             return row;
-        }).setHeader("Name");
+        }).setHeader(getTranslation("route.repositories.labels.name"));
 
         grid.addItemClickListener(e -> {
             GitService.FileEntry entry = e.getItem();
@@ -309,7 +310,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
     private void showFileContent(VerticalLayout container, String path) {
         container.removeAll();
-        Button backButton = new Button("Back to browsing", e -> {
+        Button backButton = new Button(getTranslation("repository.back-to-files"), e -> {
             container.removeAll();
             String parentPath = new File(path).getParent();
             showCode(container, parentPath == null ? "" : parentPath);
@@ -349,7 +350,7 @@ public class RepositoryDetailView extends VerticalLayout {
 
             container.add(readmeHeader, readmeContent);
         } else {
-            Paragraph noReadme = new Paragraph("No README available");
+            Paragraph noReadme = new Paragraph(getTranslation("repository.no-readme"));
             noReadme.getStyle().set("color", "var(--lumo-secondary-text-color)");
             noReadme.getStyle().set("padding", "var(--lumo-space-m)");
             container.add(noReadme);
@@ -363,19 +364,19 @@ public class RepositoryDetailView extends VerticalLayout {
                 .fetch();
 
         if (issues.isEmpty()) {
-             container.add(new Paragraph("No issues found."));
+             container.add(new Paragraph(getTranslation("repository.no-issues")));
              return;
         }
 
         Grid<IssueRecord> grid = new Grid<>();
-        grid.addColumn(IssueRecord::getTitle).setHeader("Title");
-        grid.addColumn(IssueRecord::getState).setHeader("State");
-        grid.addColumn(IssueRecord::getPriority).setHeader("Priority");
+        grid.addColumn(IssueRecord::getTitle).setHeader(getTranslation("route.issues.labels.title"));
+        grid.addColumn(issue -> option("issue-state", issue.getState())).setHeader(getTranslation("route.issues.labels.state"));
+        grid.addColumn(issue -> option("priority", issue.getPriority())).setHeader(getTranslation("route.issues.labels.priority"));
         grid.setItems(issues);
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues/" + e.getItem().getId()));
 
         // Add link to full issues view
-        Button viewAllIssues = new Button("View All Issues", LucideIcon.ARROW_RIGHT.create());
+        Button viewAllIssues = new Button(getTranslation("repository.all-issues"), LucideIcon.ARROW_RIGHT.create());
         viewAllIssues.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllIssues.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues"));
 
@@ -389,20 +390,20 @@ public class RepositoryDetailView extends VerticalLayout {
                 .fetch();
 
         if (prs.isEmpty()) {
-             container.add(new Paragraph("No pull requests found."));
+             container.add(new Paragraph(getTranslation("repository.no-pull-requests")));
              return;
         }
 
         Grid<PullRequestRecord> grid = new Grid<>();
-        grid.addColumn(PullRequestRecord::getTitle).setHeader("Title");
-        grid.addColumn(PullRequestRecord::getState).setHeader("State");
-        grid.addColumn(PullRequestRecord::getSourceBranch).setHeader("Source");
-        grid.addColumn(PullRequestRecord::getTargetBranch).setHeader("Target");
+        grid.addColumn(PullRequestRecord::getTitle).setHeader(getTranslation("route.issues.labels.title"));
+        grid.addColumn(request -> option("pull-request-state", request.getState())).setHeader(getTranslation("route.issues.labels.state"));
+        grid.addColumn(PullRequestRecord::getSourceBranch).setHeader(getTranslation("route.pull-requests.labels.source_branch"));
+        grid.addColumn(PullRequestRecord::getTargetBranch).setHeader(getTranslation("route.pull-requests.labels.target_branch"));
         grid.setItems(prs);
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests/" + e.getItem().getId()));
 
         // Add link to full pull requests view
-        Button viewAllPRs = new Button("View All Pull Requests", LucideIcon.ARROW_RIGHT.create());
+        Button viewAllPRs = new Button(getTranslation("repository.all-pull-requests"), LucideIcon.ARROW_RIGHT.create());
         viewAllPRs.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllPRs.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests"));
 
@@ -416,7 +417,7 @@ public class RepositoryDetailView extends VerticalLayout {
                 .fetch();
 
         if (wikiPages.isEmpty()) {
-             container.add(new Paragraph("No wiki pages found."));
+             container.add(new Paragraph(getTranslation("repository.no-wiki-pages")));
              return;
         }
 
@@ -425,7 +426,8 @@ public class RepositoryDetailView extends VerticalLayout {
             VerticalLayout pageLayout = new VerticalLayout();
             pageLayout.add(new H2(page.getTitle()));
             Div content = new Div();
-            content.setText(page.getContent());
+            content.setText(Objects.requireNonNullElse(page.getContent(), "").replace("\\n", "\n"));
+            content.getStyle().set("white-space", "pre-wrap");
             pageLayout.add(content);
             container.add(pageLayout);
         });
@@ -445,7 +447,7 @@ public class RepositoryDetailView extends VerticalLayout {
                 .set("border-radius", "var(--lumo-border-radius-m)")
                 .set("border", "1px solid var(--lumo-contrast-10pct)");
 
-        H2 aboutHeader = new H2("About");
+        H2 aboutHeader = new H2(getTranslation("repository.about"));
         aboutHeader.getStyle().set("margin-top", "0").set("font-size", "var(--lumo-font-size-m)");
         aboutSection.add(aboutHeader);
 
@@ -453,7 +455,7 @@ public class RepositoryDetailView extends VerticalLayout {
         if (repository.getVisibility() != null) {
             HorizontalLayout visibilityRow = createInfoRow(LucideIcon.EYE,
                 getTranslation("route.repositories.labels.visibility"),
-                repository.getVisibility().toString());
+                option("repository-visibility", repository.getVisibility()));
             aboutSection.add(visibilityRow);
         }
 
@@ -515,6 +517,10 @@ public class RepositoryDetailView extends VerticalLayout {
         }
 
         return sidebar;
+    }
+
+    private String option(String select, Enum<?> value) {
+        return value == null ? "" : getTranslation("selects." + select + "." + value.name().toLowerCase(Locale.ROOT));
     }
 
     private HorizontalLayout createInfoRow(LucideIcon icon, String label, String value) {

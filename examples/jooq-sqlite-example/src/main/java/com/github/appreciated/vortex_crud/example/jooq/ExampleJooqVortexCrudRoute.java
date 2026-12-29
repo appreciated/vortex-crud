@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
+import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContextProvider;
 import com.github.appreciated.vortex_crud.core.ui.routes.VortexCrudRoute;
@@ -7,7 +8,6 @@ import com.github.appreciated.vortex_crud.jooq.models.tables.records.ProjectsRec
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.*;
-import com.vaadin.flow.data.validator.StringLengthValidator;
 import com.vaadin.flow.router.Route;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
@@ -40,8 +40,8 @@ public class ExampleJooqVortexCrudRoute extends VortexCrudRoute<TableRecord<?>, 
                 .dataStoreInstance(projectsStore)
                 .fields(Map.of(
                         PROJECTS.ID, JooqNumericIdField.builder().build(),
-                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
-                        PROJECTS.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(new StringLengthValidator("Maximum 500 characters", 0, 500))).build(),
+                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        PROJECTS.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
                         PROJECTS.START_DATE, JooqDateField.builder().build(),
                         PROJECTS.END_DATE, JooqDateField.builder().build(),
                         PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().build(),

@@ -94,17 +94,17 @@ public class MusicShell extends Div implements RouterLayout {
         var logo = new Anchor("discover", "");
         logo.add(new Image("logo.png", ""), new Span("FADER"));
         logo.addClassName("logo");
-        search.setPlaceholder("Search tracks, artists, albums");
-        search.setAriaLabel("Search music");
+        search.setPlaceholder(getTranslation("music.search-hint"));
+        search.setAriaLabel(getTranslation("music.search"));
         search.setPrefixComponent(SEARCH.create());
         search.setClearButtonVisible(true);
         search.addKeyPressListener(Key.ENTER, e -> go("search", search.getValue().strip()));
-        var top = box("top", logo, search, action("Upload", UPLOAD, this::upload));
-        var nav = box("nav", link("discover", "Discover", HEADPHONES),
-                link("library", "Library", MUSIC),
-                link("library?view=likes", "Liked tracks", HEART),
-                link("library?view=history", "History", CLOCK),
-                action("New playlist", PLUS, () -> newPlaylist(null)), playlistLinks);
+        var top = box("top", logo, search, action(getTranslation("music.upload"), UPLOAD, this::upload));
+        var nav = box("nav", link("discover", getTranslation("route.discover"), HEADPHONES),
+                link("library", getTranslation("route.library"), MUSIC),
+                link("library?view=likes", getTranslation("music.liked-tracks"), HEART),
+                link("library?view=history", getTranslation("music.history"), CLOCK),
+                action(getTranslation("music.new-playlist"), PLUS, () -> newPlaylist(null)), playlistLinks);
         refreshPlaylists();
         add(top, nav, player);
     }
@@ -164,15 +164,15 @@ public class MusicShell extends Div implements RouterLayout {
         enter();
         search.clear();
         var single = db.songs(List.of(1)).getFirst();
-        var play = action("Play now", PLAY, () -> player.play(db.songs(DSL.noCondition(), 0, PAGE_SIZE), 0));
+        var play = action(getTranslation("music.play-now"), PLAY, () -> player.play(db.songs(DSL.noCondition(), 0, PAGE_SIZE), 0));
         play.addClassName("primary");
-        return box("hero", box("banner"), box("intro", new Span("FEATURED SINGLE   /   01"),
+        return box("hero", box("banner"), box("intro", new Span(getTranslation("music.featured")),
                 new H1(single.title()), new Anchor("library?view=artist&q=1", single.release().artist()),
                 box("controls", play, like(single))));
     }
 
     Component releases() {
-        return albums("New releases", db.releases(DSL.noCondition(), ALBUM.ID.desc(), 0, RELEASES));
+        return albums(getTranslation("music.new-releases"), db.releases(DSL.noCondition(), ALBUM.ID.desc(), 0, RELEASES));
     }
 
     private Div albums(String heading, List<Release> choices) {
@@ -205,8 +205,8 @@ public class MusicShell extends Div implements RouterLayout {
         if (recent == null) return;
         var history = db.history(listener, page * PAGE_SIZE, PAGE_SIZE + 1);
         recent.removeAll();
-        recent.add(history.isEmpty() ? tracks("All tracks", "all", "", DSL.noCondition(), 0)
-                : tracks("Recently played", "history", "", history, page));
+        recent.add(history.isEmpty() ? tracks(getTranslation("music.all-tracks"), "all", "", DSL.noCondition(), 0)
+                : tracks(getTranslation("music.recently-played"), "history", "", history, page));
     }
 
     Component library(QueryParameters parameters) {
@@ -231,45 +231,45 @@ public class MusicShell extends Div implements RouterLayout {
                 int id = q.matches("[0-9]{1,9}") ? Integer.parseInt(q) : 0;
                 var condition = view.equals("album") ? ALBUM.ID.eq(id) : ALBUM.ARTIST_ID.eq(id);
                 var matches = db.releases(condition, ALBUM.ID.asc(), 0, RELEASES);
-                if (matches.isEmpty()) yield new H2("Release unavailable");
+                if (matches.isEmpty()) yield new H2(getTranslation("music.release-unavailable"));
                 var a = matches.getFirst();
                 int count = db.countSongs(condition);
                 var info = box("detail", cover(a), box("credits", new Span(a.genre()),
                         new H1(view.equals("album") ? a.name() : a.artist()),
                         view.equals("album") ? new Anchor("library?view=artist&q=" + a.artistId(), a.artist())
-                                : new Span(count == 1 ? "1 track" : count + " tracks"),
-                        action("Play all", PLAY, () -> player.play(db.songs(condition, 0, PAGE_SIZE), 0))));
-                var detail = box("collection", info, tracks("Tracks", view, q, condition, page));
-                if (view.equals("artist")) detail.add(albums("Releases", matches));
+                                : new Span(getTranslation("music.track-count", count)),
+                        action(getTranslation("music.play-all"), PLAY, () -> player.play(db.songs(condition, 0, PAGE_SIZE), 0))));
+                var detail = box("collection", info, tracks(getTranslation("music.tracks"), view, q, condition, page));
+                if (view.equals("artist")) detail.add(albums(getTranslation("music.releases"), matches));
                 yield detail;
             }
-            default -> box("catalog", tracks("Library", "all", "", DSL.noCondition(), page), releases());
+            default -> box("catalog", tracks(getTranslation("route.library"), "all", "", DSL.noCondition(), page), releases());
         };
     }
 
     private Component results(String q, int page) {
-        var result = box("results", new H1("Search results"));
+        var result = box("results", new H1(getTranslation("music.search-results")));
         var album = ALBUM.TITLE.containsIgnoreCase(q).or(ALBUM.GENRE.containsIgnoreCase(q));
         if (page == 0) {
             var artists = box("artists");
             db.artistsNamed(q, RELEASES).forEach((id, artist) -> artists.add(link("library?view=artist&q=" + id, artist, USER)));
-            if (artists.getComponentCount() > 0) result.add(new H2("Artists"), artists);
+            if (artists.getComponentCount() > 0) result.add(new H2(getTranslation("music.artists")), artists);
             var albums = db.releases(album, ALBUM.ID.asc(), 0, RELEASES);
-            if (!albums.isEmpty()) result.add(albums("Albums", albums));
+            if (!albums.isEmpty()) result.add(albums(getTranslation("music.albums"), albums));
         }
         var songs = db.songs(album.or(TRACK.TITLE.containsIgnoreCase(q)).or(ARTIST.NAME.containsIgnoreCase(q)),
                 page * PAGE_SIZE, PAGE_SIZE + 1);
-        if (!songs.isEmpty()) result.add(tracks("Tracks", "search", q, songs, page));
-        if (result.getComponentCount() == 1) result.add(new Paragraph("No matches. Try an artist, track or genre."));
+        if (!songs.isEmpty()) result.add(tracks(getTranslation("music.tracks"), "search", q, songs, page));
+        if (result.getComponentCount() == 1) result.add(new Paragraph(getTranslation("music.no-matches")));
         return result;
     }
 
     private Div likedTracks(int page) {
-        return tracks("Liked tracks", "likes", "", TRACK.ID.in(List.copyOf(likes.keySet())), page);
+        return tracks(getTranslation("music.liked-tracks"), "likes", "", TRACK.ID.in(List.copyOf(likes.keySet())), page);
     }
 
     private Button like(Song song) {
-        var button = icon("Like " + song.title(), HEART, () -> {
+        var button = icon(getTranslation("music.like", song.title()), HEART, () -> {
             var store = db.favorites.dataStoreInstance();
             if (likes.containsKey(song.id())) {
                 store.deleteRecordById(likes.get(song.id()));
@@ -306,8 +306,8 @@ public class MusicShell extends Div implements RouterLayout {
     private Div tracks(String title, String view, String q, List<Song> found, int page) {
         var rows = tracks(title, found.stream().limit(PAGE_SIZE).toList());
         var pages = box("controls");
-        if (page > 0) pages.add(pageLink("Previous", view, q, page - 1));
-        if (found.size() > PAGE_SIZE) pages.add(pageLink("Next", view, q, page + 1));
+        if (page > 0) pages.add(pageLink(getTranslation("music.previous-page"), view, q, page - 1));
+        if (found.size() > PAGE_SIZE) pages.add(pageLink(getTranslation("music.next-page"), view, q, page + 1));
         if (pages.getComponentCount() > 0) rows.add(pages);
         return rows;
     }
@@ -320,17 +320,17 @@ public class MusicShell extends Div implements RouterLayout {
     private Div tracks(String title, List<Song> items) {
         var rows = box("tracks", new H2(title));
         for (int i = 0; i < items.size(); i++) rows.add(row(items, i));
-        if (items.isEmpty()) rows.add(new Paragraph("No tracks here yet."));
+        if (items.isEmpty()) rows.add(new Paragraph(getTranslation("music.no-tracks")));
         return rows;
     }
 
     private Div row(List<Song> items, int index) {
         var song = items.get(index);
         var a = song.release();
-        return box("track", icon("Play " + song.title(), PLAY, () -> player.play(items, index)),
+        return box("track", icon(getTranslation("music.play", song.title()), PLAY, () -> player.play(items, index)),
                 cover(a), box("names", new Span(song.title()), new Anchor("library?view=artist&q=" + a.artistId(), a.artist())),
                 new Anchor("library?view=album&q=" + a.id(), a.name()),
-                like(song), icon("Add " + song.title() + " to playlist", PLUS, () -> choosePlaylist(song)));
+                like(song), icon(getTranslation("music.add-to-playlist", song.title()), PLUS, () -> choosePlaylist(song)));
     }
 
     private List<PlaylistRecord> playlists() {
@@ -343,14 +343,14 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     private void newPlaylist(Song initial) {
-        nameDialog("New playlist", "", "Create",
+        nameDialog(getTranslation("music.new-playlist"), "", getTranslation("music.create"),
                 name -> go("playlist", playlists.create(listener, name, initial == null ? null : initial.id())));
     }
 
     private void nameDialog(String title, String current, String confirm, Consumer<String> onConfirm) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(title);
-        TextField name = new TextField("Playlist name");
+        TextField name = new TextField(getTranslation("music.playlist-name"));
         name.setValue(current);
         name.setMaxLength(60);
         name.setAutofocus(true);
@@ -375,7 +375,7 @@ public class MusicShell extends Div implements RouterLayout {
             return;
         }
         var dialog = new Dialog();
-        dialog.setHeaderTitle("Add " + song.title() + " to…");
+        dialog.setHeaderTitle(getTranslation("music.add-to", song.title()));
         var options = box("choices");
         for (var p : lists) {
             options.add(action(p.getName(), LIST, () -> {
@@ -384,7 +384,7 @@ public class MusicShell extends Div implements RouterLayout {
                 go("playlist", p.getId());
             }));
         }
-        options.add(action("New playlist", PLUS, () -> {
+        options.add(action(getTranslation("music.new-playlist"), PLUS, () -> {
             dialog.close();
             newPlaylist(song);
         }));
@@ -394,7 +394,7 @@ public class MusicShell extends Div implements RouterLayout {
 
     private Component playlist(String key) {
         var owned = playlists().stream().filter(p -> p.getId().toString().equals(key)).findFirst();
-        if (owned.isEmpty()) return new H2("Playlist unavailable");
+        if (owned.isEmpty()) return new H2(getTranslation("music.playlist-unavailable"));
         int playlist = owned.get().getId();
         var panel = box("tracks");
         fillPlaylist(panel, playlist, owned.get().getName());
@@ -405,32 +405,32 @@ public class MusicShell extends Div implements RouterLayout {
         panel.removeAll();
         var rows = playlists.entries(listener, playlist);
         var items = db.songs(rows.stream().map(PlaylistEntryRecord::getTrackId).toList());
-        var controls = box("controls", action("Rename", PENCIL, () -> nameDialog("Rename playlist", name, "Rename", renamed -> {
+        var controls = box("controls", action(getTranslation("music.rename"), PENCIL, () -> nameDialog(getTranslation("music.rename-playlist"), name, getTranslation("music.rename"), renamed -> {
             playlists.rename(listener, playlist, renamed);
             refreshPlaylists();
             fillPlaylist(panel, playlist, renamed);
-        })), action("Delete", TRASH_2, () -> confirmDelete(playlist, name)));
+        })), action(getTranslation("music.delete"), TRASH_2, () -> confirmDelete(playlist, name)));
         panel.add(new H1(name), controls);
         if (rows.isEmpty()) {
-            panel.add(new Paragraph("Use + beside a track to add it here."), new Anchor("library", "Browse library"));
+            panel.add(new Paragraph(getTranslation("music.empty-playlist")), new Anchor("library", getTranslation("music.browse")));
             return;
         }
-        controls.addComponentAsFirst(action("Shuffle", SHUFFLE, () -> {
+        controls.addComponentAsFirst(action(getTranslation("music.shuffle"), SHUFFLE, () -> {
             var shuffled = new ArrayList<>(items);
             Collections.shuffle(shuffled);
             player.play(shuffled, 0);
         }));
-        controls.addComponentAsFirst(action("Play playlist", PLAY, () -> player.play(items, 0)));
+        controls.addComponentAsFirst(action(getTranslation("music.play-playlist"), PLAY, () -> player.play(items, 0)));
         Runnable refresh = () -> fillPlaylist(panel, playlist, name);
         for (int i = 0; i < rows.size(); i++) {
             int target = i;
             var entry = rows.get(i);
             var row = row(items, i);
-            var up = icon("Move up", ARROW_UP, () -> move(playlist, entry.getId(), rows.get(target - 1).getId(), refresh));
+            var up = icon(getTranslation("music.move-up"), ARROW_UP, () -> move(playlist, entry.getId(), rows.get(target - 1).getId(), refresh));
             up.setEnabled(i > 0);
-            var down = icon("Move down", ARROW_DOWN, () -> move(playlist, entry.getId(), rows.get(target + 1).getId(), refresh));
+            var down = icon(getTranslation("music.move-down"), ARROW_DOWN, () -> move(playlist, entry.getId(), rows.get(target + 1).getId(), refresh));
             down.setEnabled(i < rows.size() - 1);
-            row.add(up, down, icon("Remove from playlist", X, () -> {
+            row.add(up, down, icon(getTranslation("music.remove-from-playlist"), X, () -> {
                 playlists.remove(listener, playlist, entry.getId());
                 refresh.run();
             }));
@@ -444,7 +444,7 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     private void confirmDelete(int playlist, String name) {
-        var dialog = new ConfirmDialog("Delete “" + name + "”?", "The tracks stay in the library.", "Delete", e -> {
+        var dialog = new ConfirmDialog(getTranslation("music.delete-playlist", name), getTranslation("music.delete-hint"), getTranslation("music.delete"), e -> {
             playlists.delete(listener, playlist);
             UI.getCurrent().navigate("library");
         });
@@ -459,15 +459,15 @@ public class MusicShell extends Div implements RouterLayout {
 
     private void upload() {
         var dialog = new Dialog();
-        dialog.setHeaderTitle("Upload to the shared catalog");
-        var title = new TextField("Track title");
+        dialog.setHeaderTitle(getTranslation("music.upload-title"));
+        var title = new TextField(getTranslation("music.track-title"));
         title.setMaxLength(100);
-        var album = new ComboBox<Release>("Release");
+        var album = new ComboBox<Release>(getTranslation("music.release"));
         album.setItems(query -> db.releases(ALBUM.TITLE.containsIgnoreCase(query.getFilter().orElse(""))
                 .or(ARTIST.NAME.containsIgnoreCase(query.getFilter().orElse(""))), ALBUM.ID.asc(), query.getOffset(), query.getLimit()).stream());
         album.setItemLabelGenerator(a -> a.artist() + " · " + a.name());
         album.setValue(db.releases(DSL.noCondition(), ALBUM.ID.asc(), 0, 1).getFirst());
-        var upload = new Upload(new AudioFiles().createUploadHandler(key -> {
+        var upload = new Upload(new AudioFiles(getTranslation("music.upload-invalid")).createUploadHandler(key -> {
             if (title.getValue().isBlank() || album.isEmpty()) return;
             var store = db.tracks.dataStoreInstance();
             var track = (TrackRecord) store.newInstance();
@@ -487,7 +487,7 @@ public class MusicShell extends Div implements RouterLayout {
         title.addValueChangeListener(e -> validate.run());
         album.addValueChangeListener(e -> validate.run());
         upload.addFileRejectedListener(e -> Notification.show(e.getErrorMessage()));
-        dialog.add(box("choices", title, album, new Span("WAV or MP3 · 20 MB maximum"), upload));
+        dialog.add(box("choices", title, album, new Span(getTranslation("music.upload-hint")), upload));
         dialog.open();
     }
 }

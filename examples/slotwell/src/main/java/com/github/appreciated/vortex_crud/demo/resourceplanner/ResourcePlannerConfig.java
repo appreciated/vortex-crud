@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import org.jooq.impl.DSL;
 import org.jooq.Condition;
@@ -30,7 +31,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import io.github.dr0idbot.vlucide.LucideIcon;
-import com.vaadin.flow.data.validator.StringLengthValidator;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -103,7 +103,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 72 characters", 0, 72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -138,7 +138,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         ABSENCE.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(ABSENCE.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build(),
                         ABSENCE.FIRST_DAY, JooqDateField.builder().required(true).build(),
                         ABSENCE.LAST_DAY, JooqDateField.builder().required(true).build(),
-                        ABSENCE.REASON, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()))
+                        ABSENCE.REASON, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()))
                 .build();
 
         var customerConfig = JooqDataStoreConfig.of(CUSTOMER)
@@ -182,7 +182,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_GROUP_ID, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().validators(List.of(new com.vaadin.flow.data.validator.RangeValidator<>("Must be accepted", java.util.Comparator.naturalOrder(), true, true))).build())
+                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().validators(List.of(new I18nValidator<Boolean>(accepted -> !Boolean.FALSE.equals(accepted), "validation.must-be-accepted"))).build())
                 ))
                 .build();
 

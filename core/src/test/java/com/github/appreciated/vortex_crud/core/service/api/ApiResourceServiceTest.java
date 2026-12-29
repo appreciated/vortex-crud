@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service.api;
 
+import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.PasswordField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
@@ -135,6 +136,14 @@ class ApiResourceServiceTest {
     }
 
     @Test
+    void translatesTheMessagesOfValidators() {
+        when(context.translationService().getTranslation(eq("validation.max-length"), any(), eq(5))).thenReturn("At most 5 characters");
+
+        assertEquals(Map.of("title", "At most 5 characters"), assertThrows(ApiResourceException.class,
+                () -> service(null, "title").update("tasks", "1", Map.of("title", "Too long"))).fieldErrors());
+    }
+
+    @Test
     void passwordsCannotBePublished() {
         assertTrue(assertThrows(IllegalStateException.class, () -> service(null, "password")).getMessage().contains("password"));
     }
@@ -146,7 +155,7 @@ class ApiResourceServiceTest {
     private ApiResourceService<Object, String, Object> service(RouteFilter<String> filter, String... fields) {
         var dataStore = DataStoreConfig.<Object, String, Object>builder()
                 .dataStoreInstance(store)
-                .fields(Map.of("title", TextField.<Object, String, Object>builder().build(),
+                .fields(Map.of("title", TextField.<Object, String, Object>builder().validators(List.of(I18nValidator.maxLength(5))).build(),
                         "secret", TextField.<Object, String, Object>builder().build(),
                         "password", PasswordField.<Object, String, Object>builder().build()))
                 .build();

@@ -12,8 +12,12 @@ import java.util.function.Consumer;
 final class AudioFiles extends LocalFileResourceProvider {
     static final int MAX_BYTES = 20 * 1024 * 1024;
 
-    AudioFiles() {
+    private final String rejection;
+
+    /** @param rejection told to users who upload something else than a WAV or MP3 */
+    AudioFiles(String rejection) {
         super("uploads/audio");
+        this.rejection = rejection;
     }
 
     @Override
@@ -25,7 +29,7 @@ final class AudioFiles extends LocalFileResourceProvider {
             }
             String extension = format(bytes);
             if (extension == null) {
-                event.reject("Choose a WAV or MP3 up to 20 MB.");
+                event.reject(rejection);
                 return;
             }
             String key = UUID.randomUUID() + extension;

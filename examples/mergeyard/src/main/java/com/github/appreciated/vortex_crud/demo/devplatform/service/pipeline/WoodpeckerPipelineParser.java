@@ -36,22 +36,16 @@ public final class WoodpeckerPipelineParser {
         try {
             loaded = new Yaml().load(yamlContent);
         } catch (YAMLException e) {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "Invalid Woodpecker YAML: " + e.getMessage())
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.invalid-yaml", e.getMessage());
         }
 
         if (!(loaded instanceof Map<?, ?> root)) {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "Woodpecker YAML root must be a mapping containing 'steps'")
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-mapping");
         }
 
         Object stepsObj = root.get("steps");
         if (stepsObj == null) {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "Woodpecker YAML must define a 'steps' section")
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-steps");
         }
 
         List<ParsedStep> result = new ArrayList<>();
@@ -60,9 +54,7 @@ public final class WoodpeckerPipelineParser {
         if (stepsObj instanceof List<?> stepList) {
             for (Object entry : stepList) {
                 if (!(entry instanceof Map<?, ?> stepMap)) {
-                    throw HookValidationException.builder()
-                            .fieldError(PIPELINE.DEFINITION_YAML, "Each entry in 'steps' must be a mapping")
-                            .build();
+                    throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.entry-no-mapping");
                 }
                 String name = stringOrDefault(stepMap.get("name"), "step-" + order);
                 result.add(parseStepMap(order++, name, (Map<String, Object>) stepMap));
@@ -71,22 +63,16 @@ public final class WoodpeckerPipelineParser {
             for (Map.Entry<?, ?> entry : stepMapByName.entrySet()) {
                 String name = String.valueOf(entry.getKey());
                 if (!(entry.getValue() instanceof Map<?, ?> stepMap)) {
-                    throw HookValidationException.builder()
-                            .fieldError(PIPELINE.DEFINITION_YAML, "Step '" + name + "' must be a mapping")
-                            .build();
+                    throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.step-no-mapping", name);
                 }
                 result.add(parseStepMap(order++, name, (Map<String, Object>) stepMap));
             }
         } else {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "'steps' must be a list or mapping of step definitions")
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.steps-type");
         }
 
         if (result.isEmpty()) {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "'steps' must contain at least one step")
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.steps-empty");
         }
 
         return result;
@@ -112,9 +98,7 @@ public final class WoodpeckerPipelineParser {
         }
 
         if (command.isBlank()) {
-            throw HookValidationException.builder()
-                    .fieldError(PIPELINE.DEFINITION_YAML, "Step '" + name + "' must define at least one command")
-                    .build();
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-command", name);
         }
 
         return new ParsedStep(order, stage, name, image, command);

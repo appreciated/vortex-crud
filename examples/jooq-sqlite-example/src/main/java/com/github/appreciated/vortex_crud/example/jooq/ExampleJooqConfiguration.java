@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
+import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
@@ -34,7 +35,6 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.data.validator.StringLengthValidator;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -107,8 +107,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(projectsStore)
                 .fields(Map.of(
                         PROJECTS.ID, JooqNumericIdField.builder().build(),
-                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
-                        PROJECTS.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(new StringLengthValidator("Maximum 500 characters", 0, 500))).build(),
+                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        PROJECTS.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
                         PROJECTS.BUDGET, JooqBigDecimalField.builder().build(),
                         PROJECTS.TAGS_MULTI, JooqMultiSelectValueField.builder().values("project-tags").build(),
                         PROJECTS.ACTIVE, JooqCheckboxField.builder().build(),
@@ -129,7 +129,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 72 characters", 0, 72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
                         USERS.FIRST_NAME, JooqTextField.builder().build(),
                         USERS.LAST_NAME, JooqTextField.builder().build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
@@ -141,8 +141,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(tasksStore)
                 .fields(Map.of(
                         TASKS.ID, JooqNumericIdField.builder().build(),
-                        TASKS.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
-                        TASKS.DESCRIPTION, JooqTextAreaField.builder().required(false).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        TASKS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        TASKS.DESCRIPTION, JooqTextAreaField.builder().required(false).validators(List.of(I18nValidator.maxLength(255))).build(),
                         TASKS.ASSIGNED_TO, JooqReferenceField.builder().dataStore(usersStore).field(TASKS.ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         TASKS.STATUS, JooqSelectField.builder().values("task-status").build(),
                         TASKS.DUE_DATE, JooqDateField.builder().build(),
@@ -162,7 +162,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(commentsStore)
                 .fields(Map.of(
                         TASK_COMMENTS.ID, JooqNumericIdField.builder().build(),
-                        TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(new StringLengthValidator("Maximum 1000 characters", 0, 1000))).build(),
+                        TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(I18nValidator.maxLength(1000))).build(),
                         TASK_COMMENTS.USER_ID, JooqIntegerField.builder().build(),
                         TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
@@ -171,7 +171,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(imagesStore)
                 .fields(Map.of(
                         IMAGES.ID, JooqNumericIdField.builder().build(),
-                        IMAGES.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        IMAGES.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
                         IMAGES.URL, JooqImageField.builder().resourceProvider(new LocalImageResourceProvider()).build()
                 ))
                 .build();
@@ -180,7 +180,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(videosStore)
                 .fields(Map.of(
                         VIDEOS.ID, JooqNumericIdField.builder().build(),
-                        VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 255 characters", 0, 255))).build(),
+                        VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
                         VIDEOS.URL, JooqVideoField.builder().resourceProvider(new LocalVideoResourceProvider()).build()
                 ))
                 .build();

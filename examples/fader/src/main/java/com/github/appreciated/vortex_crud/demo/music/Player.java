@@ -34,10 +34,10 @@ final class Player extends Div {
             if (index + 1 < queue.size()) play(queue, index + 1);
             else counted = false;
         });
-        audio.addEventListener("error", e -> Notification.show("This track could not be played."));
-        add(info, icon("Previous track", SKIP_BACK, () -> skip(-1)));
+        audio.addEventListener("error", e -> Notification.show(getTranslation("music.not-playable")));
+        add(info, icon(getTranslation("music.previous-track"), SKIP_BACK, () -> skip(-1)));
         getElement().appendChild(audio);
-        add(icon("Next track", SKIP_FORWARD, () -> skip(1)));
+        add(icon(getTranslation("music.next-track"), SKIP_FORWARD, () -> skip(1)));
         load();
     }
 
