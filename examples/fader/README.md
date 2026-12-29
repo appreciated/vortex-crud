@@ -8,7 +8,7 @@ A music library built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL. Discover fo
 
 ## Run locally
 
-The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:jooq-music-demo:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:fader:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
 
 ## Try it
 
@@ -31,4 +31,4 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 
 The shared catalog lives in `music-demo.db` and uploaded files live in `uploads/audio`. Likes, playlists and history are keyed to an anonymous server session. Reloading within that session preserves them. There is no account recovery after the session expires. The demo reads the small catalog into memory and allows visitors to upload to it. Run it in a trusted environment.
 
-To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.
+To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:fader:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.

@@ -4,11 +4,11 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 | Demo | Try it |
 | --- | --- |
-| [Fader](jooq-music-demo/README.md) | Play music while navigating, search by artist and reorder duplicate tracks |
-| [Ridgeline](jooq-shopping-demo/README.md) | Browse gear, choose options and try ordering the last tent from two sessions |
-| [Relayboard](jooq-project-management-demo/README.md) | Map the shopper journey across releases and browse hierarchical tasks |
-| [Mergeyard](jooq-dev-platform-demo/README.md) | See your issues and pull requests by state, then explore repositories and pipelines |
-| [Slotwell](jooq-ressource-planner-demo/README.md) | Compare weekly appointment load and share a booking link |
+| [Fader](fader/README.md) | Play music while navigating, search by artist and reorder duplicate tracks |
+| [Ridgeline](ridgeline/README.md) | Browse gear, choose options and try ordering the last tent from two sessions |
+| [Relayboard](relayboard/README.md) | Map the shopper journey across releases and browse hierarchical tasks |
+| [Mergeyard](mergeyard/README.md) | See your issues and pull requests by state, then explore repositories and pipelines |
+| [Slotwell](slotwell/README.md) | Compare weekly appointment load and share a booking link |
 
 ## What the demos reveal about core
 
@@ -118,5 +118,5 @@ WHERE custom_fields::json ->> 'client_name' = 'ACME Corporation';
 With Playwright Chromium installed, run the opt-in capture tests from the repository root. They use their own databases.
 
 ```bash
-./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test :examples:jooq-dev-platform-demo:test :examples:jooq-ressource-planner-demo:test :examples:jooq-project-management-demo:test :examples:jooq-shopping-demo:test :examples:jooq-sqlite-example:test
+./gradlew -DcaptureScreenshots=true :examples:fader:test :examples:mergeyard:test :examples:slotwell:test :examples:relayboard:test :examples:ridgeline:test :examples:jooq-sqlite-example:test
 ```

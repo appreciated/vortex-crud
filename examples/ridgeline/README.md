@@ -8,7 +8,7 @@ An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL.
 
 ## Run locally
 
-The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:jooq-shopping-demo:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:ridgeline:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
 
 ## Try it
 
@@ -29,6 +29,6 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 - The checkout tests run two competing shoppers through one app instance, verify rollback for the losing cart, and retry the winning submission key. A separate test checks that a stale stock update leaves the newer value intact.
 - The catalog filters, searches and sorts with a direct jOOQ query. All writes go through the datastores. Guest carts and receipts are scoped to a browser session. Saved gear is held in that session. Checkout simulates pickup.
 
-To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:jooq-shopping-demo:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.
+To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:ridgeline:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.
 
 The built-in image generator created [gear.png](src/main/resources/static/gear.png) from a prompt for a 3×3 product photo sheet on a neutral studio backdrop and [ridge.png](src/main/resources/static/ridge.png) from a prompt for a panoramic photograph of a hiker looking out over the Alps.

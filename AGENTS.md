@@ -82,13 +82,13 @@ vortex-crud-root/
 ├── ui-test-base/           # Shared Playwright test infrastructure, API contract tests
 ├── performance-test/        # Measures the examples with 100, 250 and 500 MB of data, not part of check
 └── examples/
-    ├── jpa-sqlite-example/              # All field and route types with JPA
-    ├── jooq-sqlite-example/             # All field and route types with jOOQ
-    ├── jooq-project-management-demo/    # Relayboard: 20 tables, custom fields, editable workflows
-    ├── jooq-dev-platform-demo/          # Mergeyard: 28 tables, GitHub-like, REST/GraphQL, Keycloak login
-    ├── jooq-ressource-planner-demo/     # Slotwell: 12 tables, appointments, public booking
-    ├── jooq-music-demo/                 # Fader: 7 tables, music library, mostly custom views
-    └── jooq-shopping-demo/              # Ridgeline: 5 tables, shop with checkout
+    ├── jpa-sqlite-example/     # All field and route types with JPA
+    ├── jooq-sqlite-example/    # All field and route types with jOOQ
+    ├── relayboard/             # Relayboard: 20 tables, custom fields, editable workflows
+    ├── mergeyard/              # Mergeyard: 28 tables, GitHub-like, REST/GraphQL, Keycloak login
+    ├── slotwell/               # Slotwell: 12 tables, appointments, public booking
+    ├── fader/                  # Fader: 7 tables, music library, mostly custom views
+    └── ridgeline/              # Ridgeline: 5 tables, shop with checkout
 ```
 
 ### Core
@@ -147,10 +147,10 @@ The build uses Gradle. Versions are in `gradle/libs.versions.toml`.
 sh ./gradlew check                                       # Everything, including browser tests
 sh ./gradlew check -PrunUiTests=false                    # Without the browser tests of jpa, jooq and security
 sh ./gradlew :jooq:test --tests '*JooqGridTest'          # One test class
-sh ./gradlew :examples:jooq-dev-platform-demo:bootRun    # Run an example
-sh ./gradlew :examples:jooq-dev-platform-demo:bootJar    # Package it as build/libs/*.jar in production mode
+sh ./gradlew :examples:mergeyard:bootRun                  # Run an example
+sh ./gradlew :examples:mergeyard:bootJar                  # Package it as build/libs/*.jar in production mode
 sh ./gradlew postgres                                    # Start PostgreSQL for the demos, happens automatically
-sh ./gradlew :performance-test:jooq-music-demo           # Measure an example, report in performance-test/build/reports
+sh ./gradlew :performance-test:fader                     # Measure an example, report in performance-test/build/reports
 ```
 
 The five demos use PostgreSQL. Gradle starts it in the container `vortex-crud-postgres` with Podman or Docker, unless `POSTGRES_HOST` names a server. The two SQLite examples need no server.

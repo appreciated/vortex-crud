@@ -6,10 +6,10 @@
 #   podman compose up -d
 #
 #   # Run with S3 enabled:
-#   .\gradlew.bat :examples:jooq-dev-platform-demo:bootRun --args="--devplatform.s3.enabled=true"
+#   .\gradlew.bat :examples:mergeyard:bootRun --args="--devplatform.s3.enabled=true"
 #
 #   # Run with Keycloak OIDC + S3 enabled:
-#   .\gradlew.bat :examples:jooq-dev-platform-demo:bootRun --args="--spring.profiles.active=keycloak --devplatform.s3.enabled=true"
+#   .\gradlew.bat :examples:mergeyard:bootRun --args="--spring.profiles.active=keycloak --devplatform.s3.enabled=true"
 #
 # Endpoints:
 #   MinIO S3 API:      http://localhost:9000

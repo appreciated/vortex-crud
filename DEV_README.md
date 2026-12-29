@@ -33,7 +33,7 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 ./gradlew check
 
 # Run an example application
-./gradlew :examples:jooq-dev-platform-demo:bootRun
+./gradlew :examples:mergeyard:bootRun
 
 # Package an example in production mode and run it. Uploaded files and SQLite databases are in the folder you start it from.
 # The demos need the PostgreSQL server that `./gradlew postgres` starts, or another one in POSTGRES_HOST

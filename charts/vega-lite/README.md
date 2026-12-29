@@ -20,5 +20,5 @@ add(chart);
 
 Specs are supplied by application code. Fetch the data through configured Vortex CRUD data stores and pass only the rows or aggregates the current viewer may see. The renderer accepts standard Vega-Lite specifications and uses a responsive width by default. Give the component a container with a determined width. `Dashboard` supplies optional chart panels, totals and simple bar charts.
 
-- [Mergeyard](../../examples/jooq-dev-platform-demo/README.md) shows how to combine charts with navigable work lists.
-- [Slotwell](../../examples/jooq-ressource-planner-demo/README.md) refreshes both charts and totals when the selected week changes.
+- [Mergeyard](../../examples/mergeyard/README.md) shows how to combine charts with navigable work lists.
+- [Slotwell](../../examples/slotwell/README.md) refreshes both charts and totals when the selected week changes.

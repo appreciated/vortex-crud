@@ -236,21 +236,21 @@ The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explain
 
 - **[Vega-Lite charts](charts/vega-lite)** are available as an opt-in framework module. Mergeyard and Slotwell render responsive charts from their configured data stores.
 
-- **[Ridgeline shopping demo](examples/jooq-shopping-demo)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps and competing orders for limited stock.
+- **[Ridgeline shopping demo](examples/ridgeline)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps and competing orders for limited stock.
 
-- **[Fader music demo](examples/jooq-music-demo)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.
+- **[Fader music demo](examples/fader)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.
 
-  [![Fader music library](img/screenshot-fader.png)](examples/jooq-music-demo)
+  [![Fader music library](img/screenshot-fader.png)](examples/fader)
 
-- **[Relayboard project management demo](examples/jooq-project-management-demo)** (`examples/jooq-project-management-demo`)
+- **[Relayboard project management demo](examples/relayboard)** (`examples/relayboard`)
   A project management tool featuring Projects, Tasks, Milestones, and Labels. It demonstrates a **Custom Field System** where users can dynamically define new fields for entities, stored as JSON.
   - **Key Features**: Time Tracking, Subtasks, Comments, Attachments, and complex Role-Based Access Control using strategies. Task status changes follow a **state workflow** that users can edit at runtime. Forms, action buttons and Kanban boards share it.
 
-- **[Mergeyard developer platform demo](examples/jooq-dev-platform-demo)** (`examples/jooq-dev-platform-demo`)
+- **[Mergeyard developer platform demo](examples/mergeyard)** (`examples/mergeyard`)
   A platform similar to GitHub/GitLab, managing Repositories, Issues, Pull Requests, and Organizations. Like the Project Management demo, it utilizes the custom field system for extensibility.
   - **Key Features**: Dashboard with analytics, Wiki/Git integration, Star/Watch repositories, and a Notification system.
 
-- **[Slotwell resource planner demo](examples/jooq-ressource-planner-demo)** (`examples/jooq-ressource-planner-demo`)
+- **[Slotwell resource planner demo](examples/slotwell)** (`examples/slotwell`)
   An application for scheduling appointments and managing resources.
   - **Key Features**:
     - **Public booking links** let guests book available times without a staff account.
@@ -499,7 +499,7 @@ LocalIdentityAndAccessManagement.builder()
     .disabledField(USERS.DISABLED)
 ```
 
-A disabled user can't sign in anymore, neither with a password nor with OpenID Connect, and the APIs reject their password and keys. Sessions that are already open end with the next request, including buttons on open pages. Nothing is deleted, so enabling the user again also makes the old password and keys work again, even stolen ones. After an attack, delete the keys and set a new password first. [Mergeyard](examples/jooq-dev-platform-demo/README.md) asks the administrator about it with a `formLogic` on the user form.
+A disabled user can't sign in anymore, neither with a password nor with OpenID Connect, and the APIs reject their password and keys. Sessions that are already open end with the next request, including buttons on open pages. Nothing is deleted, so enabling the user again also makes the old password and keys work again, even stolen ones. After an attack, delete the keys and set a new password first. [Mergeyard](examples/mergeyard/README.md) asks the administrator about it with a `formLogic` on the user form.
 
 ### Passwords in Forms
 
@@ -540,7 +540,7 @@ LocalIdentityAndAccessManagement.builder()
 - **Login and sign-up pages** of the framework are turned off, and logging out also ends the session at the provider.
 - **API clients** still need an API key. They have the roles of the last sign-in. Once it is older than the configured time, the API rejects them until the user signs in again, so the access of people who leave ends by itself. To end it at once, [disable the user](#disable-users).
 
-[Mergeyard](examples/jooq-dev-platform-demo/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
+[Mergeyard](examples/mergeyard/README.md#sign-in-with-keycloak) has a complete example with Keycloak.
 
 For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain` bean named `securityFilterChain`. It replaces the login of the framework. Set `externalLogin(...)` as well and create the local users with their roles and the time of the last sign-in yourself. Many SAML and LDAP directories can also be connected through Keycloak.
 
@@ -562,7 +562,7 @@ new JpaRepositoryDataStore<>(projectRepository, annotationRegistryService, new D
         (project, query, builder) -> builder.equal(project.get("ownerId"), currentUserId()))
 ```
 
-The condition is evaluated for every query. Your own queries and the linked records of a many-to-many list don't use it, and background tasks need their own datastore without it. [Mergeyard](examples/jooq-dev-platform-demo) hides private repositories and everything in them this way.
+The condition is evaluated for every query. Your own queries and the linked records of a many-to-many list don't use it, and background tasks need their own datastore without it. [Mergeyard](examples/mergeyard) hides private repositories and everything in them this way.
 
 ### User Entity Example
 
@@ -1248,7 +1248,7 @@ classDiagram
 
 Inject `VortexCrudTransactions` into a view that needs several datastore writes to commit together. Use `execute` for operations that return a result or `executeWithoutResult` for writes that return nothing. The configured datastores must participate in the same Spring transaction manager. A runtime exception rolls back their writes.
 
-The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/jooq-shopping-demo/README.md).
+The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/ridgeline/README.md).
 
 ### State workflows
 
@@ -1273,7 +1273,7 @@ var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TaskRecord.class, d
 
 Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For other datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged`. The JPA datastore does not implement it yet, so its updates fail with an `UnsupportedOperationException`.
 
-To let users edit transitions at runtime, build the workflow from a table with `DynamicStateWorkflow`. The application registers its checks and actions by key, and each row selects from them. [Relayboard](examples/jooq-project-management-demo/README.md) uses this for tasks. Mergeyard declares its pipeline lifecycle in Java.
+To let users edit transitions at runtime, build the workflow from a table with `DynamicStateWorkflow`. The application registers its checks and actions by key, and each row selects from them. [Relayboard](examples/relayboard/README.md) uses this for tasks. Mergeyard declares its pipeline lifecycle in Java.
 
 # <a name="contributing">Contributing</a>
 `vortex-crud` is open-source and welcomes contributions! If you’d like to contribute, open an issue and let's discuss.
@@ -1302,9 +1302,9 @@ The tests of the framework and of the two SQLite examples use SQLite, those of t
 The module `performance-test` starts the packaged examples, reads from their configuration which pages, API resources and datastores they have, and measures all of them. OpenTelemetry traces show which SQL statements each one leads to.
 
 ```bash
-sh ./gradlew :performance-test:jooq-music-demo                     # One example
-sh ./gradlew :performance-test:performanceTest                     # All of them, takes more than an hour
-sh ./gradlew :performance-test:jooq-music-demo -Psizes=50,1000     # With other database sizes in MB
+sh ./gradlew :performance-test:fader                      # One example
+sh ./gradlew :performance-test:performanceTest            # All of them, takes more than an hour
+sh ./gradlew :performance-test:fader -Psizes=50,1000      # With other database sizes in MB
 ```
 
 Each example is measured with a database of 100, 250 and 500 MB, made from copies of its sample data. The reports in `performance-test/build/reports/performance` compare the times and list everything that looks wrong: cases that get slower with more data, repeated and slow statements, references without an index, errors, and memory that a page keeps after the user left it. With JPA, set `spring.jpa.properties.hibernate.default_batch_fetch_size=50`, otherwise lists send one query per record for each relation. The tests aren't part of `check`.

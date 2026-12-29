@@ -20,7 +20,7 @@ webpack.generated.js
 *.db
 
 # Dev platform runtime git repositories
-examples/jooq-dev-platform-demo/repositories/
+examples/mergeyard/repositories/
 
 # Gradle
 .gradle/

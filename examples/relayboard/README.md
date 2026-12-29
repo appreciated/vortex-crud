@@ -59,7 +59,7 @@ target columns don't accept drops, and rejected transitions show a notification.
 The database runs in a PostgreSQL container that Gradle starts with Podman or Docker.
 
 ```bash
-./gradlew :examples:jooq-project-management-demo:bootRun --args='--server.port=8081'
+./gradlew :examples:relayboard:bootRun --args='--server.port=8081'
 ```
 
 Access: http://localhost:8081
