@@ -9,6 +9,8 @@ public class ImageDisplayComponent extends Image {
 
     public ImageDisplayComponent(VortexCrudResourceProvider resourceProvider) {
         this.resourceProvider = resourceProvider;
+        // Lists render more records than fit on the screen
+        getElement().setAttribute("loading", "lazy");
     }
 
     public void setImageSource(String src) {
