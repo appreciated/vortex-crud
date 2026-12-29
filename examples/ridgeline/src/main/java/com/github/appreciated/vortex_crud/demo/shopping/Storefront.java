@@ -111,6 +111,7 @@ public class Storefront extends Div implements RouterLayout {
         boolean signedIn = currentUser.id() != null;
         staff.setVisible(signedIn);
         staffSignIn.setVisible(!signedIn);
+        updateCount();
     }
 
     private void updateCount() {
