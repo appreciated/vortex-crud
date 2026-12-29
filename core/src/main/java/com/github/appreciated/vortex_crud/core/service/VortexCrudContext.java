@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.service;
 
 import com.github.appreciated.vortex_crud.core.config.model.AccessControlled;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
@@ -117,7 +119,24 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
      * Also counts roles the user only has for this entity.
      */
     public boolean canWrite(AccessControlled route, Object entity) {
-        return rbacPermissionChecker == null || rbacPermissionChecker.hasUserWriteAccessToRoute(route, entity);
+        return (route == null || !route.readOnly())
+                && (rbacPermissionChecker == null || rbacPermissionChecker.hasUserWriteAccessToRoute(route, entity));
+    }
+
+    /**
+     * Whether this element of a form can't be changed, although the user may see it.
+     */
+    public boolean isReadOnly(AccessControlled form, InternalFormElement<FieldType> element) {
+        return form.readOnly() || element.readOnly()
+                || element.readOnlyForRoles() != null && rbacPermissionChecker != null && rbacPermissionChecker.hasUserAnyRole(element.readOnlyForRoles());
+    }
+
+    /**
+     * Whether to offer the user a way to this route, such as a menu entry.
+     */
+    public boolean canOpen(RouteRenderer<?, ?, ?> route) {
+        return rbacPermissionChecker == null || configService.configuration().identityAndAccessManagement() == null
+                || route.publicAccess() || rbacPermissionChecker.hasUserReadAccessToRoute(route);
     }
 
     /**

@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -158,6 +159,11 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
         boolean hasReadAccess = hasReadOnlyRoles && userRoles.stream().anyMatch(readOnlyRoles::contains);
 
         return hasWriteAccess || hasReadAccess;
+    }
+
+    @Override
+    public boolean hasUserAnyRole(Collection<String> roles) {
+        return getCurrentUserRoles().stream().anyMatch(roles::contains);
     }
 
     @Override

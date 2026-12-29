@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermission
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasHelper;
+import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.data.binder.Binder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +113,10 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 // Apply RBAC field-level permissions AFTER binding
                 if (permissionChecker != null && userFieldAccess != null) {
                     permissionChecker.applySecurityToComponent(component, userFieldAccess);
+                }
+
+                if (routeRenderer != null && component instanceof HasValue<?, ?> input && context.isReadOnly(routeRenderer, element)) {
+                    input.setReadOnly(true);
                 }
 
                 formBuilder.addComponentToForm(component, element, form);

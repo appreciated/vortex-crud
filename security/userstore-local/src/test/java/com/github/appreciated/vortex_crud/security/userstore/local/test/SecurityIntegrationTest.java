@@ -276,6 +276,40 @@ public class SecurityIntegrationTest extends BaseUITest {
     }
 
     @Test
+    void menusOnlyOfferPagesTheUserMayOpen() {
+        login("admin", "password", "users-grid");
+        assertEquals(List.of("users-grid", "users-board", "audit", "more"), menu());
+        navigateTo("more");
+        page.locator("vaadin-card.master").nth(1).waitFor();
+
+        page.context().clearCookies();
+        login("user", "password", "users-grid");
+        assertEquals(List.of("users-grid", "users-board", "more"), menu());
+        navigateTo("more");
+        page.locator("vaadin-card.master").first().waitFor();
+        assertEquals(1, page.locator("vaadin-card.master").count());
+    }
+
+    private Object menu() {
+        page.locator("vaadin-side-nav-item").first().waitFor();
+        return page.locator("vaadin-side-nav-item").evaluateAll("items => items.map(item => item.path)");
+    }
+
+    @Test
+    void elementsCanBeReadOnlyForSomeRoles() {
+        login("user", "password", "users-grid");
+        navigateTo("names/1");
+        page.getByText("button.save.title").waitFor();
+        assertTrue(isFieldReadOnly("username"));
+
+        page.context().clearCookies();
+        login("admin", "password", "users-grid");
+        navigateTo("names/1");
+        page.getByText("button.save.title").waitFor();
+        assertFalse(isFieldReadOnly("username"));
+    }
+
+    @Test
     void testGuestAccess() {
         navigateTo("login");
         Locator loginForm = waitForElement("vaadin-login-form");

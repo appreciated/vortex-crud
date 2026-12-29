@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.test.jooq.ui.one_to_many;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
@@ -63,9 +64,7 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                 ))
                 .build();
 
-        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> parentForm = JooqFormRoute.builder()
-                .titleField(ONE_TO_MANY_PARENT.NAME)
-                .fields(List.of(
+        List<InternalFormElement<TableField<?, ?>>> parentFields = List.of(
                         JooqFormElement.of(ONE_TO_MANY_PARENT.NAME, "relations.labels.name").build(),
                         JooqCollection.builder()
                                 .field(ONE_TO_MANY_CHILD.NAME)
@@ -78,7 +77,12 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                                 .emptyMessage("relations.children.empty")
                                 .form(childForm)
                                 .build()
-                ))
+                );
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> parentForm = JooqFormRoute.builder().titleField(ONE_TO_MANY_PARENT.NAME).fields(parentFields).build();
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> readOnlyForm = JooqFormRoute.builder().titleField(ONE_TO_MANY_PARENT.NAME).fields(parentFields).readOnly(true).build();
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> undeletableForm = JooqFormRoute.builder().titleField(ONE_TO_MANY_PARENT.NAME).fields(parentFields).isDeleteButtonHidden(true).build();
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> readOnlyElementForm = JooqFormRoute.builder().titleField(ONE_TO_MANY_PARENT.NAME)
+                .fields(List.of(JooqFormElement.of(ONE_TO_MANY_PARENT.NAME, "relations.labels.name").readOnly(true).build()))
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
@@ -103,6 +107,16 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                 ))
                 .form(childForm)
                 .build());
+
+        Map.of("read-only-test", readOnlyForm, "undeletable-test", undeletableForm, "read-only-element-test", readOnlyElementForm)
+                .forEach((path, form) -> routes.put(path, JooqListRoute.builder()
+                        .dataStoreConfig(parentConfig)
+                        .iconFactory(FACTORY::create)
+                        .title("relations.tests.one-to-many.title")
+                        .searchField(ONE_TO_MANY_PARENT.NAME)
+                        .columns(List.of(JooqFormElement.of(ONE_TO_MANY_PARENT.NAME, "relations.labels.name").build()))
+                        .form(form)
+                        .build()));
 
         return JooqApplication.builder()
                 .applicationName("application.name")

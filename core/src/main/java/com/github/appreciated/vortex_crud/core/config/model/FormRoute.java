@@ -39,7 +39,10 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
 
     private boolean hiddenInMenu;
 
-    private final boolean isDeleteButtonHidden = false;
+    private boolean isDeleteButtonHidden;
+
+    @With
+    private boolean readOnly;
 
     private VortexCrudItemFactory<FieldType> itemFactory;
 
@@ -80,6 +83,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
             VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> factory,
             VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory,
             boolean hiddenInMenu,
+            boolean isDeleteButtonHidden,
+            boolean readOnly,
             VortexCrudItemFactory<FieldType> itemFactory,
             FieldType titleField,
             FieldType descriptionField,
@@ -100,6 +105,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.factory = factory != null ? factory : new FormRouteFactory<>();
         this.dialogFactory = dialogFactory != null ? dialogFactory : new FormDialogFactory<>();
         this.hiddenInMenu = hiddenInMenu;
+        this.isDeleteButtonHidden = isDeleteButtonHidden;
+        this.readOnly = readOnly;
         this.itemFactory = itemFactory;
         this.titleField = titleField;
         this.descriptionField = descriptionField;
@@ -118,8 +125,9 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     }
 
     @Override
-    public FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
+    public FormRoute<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
         return withWriteRoles(writeRoles != null ? writeRoles : parent.writeRoles())
-                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles());
+                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles())
+                .withReadOnly(readOnly || parent.readOnly());
     }
 }

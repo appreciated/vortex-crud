@@ -548,8 +548,9 @@ For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain
 
 ### Granular Permissions
 `vortex-crud` supports fine-grained access control:
-- **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it.
-- **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles.
+- **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it. The menu and submenus only show pages the user may open.
+- **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles, or `.readOnly(true)` to make them read-only for everyone.
+- **Form Level**: Use `.readOnly(true)` on a `FormRoute`, `MultiFormRoute` or `SingleFormRoute` to only show the record. Nobody can create, change or delete records there, including those in its lists. Use `.isDeleteButtonHidden(true)` on a `FormRoute` or `MultiFormRoute` if records can be changed but not deleted. This only affects the form: published API resources have their own settings, and a datastore hook can enforce a rule everywhere.
 - **Record Level**: Pass a condition to the datastore. It becomes part of the `WHERE` of every query, so that a user can only read, update and delete the matching records, in every route, search, selection and API that uses this datastore:
 
 ```java

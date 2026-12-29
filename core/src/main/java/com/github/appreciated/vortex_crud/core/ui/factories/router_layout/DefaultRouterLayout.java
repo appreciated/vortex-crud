@@ -4,11 +4,9 @@ import com.github.appreciated.vortex_crud.core.config.model.NotificationPanelCon
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.SearchRoute;
 import com.github.appreciated.vortex_crud.core.config.model.SearchResult;
-import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
-import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
-import com.github.appreciated.vortex_crud.core.service.GlobalSearchService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.NotificationPanel;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
@@ -25,7 +23,6 @@ import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.data.renderer.TextRenderer;
 import com.vaadin.flow.router.RouteParameters;
-import jakarta.annotation.Nullable;
 
 import java.util.Map;
 
@@ -34,23 +31,14 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyConte
 
 public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout {
 
+    private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
     private final VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService;
     private final VortexCrudLogoutService logoutService;
-    private final ReflectionService<FieldType> reflectionService;
-    private final VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker;
-    private final GlobalSearchService<ModelClass, FieldType, RepositoryType> globalSearchService;
 
-    public DefaultRouterLayout(
-            VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService,
-            VortexCrudLogoutService logoutService,
-            ReflectionService<FieldType> reflectionService,
-            @Nullable VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker,
-            GlobalSearchService<ModelClass, FieldType, RepositoryType> globalSearchService) {
-        this.configService = configService;
+    public DefaultRouterLayout(VortexCrudContext<ModelClass, FieldType, RepositoryType> context, VortexCrudLogoutService logoutService) {
+        this.context = context;
+        this.configService = context.configService();
         this.logoutService = logoutService;
-        this.reflectionService = reflectionService;
-        this.permissionChecker = permissionChecker;
-        this.globalSearchService = globalSearchService;
         initLayout();
     }
 
@@ -81,7 +69,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 configService.configuration().notificationPanelConfiguration();
         if (notificationConfig != null) {
             NotificationPanel<ModelClass, FieldType> notificationPanel =
-                    new NotificationPanel<>(notificationConfig, reflectionService, permissionChecker);
+                    new NotificationPanel<>(notificationConfig, context.reflectionService(), context.rbacPermissionChecker());
             actionButtons.add(notificationPanel);
         }
 
@@ -131,7 +119,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                     @SuppressWarnings("unchecked")
                     RouteRenderer searchRoute = entry.getValue();
 
-                    if (permissionChecker == null || permissionChecker.hasUserReadAccessToRoute(searchRoute)) {
+                    if (context.canOpen(searchRoute)) {
                         ComboBox<SearchResult> globalSearch = new ComboBox<>();
                         globalSearch.setPlaceholder(getTranslation("search.caption"));
                         globalSearch.setPrefixComponent(VaadinIcon.SEARCH.create());
@@ -144,7 +132,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         globalSearch.setRenderer(new TextRenderer<>(result -> getTranslation(result.routeTitle()) + " > " + result.title()));
 
                         // Without a count callback, because counting would run the whole search a second time
-                        globalSearch.setItems(query -> globalSearchService.search(query.getFilter().orElse("")).stream()
+                        globalSearch.setItems(query -> context.globalSearchService().search(query.getFilter().orElse("")).stream()
                                 .skip(query.getOffset())
                                 .limit(query.getLimit()));
 
@@ -170,7 +158,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         SideNav nav = new SideNav();
         Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
         routes.forEach((path, value) -> {
-            if (!value.hiddenInMenu()) {
+            if (!value.hiddenInMenu() && context.canOpen(value)) {
                 String title = value.title();
                 String translation = title != null ? getTranslation(title) : "";
                 Component icon = null;

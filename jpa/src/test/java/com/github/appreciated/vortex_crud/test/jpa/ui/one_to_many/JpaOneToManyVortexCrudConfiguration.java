@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.test.jpa.ui.one_to_many;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -64,9 +65,7 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
                 .fields(List.of(JpaFormElement.builder("name", "relations.labels.name").build()))
                 .build();
 
-        FormRoute parentForm = JpaFormRoute.builder()
-                .titleField("name")
-                .fields(List.of(
+        List<InternalFormElement<String>> parentFields = List.of(
                         JpaFormElement.builder("name", "relations.labels.name").build(),
                         JpaCollectionElement.builder("relations.labels.children")
                                 .field("children")
@@ -78,7 +77,12 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
                                 .emptyMessage("relations.children.empty")
                                 .form(childForm)
                                 .build()
-                ))
+                );
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> parentForm = JpaFormRoute.builder().titleField("name").fields(parentFields).build();
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> readOnlyForm = JpaFormRoute.builder().titleField("name").fields(parentFields).readOnly(true).build();
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> undeletableForm = JpaFormRoute.builder().titleField("name").fields(parentFields).isDeleteButtonHidden(true).build();
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> readOnlyElementForm = JpaFormRoute.builder().titleField("name")
+                .fields(List.of(JpaFormElement.builder("name", "relations.labels.name").readOnly(true).build()))
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
@@ -103,6 +107,16 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
                 ))
                 .form(childForm)
                 .build());
+
+        Map.of("read-only-test", readOnlyForm, "undeletable-test", undeletableForm, "read-only-element-test", readOnlyElementForm)
+                .forEach((path, form) -> routes.put(path, JpaListRoute.builder()
+                        .dataStoreConfig(parentConfig)
+                        .iconFactory(FACTORY::create)
+                        .title("relations.tests.one-to-many.title")
+                        .searchField("name")
+                        .columns(List.of(JpaFormElement.builder("name", "relations.labels.name").build()))
+                        .form(form)
+                        .build()));
 
         return JpaApplication.builder()
                 .applicationName("application.name")

@@ -39,6 +39,11 @@ public class MultiFormRoute<ModelClass, FieldType, RepositoryType> implements Fo
     @Builder.Default
     private VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory = new FormDialogFactory<>();
 
+    private boolean isDeleteButtonHidden;
+
+    @With
+    private boolean readOnly;
+
     @With
     private List<String> writeRoles;
 
@@ -65,11 +70,6 @@ public class MultiFormRoute<ModelClass, FieldType, RepositoryType> implements Fo
     }
 
     @Override
-    public boolean isDeleteButtonHidden() {
-        return false;
-    }
-
-    @Override
     public List<InternalFormElement<FieldType>> fields() {
         return List.of();
     }
@@ -77,6 +77,7 @@ public class MultiFormRoute<ModelClass, FieldType, RepositoryType> implements Fo
     @Override
     public FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
         return withWriteRoles(writeRoles != null ? writeRoles : parent.writeRoles())
-                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles());
+                .withReadOnlyRoles(readOnlyRoles != null ? readOnlyRoles : parent.readOnlyRoles())
+                .withReadOnly(readOnly || parent.readOnly());
     }
 }

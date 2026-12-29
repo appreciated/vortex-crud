@@ -5,6 +5,8 @@ import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasValue;
 
+import java.util.Collection;
+
 /**
  * Interface for checking Role-Based Access Control (RBAC) permissions.
  * Implementations should check user roles against resource permissions.
@@ -54,6 +56,8 @@ public interface VortexCrudRbacPermissionChecker<ModelClass, FieldType, Reposito
     }
 
     boolean hasUserReadAccessToRoute(AccessControlled resource);
+
+    boolean hasUserAnyRole(Collection<String> roles);
 
     FieldAccessLevel getUserFieldAccess(AccessControlled resource, Field<ModelClass, FieldType, RepositoryType> field);
 

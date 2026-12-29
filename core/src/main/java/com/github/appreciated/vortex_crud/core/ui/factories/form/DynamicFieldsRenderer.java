@@ -39,6 +39,12 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private final boolean readOnly;
+
+    public DynamicFieldsRenderer(boolean readOnly) {
+        this.readOnly = readOnly;
+    }
+
     public void bindAndAddToLayout(DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> configuration,
                                    RepositoryType dataStoreKey,
                                    Object entity,
@@ -171,8 +177,9 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
                                          String name,
                                          Function<Object, PresentationType> fromJson,
                                          Function<PresentationType, Object> toJson) {
-        Binder.BindingBuilder<Object, PresentationType> builder =
-                binder.forField((HasValue<?, PresentationType>) component);
+        HasValue<?, PresentationType> input = (HasValue<?, PresentationType>) component;
+        input.setReadOnly(readOnly);
+        Binder.BindingBuilder<Object, PresentationType> builder = binder.forField(input);
         if (required) {
             builder = builder.asRequired();
         }

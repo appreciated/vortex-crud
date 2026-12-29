@@ -6,7 +6,6 @@ import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResol
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
-import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.H1WithHasValue;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
@@ -66,7 +65,6 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
 
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         FormCreator<ModelClass, FieldType, RepositoryType> formCreator = context.formCreator();
-        VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker = context.rbacPermissionChecker();
 
         H1WithHasValue titleComponent = new H1WithHasValue();
         Binder<Object> binder = new Binder<>(Object.class);
@@ -116,7 +114,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         if (routeRenderer instanceof FormRoute) {
             FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
             if (formRoute.dynamicFields() != null) {
-                new DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>()
+                new DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>(!context.canWrite(routeRenderer, entity))
                         .bindAndAddToLayout(formRoute.dynamicFields(), table, entity, context, binder, form);
             }
             if (formRoute.formLogic() != null) {
@@ -158,7 +156,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
 
         // Check write permissions for save/delete buttons
-        boolean hasWriteAccess = permissionChecker == null || permissionChecker.hasUserWriteAccessToRoute(routeRenderer, entity);
+        boolean hasWriteAccess = context.canWrite(routeRenderer, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,

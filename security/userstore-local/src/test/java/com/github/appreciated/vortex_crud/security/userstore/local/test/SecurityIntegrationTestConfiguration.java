@@ -101,6 +101,28 @@ public class SecurityIntegrationTestConfiguration implements VortexCrudConfigura
                 .readOnlyRoles(List.of("USER", "VIEWER"))
                 .build());
 
+        FormRoute<Object, String, String> nameForm = FormRoute.<Object, String, String>builder()
+                .titleField("username")
+                .fields(List.of(FormElement.<Object, String, String>builder().field("username").label("Username").readOnlyForRoles(List.of("USER")).build()))
+                .build();
+        GridRoute<Object, String, String> names = GridRoute.<Object, String, String>builder()
+                .dataStoreConfig(userConfig).title("route.names").hiddenInMenu(true).titleField("username").itemFactory(new CardFactory<>()).form(nameForm)
+                .writeRoles(List.of("ADMIN", "USER")).readOnlyRoles(List.of("VIEWER"))
+                .build();
+        GridRoute<Object, String, String> audit = GridRoute.<Object, String, String>builder()
+                .dataStoreConfig(userConfig).title("route.audit").titleField("username").itemFactory(new CardFactory<>()).form(nameForm)
+                .writeRoles(List.of("ADMIN")).readOnlyRoles(List.of("ADMIN"))
+                .build();
+        routes.put("names", names);
+        routes.put("audit", audit);
+        LinkedHashMap<String, RouteRenderer<Object, String, String>> children = new LinkedHashMap<>();
+        children.put("names", names);
+        children.put("audit", audit);
+        routes.put("more", SubmenuRoute.<Object, String, String>builder()
+                .dataStoreConfig(userConfig).title("route.more").routes(children)
+                .writeRoles(List.of("ADMIN", "USER")).readOnlyRoles(List.of("VIEWER"))
+                .build());
+
         return Application.<Object, String, String>builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("ui_test_i18n")

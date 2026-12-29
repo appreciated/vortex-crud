@@ -7,4 +7,9 @@ public interface AccessControlled {
     List<String> writeRoles();
 
     List<String> readOnlyRoles();
+
+    /** Whether nobody may change the data here, regardless of their roles. */
+    default boolean readOnly() {
+        return false;
+    }
 }

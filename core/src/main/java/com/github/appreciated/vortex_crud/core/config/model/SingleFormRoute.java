@@ -47,6 +47,8 @@ public class SingleFormRoute<ModelClass, FieldType, RepositoryType> implements F
 
     private final boolean isDeleteButtonHidden = true;
 
+    private boolean readOnly;
+
     private VortexCrudItemFactory<FieldType> itemFactory;
 
     private FieldType titleField;

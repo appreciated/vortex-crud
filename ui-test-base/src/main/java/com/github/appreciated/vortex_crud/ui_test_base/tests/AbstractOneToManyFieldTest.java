@@ -59,6 +59,43 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
     }
 
     @Test
+    void readOnlyFormsOnlyShowTheirRecordAndItsChildren() {
+        navigateTo("read-only-test");
+        waitForAnyElementContainingText(getExistingParentName()).waitFor();
+        assertEquals(0, button("Create").count());
+
+        navigateTo("read-only-test/1");
+        waitForAnyElementContainingText("Child A1").waitFor();
+        assertEquals(true, page.locator("vaadin-text-field").first().evaluate("field => field.readonly"));
+        assertEquals(0, button("Save").count());
+        assertEquals(0, button("Delete").count());
+        assertEquals(0, page.locator("vaadin-icon[icon='vaadin:plus'], vaadin-icon[icon='vaadin:trash']").count());
+
+        page.getByText("Child A1").click();
+        page.locator("vaadin-dialog").getByText("Cancel").waitFor();
+        assertEquals(true, page.locator("vaadin-dialog vaadin-text-field").evaluate("field => field.readonly"));
+        assertEquals(0, button("Save").count());
+    }
+
+    @Test
+    void deleteButtonCanBeHidden() {
+        navigateTo("undeletable-test/1");
+        button("Save").waitFor();
+        assertEquals(0, button("Delete").count());
+    }
+
+    @Test
+    void singleElementsCanBeReadOnly() {
+        navigateTo("read-only-element-test/1");
+        button("Save").waitFor();
+        assertEquals(true, page.locator("vaadin-text-field").evaluate("field => field.readonly"));
+    }
+
+    private Locator button(String text) {
+        return page.locator("vaadin-button").getByText(text);
+    }
+
+    @Test
     void testAddChildEntry() {
         navigateTo(getPath());
         waitForAnyElementContainingText(getExistingParentName()).click();

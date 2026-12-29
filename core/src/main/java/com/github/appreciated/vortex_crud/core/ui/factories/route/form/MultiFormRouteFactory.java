@@ -7,7 +7,6 @@ import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.MultiFormRoute;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
-import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.H1WithHasValue;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
@@ -42,7 +41,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         VortexCrudPathToRouteResolver typedRouteResolver = routeResolver;
 
         assert detailRouteSetting != null;
-        return getForm(context, typedRouteResolver, detailRouteSetting.isWrapped(), detailRouteSetting.isHeaderHidden(), detailRouteSetting.isCreationMode(), false, routeProvider);
+        return getForm(context, typedRouteResolver, detailRouteSetting.isWrapped(), detailRouteSetting.isHeaderHidden(), detailRouteSetting.isCreationMode(), routeProvider.isDeleteButtonHidden(), routeProvider);
     }
 
     public VerticalLayout getForm(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
@@ -57,7 +56,6 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
 
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         FormCreator<ModelClass, FieldType, RepositoryType> formCreator = context.formCreator();
-        VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker = context.rbacPermissionChecker();
 
         String title = routeRenderer.title();
         String prefix = !isWrapped ? (title != null ? layout.getTranslation(title) : "") + " / " : "";
@@ -103,7 +101,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
             com.vaadin.flow.component.formlayout.FormLayout childFormLayout = new com.vaadin.flow.component.formlayout.FormLayout();
             childFormLayout.setMaxWidth("1000px");
             childFormLayout.setResponsiveSteps(new com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep("250px", 2, com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep.LabelsPosition.TOP));
-            components.putAll(formCreator.bindAndAddToLayout(table, routeRenderer, child.fields(), entity, context, tables, binder, childFormLayout));
+            components.putAll(formCreator.bindAndAddToLayout(table, child.inheritRoles(routeRenderer), child.fields(), entity, context, tables, binder, childFormLayout));
             Forms.add(childFormLayout);
         }
 
@@ -143,7 +141,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
 
         // Check write permissions for save/delete buttons
-        boolean hasWriteAccess = permissionChecker == null || permissionChecker.hasUserWriteAccessToRoute(routeRenderer);
+        boolean hasWriteAccess = context.canWrite(routeRenderer, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,

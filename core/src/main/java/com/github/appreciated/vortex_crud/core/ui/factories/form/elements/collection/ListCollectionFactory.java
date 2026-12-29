@@ -62,7 +62,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         header.setWidthFull();
         header.add(new H4(items.getTranslation(collection.label())));
-        if (context.canWrite(routeRenderer)) {
+        if (context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
             Button button = new Button(VaadinIcon.PLUS.create());
             button.addThemeVariants(LUMO_PRIMARY);
             button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, collection, context, reload));
@@ -96,7 +96,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                                  ReferenceLabels<FieldType> labels,
                                  Runnable reload) {
         ReflectionService<FieldType> reflectionService = context.reflectionService();
-        boolean canWrite = context.canWrite(parentRoute);
+        boolean canWrite = context.canWrite(parentRoute) && !context.isReadOnly(parentRoute, collection);
         boolean isOneToMany = collection.oneToMany() != null;
 
         DefaultCollectionItem item = new DefaultCollectionItem();
@@ -108,7 +108,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                 : collection.form().fields().stream().map(InternalFormElement::field).toList();
         fields.forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
 
-        if (canWrite) {
+        if (canWrite && (collection.form() == null || !collection.form().isDeleteButtonHidden())) {
             Button remove = new Button(VaadinIcon.TRASH.create());
             remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
             remove.addClickListener(event -> {
@@ -139,12 +139,21 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
 
         collection.dialogFactory().create(
                 payload,
-                collection.form() != null ? collection.form().inheritRoles(parentRoute) : null,
+                collection.form() != null ? collection.form().inheritRoles(
+                        context.isReadOnly(parentRoute, collection) ? new ReadOnly(parentRoute.writeRoles(), parentRoute.readOnlyRoles()) : parentRoute) : null,
                 collection,
                 collection.dataStoreInstance(),
                 context,
                 reload::run,
                 () -> {
                 }).open();
+    }
+
+    private record ReadOnly(List<String> writeRoles, List<String> readOnlyRoles) implements AccessControlled {
+
+        @Override
+        public boolean readOnly() {
+            return true;
+        }
     }
 }

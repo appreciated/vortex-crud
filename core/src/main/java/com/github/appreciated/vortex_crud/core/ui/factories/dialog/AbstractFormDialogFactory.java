@@ -72,7 +72,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 childFormLayout.setResponsiveSteps(
                         new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP)
                 );
-                components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, childForm.fields(), recordById,
+                components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, childForm.inheritRoles(formRouteRenderer), childForm.fields(), recordById,
                         context, tables, binder, childFormLayout));
                 formsContainer.add(childFormLayout);
             }
@@ -86,7 +86,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 FormRoute<ModelClass, FieldType, RepositoryType> formRoute =
                         (FormRoute<ModelClass, FieldType, RepositoryType>) formRouteRenderer;
                 if (formRoute.dynamicFields() != null) {
-                    new com.github.appreciated.vortex_crud.core.ui.factories.form.DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>()
+                    new com.github.appreciated.vortex_crud.core.ui.factories.form.DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>(!context.canWrite(formRouteRenderer, recordById))
                             .bindAndAddToLayout(formRoute.dynamicFields(), dataStoreKey, recordById, context, binder, layout);
                 }
             }

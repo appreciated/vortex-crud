@@ -91,6 +91,9 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
 
     private void initializeRouteList(Map<String, ? extends RouteRenderer<ModelClass, FieldType, RepositoryType>> childRoutes, Integer currentPathIndex,  VortexCrudPathToRouteResolver routeResolver) {
         childRoutes.forEach((key, value) -> {
+            if (!context.canOpen(value)) {
+                return;
+            }
             Card routeButton = new Card();
             routeButton.addClassNames("master");
 
