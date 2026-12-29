@@ -74,6 +74,8 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setLocale(getLocale());
         calendar.setSizeFull();
+        // The others open through a "+ more" link
+        calendar.setMaxEntriesPerDayFitToCell();
         calendar.addClassName("vortex-calendar");
         entries = EntryProvider.fromCallbacks(period -> entriesWithin(period.getStart(), period.getEnd()),
                 id -> createEntryFromEntity(dataStore.getRecordById(dataStore.parseId(id))));

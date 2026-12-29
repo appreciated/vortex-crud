@@ -300,6 +300,16 @@ class JpaRepositoryDataStoreTest {
     }
 
     @Test
+    void readingCanStartAtAnyRecord() {
+        for (String name : List.of("First", "Second", "Third", "Fourth")) {
+            insertTestRecord(name, 10);
+        }
+
+        assertEquals(List.of("Second", "Third"), dataStore.getRecordsFromTable(1, 2).stream().map(TestEntity::getName).toList());
+        assertEquals(List.of("Second", "Third"), dataStore.getRecordsFromTableWhereColumnEquals("age", 10, 1, 2).stream().map(TestEntity::getName).toList());
+    }
+
+    @Test
     void comparingEqualValuesRespectsCase() {
         insertTestRecord("Max", 10);
 

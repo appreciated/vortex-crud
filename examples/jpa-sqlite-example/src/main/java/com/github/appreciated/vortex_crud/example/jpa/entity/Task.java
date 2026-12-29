@@ -47,7 +47,7 @@ public class Task {
     private LocalDateTime updatedAt;
 
     @ReferenceField
-    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskComment> comments = new ArrayList<>();
 
     @ReferenceField

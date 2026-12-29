@@ -543,8 +543,14 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     }
 
     /** Always sorted by the ID in the end. Otherwise records could be missing or appear twice when paging. */
+    /** Starts at any record. Spring Data only knows offsets that are multiples of the limit. */
     private Pageable page(int offset, int limit, Sort order) {
-        return PageRequest.of(offset / limit, limit, order.and(Sort.by(idField.getName())));
+        return new PageRequest(offset / limit, limit, order.and(Sort.by(idField.getName()))) {
+            @Override
+            public long getOffset() {
+                return offset;
+            }
+        };
     }
 
     /** Query by example skips null values, so such a filter would match every record. */

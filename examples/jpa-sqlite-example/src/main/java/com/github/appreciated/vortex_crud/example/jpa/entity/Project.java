@@ -32,7 +32,7 @@ public class Project {
     @Convert(converter = com.github.appreciated.vortex_crud.example.jpa.converter.SetToStringConverter.class)
     private Set<String> tagsMulti;
 
-    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProjectTag> projectTags;
 
     @CheckboxField

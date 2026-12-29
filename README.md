@@ -178,6 +178,7 @@ A rich set of fields for data input and display, handling various data types and
     - `MultiSelectField` / `MultiSelectValueField`: For selecting multiple values or relations.
     - `ReferenceField`: For selecting a single related entity (Many-to-One).
     - `Collection`: For managing One-to-Many or Many-to-Many relationships inline (e.g. subtasks, comments).
+        - Long lists scroll. One-to-Many records are loaded while scrolling.
         - Configured via `CollectionConfiguration` (or `Collection` model).
         - **Key Properties**:
             - `form`: Defines the `FormRoute` used to edit the child items.

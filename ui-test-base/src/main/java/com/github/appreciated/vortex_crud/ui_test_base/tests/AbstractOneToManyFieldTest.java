@@ -40,6 +40,17 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
     }
 
     @Test
+    void longListsLoadChildrenWhileScrolling() {
+        navigateTo(getPath() + "/2");
+        waitForAnyElementContainingText("Child B2").waitFor();
+        assertEquals(0, page.getByText("Child B60").count());
+
+        page.locator("vaadin-virtual-list").evaluate("list => list.scrollToIndex(59)");
+
+        page.getByText("Child B60").waitFor();
+    }
+
+    @Test
     void testAddChildEntry() {
         navigateTo(getPath());
         waitForAnyElementContainingText(getExistingParentName()).click();

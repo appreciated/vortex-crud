@@ -1,20 +1,29 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
-import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
-import com.github.appreciated.vortex_crud.core.entity.data_store.ManyToManyPersistenceStrategy;
+import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogPayload;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.item.DefaultCollectionItem;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.virtuallist.VirtualList;
+import com.vaadin.flow.data.provider.DataProvider;
+import com.vaadin.flow.data.provider.ListDataProvider;
+import com.vaadin.flow.data.provider.Query;
+import com.vaadin.flow.data.renderer.ComponentRenderer;
 
 import java.util.List;
 
@@ -25,158 +34,114 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
     @Override
     public Component createCollection(Object foreignKey,
                                       RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer,
-                                      Collection<ModelClass, FieldType, RepositoryType> factoryConfig,
+                                      Collection<ModelClass, FieldType, RepositoryType> collection,
                                       VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+        if (collection.oneToMany() == null && collection.manyToMany() == null) {
+            throw new IllegalArgumentException("No collection found for " + foreignKey);
+        }
+        VirtualList<Object> items = new VirtualList<>();
+        items.setWidthFull();
+        // As high as its items up to the maximum. Without a minimum the list would never start to render
+        items.getStyle().setHeight("auto").setMinHeight("1px").setMaxHeight("400px");
+        Span empty = new Span(items.getTranslation(collection.emptyMessage()));
 
-        VerticalLayout list = new VerticalLayout();
-        list.setPadding(false);
-        list.setSpacing(true);
-        list.getStyle().setMarginTop("calc(var(--lumo-font-size-s) * 1.5)").setGap("var(--vaadin-padding-s)");
+        Runnable reload = () -> {
+            DataProvider<Object, ?> records = records(foreignKey, collection, context);
+            boolean isEmpty = records.size(new Query<>()) == 0;
+            items.setDataProvider(records);
+            items.setVisible(!isEmpty);
+            empty.setVisible(isEmpty);
+        };
+        items.setRenderer(new ComponentRenderer<>(record -> createItem(record, foreignKey, routeRenderer, collection, context, reload)));
+        reload.run();
+
         HorizontalLayout header = new HorizontalLayout();
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         header.setWidthFull();
-        header.add(new H4(list.getTranslation(factoryConfig.label())));
+        header.add(new H4(items.getTranslation(collection.label())));
         if (context.canWrite(routeRenderer)) {
             Button button = new Button(VaadinIcon.PLUS.create());
             button.addThemeVariants(LUMO_PRIMARY);
-            button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, factoryConfig, list, header, context));
+            button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, collection, context, reload));
             header.add(button);
         }
-        loadCollection(foreignKey, routeRenderer, factoryConfig, list, header, context);
+        VerticalLayout list = new VerticalLayout(header, items, empty);
+        list.setPadding(false);
+        list.setSpacing(true);
+        list.getStyle().setMarginTop("calc(var(--lumo-font-size-s) * 1.5)").setGap("var(--vaadin-padding-s)");
         return list;
     }
 
-    private void loadCollection(Object foreignKeyValue,
-                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
-                                Collection<ModelClass, FieldType, RepositoryType> data,
-                                VerticalLayout list,
-                                HorizontalLayout header,
-                                VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
-        ManyToManyPersistenceStrategy<ModelClass, FieldType, RepositoryType> manyToManyPersistenceStrategy = context.manyToManyPersistenceStrategy();
-
-        list.removeAll();
-        list.add(header);
-
-        VortexCrudDataStore<FieldType, ModelClass> dataStore = data.dataStoreInstance();
-
-        java.util.Collection<Object> records = (data.manyToMany() != null) ?
-                (java.util.Collection<Object>) manyToManyPersistenceStrategy.resolveManyToMany(dataStore, data.manyToMany(), foreignKeyValue) :
-                (java.util.Collection<Object>) data.oneToMany().getData(foreignKeyValue, dataStore, data);
-
-        if (data.oneToMany() != null) {
-            addOneToManyItems(foreignKeyValue, parentRoute, data, list, header, records, dataStore, context);
-        } else if (data.manyToMany() != null) {
-            addManyToManyItems(foreignKeyValue, parentRoute, data, list, header, records, dataStore, context);
-        } else {
-            throw new IllegalArgumentException("No collection found for " + foreignKeyValue);
+    private DataProvider<Object, ?> records(Object foreignKey, Collection<ModelClass, FieldType, RepositoryType> collection, VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+        VortexCrudDataStore<FieldType, ModelClass> dataStore = collection.dataStoreInstance();
+        if (foreignKey == null) {
+            return new ListDataProvider<>(List.of());
         }
-        if (records.isEmpty()) {
-            list.add(new Text(list.getTranslation(data.emptyMessage())));
+        if (collection.oneToMany() == null) {
+            return new ListDataProvider<>((java.util.Collection<Object>) context.manyToManyPersistenceStrategy()
+                    .resolveManyToMany(dataStore, collection.manyToMany(), foreignKey));
         }
+        FieldType referenceField = collection.oneToMany().getReferenceField(collection);
+        return new GenericFilterableDataProvider<>(dataStore, null, List.of(new StaticRouteFilter<>(referenceField, foreignKey)));
     }
 
-    private void addManyToManyItems(Object foreignKeyValue,
-                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
-                                    Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
-                                    VerticalLayout list,
-                                    HorizontalLayout header,
-                                    java.util.Collection<Object> records,
-                                    VortexCrudDataStore<FieldType, ?> dataStore,
-                                    VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+    private Component createItem(Object record,
+                                 Object foreignKey,
+                                 RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
+                                 Collection<ModelClass, FieldType, RepositoryType> collection,
+                                 VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                 Runnable reload) {
         ReflectionService<FieldType> reflectionService = context.reflectionService();
-        VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
-
         boolean canWrite = context.canWrite(parentRoute);
-        for (Object record : records) {
-            DefaultCollectionItem item = new DefaultCollectionItem();
-            if (canWrite) {
-                item.getContent().addClickListener(event -> openDialog(foreignKeyValue, foreignKeyValue, parentRoute, internalFormElement, list, header, context));
-            }
-            List<FieldType> children = internalFormElement.children();
-            children.forEach(fieldId -> item.addContent(new Text(reflectionService.getString(record, fieldId))));
-            if (canWrite) {
-                Button remove = new Button(VaadinIcon.TRASH.create());
-                remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
-                remove.addClickListener(event -> {
-                    dataStore.deleteRecordById(dataStoreUtil.getId(record));
-                    loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context);
-                });
-                item.addActions(remove);
-            }
-            list.add(item);
+        boolean isOneToMany = collection.oneToMany() != null;
+
+        DefaultCollectionItem item = new DefaultCollectionItem();
+        if (canWrite || isOneToMany) {
+            Object entityId = isOneToMany ? reflectionService.getId(record) : foreignKey;
+            item.getContent().addClickListener(event -> openDialog(entityId, foreignKey, parentRoute, collection, context, reload));
         }
-    }
+        List<FieldType> fields = collection.children() != null && !collection.children().isEmpty() ? collection.children()
+                : collection.form().fields().stream().map(InternalFormElement::field).toList();
+        fields.forEach(field -> item.addContent(new Text(reflectionService.getString(record, field))));
 
-    private void addOneToManyItems(Object foreignKeyValue,
-                                    RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
-                                   Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
-                                   VerticalLayout list,
-                                   HorizontalLayout header,
-                                   java.util.Collection<Object> records,
-                                   VortexCrudDataStore<FieldType, ?> dataStore,
-                                   VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
-        ReflectionService<FieldType> reflectionService = context.reflectionService();
-        VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
-
-        boolean canWrite = context.canWrite(parentRoute);
-        for (Object record : records) {
-            DefaultCollectionItem item = new DefaultCollectionItem();
-            item.getContent().addClickListener(event -> openDialog(reflectionService.getId(record), foreignKeyValue, parentRoute, internalFormElement, list, header, context));
-
-            List<FieldType> children = internalFormElement.children();
-            if (children != null && !children.isEmpty()) {
-                children.forEach(fieldId -> item.addContent(new Text(reflectionService.getString(record, fieldId))));
-            } else {
-                FormRouteProvider<ModelClass, FieldType, RepositoryType> childRoute = internalFormElement.form();
-                for (InternalFormElement<FieldType> child : childRoute.fields()) {
-                    String textValue = reflectionService.getString(record, child.field());
-                    item.addContent(new Text(textValue));
-                }
-            }
-
-            if (canWrite) {
-                Button remove = new Button(VaadinIcon.TRASH.create());
-                remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
-                remove.addClickListener(event -> {
-                    dataStore.deleteRecordById(dataStoreUtil.getId(record));
-                    loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context);
-                });
-                item.addActions(remove);
-            }
-            list.add(item);
+        if (canWrite) {
+            Button remove = new Button(VaadinIcon.TRASH.create());
+            remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
+            remove.addClickListener(event -> {
+                collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
+                reload.run();
+            });
+            item.addActions(remove);
         }
+        // The list doesn't take margins into account
+        Div spaced = new Div(item);
+        spaced.setWidthFull();
+        spaced.getStyle().setPaddingBottom("var(--vaadin-padding-s)");
+        return spaced;
     }
 
     private void openDialog(Object entityId,
-                            Object foreignKeyValue,
+                            Object foreignKey,
                             RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
-                            Collection<ModelClass, FieldType, RepositoryType> internalFormElement,
-                            VerticalLayout list,
-                            HorizontalLayout header,
-                            VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
-        Collection<ModelClass, FieldType, RepositoryType> collectionData = internalFormElement;
-        CollectionConfiguration<ModelClass, FieldType, RepositoryType> data = collectionData;
-        FieldType referenceField = (data.manyToMany() != null) ?
-                data.manyToMany().associativeSourceIdField() :
-                data.oneToMany().getReferenceField(data);
-
-        com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload payload = (data.manyToMany() != null)
-                ? new com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogPayload<>(entityId, foreignKeyValue, referenceField)
-                : com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder()
+                            Collection<ModelClass, FieldType, RepositoryType> collection,
+                            VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                            Runnable reload) {
+        DialogPayload payload = collection.manyToMany() != null
+                ? new ConnectDialogPayload<>(entityId, foreignKey, collection.manyToMany().associativeSourceIdField())
+                : FormDialogPayload.<FieldType>builder()
                         .entityId(entityId)
-                        .field(referenceField, foreignKeyValue)
+                        .field(collection.oneToMany().getReferenceField(collection), foreignKey)
                         .build();
 
-        com.vaadin.flow.component.dialog.Dialog dialog = collectionData.dialogFactory().create(
+        collection.dialogFactory().create(
                 payload,
-                collectionData.form() != null ? collectionData.form().inheritRoles(parentRoute) : null,
-                collectionData,
-                collectionData.dataStoreInstance(),
+                collection.form() != null ? collection.form().inheritRoles(parentRoute) : null,
+                collection,
+                collection.dataStoreInstance(),
                 context,
-                () -> loadCollection(foreignKeyValue, parentRoute, internalFormElement, list, header, context),
+                reload::run,
                 () -> {
-                });
-        dialog.open();
+                }).open();
     }
 }
