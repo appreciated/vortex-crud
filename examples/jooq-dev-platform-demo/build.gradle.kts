@@ -67,25 +67,25 @@ jooq {
                 forcedTypes {
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility"
-                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Visibilities"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility.class)"
                         includeExpression = "repository.visibility"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState"
-                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Issues"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState.class)"
                         includeExpression = "issue.state"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState"
-                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.PullRequests"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState.class)"
                         includeExpression = "pull_request.state"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority"
-                        converter = "com.github.appreciated.vortex_crud.demo.devplatform.enums.StateConverters.Priorities"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority.class)"
                         includeExpression = "issue.priority"
                         includeTypes = "VARCHAR"
                     }

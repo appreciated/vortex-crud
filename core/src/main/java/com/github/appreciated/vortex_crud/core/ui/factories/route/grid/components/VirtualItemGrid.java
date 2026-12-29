@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.grid.components;
 
+import com.vaadin.flow.shared.Registration;
+import com.vaadin.flow.component.DetachEvent;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
@@ -39,6 +41,7 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
     private int minWidth = 250;  // Minimum width in pixels
     private int maxWidth = 350;  // Maximum width in pixels
     private int currentNumberOfColumns = -1;
+    private Registration resizeListener;
 
     @SuppressWarnings("unchecked")
     public VirtualItemGrid( VortexCrudPathToRouteResolver routeResolver,
@@ -149,8 +152,15 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        attachEvent.getUI().getPage().addBrowserWindowResizeListener(e -> onBrowserWindowResize());
+        resizeListener = attachEvent.getUI().getPage().addBrowserWindowResizeListener(e -> onBrowserWindowResize());
         onBrowserWindowResize();
+    }
+
+    /** The page outlives this view and would keep it in memory through the listener. */
+    @Override
+    protected void onDetach(DetachEvent detachEvent) {
+        resizeListener.remove();
+        super.onDetach(detachEvent);
     }
 
     /**

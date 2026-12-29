@@ -3,8 +3,10 @@ package com.github.appreciated.vortex_crud.demo.projectmanagement;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.TaskRecord;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.WorkflowTransitionRecord;
+import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
@@ -34,6 +36,9 @@ class SmokeTest {
 
     @Autowired
     private ConfigurationI18nValidator i18nValidator;
+
+    @Autowired
+    private DSLContext dsl;
 
     @Test
     void contextLoads() {
@@ -114,5 +119,10 @@ class SmokeTest {
         var stored = (TaskRecord) tasks.getRecordById(task.getId());
         assertEquals("todo", stored.getStatus());
         assertEquals("Stale edit", stored.getTitle());
+    }
+
+    @Test
+    void readsTheStoredStatusOfProjects() {
+        assertEquals(List.of(ProjectStatus.ACTIVE), dsl.select(PROJECT.STATUS).from(PROJECT).where(PROJECT.CODE.eq("DEMO")).fetch(PROJECT.STATUS));
     }
 }

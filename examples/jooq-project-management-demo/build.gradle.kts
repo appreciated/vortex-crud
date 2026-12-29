@@ -60,25 +60,25 @@ jooq {
                 forcedTypes {
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus.class)"
                         includeExpression = "project.status"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType.class)"
                         includeExpression = "task.task_type"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintStatus"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintStatus.class)"
                         includeExpression = "sprint.status"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.Priority"
-                        converter = "org.jooq.impl.EnumConverter"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.Priority.class)"
                         includeExpression = ".*\\.priority"
                         includeTypes = "VARCHAR"
                     }

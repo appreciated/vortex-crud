@@ -10,7 +10,6 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -22,21 +21,17 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static com.github.appreciated.vortex_crud.charts.vegalite.Dashboard.*;
 
 public class DashboardView extends Div {
-    public DashboardView(VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> users,
+    public DashboardView(Integer userId,
                          VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> issueStore,
                          VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> prStore,
                          ReflectionService<TableField<?, ?>> fields) {
         addClassName("demo-dashboard");
         add(row("dashboard-header", new Div(new H1("Work overview"),
                 new Paragraph("Issues you reported or were assigned, and pull requests you opened."))));
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null) return;
-        var profiles = users.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, auth.getName(), 0, 1);
-        if (profiles.isEmpty()) {
+        if (userId == null) {
             add(new Paragraph("Your account has no local work yet."));
             return;
         }
-        var userId = fields.getId(profiles.getFirst());
         var assigned = issueStore.getRecordsFromTableWhereColumnEquals(ISSUE.ASSIGNEE_ID, userId, 0, Integer.MAX_VALUE);
         var authored = issueStore.getRecordsFromTableWhereColumnEquals(ISSUE.AUTHOR_ID, userId, 0, Integer.MAX_VALUE);
         var visibleIssues = new LinkedHashMap<Object, TableRecord<?>>();

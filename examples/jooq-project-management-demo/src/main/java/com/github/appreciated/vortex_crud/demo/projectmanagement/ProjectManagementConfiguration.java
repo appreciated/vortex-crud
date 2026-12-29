@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
@@ -28,18 +29,15 @@ import com.github.appreciated.vortex_crud.security.core.view.SignUpView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.data.validator.StringLengthValidator;
-import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tables.*;
@@ -49,9 +47,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
     private final DSLContext dsl;
     private final VortexCrudTransactions transactions;
+    private final CurrentUser currentUser;
 
-    public ProjectManagementConfiguration(DSLContext dsl, VortexCrudTransactions transactions) {
+    public ProjectManagementConfiguration(DSLContext dsl, VortexCrudTransactions transactions, CurrentUser currentUser) {
         this.dsl = dsl;
+        this.currentUser = currentUser;
         this.transactions = transactions;
     }
 
@@ -642,11 +642,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .searchField(TASK.TITLE)
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
                         .field(TASK.ASSIGNEE_ID)
-                        .valueProvider(() -> {
-                            String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-                            var users = usersStore.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, username, 0, 1);
-                            return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
-                        })
+                        .valueProvider(currentUser::id)
                         .build())
                 .form(taskForm)
                 .build());
@@ -669,11 +665,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(PROJECT.END_DATE, "route.projects.labels.end_date").build()))
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
                         .field(PROJECT.OWNER_ID)
-                        .valueProvider(() -> {
-                            String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-                            var users = usersStore.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, username, 0, 1);
-                            return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
-                        })
+                        .valueProvider(currentUser::id)
                         .build())
                 .form(projectForm)
                 .build());
@@ -817,14 +809,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
                 .hiddenInMenu(true)  // Only accessible via global action (app bar)
-                .entityFilterField(USERS.USERNAME)
-                .entityFilterValueProvider(() -> {
-                    // Get current user from security context
-                    VaadinServletRequest request = VaadinServletRequest.getCurrent();
-                    return request != null && request.getUserPrincipal() != null
-                            ? request.getUserPrincipal().getName()
-                            : null;
-                })
+                .entityFilterField(USERS.ID)
+                .entityFilterValueProvider(currentUser::id)
                 .titleField(USERS.USERNAME)
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").readOnly(true).build(),
@@ -924,6 +910,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
+                        .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
                         .readStatusField(NOTIFICATION.IS_READ)

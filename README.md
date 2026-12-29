@@ -196,7 +196,8 @@ Models that define the application's structure and behavior:
 
 - **DataStoreConfig**: The central configuration for mapping data to views.
 - **IdentityAndAccessManagement (IAM)**: Configuration for Role-Based Access Control (RBAC), defining Roles and permissions.
-- **NotificationPanelConfiguration**: Configuration for the global notification panel (bell icon), including message sources, timestamps, and read status management.
+- **NotificationPanelConfiguration**: Configuration for the global notification panel (bell icon), including message sources, timestamps, and read status management. With `userField`, users only see their own notifications.
+- **CurrentUser**: Bean with the ID of the signed-in user for callbacks, such as `.valueProvider(currentUser::id)` for a "my tasks" page or a hook that sets the author.
 - **Relationships**: Configuration support for OneToMany and ManyToMany relationships.
 - **Auditing & Versioning**: Configuration models only. Changes are not recorded yet (see the [roadmap](#entity-versioning)).
 
@@ -997,6 +998,11 @@ List, grid, Kanban, calendar, story map, tree grid and master-detail routes acce
 - **Query result caching**: Configurable cache layers
 - **Database index recommendations**: Analyze and suggest indexes
 - **Pagination optimization**: Efficient large dataset handling
+
+### Smaller Browser Bundle
+**Impact**: Medium | **Effort**: High
+
+Vaadin normally ships only the components that its scanner finds in the routes. It can't see the dynamic routes of Vortex CRUD, so applications have to set `optimizeBundle = false` and deliver every component to the browser, which slows down the first visit. Find another solution, such as deriving the used components from the configuration at build time.
 
 ### Lazy Loading UI
 - Lazy-loaded form sections (tabs, accordions)

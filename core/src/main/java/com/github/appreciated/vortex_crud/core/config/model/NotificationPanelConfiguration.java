@@ -23,6 +23,9 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
     @lombok.NonNull
     private DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig;
 
+    /** The ID of the user a notification is for. Without this field, everybody sees all notifications and marks them as read for everybody. */
+    private FieldType userField;
+
     @lombok.NonNull
     private FieldType messageField;
 
@@ -44,10 +47,6 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
 
     @Builder.Default
     private int limit = 20;
-
-    private FieldType filterField;
-
-    private Object filterValue;
 
     @Builder.Default
     @I18nKey

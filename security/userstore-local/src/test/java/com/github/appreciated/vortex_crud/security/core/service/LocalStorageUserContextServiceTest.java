@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.security.core.service;
 
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.mock.web.MockHttpServletRequest;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
@@ -26,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -345,4 +350,29 @@ class LocalStorageUserContextServiceTest {
         assertTrue(result.isEmpty(), "Should return empty set when no user is authenticated");
     }
 
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void userAndRolesAreLoadedOncePerRequestAndUser() {
+        when(configService.configuration()).thenReturn(application);
+        when(application.identityAndAccessManagement()).thenReturn(identityAndAccessManagement);
+        when(identityAndAccessManagement.dataStoreInstance()).thenReturn(dataStore);
+        when(identityAndAccessManagement.username()).thenReturn(usernameElement);
+        when(usernameElement.field()).thenReturn("username");
+        when(dataStore.getRecordsFromTableWhereColumnEquals(any(), any(), anyInt(), anyInt())).thenAnswer(call -> List.of(call.<Object>getArgument(1)));
+        when(identityAndAccessManagement.resolveRolesForEntity(any(), any()))
+                .thenAnswer(call -> (List) List.of(new SimpleGrantedAuthority("role of " + call.getArgument(1))));
+        try {
+            for (int request = 1; request <= 2; request++) {
+                RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+                for (String user : List.of("max", "anna", "max")) {
+                    SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, List.of()));
+                    assertEquals(Set.of("role of " + user), userContextService.currentUserRoles());
+                }
+                verify(dataStore, times(request)).getRecordsFromTableWhereColumnEquals("username", "max", 0, 1);
+                verify(identityAndAccessManagement, times(request)).resolveRolesForEntity(any(), eq("max"));
+            }
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+    }
 }

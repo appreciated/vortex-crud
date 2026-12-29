@@ -65,6 +65,13 @@ subprojects {
     }
     version = "1.0.0-SNAPSHOT"
 
+    // Without the path, :core and :security:core would both be core.jar and couldn't be packaged into one application
+    if (!project.path.startsWith(":examples:")) {
+        extensions.configure<BasePluginExtension> {
+            archivesName.set("vortex-crud" + project.path.replace(':', '-'))
+        }
+    }
+
     repositories {
         mavenCentral()
         maven("https://maven.vaadin.com/vaadin-prereleases")
@@ -91,6 +98,15 @@ subprojects {
 
     extensions.configure<JacocoPluginExtension> {
         toolVersion = libsCatalog.versions.jacoco.get()
+    }
+
+    // The Vaadin plugin adds this file only to the first module of a build. Without it, a jar starts in development mode and fails
+    tasks.withType<org.springframework.boot.gradle.tasks.bundling.BootJar>().configureEach {
+        from(layout.buildDirectory.file("cached-flow-build-info.json")) {
+            into("BOOT-INF/classes/META-INF/VAADIN/config")
+            rename { "flow-build-info.json" }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
     }
 
     tasks.withType<JacocoReport>().configureEach {

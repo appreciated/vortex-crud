@@ -81,7 +81,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 configService.configuration().notificationPanelConfiguration();
         if (notificationConfig != null) {
             NotificationPanel<ModelClass, FieldType> notificationPanel =
-                    new NotificationPanel<>(notificationConfig, reflectionService);
+                    new NotificationPanel<>(notificationConfig, reflectionService, permissionChecker);
             actionButtons.add(notificationPanel);
         }
 

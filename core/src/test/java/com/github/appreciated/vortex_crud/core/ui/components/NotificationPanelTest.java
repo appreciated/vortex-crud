@@ -1,5 +1,12 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
+import java.util.ArrayList;
 import com.github.appreciated.vortex_crud.core.config.model.NotificationPanelConfiguration;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.Component;
@@ -16,7 +23,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
 
 class NotificationPanelTest {
 
@@ -123,6 +129,52 @@ class NotificationPanelTest {
         assertNull(showAllBtn, "Show All button should NOT be present in popover");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void showsAndChangesOnlyTheNewestNotificationsOfTheCurrentUser() {
+        VortexCrudDataStore<String, Object> notifications = mock();
+        DataStoreConfig<Object, String, Object> dataStoreConfig = mock();
+        VortexCrudRbacPermissionChecker<Object, String, Object> permissionChecker = mock();
+        when(dataStoreConfig.dataStoreInstance()).thenReturn((VortexCrudDataStore) notifications);
+        when(config.dataStoreConfig()).thenReturn(dataStoreConfig);
+        when(config.userField()).thenReturn("userId");
+        when(config.limit()).thenReturn(2);
+        when(permissionChecker.currentUserEntity()).thenReturn("Max");
+        when(reflection.getId("Max")).thenReturn(7);
+        when(notifications.countWhereFiltersEqual(argThat(NotificationPanelTest::onlyUserSeven))).thenReturn(5);
+        when(notifications.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(isNull(), isNull(),
+                argThat(NotificationPanelTest::onlyUserSeven), eq("timestamp"), eq(3), eq(2))).thenReturn(List.of("older", "newest"));
+        when(reflection.getValue(any(), eq("read"))).thenReturn(false);
+        when(reflection.getString(any(), eq("message"))).thenAnswer(call -> call.getArgument(0));
+        List<Object> shown = new ArrayList<>();
+        panel = new NotificationPanel<>(config, reflection, permissionChecker) {
+            @Override
+            public String getTranslation(String key, Object... params) {
+                return key;
+            }
+
+            @Override
+            public void setData(List<Object> items) {
+                shown.addAll(items);
+                super.setData(items);
+            }
+        };
+
+        panel.refresh();
+        assertEquals(List.of("newest", "older"), shown);
+        findMarkReadButton(panel).click();
+        verify(notifications, times(2)).updateRecordById(any());
+
+        when(permissionChecker.currentUserEntity()).thenReturn(null);
+        shown.clear();
+        panel.refresh();
+        assertEquals(List.of(), shown);
+    }
+
+    private static boolean onlyUserSeven(List<RouteFilter<String>> filters) {
+        return filters != null && filters.size() == 1 && "userId".equals(filters.getFirst().field()) && Integer.valueOf(7).equals(filters.getFirst().value());
+    }
+
     private Button findBellButton(NotificationPanel panel) {
         return (Button) panel.getChildren()
                 .filter(c -> c instanceof Button)
@@ -177,7 +229,7 @@ class NotificationPanelTest {
 
     private static class TestNotificationPanel extends NotificationPanel<Object, String> {
         public TestNotificationPanel(NotificationPanelConfiguration<Object, String, ?> config, ReflectionService<String> reflection) {
-            super(config, reflection);
+            super(config, reflection, null);
         }
 
         @Override

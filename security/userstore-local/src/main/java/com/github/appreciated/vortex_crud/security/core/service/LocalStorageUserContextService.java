@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.security.core.service;
 
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.RequestAttributes;
+import java.util.function.Supplier;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -112,6 +115,10 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return null;
         }
 
+        return oncePerRequest("user." + currentUsername, () -> loadUser(iam, currentUsername));
+    }
+
+    private Object loadUser(IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> iam, String currentUsername) {
         try {
             VortexCrudDataStore<FieldType, Object> dataStore =
                     (VortexCrudDataStore<FieldType, Object>) iam.dataStoreInstance();
@@ -141,9 +148,28 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
             return Collections.emptySet();
         }
 
-        return resolveRolesForEntity(userEntity).stream()
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return oncePerRequest("roles." + username, () -> resolveRolesForEntity(userEntity).stream()
                 .map(SimpleGrantedAuthority::getAuthority)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toSet()));
+    }
+
+    /** Permissions are checked for every field. Without a request, such as in background tasks, nothing is kept. */
+    @SuppressWarnings("unchecked")
+    private static <T> T oncePerRequest(String key, Supplier<T> loader) {
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        if (request == null) {
+            return loader.get();
+        }
+        String attribute = LocalStorageUserContextService.class.getName() + "." + key;
+        T value = (T) request.getAttribute(attribute, RequestAttributes.SCOPE_REQUEST);
+        if (value == null) {
+            value = loader.get();
+            if (value != null) {
+                request.setAttribute(attribute, value, RequestAttributes.SCOPE_REQUEST);
+            }
+        }
+        return value;
     }
 
     private IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> getIdentityAndAccessManagement() {

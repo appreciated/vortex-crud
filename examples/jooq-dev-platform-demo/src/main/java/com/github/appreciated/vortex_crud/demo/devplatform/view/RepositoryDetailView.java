@@ -17,10 +17,8 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import org.jooq.DSLContext;
 import org.jooq.TableRecord;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.File;
-import java.util.Objects;
 import java.util.List;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
@@ -30,10 +28,12 @@ public class RepositoryDetailView extends VerticalLayout {
     private final RepositoryRecord repository;
     private final DSLContext dsl;
     private final GitService gitService;
+    private final Integer userId;
     private Span starCount;
     private Button starButton;
 
-    public RepositoryDetailView(RepositoryRecord repository, DSLContext dsl, GitService gitService) {
+    public RepositoryDetailView(RepositoryRecord repository, DSLContext dsl, GitService gitService, Integer userId) {
+        this.userId = userId;
         this.repository = repository;
         this.dsl = dsl;
         this.gitService = gitService;
@@ -128,12 +128,9 @@ public class RepositoryDetailView extends VerticalLayout {
     }
 
     private void updateStarButtonState() {
-        String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-        var users = dsl.selectFrom(USERS).where(USERS.USERNAME.eq(username)).fetch();
-        if (!users.isEmpty()) {
-            var user = users.get(0);
+        if (userId != null) {
             var existingStar = dsl.selectFrom(REPOSITORY_STAR)
-                    .where(REPOSITORY_STAR.USER_ID.eq(user.getId()))
+                    .where(REPOSITORY_STAR.USER_ID.eq(userId))
                     .and(REPOSITORY_STAR.REPOSITORY_ID.eq(repository.getId()))
                     .fetchOne();
 
@@ -150,11 +147,7 @@ public class RepositoryDetailView extends VerticalLayout {
     }
 
     private void toggleStar() {
-        String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-        var users = dsl.selectFrom(USERS).where(USERS.USERNAME.eq(username)).fetch();
-        if (!users.isEmpty()) {
-            var user = users.get(0);
-            Integer userId = user.getId();
+        if (userId != null) {
             Integer repoId = repository.getId();
 
             var existingStar = dsl.selectFrom(REPOSITORY_STAR)

@@ -131,18 +131,12 @@ public class JoinTableRoleResolutionStrategy<FieldType> implements RoleResolutio
                     1000
             );
 
-            // Extract role IDs and fetch corresponding role names
-            return userRoleRecords.stream()
+            List<String> roleIds = userRoleRecords.stream()
                     .map(userRoleRecord -> reflectionService.getValue(userRoleRecord, userRolesRoleIdField))
                     .filter(Objects::nonNull)
-                    .map(roleId -> {
-                        try {
-                            return rolesDataStore.getRecordById(roleId);
-                        } catch (Exception e) {
-                            return null;
-                        }
-                    })
-                    .filter(Objects::nonNull)
+                    .map(Object::toString)
+                    .toList();
+            return rolesDataStore.getRecordsFromTableWhereColumnIn(rolesDataStore.getIdField(), roleIds, 0, 1000).stream()
                     .map(roleRecord -> reflectionService.getValue(roleRecord, rolesNameField))
                     .filter(Objects::nonNull)
                     .map(Object::toString)

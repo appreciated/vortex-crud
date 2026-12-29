@@ -20,6 +20,9 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Use `VortexCrudTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
+- Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
+- The configuration is built once at startup. Put everything that depends on the user or the time into callbacks.
+- With jOOQ, use `LowerCaseEnumConverter` for enums that the database stores in lower case. jOOQ's `EnumConverter` reads such values as empty.
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. `hiddenInMenu` only controls navigation visibility.
 
@@ -143,6 +146,7 @@ sh ./gradlew check                                       # Everything, including
 sh ./gradlew check -PrunUiTests=false                    # Without the browser tests of jpa, jooq and security
 sh ./gradlew :jooq:test --tests '*JooqGridTest'          # One test class
 sh ./gradlew :examples:jooq-dev-platform-demo:bootRun    # Run an example
+sh ./gradlew :examples:jooq-dev-platform-demo:bootJar    # Package it as build/libs/*.jar in production mode
 ```
 
 The examples run Liquibase and the jOOQ code generation before compiling. Never edit generated classes. Add a changeset to `src/main/resources/db/changelog/V1.sql` instead; changing one that already ran makes Liquibase fail on existing local databases.

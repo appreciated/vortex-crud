@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -32,7 +33,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.data.validator.StringLengthValidator;
-import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -76,9 +76,11 @@ import static io.github.dr0idbot.vlucide.LucideIcon.USER;
 public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
 
     private final DSLContext dsl;
+    private final CurrentUser currentUser;
 
-    public ExampleJooqConfiguration(DSLContext dsl) {
+    public ExampleJooqConfiguration(DSLContext dsl, CurrentUser currentUser) {
         this.dsl = dsl;
+        this.currentUser = currentUser;
     }
 
     @Override
@@ -443,14 +445,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .iconFactory(USER::create)
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
-                .entityFilterField(USERS.USERNAME)
-                .entityFilterValueProvider(() -> {
-                    // Get current user from security context
-                    VaadinServletRequest request = VaadinServletRequest.getCurrent();
-                    return request != null && request.getUserPrincipal() != null
-                            ? request.getUserPrincipal().getName()
-                            : null;
-                })
+                .entityFilterField(USERS.ID)
+                .entityFilterValueProvider(currentUser::id)
                 .titleField(USERS.USERNAME)
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build(),

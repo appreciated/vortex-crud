@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import jakarta.annotation.Nullable;
+import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.config.model.NotificationPanelConfiguration;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.AttachEvent;
@@ -36,7 +41,7 @@ import java.util.List;
  * <p>Features:</p>
  * <ul>
  *   <li>Queries notifications from a configured VortexCrudDataStore</li>
- *   <li>Supports filtering by user or other criteria</li>
+ *   <li>Shows the newest notifications of the current user</li>
  *   <li>Displays user avatars and timestamps</li>
  *   <li>Mark all notifications as read functionality</li>
  *   <li>Fully internationalized with i18n keys</li>
@@ -49,6 +54,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
 
     private final ReflectionService<FieldType> reflection;
     private final NotificationPanelConfiguration<ModelClass, FieldType, ?> config;
+    private final VortexCrudRbacPermissionChecker<?, ?, ?> permissionChecker;
 
     private final MessageList unreadList = new MessageList();
     private final MessageList allList = new MessageList();
@@ -58,9 +64,11 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     private Button markReadBtn;
 
     public NotificationPanel(NotificationPanelConfiguration<ModelClass, FieldType, ?> config,
-                             ReflectionService<FieldType> reflection) {
+                             ReflectionService<FieldType> reflection,
+                             @Nullable VortexCrudRbacPermissionChecker<?, ?, ?> permissionChecker) {
         this.config = config;
         this.reflection = reflection;
+        this.permissionChecker = permissionChecker;
         buildUI();
     }
 
@@ -173,9 +181,22 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     public void refresh() {
         var dataStore = config.dataStoreConfig().dataStoreInstance();
         if (dataStore != null) {
-            List<ModelClass> items = dataStore.getRecordsFromTable(0, config.limit());
-            setData(items != null ? items : List.of());
+            setData(newestNotifications(dataStore));
         }
+    }
+
+    private List<ModelClass> newestNotifications(VortexCrudDataStore<FieldType, ModelClass> dataStore) {
+        List<RouteFilter<FieldType>> filters = List.of();
+        if (config.userField() != null) {
+            Object user = permissionChecker == null ? null : permissionChecker.currentUserEntity();
+            if (user == null) {
+                return List.of();
+            }
+            filters = List.of(new StaticRouteFilter<>(config.userField(), reflection.getId(user)));
+        }
+        int offset = Math.max(0, dataStore.countWhereFiltersEqual(filters) - config.limit());
+        return dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(
+                null, null, filters, config.timestampField(), offset, config.limit()).reversed();
     }
 
     private void markAllRead() {
@@ -183,12 +204,9 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         if (dataStore == null || config.readStatusField() == null) return;
 
         try {
-            List<ModelClass> items = dataStore.getRecordsFromTable(0, config.limit());
-            if (items == null) return;
-
             Object readValue = config.readStatusValueForRead();
 
-            for (ModelClass entity : items) {
+            for (ModelClass entity : newestNotifications(dataStore)) {
                 if (isUnread(entity)) {
                     reflection.setValue(entity, config.readStatusField(), readValue);
                     dataStore.updateRecordById(entity);

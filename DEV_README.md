@@ -34,8 +34,9 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 # Run an example application
 ./gradlew :examples:jooq-dev-platform-demo:bootRun
 
-# Build a production Vaadin bundle
-./gradlew :examples:jpa-sqlite-example:bootJar -Pvaadin.productionMode=true
+# Package an example in production mode and run it. The database and uploaded files are in the folder you start it from
+./gradlew :examples:jpa-sqlite-example:bootJar
+(cd examples/jpa-sqlite-example && java -jar build/libs/jpa-sqlite-example-1.0.0-SNAPSHOT.jar)
 
 # Generate aggregated JaCoCo coverage report
 ./gradlew testCodeCoverageReport

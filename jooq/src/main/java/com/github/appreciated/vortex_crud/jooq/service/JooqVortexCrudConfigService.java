@@ -12,18 +12,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class JooqVortexCrudConfigService implements VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
 
-    private final VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configurationProvider;
+    private final Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configuration;
 
     @Autowired
     public JooqVortexCrudConfigService(VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configurationProvider) {
-        this.configurationProvider = configurationProvider;
+        configuration = configurationProvider.get();
     }
 
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configuration() {
-        return configurationProvider.get();
+        return configuration;
     }
 
     public String applicationName() {
-        return configurationProvider.get().applicationName();
+        return configuration.applicationName();
     }
 }

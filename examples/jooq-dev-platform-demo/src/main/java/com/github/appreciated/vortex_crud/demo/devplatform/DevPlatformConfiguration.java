@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import org.jooq.UpdatableRecord;
 import org.jooq.Condition;
@@ -45,14 +46,12 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.validator.StringLengthValidator;
-import com.vaadin.flow.server.VaadinServletRequest;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -71,6 +70,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     private final GitService gitService;
     private final PipelineExecutionService pipelineExecutionService;
     private final VortexCrudTransactions transactions;
+    private final CurrentUser currentUser;
     private final boolean keycloakLogin;
     private final boolean s3Enabled;
     private final String s3Endpoint;
@@ -84,6 +84,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
             GitService gitService,
             PipelineExecutionService pipelineExecutionService,
             VortexCrudTransactions transactions,
+            CurrentUser currentUser,
             Environment environment,
             @Value("${devplatform.s3.enabled:false}") boolean s3Enabled,
             @Value("${devplatform.s3.endpoint:http://localhost:9000}") String s3Endpoint,
@@ -95,6 +96,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         this.gitService = gitService;
         this.pipelineExecutionService = pipelineExecutionService;
         this.transactions = transactions;
+        this.currentUser = currentUser;
         this.keycloakLogin = environment.matchesProfiles("keycloak");
         this.s3Enabled = s3Enabled;
         this.s3Endpoint = s3Endpoint;
@@ -117,7 +119,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         // Data Stores
         JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl, DataStoreHooks.<UsersRecord>builder()
                 .beforeUpdate(user -> {
-                    if (Boolean.TRUE.equals(user.getDisabled()) && user.getId().equals(currentUserId())) {
+                    if (Boolean.TRUE.equals(user.getDisabled()) && user.getId().equals(currentUser.id())) {
                         throw HookValidationException.forFieldKey(USERS.DISABLED, "route.users.errors.disable-self");
                     }
                 })
@@ -249,7 +251,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         DataStoreHooks<UserSshKeyRecord> sshKeyHooks = DataStoreHooks.<UserSshKeyRecord>builder()
                 .beforeCreate(record -> {
-                    record.setUserId(currentUserId());
+                    record.setUserId(currentUser.id());
                     validateAndFingerprintSshKey(record);
                 })
                 .beforeUpdate(record -> validateAndFingerprintSshKey(record))
@@ -1049,7 +1051,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .title("route.dashboard.title")
                         .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
                 .defaultRoute(true)
-                .section((context, query) -> new DashboardView(usersConfig.dataStoreInstance(), issueConfig.dataStoreInstance(),
+                .section((context, query) -> new DashboardView(currentUser.id(), issueConfig.dataStoreInstance(),
                         pullRequestConfig.dataStoreInstance(), context.reflectionService()))
                 .build());
 
@@ -1070,7 +1072,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .writeRoles(List.of("admin", "write")) // Repo permission values
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(repositoryConfig)
-                        .viewFactory(new RepositoryDetailViewFactory(dsl, gitService))
+                        .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser))
                         .title("route.repositories.title")
                         .routes(Map.of(
                                 "issues", repositoryIssuesRoute,
@@ -1087,11 +1089,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .componentFactory(() -> new Button(LucideIcon.STAR.create()))
                                 .handler(context -> {
                                     TableRecord<?> repo = context.getFirstSelectedEntity();
-                                    String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-                                    var users = usersStore.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, username, 0, 1);
-                                    if (!users.isEmpty()) {
-                                        var user = (TableRecord<?>) users.get(0);
-                                        Integer userId = user.get(USERS.ID);
+                                    Integer userId = currentUser.id();
+                                    if (userId != null) {
                                         Integer repoId = repo.get(REPOSITORY.ID);
 
                                         var existingStar = dsl.selectFrom(REPOSITORY_STAR)
@@ -1128,11 +1127,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .searchField(ISSUE.TITLE)
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
                         .field(ISSUE.ASSIGNEE_ID)
-                        .valueProvider(() -> {
-                            String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-                            var users = usersStore.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, username, 0, 1);
-                            return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
-                        })
+                        .valueProvider(currentUser::id)
                         .build())
                 .form(issueForm)
                 .build());
@@ -1149,11 +1144,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PULL_REQUEST.TARGET_BRANCH, "route.pull-requests.labels.target_branch").build()))
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
                         .field(PULL_REQUEST.AUTHOR_ID)
-                        .valueProvider(() -> {
-                            String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-                            var users = usersStore.getRecordsFromTableWhereColumnEquals(USERS.USERNAME, username, 0, 1);
-                            return !users.isEmpty() ? users.getFirst().get(USERS.ID) : null;
-                        })
+                        .valueProvider(currentUser::id)
                         .build())
                 .form(pullRequestForm)
                 .build());
@@ -1281,14 +1272,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
                 .hiddenInMenu(true)  // Only accessible via global action (app bar)
-                .entityFilterField(USERS.USERNAME)
-                .entityFilterValueProvider(() -> {
-                    // Get current user from security context
-                    VaadinServletRequest request = VaadinServletRequest.getCurrent();
-                    return request != null && request.getUserPrincipal() != null
-                            ? request.getUserPrincipal().getName()
-                            : null;
-                })
+                .entityFilterField(USERS.ID)
+                .entityFilterValueProvider(currentUser::id)
                 .titleField(USERS.USERNAME)
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").readOnly(true).build(),
@@ -1455,6 +1440,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
+                        .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
                         .readStatusField(NOTIFICATION.IS_READ)
@@ -1490,7 +1476,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     /** Otherwise nobody could see a new private repository without an organization. */
     private void completeNewRepository(RepositoryRecord repository) {
         if (repository.getOwnerId() == null) {
-            repository.setOwnerId(currentUserId());
+            repository.setOwnerId(currentUser.id());
         }
     }
 
@@ -1510,18 +1496,13 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         });
     }
 
-    private Integer currentUserId() {
-        var user = SecurityContextHolder.getContext().getAuthentication();
-        return user == null ? null : dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(user.getName())).fetchOne(USERS.ID);
-    }
-
     private void completeNewIssue(IssueRecord issue) {
         if (issue.getIssueNumber() == null) {
             issue.setIssueNumber(dsl.select(coalesce(max(ISSUE.ISSUE_NUMBER), 0).plus(1)).from(ISSUE)
                     .where(ISSUE.REPOSITORY_ID.eq(issue.getRepositoryId())).fetchSingle().value1());
         }
         if (issue.getAuthorId() == null) {
-            issue.setAuthorId(currentUserId());
+            issue.setAuthorId(currentUser.id());
         }
         if (issue.getState() == null) {
             issue.setState(IssueState.OPEN);

@@ -552,6 +552,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
+                        .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
                         .readStatusField(NOTIFICATION.IS_READ)

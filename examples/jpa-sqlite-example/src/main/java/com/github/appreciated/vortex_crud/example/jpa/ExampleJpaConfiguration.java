@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jpa;
 
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextAreaField;
@@ -30,7 +31,6 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.server.VaadinServletRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 
@@ -70,6 +70,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
     private final DocumentRepository documentRepository;
     private final JpaFieldAnnotationRegistryService annotationRegistryService;
     private final JpaFieldService fieldService;
+    private final CurrentUser currentUser;
 
     // Marker key for custom data store - cast required due to type erasure
     @SuppressWarnings("unchecked")
@@ -95,8 +96,10 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
             VideoRepository videoRepository,
             DocumentRepository documentRepository,
             JpaFieldAnnotationRegistryService annotationRegistryService,
-            JpaFieldService fieldService
+            JpaFieldService fieldService,
+            CurrentUser currentUser
     ) {
+        this.currentUser = currentUser;
         this.imageRepository = imageRepository;
         this.projectRepository = projectRepository;
         this.projectTagRepository = projectTagRepository;
@@ -389,14 +392,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .iconFactory(USER::create)
                 .dataStoreConfig(userConfig)
                 .title("route.profile.title")
-                .entityFilterField("username")
-                .entityFilterValueProvider(() -> {
-                    // Get current user from security context
-                    VaadinServletRequest request = VaadinServletRequest.getCurrent();
-                    return request != null && request.getUserPrincipal() != null
-                            ? request.getUserPrincipal().getName()
-                            : null;
-                })
+                .entityFilterField("id")
+                .entityFilterValueProvider(currentUser::id)
                 .titleField("username")
                 .fields(List.of(
                         JpaFormElement.builder("username", "route.profile.labels.username").build(),

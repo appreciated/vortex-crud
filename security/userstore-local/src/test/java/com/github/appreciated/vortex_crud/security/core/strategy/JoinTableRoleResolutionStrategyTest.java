@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.strategy;
 
+import static org.mockito.ArgumentMatchers.any;
 import java.util.List;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -140,5 +141,22 @@ class JoinTableRoleResolutionStrategyTest {
         assertThrows(IllegalStateException.class,
                 () -> withRoles.insertUserWithRole(reflectionService, userDataStore, user, "viewer"));
         verifyNoInteractions(userDataStore);
+    }
+
+    @Test
+    void globalRolesAreLoadedTogether() {
+        VortexCrudDataStore<String, Object> rolesDataStore = mock();
+        when(reflectionService.getValue("max", "id")).thenReturn(1);
+        when(joinDataStore.getRecordsFromTableWhereColumnEquals("userId", 1, 0, 1000)).thenReturn(List.of("first", "second"));
+        when(reflectionService.getValue("first", "roleId")).thenReturn(10);
+        when(reflectionService.getValue("second", "roleId")).thenReturn(20);
+        when(rolesDataStore.getIdField()).thenReturn("roles.id");
+        when(rolesDataStore.getRecordsFromTableWhereColumnIn("roles.id", List.of("10", "20"), 0, 1000)).thenReturn(List.of("admin record", "viewer record"));
+        when(reflectionService.getValue("admin record", "name")).thenReturn("admin");
+        when(reflectionService.getValue("viewer record", "name")).thenReturn("viewer");
+        var withRoles = new JoinTableRoleResolutionStrategy<>(joinDataStore, rolesDataStore, "userId", "roleId", "name", "id");
+
+        assertEquals(List.of("admin", "viewer"), withRoles.resolveRoles(reflectionService, "max", null).stream().map(GrantedAuthority::getAuthority).toList());
+        verify(rolesDataStore, never()).getRecordById(any());
     }
 }
