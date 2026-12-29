@@ -20,12 +20,6 @@ public class BigDecimalNumberFieldFactory<ModelClass, FieldType, RepositoryType>
 
     @NoCoverage
     @Override
-    public Collection<String> getValidDatabaseTypesForExpectedType() {
-        return List.of("NUMERIC", "DECIMAL");
-    }
-
-    @NoCoverage
-    @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
         return List.of(BigDecimal.class);
     }

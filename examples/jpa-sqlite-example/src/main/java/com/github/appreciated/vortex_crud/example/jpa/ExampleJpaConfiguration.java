@@ -175,7 +175,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .children(List.of("commentText"))
                 .emptyMessage("route.tasks.labels.comments-empty-message")
                 .form(JpaFormRoute.builder()
-                        .titleField("name")
+                        .titleField("commentText")
                         .fields(List.of(
                                 JpaFormElement.builder("commentText", "route.tasks.labels.comment").build()
                         ))

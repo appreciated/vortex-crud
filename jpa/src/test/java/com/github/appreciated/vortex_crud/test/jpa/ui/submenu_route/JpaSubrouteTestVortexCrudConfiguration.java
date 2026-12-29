@@ -3,10 +3,8 @@ package com.github.appreciated.vortex_crud.test.jpa.ui.submenu_route;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
-import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
-import com.github.appreciated.vortex_crud.core.file_provider.LocalImageResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_crud.jpa.service.config.JpaRepositoryDataStore;
@@ -41,19 +39,13 @@ public class JpaSubrouteTestVortexCrudConfiguration implements VortexCrudConfigu
         var taskConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
                         .fields(Map.of(
                                 "id", NumericIdField.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder().build(),
-                                "title", TextField.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder().build(),
-                                "url", ImageField.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
-                                        .resourceProvider(new LocalImageResourceProvider())
-                                        .build()
+                                "title", TextField.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder().build()
                         ))
                         .build();
 
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> taskForm = JpaFormRoute.builder()
                 .titleField("title")
-                .fields(List.of(
-                        JpaFormElement.builder("title", "route.tasks.labels.title").build(),
-                        JpaFormElement.builder("url", "route.tasks.labels.image").build()
-                ))
+                .fields(List.of(JpaFormElement.builder("title", "route.tasks.labels.title").build()))
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();

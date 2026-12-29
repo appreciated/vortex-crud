@@ -43,7 +43,6 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return false;
         }
 
-        // Check if the user is authenticated and not anonymous
         return auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal());
     }
 
@@ -89,10 +88,8 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return false;
         }
 
-        // Get write roles from resource, or use defaults if not specified
         List<String> writeRoles = resource.writeRoles();
         if (writeRoles == null || writeRoles.isEmpty()) {
-            // Use default write roles from IdentityAndAccessManagement
             IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> iam = null;
             if (configService.configuration() != null) {
                 iam = configService.configuration().identityAndAccessManagement();
@@ -107,13 +104,11 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return false;
         }
 
-        // Get current user's roles (with context)
         Set<String> userRoles = getCurrentUserRoles(context);
         if (userRoles.isEmpty()) {
             return false;
         }
 
-        // Check if user has any of the required write roles
         return userRoles.stream().anyMatch(writeRoles::contains);
     }
 
@@ -123,7 +118,6 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return false;
         }
 
-        // Get write roles and read-only roles from resource, or use defaults if not specified
         List<String> writeRoles = resource.writeRoles();
         List<String> readOnlyRoles = resource.readOnlyRoles();
 
@@ -132,7 +126,6 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             iam = configService.configuration().identityAndAccessManagement();
         }
 
-        // Use default roles if not specified
         if ((writeRoles == null || writeRoles.isEmpty()) && iam != null) {
             writeRoles = iam.defaultWriteRoles();
         }
@@ -148,13 +141,11 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return false;
         }
 
-        // Get current user's roles (Global)
         Set<String> userRoles = getCurrentUserRoles();
         if (userRoles.isEmpty()) {
             return false;
         }
 
-        // User has read access if they have either write access OR read-only access
         boolean hasWriteAccess = hasWriteRoles && userRoles.stream().anyMatch(writeRoles::contains);
         boolean hasReadAccess = hasReadOnlyRoles && userRoles.stream().anyMatch(readOnlyRoles::contains);
 
@@ -172,18 +163,15 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             return FieldAccessLevel.NONE;
         }
 
-        // First check if user has access to the route at all
         if (!hasUserReadAccessToRoute(route)) {
             return FieldAccessLevel.NONE;
         }
 
-        // Get current user's roles (Global)
         Set<String> userRoles = getCurrentUserRoles();
         if (userRoles.isEmpty()) {
             return FieldAccessLevel.NONE;
         }
 
-        // Check field-level permissions
         List<String> fieldWriteRoles = field.writeRoles();
         List<String> fieldReadOnlyRoles = field.readOnlyRoles();
 
@@ -203,14 +191,12 @@ public class LocalStorageVortexCrudRbacPermissionChecker<ModelClass, FieldType, 
             }
         }
 
-        // Check if user has write access to the field
         boolean hasFieldWriteAccess = hasFieldWriteRoles && userRoles.stream().anyMatch(fieldWriteRoles::contains);
         if (hasFieldWriteAccess) {
             // Also verify user has write access to the route
             return hasUserWriteAccessToRoute(route) ? FieldAccessLevel.WRITE : FieldAccessLevel.READ_ONLY;
         }
 
-        // Check if user has read-only access to the field
         boolean hasFieldReadAccess = hasFieldReadOnlyRoles && userRoles.stream().anyMatch(fieldReadOnlyRoles::contains);
         if (hasFieldReadAccess) {
             return FieldAccessLevel.READ_ONLY;

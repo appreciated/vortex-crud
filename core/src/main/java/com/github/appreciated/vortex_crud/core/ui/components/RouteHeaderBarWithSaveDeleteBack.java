@@ -11,7 +11,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -25,7 +24,6 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CE
  */
 public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
-    private final List<ActionComponentBinding<?, ?>> actionBindings = new ArrayList<>();
 
     public RouteHeaderBarWithSaveDeleteBack(boolean isWrapped,
                                             boolean creationMode,
@@ -50,7 +48,6 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
             add(back);
         }
 
-        // Add the form and buttons to the layout
         add(titleComponent);
         if (onAdd != null) {
             Button add = new Button(getTranslation("button.create.title"), onAdd);
@@ -65,7 +62,6 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         }
 
         if (!creationMode && onDelete != null) {
-            // Generic Delete button
             Button delete = new Button(getTranslation("button.delete.title"), onDelete);
             delete.addThemeVariants(LUMO_ERROR);
             add(delete);
@@ -121,25 +117,18 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                 continue;
             }
 
-            // Create the component using the factory
             Component component = action.componentFactory().get();
 
-            // Register click listener if component supports clicking
             if (component instanceof ClickNotifier) {
                 ((ClickNotifier<?>) component).addClickListener(event -> {
                     contextProvider.accept(context -> run(action, context));
                 });
             }
 
-            // Store binding for enablement updates
-            ActionComponentBinding<FieldType, ModelClass> binding =
-                    new ActionComponentBinding<>(action, component);
-            actionBindings.add(binding);
+            if (component instanceof HasEnabled hasEnabled) {
+                contextProvider.accept(context -> hasEnabled.setEnabled(action.isEnabled(context)));
+            }
 
-            // Set initial enabled state
-            contextProvider.accept(context -> updateComponentEnabledState(binding, context));
-
-            // Add to layout
             add(component);
         }
     }
@@ -153,43 +142,4 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         }
     }
 
-    /**
-     * Updates the enabled state of all action components based on current context.
-     * Call this method when the selection state changes.
-     *
-     * @param context The current action context
-     * @param <FieldType> The type used to identify fields
-     * @param <ModelClass> The type of entity
-     */
-    public <FieldType, ModelClass> void updateActionStates(RouteActionContext<FieldType, ModelClass> context) {
-        for (ActionComponentBinding<?, ?> binding : actionBindings) {
-            @SuppressWarnings("unchecked")
-            ActionComponentBinding<FieldType, ModelClass> typedBinding =
-                    (ActionComponentBinding<FieldType, ModelClass>) binding;
-            updateComponentEnabledState(typedBinding, context);
-        }
-    }
-
-    private <FieldType, ModelClass> void updateComponentEnabledState(
-            ActionComponentBinding<FieldType, ModelClass> binding,
-            RouteActionContext<FieldType, ModelClass> context) {
-
-        if (binding.component instanceof HasEnabled) {
-            boolean enabled = binding.action.isEnabled(context);
-            ((HasEnabled) binding.component).setEnabled(enabled);
-        }
-    }
-
-    /**
-     * Internal class to bind actions to their components for state management
-     */
-    private static class ActionComponentBinding<FieldType, ModelClass> {
-        final RouteAction<FieldType, ModelClass> action;
-        final Component component;
-
-        ActionComponentBinding(RouteAction<FieldType, ModelClass> action, Component component) {
-            this.action = action;
-            this.component = component;
-        }
-    }
 }

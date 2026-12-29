@@ -33,13 +33,11 @@ public class FileHasValue extends CustomField<String> {
     public FileHasValue(VortexCrudResourceProvider resourceProvider) {
         this.resourceProvider = resourceProvider;
 
-        // Filename display
         filenameLabel = new Span();
         filenameLabel.getStyle()
                 .set("font-weight", "500")
                 .set("color", "var(--lumo-body-text-color)");
 
-        // Download link/button
         downloadLink = new Anchor();
         downloadLink.getElement().setAttribute("download", true);
         downloadLink.setTarget("_blank");
@@ -71,7 +69,6 @@ public class FileHasValue extends CustomField<String> {
                 .set("background", "var(--lumo-contrast-5pct)")
                 .set("min-width", "300px");
 
-        // Upload handler
         UploadHandler handler = resourceProvider.createUploadHandler(this::setFileFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);

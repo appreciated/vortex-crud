@@ -75,7 +75,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         this.repository = (JpaRepository<ModelClass, Object>) repository;
         this.repositoryModelClass = getEntityClass(repository);
         this.jpaFieldAnnotationRegistryService = jpaFieldAnnotationRegistryService;
-        this.hooks = hooks; // Hooks are now optional
+        this.hooks = hooks;
         this.fields = getModelFields();
         this.idField = findIdField(repositoryModelClass);
     }
@@ -135,7 +135,6 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         }
 
         if (id != null) {
-            // Fetch the current state of the entity
             Optional<ModelClass> existingEntityOpt = repository.findById(id);
             if (existingEntityOpt.isPresent()) {
                 if (visibleRecords != null && getRecordById(id) == null) {
@@ -143,10 +142,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                 }
                 ModelClass existingEntity = existingEntityOpt.get();
 
-                // Update only non-relationship fields
                 for (java.lang.reflect.Field field : repositoryModelClass.getDeclaredFields()) {
                     field.setAccessible(true);
-                    // Skip ManyToMany and OneToMany fields
                     if (field.isAnnotationPresent(jakarta.persistence.ManyToMany.class) ||
                         field.isAnnotationPresent(jakarta.persistence.OneToMany.class)) {
                         try {
@@ -249,7 +246,6 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             java.lang.reflect.Field field = requireField(filterField);
             field.setAccessible(true);
             if (filterValue != null) {
-                // Convert filterValue to the appropriate type if needed
                 Object convertedValue = convertToFieldType(filterValue, field.getType());
                 field.set(probe, convertedValue);
             }
@@ -274,12 +270,10 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return null;
         }
 
-        // If the value is already of the target type, return it
         if (targetType.isInstance(value)) {
             return value;
         }
 
-        // Handle common type conversions
         if (targetType == String.class) {
             return value.toString();
         } else if (targetType == Integer.class || targetType == int.class) {
@@ -308,14 +302,11 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         // and the value is a primitive or String, create an entity instance with its ID set
         if (targetType.isAnnotationPresent(jakarta.persistence.Entity.class)) {
             try {
-                // Create a new instance of the entity
                 Object entity = targetType.getDeclaredConstructor().newInstance();
 
-                // Find the ID field
                 java.lang.reflect.Field idField = findIdField(targetType);
                 if (idField != null) {
                     idField.setAccessible(true);
-                    // Convert the value to the ID field's type and set it
                     Object convertedId = convertToFieldType(value, idField.getType());
                     idField.set(entity, convertedId);
                     return entity;
@@ -334,10 +325,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             }
         } catch (NoSuchMethodException | InstantiationException | IllegalAccessException |
                  InvocationTargetException e) {
-            // Ignore and try other methods
         }
 
-        // If all else fails, return the original value and hope for the best
         return value;
     }
 
@@ -389,7 +378,6 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             java.lang.reflect.Field idField = findIdField(repositoryModelClass);
             if (idField != null) {
                 idField.setAccessible(true);
-                // Set the ID on the entity
                 idField.set(entity, convertToFieldType(id, idField.getType()));
             }
         } catch (IllegalAccessException e) {

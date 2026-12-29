@@ -19,12 +19,6 @@ public class PasswordFieldFactory<ModelClass, FieldType, RepositoryType> impleme
 
     @NoCoverage
     @Override
-    public Collection<String> getValidDatabaseTypesForExpectedType() {
-        return List.of("VARCHAR", "CHARACTER VARYING", "CHAR", "TEXT", "CLOB");
-    }
-
-    @NoCoverage
-    @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
         return List.of(String.class);
     }

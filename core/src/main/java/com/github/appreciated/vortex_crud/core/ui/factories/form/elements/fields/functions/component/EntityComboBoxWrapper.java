@@ -42,7 +42,6 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         this.valueStrategy = valueStrategy;
         this.comboBox = new ComboBox<>();
 
-        // Set up the ComboBox with a data provider and label generator
         comboBox.setItems(new GenericFilterableDataProvider<>(dataStore, refField.searchField(), List.of()));
 
         comboBox.setItemLabelGenerator(item -> refField.children().stream()
@@ -51,12 +50,10 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
                 .orElse("")
         );
 
-        // Add a value change listener to handle when a new value is selected
         comboBox.addValueChangeListener(event -> {
             Object selectedEntity = event.getValue();
             currentEntityValue = selectedEntity;
             if (selectedEntity != null) {
-                // Extract the ID from the selected entity using the utility strategy
                 String idString = dataStoreUtil.getId(selectedEntity);
                 // Convert the ID string to the appropriate type (Integer, Long, etc.)
                 if (idString != null) {
@@ -97,12 +94,10 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         });
     }
 
-    // Return the ComboBox component
     public Component getComponent() {
         return comboBox;
     }
 
-    // Implementing getValue() to return either the entity object (JPA) or the ID (jOOQ)
     @Override
     public Object getValue() {
         // Use strategy to determine what to return
@@ -114,7 +109,6 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         return comboBox.addValueChangeListener(listener);
     }
 
-    // Implementing setValue() to load an entity based on the ID or entity object
     @Override
     public void setValue(Object value) {
         if (value != null) {

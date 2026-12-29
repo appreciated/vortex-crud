@@ -146,7 +146,6 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 parentId == null ? null : event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(routeIndex - 1, null)),
                 routeHeader);
 
-        // Render custom route actions if configured
         if (this.routeRenderer.actions() != null && !this.routeRenderer.actions().isEmpty()) {
             headerBar.renderActions(this.routeRenderer.actions(), contextConsumer -> {
                 RouteActionContext<FieldType, ModelClass> actionContext = RouteActionContext.<FieldType, ModelClass>builder()
@@ -178,7 +177,6 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                             VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                              VortexCrudPathToRouteResolver routeResolver,
                             Object entity) {
-        // Navigate to the entity URL
         if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
             Dialog dialog = routeRenderer.form().dialogFactory().create(
                     context.dataStoreUtil().getId(entity),
@@ -295,19 +293,16 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     isTransitionAllowed(sourceColumnValue, targetColumnValue) ? GridDropMode.BETWEEN : null));
         });
 
-// Replace the grid.addDropListener implementation with this updated version
         grid.addDropListener(event -> {
             if (draggedItem == null || dragSource == null) {
                 return;
             }
 
-            // Store original column value
             Object originalColumnValue = reflectionService.getValue(draggedItem, kanbanRoute.columnField());
 
             Object originalRowIndex = kanbanRoute.rowIndexField() == null ? null
                     : reflectionService.getValue(draggedItem, kanbanRoute.rowIndexField());
 
-            // Enforce the configured workflow: reject transitions it does not permit
             if (!isTransitionAllowed(originalColumnValue, columnDatabaseValue)) {
                 Notification notification = Notification.show(getTranslation("kanban.transition-not-allowed"));
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -336,7 +331,6 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         grid.addDragEndListener(e -> {
             draggedItem = null;
             dragSource = null;
-            // Reset drop modes after drag ends
             columns.values().forEach(g -> g.setDropMode(null));
         });
     }

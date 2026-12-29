@@ -129,7 +129,6 @@ public class VideoHasValue extends CustomField<String> {
     private void openPreview() {
         if (value == null || value.isBlank()) return;
 
-        // Create video URL from file path
         video.setVideoSource(value);
         String videoSrc = video.getElement().getAttribute("src");
 

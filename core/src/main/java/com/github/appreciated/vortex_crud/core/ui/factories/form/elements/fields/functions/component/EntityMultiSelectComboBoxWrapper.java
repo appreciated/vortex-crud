@@ -30,7 +30,6 @@ public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryT
         this.dataStore = (VortexCrudDataStore<FieldType, ?>) multiSelectField.dataStore();
         this.multiSelectComboBox = new MultiSelectComboBox<>();
 
-        // Set up the MultiSelectComboBox with a data provider and label generator
         multiSelectComboBox.setItems(new GenericFilterableDataProvider<>(dataStore, multiSelectField.searchField(), List.of()));
 
         multiSelectComboBox.setItemLabelGenerator(item -> multiSelectField.children().stream()
@@ -43,7 +42,6 @@ public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryT
         add(multiSelectComboBox);
     }
 
-    // Implementing getValue() to return the current set of entity objects or IDs
     @Override
     public Set<Object> getValue() {
         return multiSelectComboBox.getValue();
@@ -54,7 +52,6 @@ public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryT
         return multiSelectComboBox.addValueChangeListener(listener);
     }
 
-    // Implementing setValue() to load entities based on the IDs or set entities directly
     @Override
     public void setValue(Set<Object> values) {
         if (values == null || values.isEmpty()) {
@@ -62,16 +59,13 @@ public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryT
             return;
         }
 
-        // Check if we have ID values or entity objects
         Object firstItem = values.iterator().next();
         if (firstItem instanceof Number) {
-            // Load entities from IDs
             Set<Object> entities = values.stream()
                     .map(dataStore::getRecordById)
                     .collect(Collectors.toSet());
             multiSelectComboBox.setValue(entities);
         } else {
-            // Already entity objects
             multiSelectComboBox.setValue(values);
         }
     }

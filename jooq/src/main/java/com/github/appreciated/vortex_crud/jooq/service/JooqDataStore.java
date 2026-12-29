@@ -78,14 +78,12 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public Object insertRecord(ModelClass entity) {
-        // Execute before hooks
         hooks.beforeCreates().forEach(hook -> hook.execute(entity));
         ModelClass dst = dslContext.newRecord(getTable());
         dst.from(entity);
         dst.store();
         entity.from(dst);
 
-        // Execute after hooks
         hooks.afterCreates().forEach(hook -> hook.execute(entity));
 
         return utilStrategy.getId(dst);
@@ -176,16 +174,13 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     @Override
     @SuppressWarnings("unchecked")
     public void deleteRecordById(Object id) {
-        // Fetch the entity before deletion for hooks
         ModelClass entity = getRecordById(id);
         if (entity != null) {
-            // Execute before delete hooks
             hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
             dslContext.deleteFrom(getTable())
                     .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
                     .execute();
 
-            // Execute after delete hooks
             hooks.afterDeletes().forEach(hook -> hook.execute(entity));
         }
     }

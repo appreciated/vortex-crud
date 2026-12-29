@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
+import java.util.List;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValidator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,12 +32,17 @@ public class ConfigurationFieldValidator {
      * @param <ModelClass> The model class type
      * @param <FieldType> The field type
      * @param <RepositoryType> The repository type
+     * @throws IllegalStateException if a page or form would fail when it is opened
      */
     public <ModelClass, FieldType, RepositoryType> void validate(Application<ModelClass, FieldType, RepositoryType> application) {
-        validateAndCollectErrors(application);
+        List<String> errors = validateAndCollectErrors(application);
+        if (!errors.isEmpty()) {
+            throw new IllegalStateException("Invalid fields in the vortex-crud configuration (" + errors.size() + " error(s)):\n - "
+                    + String.join("\n - ", errors));
+        }
     }
 
-    public <ModelClass, FieldType, RepositoryType> java.util.List<String> validateAndCollectErrors(Application<ModelClass, FieldType, RepositoryType> application) {
+    public <ModelClass, FieldType, RepositoryType> List<String> validateAndCollectErrors(Application<ModelClass, FieldType, RepositoryType> application) {
         FieldValidationStrategy strategy = new FieldValidationStrategy(fieldTypeValidator);
         application.validateWith(strategy);
         return strategy.errors();

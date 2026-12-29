@@ -54,11 +54,6 @@ class DataBinderConverterTest {
         public <T> boolean removeAll(T entity, String fieldName, Collection<?> elementsToRemove) {
             return false;
         }
-
-        @Override
-        public <T> Class<?> getCollectionType(T entity, String fieldName) {
-            return null;
-        }
     }
 
     @Test

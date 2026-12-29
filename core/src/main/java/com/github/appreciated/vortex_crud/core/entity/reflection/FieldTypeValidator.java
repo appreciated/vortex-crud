@@ -25,6 +25,13 @@ public interface FieldTypeValidator<FieldType> {
     Class<?> getFieldType(Object modelClass, FieldType fieldName);
 
     /**
+     * Whether the model has the field. Without a model that can be inspected the answer is yes.
+     */
+    default boolean hasField(Class<?> modelClass, FieldType fieldName) {
+        return getFieldType(modelClass, fieldName) != null;
+    }
+
+    /**
      * Gets the expected Java type(s) for a field factory.
      * Some field factories may accept multiple types (e.g., Integer, Long for numeric fields).
      *

@@ -1,6 +1,5 @@
 package com.github.appreciated.vortex_crud.core.config;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,13 +36,6 @@ public class RouteIdContext {
     }
 
     /**
-     * Check if the context has an ID for a specific route.
-     */
-    public boolean hasIdForRoute(String routeName) {
-        return routeIdMap.containsKey(routeName);
-    }
-
-    /**
      * Create a new context with an additional route ID mapping.
      * This creates a new instance without modifying the original.
      *
@@ -55,13 +47,6 @@ public class RouteIdContext {
         RouteIdContext newContext = new RouteIdContext(this.routeIdMap);
         newContext.routeIdMap.put(routeName, id);
         return newContext;
-    }
-
-    /**
-     * Get all route IDs in the context as an unmodifiable map.
-     */
-    public Map<String, Object> getAllRouteIds() {
-        return Collections.unmodifiableMap(routeIdMap);
     }
 
     /**

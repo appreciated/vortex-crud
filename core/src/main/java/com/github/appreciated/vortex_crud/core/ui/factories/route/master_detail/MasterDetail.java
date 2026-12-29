@@ -73,7 +73,6 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
                 null,
                 routeHeader);
 
-        // Render custom route actions if configured
         if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             headerBar.renderActions(routeRenderer.actions(), contextConsumer -> {
                 RouteActionContext<FieldType, ModelClass> actionContext = RouteActionContext.<FieldType, ModelClass>builder()
@@ -101,7 +100,6 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
         masterContainer.setPadding(true);
         masterContainer.setSpacing(true);
 
-        // Layout konfigurieren
         addToPrimary(masterContainer);
 
         addToSecondary(detailContainer);

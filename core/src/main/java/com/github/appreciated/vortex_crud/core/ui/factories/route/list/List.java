@@ -38,7 +38,6 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                         event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(currentPathIndex - 1, null)),
                 routeHeader);
 
-        // Render custom route actions if configured
         if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             VortexCrudDataStore<FieldType, ModelClass> vortexDataStore = routeRenderer.dataStoreInstance();
 

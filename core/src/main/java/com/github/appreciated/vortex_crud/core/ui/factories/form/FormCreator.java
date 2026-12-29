@@ -74,7 +74,6 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
         Map<FieldType, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = dataStoreConfig.fields();
         Map<FieldType, Component> createdComponents = new java.util.HashMap<>();
 
-        // Iterate over the fields defined in the configuration
         for (InternalFormElement<FieldType> element : fieldsViewConfig) {
             if (!(element instanceof Collection)) {
                 FieldType fieldName = element.field();
@@ -83,14 +82,12 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                     throw new IllegalStateException("Field '" + fieldName + "' not found in the config under table '" + dataStoreKey + "'");
                 }
 
-                // Validate field type compatibility before creating components
                 Class<?> modelFieldType = null;
                 if (context.fieldTypeValidator() != null && entity != null) {
                     context.fieldTypeValidator().validateOrThrow(entity, fieldName, field);
                     modelFieldType = context.fieldTypeValidator().getFieldType(entity, fieldName);
                 }
 
-                // Check RBAC permissions first
                 VortexCrudRbacPermissionChecker.FieldAccessLevel userFieldAccess = null;
                 if (permissionChecker != null) {
                     userFieldAccess = permissionChecker.getUserFieldAccess(routeRenderer, field);

@@ -44,7 +44,6 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         DataStoreConfig<ModelClass, FieldType, RepositoryType> tables = typedRouteRenderer.dataStoreConfig();
         RepositoryType table = tables.factory();
         VortexCrudDataStore<FieldType, ?> dataStore = (VortexCrudDataStore<FieldType, ?>) tables.dataStoreInstance();
-        // Set up the data provider with lazy loading and filtering
 
         var filters = new java.util.ArrayList<RouteFilter<FieldType>>();
         if (typedRouteRenderer.filters() != null) filters.addAll(typedRouteRenderer.filters());
@@ -65,7 +64,6 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         var inputs = new LinkedHashMap<Column<Object>, TextField>();
         var values = new LinkedHashMap<FieldType, String>();
 
-        // Iterate over the fields defined in the configuration
         for (InternalFormElement<FieldType> field : typedRouteRenderer.columns()) {
             FieldType fieldName = field.field();
             Field<ModelClass, FieldType, RepositoryType> dataStoreField = fieldsConfig.get(fieldName);

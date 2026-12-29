@@ -83,7 +83,6 @@ public class PdfHasValue extends CustomField<String> {
         thumbWrapper.getElement().addEventListener("mouseleave",
                 e -> overlay.getStyle().set("opacity", "0"));
 
-        // Upload handler
         UploadHandler handler = resourceProvider.createUploadHandler(this::setPdfFromPath);
         upload = new Upload(handler);
         upload.setMaxFiles(1);
@@ -118,7 +117,6 @@ public class PdfHasValue extends CustomField<String> {
         card = new Div(uploadCard, thumbWrapper);
         card.getStyle().set("display", "inline-block");
 
-        // Add card and hidden PDF to component tree
         add(card, pdf);
         updateVisibility();
     }
@@ -126,7 +124,6 @@ public class PdfHasValue extends CustomField<String> {
     private void openPreview() {
         if (value == null || value.isBlank()) return;
 
-        // Get PDF URL
         pdf.setPdfSource(value);
         String pdfSrc = pdf.getElement().getAttribute("src");
 

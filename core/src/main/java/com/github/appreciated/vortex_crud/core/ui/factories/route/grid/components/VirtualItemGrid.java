@@ -6,8 +6,6 @@ import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResol
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
-import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
-import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.item.VortexCrudItemFactory;
 import com.vaadin.flow.component.AttachEvent;
@@ -38,8 +36,8 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
     private final VortexCrudDataStore<FieldType, ?> dataStore;
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
     private final RouteRenderer<ModelClass, FieldType, RepositoryType> config;
-    private int minWidth = 250;  // Minimum width in pixels
-    private int maxWidth = 350;  // Maximum width in pixels
+    private final int minWidth = 250;  // Minimum width in pixels
+    private final int maxWidth = 350;  // Maximum width in pixels
     private int currentNumberOfColumns = -1;
     private Registration resizeListener;
 
@@ -99,7 +97,6 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
 
     private void initLazyLoadingDataProvider() {
         CallbackDataProvider<EntityItemList<ModelClass>, String> dataProvider = DataProvider.fromFilteringCallbacks(
-                // Fetching the data from the database for a given offset and limit
                 query -> {
                     int offset = query.getOffset() * currentNumberOfColumns;
                     int limit = query.getLimit() * currentNumberOfColumns;
@@ -128,7 +125,6 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
 
                     return wrappers.stream();
                 },
-                // Providing the total number of records for correct pagination
                 query -> {
                     int count;
                     String filterText = query.getFilter().orElse("");
@@ -166,18 +162,6 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
     }
 
     /**
-     * Sets the minimum and maximum width for the cards.
-     *
-     * @param minWidth Minimum width in pixels
-     * @param maxWidth Maximum width in pixels
-     */
-    public void setCardWidth(int minWidth, int maxWidth) {
-        this.minWidth = minWidth;
-        this.maxWidth = maxWidth;
-        onBrowserWindowResize();
-    }
-
-    /**
      * Method to dynamically adjust the layout based on the width of the container.
      */
     private void onBrowserWindowResize() {
@@ -186,7 +170,6 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
                 getElement());
         containerWidthResult.then(Double.class, containerWidth -> {
             if (containerWidth != null && containerWidth > 0) {
-                // Berechne die Anzahl der Spalten basierend auf der Breite des Containers
                 int newNumberOfColumns = Math.max(1, (int) Math.floor(containerWidth / minWidth));
                 if (newNumberOfColumns != currentNumberOfColumns) {
                     currentNumberOfColumns = newNumberOfColumns;

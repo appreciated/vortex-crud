@@ -44,7 +44,6 @@ public class ClassBasedRoleResolutionStrategy<FieldType> implements RoleResoluti
 
     @Override
     public Collection<? extends GrantedAuthority> resolveRoles(ReflectionService<FieldType> reflectionService, Object userEntity, Object targetEntity) {
-        // If no target entity, delegate to global strategy
         if (targetEntity == null) {
             if (globalStrategy != null) {
                 return globalStrategy.resolveRoles(reflectionService, userEntity, null);
@@ -52,13 +51,11 @@ public class ClassBasedRoleResolutionStrategy<FieldType> implements RoleResoluti
             return Collections.emptyList();
         }
 
-        // Try exact match
         RoleResolutionStrategy<FieldType> strategy = strategies.get(targetEntity.getClass());
         if (strategy != null) {
             return strategy.resolveRoles(reflectionService, userEntity, targetEntity);
         }
 
-        // Try assignable types
         for (Map.Entry<Class<?>, RoleResolutionStrategy<FieldType>> entry : strategies.entrySet()) {
              if (entry.getKey().isInstance(targetEntity)) {
                  return entry.getValue().resolveRoles(reflectionService, userEntity, targetEntity);

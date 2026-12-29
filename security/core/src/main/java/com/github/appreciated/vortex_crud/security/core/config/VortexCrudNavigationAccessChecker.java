@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.security.core.config;
 
+import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudDefaultRouteRedirectConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
@@ -11,7 +12,6 @@ import com.vaadin.flow.server.auth.NavigationAccessChecker;
 import com.vaadin.flow.server.auth.NavigationContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -33,13 +33,10 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
     private final VortexCrudPermissionResolutionService<ModelClass, FieldType, RepositoryType> resolutionService;
     private final VortexCrudDefaultRouteRedirectConfiguration<ModelClass, FieldType, RepositoryType> defaultRouteConfig;
 
-    // Cache for default route to avoid repeated lookups
-    private volatile RouteRenderer<ModelClass, FieldType, RepositoryType> cachedDefaultRoute;
-
     public VortexCrudNavigationAccessChecker(
             VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService,
             VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker,
-            @Autowired(required = false) VortexCrudPermissionResolutionService<ModelClass, FieldType, RepositoryType> resolutionService,
+            VortexCrudPermissionResolutionService<ModelClass, FieldType, RepositoryType> resolutionService,
             VortexCrudDefaultRouteRedirectConfiguration<ModelClass, FieldType, RepositoryType> defaultRouteConfig) {
         this.configService = configService;
         this.permissionChecker = permissionChecker;
@@ -52,18 +49,14 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
         try {
             String path = context.getLocation().getPath();
 
-            // Allow public routes (login, sign-up, access-denied)
             if (isPublicRoute(path)) {
                 return context.allow();
             }
 
-            // Check if IAM is enabled
             if (!isIAMEnabled()) {
-                // If IAM is not enabled, allow all routes
                 return context.allow();
             }
 
-            // Check if user is authenticated
             Class<?> target = context.getNavigationTarget();
             if (target != null && target.isAnnotationPresent(AnonymousAllowed.class)
                     && configService.configuration().publicViews().contains(target)) {
@@ -73,15 +66,8 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
                 return isPublicPage(path) ? context.allow() : context.deny("Not authenticated");
             }
 
-            // If resolution service is not available, allow access
-            if (resolutionService == null) {
-                return context.allow();
-            }
-
-            // Resolve path to route using the resolution service
             RouteRenderer route;
 
-            // Handle empty path (default route) with caching
             if (Objects.equals(path, "")) {
                 Map.Entry<String, RouteRenderer> defaultRouteEntry = defaultRouteConfig.getDefaultRouteEntry();
                 if (defaultRouteEntry != null) {
@@ -98,13 +84,13 @@ class VortexCrudNavigationAccessChecker<ModelClass, FieldType, RepositoryType> i
                 return context.allow();
             }
 
-            // Check if user has read access to the route
             if (route.publicAccess() || permissionChecker.hasUserReadAccessToRoute(route)) {
                 return context.allow();
             }
 
-            // User does not have permission to access this route
             return context.deny("Insufficient permissions");
+        } catch (NotFoundException e) {
+            return context.deny("Page not found");
         } catch (Exception e) {
             LOGGER.error("Access check failed, denying navigation to '{}'", context.getLocation().getPath(), e);
             return context.deny("Access check failed");

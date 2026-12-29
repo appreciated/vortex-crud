@@ -58,22 +58,6 @@ public class I18nValidationStrategy implements ValidationStrategy {
         // Handled by validate(owner, field, value, context) which provides the declaring Field metadata
     }
 
-    private Field findFieldInHierarchy(Class<?> clazz, String fieldName) {
-        if (clazz == null) {
-            return null;
-        }
-
-        Class<?> current = clazz;
-        while (current != null && current != Object.class) {
-            try {
-                return current.getDeclaredField(fieldName);
-            } catch (NoSuchFieldException e) {
-                current = current.getSuperclass();
-            }
-        }
-        return null;
-    }
-
     private void validateI18nValue(Object value, List<Locale> locales, String context) {
         if (value instanceof String) {
             validateKey((String) value, locales, context);

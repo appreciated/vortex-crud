@@ -13,6 +13,6 @@ public class SearchField extends TextField {
         setWidthFull();
         setMaxWidth("500px");
         setPlaceholder(getTranslation("search.caption"));
-        addValueChangeListener(componentValueChangeEventValueChangeListener); // Suchfunktion hinzufügen
+        addValueChangeListener(componentValueChangeEventValueChangeListener);
     }
 }

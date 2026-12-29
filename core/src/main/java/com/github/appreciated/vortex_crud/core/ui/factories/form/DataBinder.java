@@ -139,7 +139,6 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                     (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
             );
         } else {
-            // Standard binding for other components
             Binder.BindingBuilder<Object, Object> builder = (Binder.BindingBuilder<Object, Object>) binder.forField((HasValue<?, ?>) component);
 
             if (fieldName instanceof String propertyName) {
@@ -149,7 +148,6 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 builder = builder.asRequired();
             }
 
-            // Apply custom validators if present
             if (field.validators() != null && !field.validators().isEmpty()) {
                 for (Validator<?> validator : field.validators()) {
                     builder = builder.withValidator((Validator<Object>) validator);

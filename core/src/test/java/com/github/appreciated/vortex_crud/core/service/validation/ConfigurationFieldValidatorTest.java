@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.GridRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormElement;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
@@ -99,11 +102,35 @@ class ConfigurationFieldValidatorTest {
                 .build();
 
         ConfigurationFieldValidator validator = new ConfigurationFieldValidator(trackingValidator);
-        assertDoesNotThrow(() -> validator.validate(app));
+        var invalid = assertThrows(IllegalStateException.class, () -> validator.validate(app));
+        assertTrue(invalid.getMessage().contains("wronglyTypedDate"), invalid.getMessage());
 
         assertEquals(8, validatedFields.size(), "All configured fields in DataStoreConfig should be validated");
         assertEquals(List.of("wronglyTypedDate"), incompatibleFields,
                 "Only wronglyTypedDate should be flagged as incompatible");
+    }
+
+    @Test
+    void namesOfMissingFieldsAreReported() {
+        VortexCrudDataStore<String, SampleModel> dataStore = Mockito.mock();
+        when(dataStore.getModelClass()).thenReturn(SampleModel.class);
+        var config = DataStoreConfig.<SampleModel, String, Object>builder().dataStoreInstance(dataStore)
+                .fields(Map.of("title", TextField.<SampleModel, String, Object>builder().build())).build();
+        var form = FormRoute.<SampleModel, String, Object>builder().titleField("title").fields(List.of(
+                FormElement.<SampleModel, String, Object>builder().field("title").label("title").build(),
+                FormElement.<SampleModel, String, Object>builder().field("email").label("email").build())).build();
+        var grid = GridRoute.<SampleModel, String, Object>builder().dataStoreConfig(config).title("samples").titleField("titel").searchField("title")
+                .filters(List.of(new StaticRouteFilter<>("stauts", "open"))).form(form).build();
+        var app = Application.<SampleModel, String, Object>builder().applicationName("test.app").routes(Map.of("samples", grid)).build();
+        Set<String> fields = Set.of("title", "email");
+        FieldTypeValidator<String> validator = (model, field) -> fields.contains(field) ? String.class : null;
+
+        List<String> errors = new ConfigurationFieldValidator(validator).validateAndCollectErrors(app);
+
+        assertEquals(3, errors.size(), errors.toString());
+        for (String field : List.of("'titel' in GridRoute.titleField", "'stauts' in GridRoute.filters", "'email' in FormRoute.fields")) {
+            assertTrue(errors.stream().anyMatch(error -> error.contains(field)), field + " in " + errors);
+        }
     }
 
     @Test

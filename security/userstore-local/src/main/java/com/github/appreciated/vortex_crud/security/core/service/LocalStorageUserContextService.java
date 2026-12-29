@@ -7,7 +7,6 @@ import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessMan
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
-import com.github.appreciated.vortex_crud.security.core.config.VortexCrudRoleProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -119,17 +118,9 @@ public class LocalStorageUserContextService<ModelClass, FieldType, RepositoryTyp
     }
 
     private Object loadUser(IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> iam, String currentUsername) {
-        try {
-            VortexCrudDataStore<FieldType, Object> dataStore =
-                    (VortexCrudDataStore<FieldType, Object>) iam.dataStoreInstance();
-
-            FieldType usernameField = iam.username().field();
-            List<Object> users = dataStore.getRecordsFromTableWhereColumnEquals(usernameField, currentUsername, 0, 1);
-
-            return users.isEmpty() ? null : users.getFirst();
-        } catch (Exception e) {
-            return null;
-        }
+        VortexCrudDataStore<FieldType, Object> dataStore = (VortexCrudDataStore<FieldType, Object>) iam.dataStoreInstance();
+        List<Object> users = dataStore.getRecordsFromTableWhereColumnEquals(iam.username().field(), currentUsername, 0, 1);
+        return users.isEmpty() ? null : users.getFirst();
     }
 
     public boolean isDisabled(Authentication auth) {

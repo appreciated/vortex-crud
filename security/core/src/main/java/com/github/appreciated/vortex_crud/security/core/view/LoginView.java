@@ -56,7 +56,6 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
 
         login.setI18n(createLoginTexts());
 
-        // Handle login event using vortex-crud pattern
         login.addLoginListener(event -> {
             String username = event.getUsername();
             String password = event.getPassword();

@@ -53,12 +53,10 @@ public class JooqManyToManyPersistenceStrategy implements ManyToManyPersistenceS
             return;
         }
 
-        // Extract necessary fields from the ManyToMany configuration
         TableField<?, ?> sourceIdField = manyToMany.associativeSourceIdField();
         TableField<?, ?> targetIdField = manyToMany.associativeTargetIdField();
         TableImpl<?> junctionTable = (TableImpl<?>) sourceIdField.getTable();
 
-        // Insert records one by one instead of using batch
         for (Object targetObject : targetObjects) {
             Object targetId = getObjectId(targetObject);
 
@@ -78,19 +76,16 @@ public class JooqManyToManyPersistenceStrategy implements ManyToManyPersistenceS
             return;
         }
 
-        // Extract necessary fields from the ManyToMany configuration
         TableField sourceIdField = manyToMany.associativeSourceIdField();
         TableField targetIdField = manyToMany.associativeTargetIdField();
         TableImpl<?> junctionTable = (TableImpl<?>) sourceIdField.getTable();
 
-        // Create a batch delete statement
         BatchBindStep batch = dslContext.batch(
                 dslContext.delete(junctionTable)
                         .where(sourceIdField.eq(DSL.param("sourceId"))
                                 .and(targetIdField.eq(DSL.param("targetId"))))
         );
 
-        // Add each entity to the batch
         for (Object targetObject : targetObjects) {
             Object targetId = getObjectId(targetObject);
 

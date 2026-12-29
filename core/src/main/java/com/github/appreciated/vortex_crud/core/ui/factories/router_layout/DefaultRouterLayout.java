@@ -57,14 +57,11 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
         addToDrawer(scroller);
 
-        // Create action buttons layout
         HorizontalLayout actionButtons = new HorizontalLayout();
         actionButtons.setAlignItems(CENTER);
 
-        // Add Global Search if configured
         addGlobalSearch(actionButtons);
 
-        // Add notification panel if configured
         NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationConfig =
                 configService.configuration().notificationPanelConfiguration();
         if (notificationConfig != null) {
@@ -73,7 +70,6 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             actionButtons.add(notificationPanel);
         }
 
-        // Add optional Dark / Light theme toggle button
         Button themeToggle = new Button(VaadinIcon.MOON_O.create());
         themeToggle.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY_INLINE);
         themeToggle.getElement().setProperty("title", getTranslation("theme.toggle"));
@@ -96,7 +92,6 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         });
         actionButtons.add(themeToggle);
 
-        // Add logout button
         Button logoutButton = new Button(getTranslation("button.logout.title"), click -> logoutService.logout());
         actionButtons.add(logoutButton);
 
@@ -125,10 +120,8 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         globalSearch.setPrefixComponent(VaadinIcon.SEARCH.create());
                         globalSearch.setClearButtonVisible(true);
                         globalSearch.setClearButtonVisible(true);
-                        // Set Item Label Generator for selected value display
                         globalSearch.setItemLabelGenerator(result -> result.title() + " (" + getTranslation(result.routeTitle()) + ")");
 
-                        // Set Renderer for dropdown items (show Visual Path)
                         globalSearch.setRenderer(new TextRenderer<>(result -> getTranslation(result.routeTitle()) + " > " + result.title()));
 
                         // Without a count callback, because counting would run the whole search a second time
@@ -143,7 +136,6 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                                 if (fullPath.startsWith("/")) {
                                     fullPath = fullPath.substring(1);
                                 }
-                                // Navigate using String path instead of class reference
                                 String finalFullPath = fullPath;
                                 getUI().ifPresent(ui -> ui.navigate(finalFullPath));
                             }

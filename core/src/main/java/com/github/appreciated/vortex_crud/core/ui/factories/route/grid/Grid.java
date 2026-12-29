@@ -39,7 +39,6 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                 null,
                 routeHeader);
 
-        // Render custom route actions if configured
         if (typedRouteRenderer.actions() != null && !typedRouteRenderer.actions().isEmpty()) {
             VortexCrudDataStore<FieldType, ModelClass> dataStore = typedRouteRenderer.dataStoreInstance();
 

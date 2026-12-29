@@ -73,10 +73,8 @@ public class SignUpView<ModelClass, FieldType, RepositoryType> extends VerticalL
         FormLayout formLayout = new FormLayout();
         formLayout.setMaxWidth("500px");
 
-        // Add all sign-up fields
         List<InternalFormElement<FieldType>> allFields = new java.util.ArrayList<>();
 
-        // Add username and password fields from config
         if (config.username() != null) {
             allFields.add(config.username());
         }
@@ -84,7 +82,6 @@ public class SignUpView<ModelClass, FieldType, RepositoryType> extends VerticalL
             allFields.add(config.password());
         }
 
-        // Add additional sign-up fields
         if (config.signUpFields() != null) {
             allFields.addAll(config.signUpFields());
         }

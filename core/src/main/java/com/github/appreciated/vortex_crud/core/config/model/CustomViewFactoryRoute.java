@@ -44,10 +44,8 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
 
     private List<String> readOnlyRoles;
 
-    // Single child support
     private FormRouteProvider<ModelClass, FieldType, RepositoryType> form;
 
-    // Multiple children support
     private java.util.Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes;
 
     private boolean isDeleteButtonHidden;
@@ -107,7 +105,6 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
 
     @Override
     public List<InternalFormElement<FieldType>> fields() {
-        // CustomViewFactoryRoute doesn't use fields, return empty list
         return Collections.emptyList();
     }
 }

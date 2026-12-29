@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.model.DynamicFieldsConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField;
@@ -37,6 +39,7 @@ import java.util.stream.Collectors;
  */
 public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(DynamicFieldsRenderer.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final boolean readOnly;
@@ -215,7 +218,8 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
         try {
             return new LinkedHashMap<>(MAPPER.readValue(json, Map.class));
         } catch (Exception e) {
-            return new LinkedHashMap<>();
+            // An empty form would overwrite the stored values on save
+            throw new IllegalStateException("The stored values of the custom fields are not a JSON object", e);
         }
     }
 
@@ -226,6 +230,7 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
         try {
             return ((List<?>) MAPPER.readValue(json, List.class)).stream().map(String::valueOf).toList();
         } catch (Exception e) {
+            LOGGER.error("The options of a custom field are not a JSON array: {}", json, e);
             return List.of();
         }
     }

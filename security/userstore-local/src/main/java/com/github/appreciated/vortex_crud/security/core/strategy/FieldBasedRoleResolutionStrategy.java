@@ -41,28 +41,12 @@ public class FieldBasedRoleResolutionStrategy<FieldType> implements RoleResoluti
             return Collections.emptyList();
         }
 
-        try {
-            Object value = reflectionService.getValue(userEntity, rolesField);
-            if (value == null) {
-                return Collections.emptyList();
-            }
-
-            // Check if the value is actually a List before casting
-            if (!(value instanceof List)) {
-                return Collections.emptyList();
-            }
-
-            @SuppressWarnings("unchecked")
-            List<VortexCrudRoleProvider> roles = (List<VortexCrudRoleProvider>) value;
-
-            return roles.stream()
-                    .map(VortexCrudRoleProvider::getRole)
-                    .map(SimpleGrantedAuthority::new)
-                    .toList();
-        } catch (Exception e) {
-            e.printStackTrace();
+        if (!(reflectionService.getValue(userEntity, rolesField) instanceof Collection<?> roles)) {
             return Collections.emptyList();
         }
+        return roles.stream()
+                .map(role -> new SimpleGrantedAuthority(((VortexCrudRoleProvider) role).getRole()))
+                .toList();
     }
 
     @Override

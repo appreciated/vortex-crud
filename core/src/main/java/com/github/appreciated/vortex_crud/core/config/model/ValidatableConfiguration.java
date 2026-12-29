@@ -45,10 +45,8 @@ public interface ValidatableConfiguration {
                 return;
             }
 
-            // Apply validation strategy to this field
             strategy.validate(this, field, value, context);
 
-            // Recurse into child objects
             validateChild(value, strategy, visited);
         });
     }

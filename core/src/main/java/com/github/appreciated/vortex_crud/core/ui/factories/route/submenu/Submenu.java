@@ -46,7 +46,6 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
         routeRenderer = (RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(currentPathIndex);
 
         this.pathVariables = routeResolver;
-        // Master
         VerticalLayout masterLayout = new VerticalLayout();
         masterLayout.setPadding(true);
         masterLayout.setSizeFull();
@@ -61,7 +60,6 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
 
         masterLayout.add(routeListLayout);
 
-        // Detail
         detailLayout.setPadding(false);
         detailLayout.setHeightFull();
         detailLayout.setWidth("auto");

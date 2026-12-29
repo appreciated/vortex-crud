@@ -123,7 +123,6 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             }
         }
 
-        // Generic Save button
         ComponentEventListener<ClickEvent<Button>> onSave = event -> {
             try {
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
@@ -160,7 +159,6 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
 
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
 
-        // Check write permissions for save/delete buttons
         boolean hasWriteAccess = context.canWrite(recordForm, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(

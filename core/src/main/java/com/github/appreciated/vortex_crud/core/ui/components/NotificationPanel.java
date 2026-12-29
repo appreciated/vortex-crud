@@ -74,7 +74,6 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     }
 
     private void buildUI() {
-        // Bell button with ARIA label for testing
         bellBtn = new Button(VaadinIcon.BELL.create());
         bellBtn.addThemeVariants(ButtonVariant.LUMO_ICON);
         bellBtn.getElement().setAttribute("aria-label", getTranslation(config.ariaLabel()));
@@ -83,7 +82,6 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         popover.setWidth("350px");
         popover.addThemeVariants(PopoverVariant.LUMO_NO_PADDING);
 
-        // Header with localized title and mark-read button
         H4 title = new H4(getTranslation(config.headingKey()));
         title.getStyle().set("margin", "0");
 
@@ -96,7 +94,6 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
 
-        // Tabs with localized keys
         TabSheet tabs = new TabSheet();
         tabs.add(getTranslation(config.unreadTabKey()), unreadContent);
         tabs.add(getTranslation(config.allTabKey()), new Div(allList));
@@ -120,10 +117,8 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     }
 
     public void setData(List<ModelClass> items) {
-        // Process "All" list
         allList.setItems(items.stream().map(this::mapToItem).toList());
 
-        // Process "Unread" list
         List<MessageListItem> unreadItems = items.stream()
                 .filter(this::isUnread)
                 .map(this::mapToItem)
@@ -140,7 +135,6 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     private void updateUnreadTab(List<MessageListItem> items) {
         unreadContent.removeAll();
         if (items.isEmpty()) {
-            // Test expects a specific class and localized text for empty states
             Span noNotifications = new Span(getTranslation(config.noNewNotificationsKey()));
             noNotifications.addClassName("no-notifications-msg");
             unreadContent.add(noNotifications);
@@ -220,7 +214,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
             }
 
             refresh();
-            popover.close(); // Closes as expected by test step 6
+            popover.close();
         } catch (Exception e) {
             LoggerFactory.getLogger(getClass()).error("Error marking notifications as read", e);
         }

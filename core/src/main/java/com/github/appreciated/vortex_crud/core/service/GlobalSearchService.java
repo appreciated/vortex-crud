@@ -55,17 +55,14 @@ public class GlobalSearchService<ModelClass, FieldType, RepositoryType> {
         @SuppressWarnings("unchecked")
         Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes = (Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>>) (Map<?, ?>) configService.configuration().routes();
 
-        // If specific routes are provided, only search those
         if (specificRoutes != null && !specificRoutes.isEmpty()) {
             for (RouteRenderer<ModelClass, FieldType, RepositoryType> route : specificRoutes) {
-                // Find the path for this route
                 String routePath = findRoutePathInMap(routes, route);
                 if (routePath != null) {
                     searchRoute(query, routePath, route, allResults);
                 }
             }
         } else {
-            // Search all routes
             routes.forEach((path, route) -> searchRoute(query, path, route, allResults));
         }
 
@@ -89,7 +86,6 @@ public class GlobalSearchService<ModelClass, FieldType, RepositoryType> {
      */
     private void searchRoute(String query, String path, RouteRenderer<ModelClass, FieldType, RepositoryType> route, List<SearchResult> allResults) {
         if (route.dataStoreConfig() != null && route.searchField() != null) {
-            // Check permissions
             if (permissionChecker != null && !permissionChecker.hasUserReadAccessToRoute(route)) {
                 return;
             }

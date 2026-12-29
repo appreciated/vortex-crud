@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
+import com.github.appreciated.vortex_crud.core.config.model.StoryMapRoute;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
+import com.github.appreciated.vortex_crud.core.config.model.CollectionConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
@@ -41,16 +46,70 @@ public class FieldValidationStrategy implements ValidationStrategy {
     }
 
     @Override
+    public void validate(Object owner, java.lang.reflect.Field property, Object value, String context) {
+        if (owner instanceof RouteRenderer<?, ?, ?> route) {
+            validateNamedFields(dataStoreOf(route, property.getName()), property, value, context + "." + property.getName());
+        }
+        validate(value, property.getName(), context);
+    }
+
+    private DataStoreConfig<?, ?, ?> dataStoreOf(RouteRenderer<?, ?, ?> route, String property) {
+        if (route instanceof StoryMapRoute<?, ?, ?> map) {
+            if (property.startsWith("backbone")) {
+                return map.backboneDataStoreConfig();
+            }
+            if (property.startsWith("slice")) {
+                return map.sliceDataStoreConfig();
+            }
+        }
+        return route.dataStoreConfig();
+    }
+
+    /** Reports fields the records of the route don't have, and form elements that no field is configured for. */
+    private void validateNamedFields(DataStoreConfig<?, ?, ?> config, java.lang.reflect.Field property, Object value, String context) {
+        if (config == null || config.dataStoreInstance() == null) {
+            return;
+        }
+        Class<?> model = config.dataStoreInstance().getModelClass();
+        if ("FieldType".equals(property.getGenericType().getTypeName())) {
+            validateFieldExists(model, value, context);
+        } else if (value instanceof Collection<?> items) {
+            for (Object item : items) {
+                if (item instanceof RouteFilter<?> filter) {
+                    validateFieldExists(model, filter.field(), context);
+                } else if (item instanceof InternalFormElement<?> element && !(item instanceof CollectionConfiguration<?, ?, ?>)) {
+                    if ("fields".equals(property.getName()) && config.fields() != null && !config.fields().containsKey(element.field())) {
+                        errors.add("The form element '%s' in %s has no field configured in its datastore".formatted(element.field(), context));
+                    } else {
+                        validateFieldExists(model, element.field(), context);
+                    }
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void validateFieldExists(Class<?> model, Object field, String context) {
+        if (fieldTypeValidator == null || model == null || field == null) {
+            return;
+        }
+        try {
+            if (!((FieldTypeValidator) fieldTypeValidator).hasField(model, field)) {
+                errors.add("The field '%s' in %s doesn't exist in %s".formatted(field, context, model.getSimpleName()));
+            }
+        } catch (ClassCastException ignored) {
+            // A custom datastore may identify its fields in another way
+        }
+    }
+
+    @Override
     public void validate(Object value, String fieldName, String context) {
-        // Validate field type compatibility for each DataStoreConfig at startup
         if (value instanceof DataStoreConfig<?, ?, ?> dataStoreConfig) {
             validateDataStoreFieldTypes(dataStoreConfig, context);
         }
-        // Check if the value is a ReferenceField
         else if (value instanceof ReferenceField<?, ?, ?> refField) {
             validateReferenceField(refField, fieldName, context);
         }
-        // Check if the value is a Map of fields
         else if ("fields".equals(fieldName) && value instanceof Map<?, ?>) {
             ((Map<?, ?>) value).forEach((key, field) -> {
                 if (field instanceof ReferenceField<?, ?, ?> refField) {
@@ -58,7 +117,6 @@ public class FieldValidationStrategy implements ValidationStrategy {
                 }
             });
         }
-        // Check if the value is a Collection of fields
         else if (value instanceof Collection<?>) {
             int index = 0;
             for (Object item : (Collection<?>) value) {
@@ -87,7 +145,9 @@ public class FieldValidationStrategy implements ValidationStrategy {
                 continue;
             }
             try {
-                if (!rawValidator.isCompatible(modelClass, fieldKey, fieldConfig)) {
+                if (modelClass != null && !rawValidator.hasField(modelClass, fieldKey)) {
+                    errors.add("The field '%s' of a datastore doesn't exist in %s".formatted(fieldKey, modelClass.getSimpleName()));
+                } else if (!rawValidator.isCompatible(modelClass, fieldKey, fieldConfig)) {
                     Class<?> actualType = rawValidator.getFieldType(modelClass, fieldKey);
                     Collection<Class<?>> expectedTypes = rawValidator.getExpectedTypes(fieldConfig);
                     String message = rawValidator.formatMismatchMessage(fieldKey, actualType, fieldConfig, expectedTypes);
@@ -96,7 +156,6 @@ public class FieldValidationStrategy implements ValidationStrategy {
                             context,
                             message);
                     errors.add(error);
-                    LOGGER.error(error);
                 }
             } catch (ClassCastException ignored) {
                 // Validator FieldType does not match this DataStoreConfig's FieldType (e.g. custom data store)
@@ -107,26 +166,21 @@ public class FieldValidationStrategy implements ValidationStrategy {
     private void validateReferenceField(ReferenceField<?, ?, ?> refField, String fieldName, String context) {
         String fullContext = context + "." + fieldName;
 
-        // Check if dataStore is configured
         if (refField.dataStore() == null) {
             String error = String.format("ReferenceField '%s' has no dataStore configured. Context: %s", fieldName, fullContext);
             errors.add(error);
-            LOGGER.error(error);
         }
 
-        // Check if filterField is configured
         if (refField.searchField() == null) {
             LOGGER.warn("ReferenceField '{}' has no filterField configured. This may cause issues with searching. Context: {}",
                     fieldName, fullContext);
         }
 
-        // Check if children fields are configured
         if (refField.children() == null || refField.children().isEmpty()) {
             LOGGER.warn("ReferenceField '{}' has no children fields configured. This may cause display issues. Context: {}",
                     fieldName, fullContext);
         }
 
-        // Check if field is configured (the foreign key field itself)
         if (refField.field() == null) {
             LOGGER.warn("ReferenceField '{}' has no field configured. Context: {}",
                     fieldName, fullContext);

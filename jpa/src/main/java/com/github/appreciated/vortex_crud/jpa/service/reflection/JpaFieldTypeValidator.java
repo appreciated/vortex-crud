@@ -20,22 +20,19 @@ public class JpaFieldTypeValidator implements FieldTypeValidator<String> {
             return null;
         }
 
-        try {
-            Class<?> rawClass = modelClass instanceof Class ? (Class<?>) modelClass : modelClass.getClass();
-            Class<?> clazz = ClassUtils.getUserClass(rawClass);
-            java.lang.reflect.Field field = findField(clazz, fieldName);
-            if (field != null) {
-                return field.getType();
-            }
-            PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(clazz, fieldName);
-            if (pd != null) {
-                return pd.getPropertyType();
-            }
-        } catch (Exception e) {
-            // Unable to determine field type
+        Class<?> clazz = ClassUtils.getUserClass(modelClass instanceof Class<?> type ? type : modelClass.getClass());
+        java.lang.reflect.Field field = findField(clazz, fieldName);
+        if (field != null) {
+            return field.getType();
         }
+        PropertyDescriptor property = BeanUtils.getPropertyDescriptor(clazz, fieldName);
+        return property != null ? property.getPropertyType() : null;
+    }
 
-        return null;
+    /** Fields may lead to a related entity, such as {@code project.name}. */
+    @Override
+    public boolean hasField(Class<?> modelClass, String fieldName) {
+        return getFieldType(modelClass, fieldName.split("\\.", 2)[0]) != null;
     }
 
     /**

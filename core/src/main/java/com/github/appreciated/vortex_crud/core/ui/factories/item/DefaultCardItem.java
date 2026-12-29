@@ -27,7 +27,6 @@ public class DefaultCardItem<FieldType> extends Card {
             setMaxWidth(maxWidth, Unit.PIXELS);
         }
 
-        // Optional image
         ImageDisplayComponent image = null;
         FieldType imageFieldType = config.imageField();
         if (imageFieldType != null) {

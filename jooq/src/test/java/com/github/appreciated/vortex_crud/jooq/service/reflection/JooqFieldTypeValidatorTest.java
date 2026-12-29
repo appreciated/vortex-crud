@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.jooq.service.reflection;
 
+import com.github.appreciated.vortex_crud.jooq.models.tables.records.TestTableRecord;
+import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.DateField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.Collection;
 
+import static com.github.appreciated.vortex_crud.jooq.models.tables.CalendarEvents.CALENDAR_EVENTS;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JooqFieldTypeValidatorTest {
@@ -167,5 +170,12 @@ class JooqFieldTypeValidatorTest {
     void testIsPrimitiveCompatible_incompatibleTypes() {
         assertFalse(validator.isPrimitiveCompatible(int.class, String.class));
         assertFalse(validator.isPrimitiveCompatible(String.class, Integer.class));
+    }
+
+    @Test
+    void fieldsOfOtherTablesAreNotPartOfARecord() {
+        assertTrue(validator.hasField(CalendarEventsRecord.class, CALENDAR_EVENTS.ID));
+        assertTrue(validator.hasField(CalendarEventsRecord.class, CALENDAR_EVENTS.as("event").ID));
+        assertFalse(validator.hasField(TestTableRecord.class, CALENDAR_EVENTS.ID));
     }
 }

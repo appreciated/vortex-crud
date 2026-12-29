@@ -42,20 +42,8 @@ public class DefaultCollectionItem extends Card {
         actionsLayout.add(actions);
     }
 
-    public void clearContent() {
-        contentLayout.removeAll();
-    }
-
-    public void clearActions() {
-        actionsLayout.removeAll();
-    }
-
     public VerticalLayout getContent() {
         return contentLayout;
-    }
-
-    public VerticalLayout getActions() {
-        return actionsLayout;
     }
 
 }

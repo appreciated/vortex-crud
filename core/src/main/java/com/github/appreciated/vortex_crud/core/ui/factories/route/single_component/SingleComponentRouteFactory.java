@@ -97,7 +97,6 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             Field<ModelClass, FieldType, RepositoryType> fieldConfig = dataStoreConfig.fields().get(fieldKey);
             VortexCrudFieldFactory<ModelClass, FieldType, RepositoryType> factory = fieldConfig.factory();
             
-            // Create the component
             editorComponent = factory.createComponent(dataStoreConfig.factory(), fieldKey, fieldConfig, context);
             
             if (editorComponent instanceof HasValue) {
@@ -110,8 +109,6 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
                 log.warn("Component for field {} is not HasValue, cannot bind.", fieldKey);
             }
             
-            // Layout Structure
-            // Header
             header = new HorizontalLayout();
             header.setWidthFull();
             header.setPadding(true);
@@ -121,7 +118,6 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             header.add(title);
             header.expand(title);
 
-            // Roles Logic
             VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker = context.rbacPermissionChecker();
             boolean hasWriteAccess = permissionChecker == null || permissionChecker.hasUserWriteAccessToRoute(route, entity);
             
@@ -130,7 +126,6 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             cancelButton = new Button(VaadinIcon.CLOSE.create(), event -> cancel());
             
-            // Edit button visible only if user has write access
             editButton.setVisible(hasWriteAccess);
             saveButton.setVisible(false);
             cancelButton.setVisible(false);
@@ -139,7 +134,6 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             
             add(header);
             
-            // Editor Component Container
             VerticalLayout content = new VerticalLayout(editorComponent);
             content.setSizeFull();
             content.setPadding(true);

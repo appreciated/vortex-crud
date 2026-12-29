@@ -58,6 +58,15 @@ class FieldBasedRoleResolutionStrategyTest {
     }
 
     @Test
+    void rolesMayBeASet() {
+        VortexCrudRoleProvider admin = () -> "admin";
+        Object user = new Object();
+        when(reflectionService.getValue(user, ROLES_FIELD)).thenReturn(Set.of(admin));
+
+        assertEquals("admin", strategy.resolveRoles(reflectionService, user, null).iterator().next().getAuthority());
+    }
+
+    @Test
     void resolveRoles_ShouldReturnEmpty_WhenUserHasNoRoles() {
         Object user = new Object();
         Object target = new Object();
@@ -82,11 +91,11 @@ class FieldBasedRoleResolutionStrategyTest {
     }
 
     @Test
-    void resolveRoles_ShouldReturnEmpty_WhenValueIsNotList() {
+    void resolveRoles_ShouldReturnEmpty_WhenValueIsNotACollection() {
         Object user = new Object();
         Object target = new Object();
 
-        when(reflectionService.getValue(user, ROLES_FIELD)).thenReturn("NotAList");
+        when(reflectionService.getValue(user, ROLES_FIELD)).thenReturn("NotACollection");
 
         Collection<? extends GrantedAuthority> authorities = strategy.resolveRoles(reflectionService, user, target);
 

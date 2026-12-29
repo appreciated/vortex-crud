@@ -70,7 +70,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.routeResolver = routeResolver;
         this.calendarRoute = (CalendarRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
 
-        // Create the FullCalendar instance
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setLocale(getLocale());
         calendar.setSizeFull();
@@ -82,7 +81,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         calendar.setEntryProvider(entries);
         Div toolbar = createToolbar(calendar);
 
-        // Add click listeners
         calendar.addEntryClickedListener(event -> {
             Object entity = dataStore.getRecordById(dataStore.parseId(event.getEntry().getId()));
             if (entity != null) {
@@ -205,7 +203,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         entry.setTitle(title);
         entry.setStart(start);
 
-        // Set end date if available
         if (calendarRoute.endDateField() != null) {
             Object endValue = reflectionService.getValue(entity, calendarRoute.endDateField());
             if (endValue != null) {
@@ -216,7 +213,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
 
-        // Set all day if available
         if (calendarRoute.allDayField() != null) {
             Object allDayValue = reflectionService.getValue(entity, calendarRoute.allDayField());
             if (allDayValue instanceof Boolean) {
@@ -224,7 +220,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
 
-        // Set color if available
         if (calendarRoute.colorField() != null) {
             Object colorValue = reflectionService.getValue(entity, calendarRoute.colorField());
             if (colorValue != null) {
@@ -232,7 +227,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
 
-        // Set description if available
         if (calendarRoute.descriptionField() != null) {
             Object descValue = reflectionService.getValue(entity, calendarRoute.descriptionField());
             if (descValue != null) {

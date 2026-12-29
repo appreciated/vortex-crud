@@ -11,9 +11,6 @@ import java.util.List;
 public interface VortexCrudFieldFactory<ModelClass, FieldType, RepositoryType> {
     Component createComponent(RepositoryType table, FieldType field, Field<ModelClass, FieldType, RepositoryType> dataStoreField, VortexCrudContext<ModelClass, FieldType, RepositoryType> context);
 
-    @NoCoverage
-    Collection<String> getValidDatabaseTypesForExpectedType();
-
     /**
      * Returns the expected Java types that this field factory can handle.
      * Used for runtime validation to ensure model field types match UI field types.

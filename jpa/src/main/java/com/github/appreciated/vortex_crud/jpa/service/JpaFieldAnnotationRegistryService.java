@@ -25,7 +25,6 @@ public class JpaFieldAnnotationRegistryService {
     private final Set<Class<? extends Annotation>> registeredAnnotations = new LinkedHashSet<>();
 
     public JpaFieldAnnotationRegistryService() {
-        // Register mapping annotations -> factories
         register(BigDecimalNumberField.class);
         register(CheckboxField.class);
         register(DateField.class);

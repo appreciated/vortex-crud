@@ -720,16 +720,6 @@ CREATE TABLE task_comments (...);
 
 Before growing the feature surface further, the existing core needs to earn the "solid foundation" claim. These items take priority over new features.
 
-### Reliability & Trust Pass
-**Impact**: Critical | **Effort**: Medium
-
-The codebase must hold up to the scrutiny of teams building their company tools on it:
-- Hard review pass over core: remove leftover exploratory comments, dead code, and unused classes
-- Broader unit test coverage for core behaviors (data binding, route resolution, RBAC checks, dynamic fields, workflows) — not just browser tests
-- Extend the startup validation, which already covers select keys, undeclared roles and i18n keys, to field/DB type mismatches
-
-**Value**: Trust is the product. A framework that asks teams to build on it gets judged on exactly this.
-
 ### Smaller Demo Configurations
 **Impact**: Medium | **Effort**: Medium | **Priority**: Low
 
@@ -1146,6 +1136,14 @@ classDiagram
 ## <a name="data-handling">Data Handling and Management</a>
 
 The demos use PostgreSQL, and the two SQLite examples run without a database server. All writes go through `VortexCrudDataStore`, so that hooks and workflows apply. With JPA, Hibernate can check at startup that the entities match the schema. With jOOQ, the classes are generated from the schema. Custom `DataStore` implementations are also supported, requiring only the implementation of the relevant interface.
+
+An application doesn't start if its configuration contains a mistake that would break a page later:
+
+- a route, filter or datastore names a field that its table or entity doesn't have, or a form shows a field that isn't configured in the datastore
+- the type of a field doesn't fit its input, such as a `DateField` on a text column
+- a select names unknown options, or `signUpRole` an unknown role
+
+Missing texts and roles that aren't declared in `availableRoles` only cause a warning in the log.
 
 ### The VortexCrudDataStore Pattern
 

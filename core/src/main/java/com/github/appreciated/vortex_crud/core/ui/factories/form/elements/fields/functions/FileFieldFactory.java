@@ -21,12 +21,6 @@ public class FileFieldFactory<ModelClass, FieldType, RepositoryType> implements 
 
     @NoCoverage
     @Override
-    public Collection<String> getValidDatabaseTypesForExpectedType() {
-        return List.of("VARCHAR", "CHARACTER VARYING", "CHAR", "TEXT", "BLOB");
-    }
-
-    @NoCoverage
-    @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
         return List.of(String.class);
     }

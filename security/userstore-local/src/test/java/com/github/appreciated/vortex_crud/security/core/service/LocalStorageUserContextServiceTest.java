@@ -268,7 +268,7 @@ class LocalStorageUserContextServiceTest {
     }
 
     @Test
-    void testCurrentUserEntity_WhenExceptionOccurs() {
+    void aFailingUserStoreIsNotMistakenForAnUnknownUser() {
         // Setup authentication
         Authentication auth = new UsernamePasswordAuthenticationToken(
                 "testuser",
@@ -284,11 +284,8 @@ class LocalStorageUserContextServiceTest {
         when(application.identityAndAccessManagement()).thenReturn(identityAndAccessManagement);
         when(identityAndAccessManagement.dataStoreInstance()).thenThrow(new RuntimeException("Test exception"));
 
-        // Execute
-        Object result = userContextService.currentUserEntity();
-
-        // Verify
-        assertNull(result, "Should return null when exception occurs");
+        assertThrows(RuntimeException.class, () -> userContextService.currentUserEntity());
+        assertThrows(RuntimeException.class, () -> userContextService.isDisabled(auth));
     }
 
     // ========== currentUserRoles() Tests ==========

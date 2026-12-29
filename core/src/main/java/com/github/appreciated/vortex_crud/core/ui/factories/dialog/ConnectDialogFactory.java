@@ -112,7 +112,6 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
 
         layout.add(connections);
 
-        // Footer buttons
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
             cancelListener.onCancel();
             dialog.close();
@@ -121,14 +120,12 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
             Map<String, Object> selected = byId(connections.getValue(), dataStoreUtilStrategy);
             List<Object> toBeInserted = missingIn(connected, selected);
 
-            // Insert new connections
             if (!toBeInserted.isEmpty()) {
                 manyToManyPersistenceStrategy.insert(foreignKeyValue, toBeInserted, manyToMany);
             }
 
             List<Object> toBeDeleted = missingIn(selected, connected);
 
-            // Delete removed connections
             if (!toBeDeleted.isEmpty()) {
                 manyToManyPersistenceStrategy.deleteAll(foreignKeyValue, toBeDeleted, manyToMany);
             }

@@ -20,12 +20,6 @@ public class DateTimePickerFactory<ModelClass, FieldType, RepositoryType> implem
 
     @NoCoverage
     @Override
-    public Collection<String> getValidDatabaseTypesForExpectedType() {
-        return List.of("TIMESTAMP", "DATETIME");
-    }
-
-    @NoCoverage
-    @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
         return List.of(LocalDateTime.class);
     }

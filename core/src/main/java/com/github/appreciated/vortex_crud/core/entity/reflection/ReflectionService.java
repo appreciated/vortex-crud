@@ -36,14 +36,4 @@ public interface ReflectionService<FieldType> {
      * @return true if the collection was modified, false otherwise
      */
     <T> boolean removeAll(T entity, FieldType fieldName, Collection<?> elementsToRemove);
-
-    /**
-     * Gets the collection type for a field.
-     *
-     * @param entity    The entity containing the collection field
-     * @param fieldName The name of the collection field
-     * @param <T>       The entity type
-     * @return The class of the collection elements, or null if not a collection or type cannot be determined
-     */
-    <T> Class<?> getCollectionType(T entity, FieldType fieldName);
 }

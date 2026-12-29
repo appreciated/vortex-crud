@@ -7,12 +7,10 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipleChildren;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
-import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.vaadin.flow.router.QueryParameters;
 
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class VortexCrudPathToRouteResolver {
@@ -28,7 +26,6 @@ public class VortexCrudPathToRouteResolver {
     private final Map<Integer, String> indexToRouteName;  // Maps segment index to route name
     private final Map<Integer, RouteIdContext> indexToContext;  // Maps segment index to accumulated context
 
-    // Constructor
     public VortexCrudPathToRouteResolver(String path,
                                          Map<String, RouteRenderer<?, ?, ?>> routesConfig,
                                          VortexCrudDataStoreUtilStrategy dataStoreUtil
@@ -48,13 +45,15 @@ public class VortexCrudPathToRouteResolver {
         splitPathAndInitializeRoutes();
     }
 
-    // Method to split the path and initialize routes
     private void splitPathAndInitializeRoutes() {
-        // Split path into sections
         this.sections = path.split("/");
 
-        // Start at root with empty context
         buildRouteMapForPathSection(0, routesConfig, new RouteIdContext(), null);
+    }
+
+    /** The route behind the ID of a record. Immutable maps reject a lookup with null. */
+    private static RouteRenderer<?, ?, ?> recordRouteOf(Map<String, RouteRenderer<?, ?, ?>> routes) {
+        return routes instanceof HashMap ? routes.get(null) : null;
     }
 
     private void buildRouteMapForPathSection(int sectionIndex, Map<String, RouteRenderer<?, ?, ?>> currentRoutes, RouteIdContext currentContext, String lastRouteName) {
@@ -64,41 +63,30 @@ public class VortexCrudPathToRouteResolver {
 
         String section = sections[sectionIndex];
 
-        // Store the current context for this index
         indexToContext.put(sectionIndex, currentContext);
 
-        // Check if the current route exists
         RouteRenderer<?, ?, ?> currentRouteRenderer = currentRoutes.get(section);
         String nextRouteName = lastRouteName;
         RouteIdContext nextContext = currentContext;
 
-        if (currentRouteRenderer == null && currentRoutes.containsKey(null)) {
-            // This is an ID segment (wildcard match)
-            currentRouteRenderer = currentRoutes.get(null);
-            pathRoutes.put(sectionIndex, currentRouteRenderer);
+        RouteRenderer<?, ?, ?> recordRoute = recordRouteOf(currentRoutes);
+        if (currentRouteRenderer == null && recordRoute != null) {
+            currentRouteRenderer = recordRoute;
 
-            // Add the ID to context using the last route name
             if (lastRouteName != null) {
                 nextContext = currentContext.withRouteId(lastRouteName, section);
             }
         } else if (currentRouteRenderer != null) {
-            // This is a named route segment
             nextRouteName = section;
             indexToRouteName.put(sectionIndex, section);
-
-            if (currentRouteRenderer.factory().isContainerRoute()) {
-                pathRoutes.put(sectionIndex, currentRouteRenderer);
-            }
         }
 
         if (currentRouteRenderer == null) {
-            throw new IllegalStateException("Current route is null at section: " + section);
+            throw new NotFoundException("No page '" + section + "' in " + path);
         }
 
         pathRoutes.put(sectionIndex, currentRouteRenderer);
 
-        // If this route has children, recurse into them
-        // Check RouteRendererMultipleChildren first
         boolean hasChildren = false;
         if (currentRouteRenderer instanceof RouteRendererMultipleChildren<?, ?, ?>) {
             @SuppressWarnings("unchecked")
@@ -117,7 +105,6 @@ public class VortexCrudPathToRouteResolver {
             }
         }
 
-        // Check RouteRendererSingleChild if no multiple children were found
         if (!hasChildren && currentRouteRenderer instanceof RouteRendererSingleChild<?, ?, ?>) {
             @SuppressWarnings("unchecked")
             RouteRendererSingleChild<?, ?, ?> single = (RouteRendererSingleChild<?, ?, ?>) currentRouteRenderer;
@@ -131,14 +118,9 @@ public class VortexCrudPathToRouteResolver {
             }
         }
 
-        // If no children at all, continue to the next segment
         if (!hasChildren) {
             buildRouteMapForPathSection(sectionIndex + 1, currentRoutes, nextContext, nextRouteName);
         }
-    }
-
-    public Map<Integer, RouteRenderer<?, ?, ?>> getPathRoutes() {
-        return pathRoutes;
     }
 
     /**

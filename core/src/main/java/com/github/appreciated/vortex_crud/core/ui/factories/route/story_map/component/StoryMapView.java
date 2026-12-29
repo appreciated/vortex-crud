@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.story_map.component;
 
+import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -255,6 +256,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             n.addThemeVariants(NotificationVariant.LUMO_ERROR);
             refreshBoard();
         } catch (Exception e) {
+            LoggerFactory.getLogger(getClass()).error("Moving a card failed", e);
             Notification n = Notification.show(getTranslation("form.notification.failed-to-save", e.getMessage()));
             n.addThemeVariants(NotificationVariant.LUMO_ERROR);
             refreshBoard();

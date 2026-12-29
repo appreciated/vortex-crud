@@ -82,7 +82,6 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
             return;
         }
 
-        // Update URL to include query parameter so it's shareable/bookmarkable
         if (UI.getCurrent() != null) {
              UI.getCurrent().getPage().getHistory().replaceState(null, "?q=" + searchValue);
         }
@@ -130,7 +129,6 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
         link.setRoute(com.github.appreciated.vortex_crud.core.ui.routes.InternalDynamicRoute.class, routeParameters);
         link.setText(result.title());
 
-        // Visual Path: Route Title > Record Title
         Span visualPath = new Span(result.routeTitle() + " > " + result.title());
         visualPath.getStyle().set("font-size", "0.8em").set("color", "gray");
 

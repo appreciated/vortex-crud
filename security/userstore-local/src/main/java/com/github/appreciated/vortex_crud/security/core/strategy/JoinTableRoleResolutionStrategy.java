@@ -116,36 +116,29 @@ public class JoinTableRoleResolutionStrategy<FieldType> implements RoleResolutio
             return Collections.emptyList();
         }
 
-        try {
-            // Get user ID from user entity
-            Object userId = reflectionService.getValue(userEntity, userIdField);
-            if (userId == null) {
-                return Collections.emptyList();
-            }
-
-            // Query USER_ROLES join table for this user
-            List<?> userRoleRecords = userRolesDataStore.getRecordsFromTableWhereColumnEquals(
-                    userRolesUserIdField,
-                    userId,
-                    0,
-                    1000
-            );
-
-            List<String> roleIds = userRoleRecords.stream()
-                    .map(userRoleRecord -> reflectionService.getValue(userRoleRecord, userRolesRoleIdField))
-                    .filter(Objects::nonNull)
-                    .map(Object::toString)
-                    .toList();
-            return rolesDataStore.getRecordsFromTableWhereColumnIn(rolesDataStore.getIdField(), roleIds, 0, 1000).stream()
-                    .map(roleRecord -> reflectionService.getValue(roleRecord, rolesNameField))
-                    .filter(Objects::nonNull)
-                    .map(Object::toString)
-                    .map(SimpleGrantedAuthority::new)
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            // Silently ignore exceptions during role resolution
+        Object userId = reflectionService.getValue(userEntity, userIdField);
+        if (userId == null) {
             return Collections.emptyList();
         }
+
+        List<?> userRoleRecords = userRolesDataStore.getRecordsFromTableWhereColumnEquals(
+                userRolesUserIdField,
+                userId,
+                0,
+                1000
+        );
+
+        List<String> roleIds = userRoleRecords.stream()
+                .map(userRoleRecord -> reflectionService.getValue(userRoleRecord, userRolesRoleIdField))
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .toList();
+        return rolesDataStore.getRecordsFromTableWhereColumnIn(rolesDataStore.getIdField(), roleIds, 0, 1000).stream()
+                .map(roleRecord -> reflectionService.getValue(roleRecord, rolesNameField))
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -156,32 +149,25 @@ public class JoinTableRoleResolutionStrategy<FieldType> implements RoleResolutio
             return Collections.emptyList();
         }
 
-        try {
-            // Extract IDs
-            Object userId = reflectionService.getValue(userEntity, userIdField);
-            Object targetId = reflectionService.getValue(targetEntity, targetIdField);
+        Object userId = reflectionService.getValue(userEntity, userIdField);
+        Object targetId = reflectionService.getValue(targetEntity, targetIdField);
 
-            if (userId == null || targetId == null) {
-                return Collections.emptyList();
-            }
-
-            // Query Join Table by User ID
-            List<?> memberships = joinDataStore.getRecordsFromTableWhereColumnEquals(userRefField, userId, 0, 1000);
-
-            return memberships.stream()
-                    .filter(membership -> {
-                        Object refTargetId = reflectionService.getValue(membership, targetRefField);
-                        return Objects.equals(refTargetId, targetId);
-                    })
-                    .map(membership -> reflectionService.getValue(membership, roleField))
-                    .filter(Objects::nonNull)
-                    .map(Object::toString)
-                    .map(SimpleGrantedAuthority::new)
-                    .collect(Collectors.toList());
-
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        if (userId == null || targetId == null) {
+            return Collections.emptyList();
         }
+
+        List<?> memberships = joinDataStore.getRecordsFromTableWhereColumnEquals(userRefField, userId, 0, 1000);
+
+        return memberships.stream()
+                .filter(membership -> {
+                    Object refTargetId = reflectionService.getValue(membership, targetRefField);
+                    return Objects.equals(refTargetId, targetId);
+                })
+                .map(membership -> reflectionService.getValue(membership, roleField))
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
     }
 
     @SuppressWarnings("unchecked")

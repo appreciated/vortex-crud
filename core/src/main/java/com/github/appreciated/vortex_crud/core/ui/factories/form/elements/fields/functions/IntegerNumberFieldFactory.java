@@ -19,12 +19,6 @@ public class IntegerNumberFieldFactory<ModelClass, FieldType, RepositoryType> im
 
     @NoCoverage
     @Override
-    public Collection<String> getValidDatabaseTypesForExpectedType() {
-        return List.of("INTEGER", "INT", "SERIAL");
-    }
-
-    @NoCoverage
-    @Override
     public Collection<Class<?>> getExpectedJavaTypes() {
         return List.of(Integer.class, int.class);
     }

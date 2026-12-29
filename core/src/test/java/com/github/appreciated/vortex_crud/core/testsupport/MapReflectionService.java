@@ -44,9 +44,4 @@ public class MapReflectionService implements ReflectionService<String> {
     public <T> boolean removeAll(T entity, String fieldName, Collection<?> elementsToRemove) {
         throw new UnsupportedOperationException();
     }
-
-    @Override
-    public <T> Class<?> getCollectionType(T entity, String fieldName) {
-        throw new UnsupportedOperationException();
-    }
 }

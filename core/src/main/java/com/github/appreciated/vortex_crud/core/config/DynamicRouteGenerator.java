@@ -47,10 +47,8 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener {
 
         routes.forEach((path, routeRenderer) -> {
             if (routeRenderer instanceof CustomRoute<?, ?, ?> customRoute) {
-                // Register custom component with ProxyRouterLayout
                 configuration.setRoute(path, customRoute.componentClass(), ProxyRouterLayout.class);
             } else {
-                // Register normal VortexCrud dynamic route
                 configuration.setRoute(path + "/:path*", InternalDynamicRoute.class, ProxyRouterLayout.class);
             }
         });

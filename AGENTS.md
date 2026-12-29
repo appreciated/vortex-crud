@@ -22,6 +22,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
 - Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
+- Don't catch an exception to return an empty result. Failed role lookups and unreadable values have to surface, and mistakes in the configuration belong in the startup checks (`FieldValidationStrategy`).
 - The configuration is built once at startup. Put everything that depends on the user or the time into callbacks.
 - With jOOQ, use `LowerCaseEnumConverter` for enums that the database stores in lower case. jOOQ's `EnumConverter` reads such values as empty.
 - Move demo code to core only if it is framework plumbing. Business rules that cannot be abstracted stay in the demo.

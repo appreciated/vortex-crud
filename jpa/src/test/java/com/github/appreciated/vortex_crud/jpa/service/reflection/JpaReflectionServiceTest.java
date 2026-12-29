@@ -1,10 +1,6 @@
 package com.github.appreciated.vortex_crud.jpa.service.reflection;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.junit.jupiter.api.Test;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -12,6 +8,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 class JpaReflectionServiceTest {
+
+    record Child(TestEntity parent) {
+        public TestEntity getParent() {
+            return parent;
+        }
+    }
 
     private final JpaReflectionService service = new JpaReflectionService();
 
@@ -37,6 +39,12 @@ class JpaReflectionServiceTest {
     }
 
     @Test
+    void unknownPropertiesAreAnErrorButMissingRelationsAreEmpty() {
+        assertThrows(RuntimeException.class, () -> service.getValue(new TestEntity(), "nmae"));
+        assertNull(service.getValue(new Child(null), "parent.name"));
+    }
+
+    @Test
     void testCollectionOperations() {
         TestEntity entity = new TestEntity();
 
@@ -49,11 +57,5 @@ class JpaReflectionServiceTest {
         assertTrue(service.removeAll(entity, "items", List.of("A")));
         assertEquals(1, entity.getItems().size());
         assertFalse(entity.getItems().contains("A"));
-    }
-
-    @Test
-    void testGetCollectionType() {
-        TestEntity entity = new TestEntity();
-        assertEquals(String.class, service.getCollectionType(entity, "items"));
     }
 }

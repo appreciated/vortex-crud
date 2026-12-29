@@ -183,4 +183,11 @@ class JpaFieldTypeValidatorTest {
     void testGetFieldType_withGetterOnlyProperty() {
         assertEquals(String.class, validator.getFieldType(TestEntity.class, "computedLabel"));
     }
+
+    @Test
+    void knowsTheFieldsOfAnEntityAndItsRelations() {
+        assertTrue(validator.hasField(TestEntity.class, "computedLabel"));
+        assertTrue(validator.hasField(TestEntity.class, "name.anything"));
+        assertFalse(validator.hasField(TestEntity.class, "nmae"));
+    }
 }
