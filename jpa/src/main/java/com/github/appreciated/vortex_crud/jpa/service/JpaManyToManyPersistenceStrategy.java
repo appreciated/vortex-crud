@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.jpa.service;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.config.model.ManyToMany;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.ManyToManyPersistenceStrategy;
@@ -21,10 +22,13 @@ public class JpaManyToManyPersistenceStrategy<DataStoreId> implements ManyToMany
 
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final ReflectionService<String> reflectionService;
+    /** Relations that are loaded on demand can only be read within a transaction. */
+    private final VortexCrudTransactions transactions;
 
-    public JpaManyToManyPersistenceStrategy(VortexCrudDataStoreUtilStrategy dataStoreUtil, ReflectionService<String> reflectionService) {
+    public JpaManyToManyPersistenceStrategy(VortexCrudDataStoreUtilStrategy dataStoreUtil, ReflectionService<String> reflectionService, VortexCrudTransactions transactions) {
         this.dataStoreUtil = dataStoreUtil;
         this.reflectionService = reflectionService;
+        this.transactions = transactions;
     }
 
     @Override
@@ -33,21 +37,12 @@ public class JpaManyToManyPersistenceStrategy<DataStoreId> implements ManyToMany
             return List.of();
         }
 
-        // Get the entity by ID using reflection
-        Object entity = targetDataStore.getRecordById(sourceId);
-        if (entity == null) {
-            return List.of();
-        }
-
-        // Get the collection field value
-        java.util.Collection<DataStoreId> collection = (java.util.Collection<DataStoreId>) reflectionService.getValue(entity, manyToMany.referenceField(null));
-
-        // Return empty list if collection is null (can happen with JPA lazy loading or uninitialized fields)
-        if (collection == null) {
-            return List.of();
-        }
-
-        return collection.stream().toList();
+        return transactions.execute(() -> {
+            Object entity = targetDataStore.getRecordById(sourceId);
+            java.util.Collection<DataStoreId> collection = entity == null ? null
+                    : (java.util.Collection<DataStoreId>) reflectionService.getValue(entity, manyToMany.referenceField(null));
+            return collection == null ? List.of() : List.copyOf(collection);
+        });
     }
 
     @Override
@@ -57,12 +52,11 @@ public class JpaManyToManyPersistenceStrategy<DataStoreId> implements ManyToMany
         }
 
         JpaRepository<Object, Object> repository = (JpaRepository<Object, Object>) manyToMany.datastore();
-        Object sourceEntity = repository.findById(sourceId).orElse(null);
-        if (sourceEntity == null) {
-            throw new RuntimeException("Source entity not found");
-        }
-        reflectionService.addAll(sourceEntity, manyToMany.referenceField(null), targetObjects);
-        repository.save(sourceEntity);
+        transactions.executeWithoutResult(() -> {
+            Object sourceEntity = repository.findById(sourceId).orElseThrow(() -> new RuntimeException("Source entity not found"));
+            reflectionService.addAll(sourceEntity, manyToMany.referenceField(null), targetObjects);
+            repository.save(sourceEntity);
+        });
     }
 
     @Override
@@ -72,12 +66,11 @@ public class JpaManyToManyPersistenceStrategy<DataStoreId> implements ManyToMany
         }
 
         JpaRepository<Object, Object> repository = (JpaRepository<Object, Object>) manyToMany.datastore();
-        Object sourceEntity = repository.findById(sourceId).orElse(null);
-        if (sourceEntity == null) {
-            throw new RuntimeException("Source entity not found");
-        }
-        reflectionService.removeAll(sourceEntity, manyToMany.referenceField(null), targetObjects);
-        repository.save(sourceEntity);
+        transactions.executeWithoutResult(() -> {
+            Object sourceEntity = repository.findById(sourceId).orElseThrow(() -> new RuntimeException("Source entity not found"));
+            reflectionService.removeAll(sourceEntity, manyToMany.referenceField(null), targetObjects);
+            repository.save(sourceEntity);
+        });
     }
 
     @Override

@@ -312,3 +312,12 @@ CREATE TABLE user_api_key (
 CREATE INDEX idx_user_api_key_user ON user_api_key(user_id);
 -- SHA-256 of 'demo-key-max'
 INSERT INTO user_api_key (user_id, title, key_hash, created_at) VALUES (1, 'Demo key', '59a94c1fb0330175008c609850ea72e536730a21f8ee7e6cd444854631c21cfd', '2026-01-01 00:00:00.000');
+
+-- changeset jooq-sqlite-example:indexes
+CREATE INDEX idx_user_roles_role ON user_roles(role_id);
+CREATE INDEX idx_audit_log_user ON audit_log(user_id);
+CREATE INDEX idx_task_has_task_related ON task_has_task(related_task_id);
+CREATE INDEX idx_task_comments_task ON task_comments(task_id);
+CREATE INDEX idx_task_comments_user ON task_comments(user_id);
+CREATE INDEX idx_project_tags_project ON project_tags(project_id);
+CREATE INDEX idx_projects_start_date ON projects(start_date);

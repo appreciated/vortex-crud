@@ -167,6 +167,9 @@ class TestData {
                             : quoted(name) + " + " + maximum(name, table));
                 } else if (isPostgres() && Set.of(Types.TIMESTAMP, Types.DATE).contains(columns.getInt("DATA_TYPE"))) {
                     values.put(name, quoted(name) + " - (" + id + " * 7919 % " + DAYS + ") * interval '1 day'");
+                } else if (!isPostgres() && (type.equals("DATE") || type.startsWith("TIMESTAMP") || type.startsWith("DATETIME"))) {
+                    String format = type.equals("DATE") ? "%Y-%m-%d" : "%Y-%m-%d %H:%M:%f";
+                    values.put(name, "strftime('" + format + "', " + quoted(name) + ", '-' || (" + id + " * 7919 % " + DAYS + ") || ' days')");
                 } else {
                     values.put(name, quoted(name));
                 }

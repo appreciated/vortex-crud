@@ -51,7 +51,8 @@ public class Task {
     private List<TaskComment> comments = new ArrayList<>();
 
     @ReferenceField
-    @ManyToMany(fetch = FetchType.EAGER)
+    // Loaded on demand, because every related task has related tasks again
+    @ManyToMany
     @JoinTable(
             name = "task_has_task",
             joinColumns = @JoinColumn(name = "task_id"),

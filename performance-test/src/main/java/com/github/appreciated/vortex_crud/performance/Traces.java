@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.performance;
 
+import com.google.protobuf.ByteString;
 import com.sun.net.httpserver.HttpServer;
 import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.trace.Span;
@@ -14,15 +15,19 @@ import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Receives the traces of the OpenTelemetry agent in this process, so that no collector is needed.
  */
 class Traces {
 
-    record Statement(String sql, double millis) {
+    /** @param request the span of the HTTP request that led to it, or empty */
+    record Statement(String sql, double millis, String request) {
     }
 
     private static final Set<String> SQL_ATTRIBUTES = Set.of("db.statement", "db.query.text");
@@ -79,13 +84,24 @@ class Traces {
                 }
                 spans.wait(remaining);
             }
+            Map<ByteString, io.opentelemetry.proto.trace.v1.Span> byId = spans.stream()
+                    .collect(Collectors.toMap(io.opentelemetry.proto.trace.v1.Span::getSpanId, Function.identity(), (first, second) -> first));
             return spans.stream()
                     .flatMap(span -> span.getAttributesList().stream()
                             .filter(attribute -> SQL_ATTRIBUTES.contains(attribute.getKey()))
                             .map(KeyValue::getValue)
-                            .map(sql -> new Statement(sql.getStringValue(), (span.getEndTimeUnixNano() - span.getStartTimeUnixNano()) / 1e6)))
+                            .map(sql -> new Statement(sql.getStringValue(), (span.getEndTimeUnixNano() - span.getStartTimeUnixNano()) / 1e6, requestOf(span, byId))))
                     .filter(statement -> !IGNORED.contains(statement.sql().toLowerCase()))
                     .toList();
         }
+    }
+
+    private static String requestOf(io.opentelemetry.proto.trace.v1.Span span, Map<ByteString, io.opentelemetry.proto.trace.v1.Span> byId) {
+        for (var current = span; current != null; current = byId.get(current.getParentSpanId())) {
+            if (current.getKind() == io.opentelemetry.proto.trace.v1.Span.SpanKind.SPAN_KIND_SERVER) {
+                return HexFormat.of().formatHex(current.getSpanId().toByteArray());
+            }
+        }
+        return "";
     }
 }

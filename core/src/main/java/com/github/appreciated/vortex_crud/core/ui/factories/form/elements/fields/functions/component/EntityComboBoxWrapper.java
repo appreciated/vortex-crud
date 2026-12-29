@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
+import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
@@ -14,6 +15,8 @@ import com.vaadin.flow.component.HasValue.ValueChangeEvent;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.shared.Registration;
+
+import java.util.List;
 
 public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extends HorizontalLayout implements HasValue<ValueChangeEvent<Object>, Object>, HasLabel {
 
@@ -37,10 +40,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         this.comboBox = new ComboBox<>();
 
         // Set up the ComboBox with a data provider and label generator
-        comboBox.setDataProvider(
-                (filterValue, i, i1) -> (java.util.stream.Stream<Object>) dataStore.getRecordsFromTableWhereColumnLike(refField.searchField(), filterValue, i, i1).stream(),
-                filterValue -> dataStore.countWhereColumnLike(refField.searchField(), filterValue)
-        );
+        comboBox.setItems(new GenericFilterableDataProvider<>(dataStore, refField.searchField(), List.of()));
 
         comboBox.setItemLabelGenerator(item -> refField.children().stream()
                 .map(fieldId -> reflectionService.getString(item, fieldId))

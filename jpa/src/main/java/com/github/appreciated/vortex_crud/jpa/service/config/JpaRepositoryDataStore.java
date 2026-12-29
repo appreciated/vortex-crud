@@ -194,7 +194,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         return getRecordsForFieldAndValueAndMatcher(
                 filterField,
                 filterValue,
-                ExampleMatcher.matchingAny().withIgnoreCase().withStringMatcher(ExampleMatcher.StringMatcher.EXACT),
+                ExampleMatcher.matchingAny(),
                 limit,
                 offset
         );
@@ -207,7 +207,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                                                                         int offset,
                                                                         int limit) {
         Example<ModelClass> example = getExample(filterField, filterValue,
-                ExampleMatcher.matchingAny().withIgnoreCase().withStringMatcher(ExampleMatcher.StringMatcher.EXACT));
+                ExampleMatcher.matchingAny());
 
         return find(example, page(offset, limit, Sort.by(orderField)));
     }
@@ -422,7 +422,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return 0;
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return count(example, filters);
     }
@@ -433,7 +433,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return List.of();
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return find(example, filters, page(offset, limit, Sort.unsorted()));
     }
@@ -444,7 +444,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return List.of();
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return find(example, filters, page(offset, limit, Sort.unsorted()));
     }
@@ -455,7 +455,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return 0;
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
         return count(example, filters);
     }
@@ -466,7 +466,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return List.of();
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), searchField, searchValue, filters);
         return find(Example.of(probe, matcher), filters, page(offset, limit, Sort.by(Sort.Order.asc(orderField).nullsLast())));
     }
 
@@ -476,7 +476,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             return List.of();
         }
         ModelClass probe = newInstance();
-        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), null, null, filters);
         Sort newestFirst = Sort.by(Sort.Order.desc(orderField).nullsLast(), Sort.Order.desc(idField.getName()));
         return find(Example.of(probe, matcher), filters, PageRequest.of(0, limit, newestFirst));
     }
@@ -552,6 +552,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         return filters != null && filters.stream().anyMatch(filter -> filter.value() == null);
     }
 
+    /** Only the search ignores the case. Comparing equal values that way could not use an index. */
     private ExampleMatcher configureProbeAndMatcher(ModelClass probe, ExampleMatcher matcher, String searchField, Object searchValue, java.util.List<RouteFilter<String>> filters) {
         try {
             if (searchField != null) {
@@ -559,7 +560,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                 searchF.setAccessible(true);
                 if (searchValue != null) {
                     searchF.set(probe, convertToFieldType(searchValue, searchF.getType()));
-                    matcher = matcher.withMatcher(searchField, ExampleMatcher.GenericPropertyMatchers.contains());
+                    matcher = matcher.withMatcher(searchField, ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase());
                 }
             }
             if (filters != null) {
@@ -571,7 +572,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                     field.setAccessible(true);
                     field.set(probe, convertToFieldType(filter.value(), field.getType()));
                     var propertyMatcher = filter instanceof ContainsRouteFilter<?>
-                            ? ExampleMatcher.GenericPropertyMatchers.contains()
+                            ? ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase()
                             : ExampleMatcher.GenericPropertyMatchers.exact();
                     matcher = matcher.withMatcher(filter.field(), propertyMatcher);
                 }

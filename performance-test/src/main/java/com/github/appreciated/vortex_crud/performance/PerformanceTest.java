@@ -15,6 +15,7 @@ import com.github.appreciated.vortex_crud.core.service.api.ApiResourceService;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.PlaywrightException;
@@ -297,7 +298,7 @@ public class PerformanceTest {
 
     /** Changes between two pages of the menu in the same tab. What the server keeps then isn't released before the tab is closed. */
     private void measureMemory(Page page) throws InterruptedException {
-        List<String> menu = page.locator("vaadin-side-nav-item").all().stream()
+        List<String> menu = page.locator("vaadin-side-nav-item").all().stream().filter(Locator::isVisible)
                 .map(item -> (String) item.evaluate("item => item.path")).filter(path -> path != null && !path.isEmpty()).toList();
         if (menu.size() < 2) {
             return;

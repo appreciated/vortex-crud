@@ -300,6 +300,14 @@ class JpaRepositoryDataStoreTest {
     }
 
     @Test
+    void comparingEqualValuesRespectsCase() {
+        insertTestRecord("Max", 10);
+
+        assertEquals(1, dataStore.getRecordsFromTableWhereColumnEquals("name", "Max", 0, 10).size());
+        assertEquals(0, dataStore.getRecordsFromTableWhereColumnEquals("name", "max", 0, 10).size());
+    }
+
+    @Test
     void recordsKeepTheirPlaceWhenTheyChange() {
         insertTestRecord("First", 10);
         insertTestRecord("Second", 10);

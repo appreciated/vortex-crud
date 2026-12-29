@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
+import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectField;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -12,6 +13,7 @@ import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.shared.Registration;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,13 +31,7 @@ public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryT
         this.multiSelectComboBox = new MultiSelectComboBox<>();
 
         // Set up the MultiSelectComboBox with a data provider and label generator
-        multiSelectComboBox.setDataProvider(
-                (filterValue, offset, limit) ->
-                        dataStore.getRecordsFromTableWhereColumnLike(multiSelectField.searchField(), filterValue, offset, limit)
-                                .stream()
-                                .map(obj -> (Object) obj),
-                filterValue -> dataStore.countWhereColumnLike(multiSelectField.searchField(), filterValue)
-        );
+        multiSelectComboBox.setItems(new GenericFilterableDataProvider<>(dataStore, multiSelectField.searchField(), List.of()));
 
         multiSelectComboBox.setItemLabelGenerator(item -> multiSelectField.children().stream()
                 .map(fieldId -> reflectionService.getString(item, fieldId))

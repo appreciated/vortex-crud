@@ -63,6 +63,7 @@ class Report {
     void measured(String name, double millis, List<Traces.Statement> statements) {
         cases.computeIfAbsent(section, key -> new LinkedHashMap<>()).computeIfAbsent(name, key -> new LinkedHashMap<>())
                 .put(size, new Case(millis, statements));
+        System.out.printf(Locale.ROOT, "%s, %s: %.0f ms%n", size, name, millis);
         Map.Entry<String, Long> mostRepeated = mostRepeated(statements);
         if (mostRepeated.getValue() >= REPEATED_STATEMENTS) {
             finding(name, "repeats " + shortened(mostRepeated.getKey()) + ", up to %.0f times", mostRepeated.getValue());
@@ -74,6 +75,7 @@ class Report {
 
     void memory(String page, long kilobytes) {
         row(page, kilobytes);
+        System.out.println(size + ", " + page + ": " + kilobytes + " KB kept per visit");
         if (kilobytes >= KEPT_KILOBYTES) {
             finding(page, "keeps " + kilobytes + " KB per visit after the user left it");
         }
@@ -82,6 +84,7 @@ class Report {
     /** It isn't measured again with more data. */
     void failed(String name, String problem) {
         failed.add(name);
+        System.out.println(size + ", " + name + ": " + problem);
         finding(name, "with " + size + ": " + problem);
     }
 
@@ -157,9 +160,11 @@ class Report {
         return text.toString();
     }
 
+    /** Within one HTTP request, because each request checks the signed-in user again. */
     private static Map.Entry<String, Long> mostRepeated(List<Traces.Statement> statements) {
-        return statements.stream().collect(Collectors.groupingBy(Traces.Statement::sql, Collectors.counting()))
-                .entrySet().stream().max(Map.Entry.comparingByValue()).orElse(Map.entry("", 0L));
+        return statements.stream().collect(Collectors.groupingBy(statement -> List.of(statement.sql(), statement.request()), Collectors.counting()))
+                .entrySet().stream().max(Map.Entry.comparingByValue())
+                .map(repeated -> Map.entry(repeated.getKey().getFirst(), repeated.getValue())).orElse(Map.entry("", 0L));
     }
 
     private static String header(String title, List<String> columns) {
