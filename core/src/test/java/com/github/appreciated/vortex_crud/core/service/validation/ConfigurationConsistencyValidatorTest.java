@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.core.service.validation;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
+import com.github.appreciated.vortex_crud.core.config.model.FormElement;
+import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.GridRoute;
 import com.github.appreciated.vortex_crud.core.config.model.IdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
@@ -18,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -31,8 +32,7 @@ class ConfigurationConsistencyValidatorTest {
     void unknownSelectKeyFailsStartupWithActionableMessage() {
         Application<Object, String, Object> application = applicationWith(
                 Map.of("status", SelectField.<Object, String, Object>builder().values("missing-select").build()),
-                selects("task-status"),
-                null);
+                selects("task-status"));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> validator.validate(application));
@@ -46,8 +46,7 @@ class ConfigurationConsistencyValidatorTest {
     void selectFieldWithoutKeyFailsStartup() {
         Application<Object, String, Object> application = applicationWith(
                 Map.of("status", SelectField.<Object, String, Object>builder().build()),
-                selects("task-status"),
-                null);
+                selects("task-status"));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> validator.validate(application));
@@ -75,8 +74,7 @@ class ConfigurationConsistencyValidatorTest {
     void knownSelectKeyPasses() {
         Application<Object, String, Object> application = applicationWith(
                 Map.of("status", SelectField.<Object, String, Object>builder().values("task-status").build()),
-                selects("task-status"),
-                null);
+                selects("task-status"));
 
         assertDoesNotThrow(() -> validator.validate(application));
     }
@@ -85,55 +83,85 @@ class ConfigurationConsistencyValidatorTest {
     void nonSelectFieldsAreIgnored() {
         Application<Object, String, Object> application = applicationWith(
                 Map.of("name", TextField.<Object, String, Object>builder().build()),
-                null,
                 null);
 
         assertDoesNotThrow(() -> validator.validate(application));
     }
 
     @Test
-    void undeclaredRoleIsCollectedAsWarningNotError() {
-        ConsistencyValidationStrategy strategy = new ConsistencyValidationStrategy(
-                selects(), Roles.builder().roles(List.of("admin", "viewer")).build());
-
-        strategy.validate(List.of("admin", "manager"), "writeRoles", "GridRoute");
-
-        assertEquals(0, strategy.errors().size());
-        assertEquals(1, strategy.warnings().size());
-        String warning = strategy.warnings().iterator().next();
-        assertTrue(warning.contains("manager"), warning);
-        assertTrue(warning.contains("GridRoute.writeRoles"), warning);
-    }
-
-    @Test
-    void declaredRolesProduceNoWarnings() {
-        ConsistencyValidationStrategy strategy = new ConsistencyValidationStrategy(
-                selects(), Roles.builder().roles(List.of("admin", "viewer")).build());
-
-        strategy.validate(List.of("admin", "viewer"), "writeRoles", "GridRoute");
-
-        assertTrue(strategy.warnings().isEmpty());
-    }
-
-    @Test
-    void withoutConfiguredRolesNoRoleWarningsAreEmitted() {
-        ConsistencyValidationStrategy strategy = new ConsistencyValidationStrategy(selects(), null);
-
-        strategy.validate(List.of("anything"), "writeRoles", "GridRoute");
-
-        assertTrue(strategy.warnings().isEmpty());
-    }
-
-    @SuppressWarnings("unchecked")
-    private Application<Object, String, Object> applicationWith(Map<String, Field<Object, String, Object>> fields,
-                                                                Selects selects,
-                                                                Roles roles) {
-        DataStoreConfig<Object, String, Object> dataStoreConfig = DataStoreConfig.<Object, String, Object>builder()
-                .dataStoreInstance(Mockito.mock(VortexCrudDataStore.class))
-                .fields(fields)
+    void undeclaredRouteAndDefaultRolesFailStartup() {
+        var iam = iam(new Roles(List.of("admin")));
+        Mockito.when(iam.defaultReadRoles()).thenReturn(List.of("missing-default-read"));
+        Mockito.when(iam.defaultWriteRoles()).thenReturn(List.of("missing-default-write"));
+        var route = GridRoute.<Object, String, Object>builder()
+                .dataStoreConfig(dataStoreConfig(Map.of()))
+                .title("route.title")
+                .titleField("name")
+                .writeRoles(List.of("missing-write"))
+                .readOnlyRoles(List.of("missing-read"))
                 .build();
+        var application = Application.<Object, String, Object>builder()
+                .applicationName("application.name")
+                .identityAndAccessManagement(iam)
+                .routes(Map.of("route", route))
+                .build();
+
+        String message = assertThrows(IllegalStateException.class, () -> validator.validate(application)).getMessage();
+        assertTrue(message.contains("writeRoles 'missing-write'"), message);
+        assertTrue(message.contains("readOnlyRoles 'missing-read'"), message);
+        assertTrue(message.contains("defaultReadRoles 'missing-default-read'"), message);
+        assertTrue(message.contains("defaultWriteRoles 'missing-default-write'"), message);
+    }
+
+    @Test
+    void declaredContextualRoleCanBeUsedOnRoutes() {
+        var route = GridRoute.<Object, String, Object>builder()
+                .dataStoreConfig(dataStoreConfig(Map.of()))
+                .title("route.title")
+                .titleField("name")
+                .writeRoles(List.of("owner"))
+                .build();
+        var application = Application.<Object, String, Object>builder()
+                .applicationName("application.name")
+                .identityAndAccessManagement(iam(new Roles(List.of("admin"), List.of("owner"))))
+                .routes(Map.of("route", route))
+                .build();
+
+        assertDoesNotThrow(() -> validator.validate(application));
+    }
+
+    @Test
+    void unknownReadOnlyRoleInNestedFormFailsStartup() {
+        var form = FormRoute.<Object, String, Object>builder()
+                .fields(List.of(FormElement.<Object, String, Object>builder()
+                        .field("name").label("label.name").readOnlyForRoles(List.of("veiwer")).build()))
+                .build();
+        var route = GridRoute.<Object, String, Object>builder()
+                .dataStoreConfig(dataStoreConfig(Map.of()))
+                .title("route.title")
+                .titleField("name")
+                .form(form)
+                .build();
+        var application = Application.<Object, String, Object>builder()
+                .applicationName("application.name")
+                .identityAndAccessManagement(iam(new Roles(List.of("viewer"))))
+                .routes(Map.of("route", route))
+                .build();
+
+        String message = assertThrows(IllegalStateException.class, () -> validator.validate(application)).getMessage();
+        assertTrue(message.contains("FormElement.readOnlyForRoles 'veiwer'"), message);
+    }
+
+    private IdentityAndAccessManagement<Object, String, Object> iam(Roles roles) {
+        IdentityAndAccessManagement<Object, String, Object> iam = Mockito.mock();
+        Mockito.when(iam.availableRoles()).thenReturn(roles);
+        return iam;
+    }
+
+    private Application<Object, String, Object> applicationWith(Map<String, Field<Object, String, Object>> fields,
+                                                                Selects selects) {
         RouteRenderer<Object, String, Object> route = GridRoute.<Object, String, Object>builder()
-                .dataStoreConfig(dataStoreConfig)
+                .dataStoreConfig(dataStoreConfig(fields))
                 .title("route.title")
                 .titleField("name")
                 .build();
@@ -141,6 +169,14 @@ class ConfigurationConsistencyValidatorTest {
                 .applicationName("application.name")
                 .routes(Map.of("route", route))
                 .selects(selects)
+                .build();
+    }
+
+    private DataStoreConfig<Object, String, Object> dataStoreConfig(Map<String, Field<Object, String, Object>> fields) {
+        VortexCrudDataStore<String, Object> store = Mockito.mock();
+        return DataStoreConfig.<Object, String, Object>builder()
+                .dataStoreInstance(store)
+                .fields(fields)
                 .build();
     }
 

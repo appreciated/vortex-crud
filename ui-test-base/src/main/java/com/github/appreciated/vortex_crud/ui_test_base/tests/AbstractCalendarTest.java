@@ -2,11 +2,15 @@ package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public abstract class AbstractCalendarTest extends BaseUITest {
+
+    @Autowired
+    private AtomicInteger updateCalls;
 
     protected String getPath() {
         return "calendar";
@@ -94,6 +101,43 @@ public abstract class AbstractCalendarTest extends BaseUITest {
         navigateTo(getPath());
         // Check if the add button is visible
         waitForElement("vaadin-button[theme~='primary']");
+    }
+
+    @Test
+    void calendarDialogSavesOnce() {
+        navigateTo(getPath());
+        int before = updateCalls.get();
+        openEventDialog(page);
+        page.locator("vaadin-dialog vaadin-text-field input").fill("Updated event");
+        waitForButton("Save").click();
+        page.locator(".fc-event").getByText("Updated event").first().waitFor();
+        assertEquals(1, updateCalls.get() - before);
+    }
+
+    @Test
+    void calendarDialogKeepsEditsWhenAnotherUserSavedFirst() {
+        navigateTo(getPath());
+        openEventDialog(page);
+        Locator title = page.locator("vaadin-dialog vaadin-text-field input");
+        title.fill("My changes");
+        try (Page secondPage = context.newPage()) {
+            secondPage.navigate(page.url());
+            openEventDialog(secondPage);
+            secondPage.locator("vaadin-dialog vaadin-text-field input").fill("Someone else's changes");
+            secondPage.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save").setExact(true)).click();
+            secondPage.locator(".fc-event").getByText("Someone else's changes").first().waitFor();
+
+            int before = updateCalls.get();
+            waitForButton("Save").click();
+            page.getByText("This record has changed or been deleted.").first().waitFor();
+            assertEquals("My changes", title.inputValue());
+            assertEquals(before, updateCalls.get());
+        }
+    }
+
+    private void openEventDialog(Page page) {
+        page.locator(".fc-event").getByText("Event A").first().click();
+        page.locator("vaadin-dialog-overlay").waitFor();
     }
 
     @Test

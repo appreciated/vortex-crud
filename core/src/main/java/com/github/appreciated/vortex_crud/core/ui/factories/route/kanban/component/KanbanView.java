@@ -187,8 +187,6 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     (VortexCrudDataStore<FieldType, ModelClass>) dataStore,
                     context,
                     () -> {
-                        Object recordById = dataStore.getRecordById(context.dataStoreUtil().getId(entity));
-                        this.dataStore.updateRecordById(recordById);
                         refreshColumns();
                         String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();

@@ -62,7 +62,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.security.RepositoryAccess.inVisibleRepository;
-import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.jooq.impl.DSL.coalesce;
 import static org.jooq.impl.DSL.max;
@@ -1358,7 +1357,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         USERS.ID
                                 )
                         ))
-                        .availableRoles(Roles.builder().roles(List.of("admin", "developer", "contributor", "viewer")).build())
+                        .availableRoles(Roles.builder().roles(List.of("admin", "developer", "contributor", "viewer"))
+                                .contextualRoles(List.of("owner", "write")).build())
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "developer"))
                         .externalLogin(keycloakLogin
@@ -1412,8 +1412,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         ApiResourceField.of(PULL_REQUEST.TARGET_BRANCH, "targetBranch"),
                                         ApiResourceField.of(PULL_REQUEST.AUTHOR_ID, "author")))
                                 .build()))
-                .versioning(JooqVersioning.builder().dataStores(List.of(REPOSITORY, ISSUE, PULL_REQUEST, ORGANIZATION, MILESTONE, WIKI_PAGE)).build())
-                .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "repository-visibility", repositoryVisibilities,

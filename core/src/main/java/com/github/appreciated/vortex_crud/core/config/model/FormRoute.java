@@ -55,8 +55,6 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     private FieldType searchField;
 
     @lombok.NonNull
@@ -94,7 +92,6 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
             FieldType descriptionField,
             FieldType imageField,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             @lombok.NonNull List<InternalFormElement<FieldType>> fields,
             SerializableSupplier<Component> iconFactory,
@@ -117,7 +114,6 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.descriptionField = descriptionField;
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.fields = fields;
         this.iconFactory = iconFactory;

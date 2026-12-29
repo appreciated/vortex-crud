@@ -58,8 +58,6 @@ public class TreeGridRoute<ModelClass, FieldType, RepositoryType>
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
@@ -99,7 +97,6 @@ public class TreeGridRoute<ModelClass, FieldType, RepositoryType>
             boolean hiddenInMenu,
             VortexCrudItemFactory<FieldType> itemFactory,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
@@ -120,7 +117,6 @@ public class TreeGridRoute<ModelClass, FieldType, RepositoryType>
         this.hiddenInMenu = hiddenInMenu;
         this.itemFactory = itemFactory != null ? itemFactory : new CardFactory<>();
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;

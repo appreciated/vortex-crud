@@ -43,7 +43,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tables.*;
 
 @Service
@@ -886,7 +885,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                         USERS.ID
                                 )
                         ))
-                        .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "manager", "developer", "viewer")).build())
+                        .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "manager", "developer", "viewer"))
+                                .contextualRoles(List.of("owner")).build())
                         .defaultReadRoles(List.of("viewer"))
                         .defaultWriteRoles(List.of("admin", "manager"))
                         .signUpEnabled(true)
@@ -897,8 +897,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .signUpFields(List.of())
                         .build())
                 .routes(routes)
-                .versioning(JooqVersioning.builder().dataStores(List.of(PROJECT, TASK, MILESTONE, TASK_COMMENT, SPRINT)).build())
-                .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "project-status", projectStatuses,

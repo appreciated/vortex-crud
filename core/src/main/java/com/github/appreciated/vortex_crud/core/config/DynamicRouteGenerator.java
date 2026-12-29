@@ -12,10 +12,11 @@ import com.github.appreciated.vortex_crud.core.ui.routes.ProxyRouterLayout;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.server.ServiceInitEvent;
 import com.vaadin.flow.server.VaadinServiceInitListener;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
 @Component
-public class DynamicRouteGenerator implements VaadinServiceInitListener {
+public class DynamicRouteGenerator implements VaadinServiceInitListener, SmartInitializingSingleton {
 
     private final VortexCrudConfigService<?, ?, ?> configService;
     private final ConfigurationI18nValidator i18nValidator;
@@ -33,11 +34,15 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener {
     }
 
     @Override
+    public void afterSingletonsInstantiated() {
+        consistencyValidator.validate(configService.configuration());
+    }
+
+    @Override
     public void serviceInit(ServiceInitEvent event) {
         Application<?, ?, ?> configuration = configService.configuration();
         i18nValidator.validate(configuration);
         fieldValidator.validate(configuration);
-        consistencyValidator.validate(configuration);
         processConfiguration(configuration);
     }
 

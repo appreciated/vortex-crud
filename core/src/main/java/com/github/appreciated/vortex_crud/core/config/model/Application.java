@@ -28,10 +28,6 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
 
     private Selects selects;
 
-    private Versioning<RepositoryType> versioning;
-
-    private Auditing auditing;
-
     @lombok.NonNull
     private Map<String, RouteRenderer<?, ?, ?>> routes;
 
@@ -58,10 +54,10 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
-                       Selects selects, Versioning<RepositoryType> versioning, Auditing auditing,
+                       Selects selects,
                        Map<String, RouteRenderer<?, ?, ?>> routes,
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
-        this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects, versioning, auditing,
+        this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects,
                 routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"));
     }
 }

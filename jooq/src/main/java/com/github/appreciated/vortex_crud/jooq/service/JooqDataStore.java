@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
 import java.util.stream.Collectors;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
 import java.time.LocalDateTime;
@@ -13,6 +14,7 @@ import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import jakarta.validation.constraints.NotNull;
 import org.jooq.*;
 import org.jooq.impl.DSL;
@@ -152,6 +154,28 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         dslContext.executeUpdate(entity);
         hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+    }
+
+    @Override
+    public Runnable guardFormUpdate(ModelClass entity, VortexCrudTransactions transactions, Runnable update) {
+        Object id = entity.get(getPrimaryKeyField());
+        Object[] original = entity.intoArray();
+        for (int i = 0; i < original.length; i++) {
+            if (original[i] instanceof byte[] bytes) {
+                original[i] = bytes.clone();
+            } else if (original[i] instanceof Object[] values) {
+                original[i] = values.clone();
+            }
+        }
+        return () -> transactions.updateFormRecord(() -> {
+            ModelClass current = getRecordById(id);
+            return current != null && Arrays.deepEquals(original, current.intoArray());
+        }, update);
+    }
+
+    @Override
+    public boolean supportsConditionalUpdate(TableField<ModelClass, ?> field) {
+        return getTable().equals(field.getTable());
     }
 
     @Override

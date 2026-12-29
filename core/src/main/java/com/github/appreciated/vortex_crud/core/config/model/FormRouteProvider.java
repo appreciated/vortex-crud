@@ -11,7 +11,7 @@ import java.util.List;
  * and MasterDetailRoute.
  */
 @UsesI18nKeys({"button.create.title", "button.edit.title", "button.save.title", "button.cancel.title", "button.delete.title",
-        "form.notification.successfully-saved", "form.notification.failed-to-save", "form.notification.successfully-deleted"})
+        "form.notification.record-changed", "form.notification.successfully-saved", "form.notification.failed-to-save", "form.notification.successfully-deleted"})
 public interface FormRouteProvider<ModelClass, FieldType, RepositoryType> extends RouteRenderer<ModelClass, FieldType, RepositoryType> {
 
     boolean isDeleteButtonHidden();

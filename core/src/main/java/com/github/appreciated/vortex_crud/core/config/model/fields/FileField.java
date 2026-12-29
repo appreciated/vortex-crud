@@ -40,7 +40,4 @@ public class FileField<ModelClass, FieldType, RepositoryType> implements Field<M
     private FieldType imageField;
 
     private VortexCrudResourceProvider resourceProvider;
-
-    private boolean inlineEdit;
-
 }

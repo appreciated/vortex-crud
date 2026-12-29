@@ -1,10 +1,12 @@
 package com.github.appreciated.vortex_crud.test.jooq.ui.calendar;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
+import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqDateTimePickerField;
@@ -14,11 +16,13 @@ import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.github.appreciated.vortex_crud.jooq.models.Tables.CALENDAR_EVENTS;
 
@@ -32,9 +36,19 @@ public class JooqCalendarTestVortexCrudConfiguration
         this.dsl = dsl;
     }
 
+    private final AtomicInteger updateCalls = new AtomicInteger();
+
+    @Bean
+    public AtomicInteger updateCalls() {
+        return updateCalls;
+    }
+
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
-        JooqDataStore store = new JooqDataStore(CALENDAR_EVENTS.getRecordType(), dsl);
+        var hooks = DataStoreHooks.<CalendarEventsRecord>builder()
+                .beforeUpdate(entity -> updateCalls.incrementAndGet())
+                .build();
+        var store = new JooqDataStore<>(CALENDAR_EVENTS.getRecordType(), dsl, hooks);
         var config = JooqDataStoreConfig.of(CALENDAR_EVENTS)
                         .dataStoreInstance(store)
                         .fields(Map.of(

@@ -95,6 +95,9 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
             }
         }
 
+        boolean hasWriteAccess = context.canWrite(routeRenderer, entity);
+        Runnable saveUpdate = creationMode || !hasWriteAccess ? null
+                : dataStore.guardFormUpdate(entity, context.transactions(), () -> dataStore.updateRecord(entity));
         Div Forms = new Div();
         java.util.Map<FieldType, Component> components = new java.util.HashMap<>();
         for (com.github.appreciated.vortex_crud.core.config.model.FormRoute<ModelClass, FieldType, RepositoryType> child : routeRenderer.forms()) {
@@ -112,7 +115,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
                 if (!creationMode) {
-                    dataStore.updateRecord(entity);
+                    saveUpdate.run();
                     binder.setBean(entity);
                 } else {
                     Object o = dataStore.insertRecord(entity);
@@ -142,8 +145,6 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         };
 
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
-
-        boolean hasWriteAccess = context.canWrite(routeRenderer, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,

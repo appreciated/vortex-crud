@@ -266,8 +266,6 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                     (VortexCrudDataStore<FieldType, ModelClass>) dataStore,
                     context,
                     () -> {
-                        Object recordById = dataStore.getRecordById(dataStoreUtil.getId(entity));
-                        this.dataStore.updateRecordById(recordById);
                         refreshCalendar();
                         String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();

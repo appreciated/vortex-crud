@@ -60,10 +60,6 @@ public interface RouteRenderer<ModelClass, FieldType, RepositoryType> extends Ac
         return null;
     }
 
-    default boolean inlineEdit() {
-        return false;
-    }
-
     default FieldType searchField() {
         return null;
     }

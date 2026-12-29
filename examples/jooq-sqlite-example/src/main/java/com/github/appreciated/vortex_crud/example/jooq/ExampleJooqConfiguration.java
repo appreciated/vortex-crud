@@ -46,7 +46,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
+import static com.github.appreciated.vortex_crud.example.jooq.ExampleRole.*;
+import static com.github.appreciated.vortex_crud.core.config.model.ApplicationRole.roles;
 import static com.github.appreciated.vortex_crud.example.jooq.Status.*;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Documents.DOCUMENTS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Images.IMAGES;
@@ -343,7 +344,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .title("route.projects.title-cards")
                 .titleField(PROJECTS.NAME)
                 .descriptionField(PROJECTS.DESCRIPTION)
-                .writeRoles(List.of("admin", "manager"))
+                .writeRoles(roles(ADMIN, MANAGER))
                 .actions(List.of(
                         GlobalRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                                 .componentFactory(() -> new Button("Global Action"))
@@ -363,7 +364,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
                         JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build()
                 ))
-                .writeRoles(List.of("admin", "manager", "editor"))
+                .writeRoles(roles(ADMIN, MANAGER, EDITOR))
                 .form(projectForm)
                 .build()
                 .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION));
@@ -377,7 +378,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .columnField(TASKS.STATUS)
                 .rowIndexField(TASKS.ROW_INDEX)
                 .searchField(TASKS.TITLE)
-                .writeRoles(List.of("admin", "manager", "editor", "viewer"))
+                .writeRoles(roles(ADMIN, MANAGER, EDITOR, VIEWER))
                 .form(taskForm)
                 .build());
         routes.put("done-tasks", JooqMasterDetailRoute.builder()
@@ -386,7 +387,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .title("route.done-tasks.title")
                 .titleField(TASKS.TITLE)
                 .descriptionField(TASKS.DESCRIPTION)
-                .writeRoles(List.of("admin", "manager"))
+                .writeRoles(roles(ADMIN, MANAGER))
                 .form(taskForm)
                 .build());
         var imagesGrid = JooqGridRoute.builder()
@@ -396,7 +397,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .titleField(IMAGES.TITLE)
                 .imageField(IMAGES.URL)
                 .resourceProvider(new LocalImageResourceProvider())
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageForm)
                 .build();
         routes.put("images-grid", imagesGrid);
@@ -404,13 +405,12 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreConfig(imagesConfig)
                 .iconFactory(CAMERA::create)
                 .title("route.images-list")
-                .inlineEdit(true)
                 .searchField(IMAGES.TITLE)
                 .columns(List.of(
                         JooqFormElement.of(IMAGES.URL, "route.images.labels.image").build(),
                         JooqFormElement.of(IMAGES.TITLE, "route.images.labels.title").build()
                 ))
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageForm)
                 .build());
 
@@ -421,7 +421,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .titleField(IMAGES.TITLE)
                 .imageField(IMAGES.URL)
                 .resourceProvider(new LocalImageResourceProvider())
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageSlideForm)
                 .build());
 
@@ -430,7 +430,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
                 .titleField(VIDEOS.TITLE)
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());
 
@@ -438,13 +438,12 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreConfig(videosConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-list")
-                .inlineEdit(true)
                 .searchField(VIDEOS.TITLE)
                 .columns(List.of(
                         JooqFormElement.of(VIDEOS.TITLE, "route.videos.labels.title").build(),
                         JooqFormElement.of(VIDEOS.URL, "route.videos.labels.video").build()
                 ))
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());
 
@@ -531,7 +530,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         .field(IMAGES.TITLE)
                         .filterValue("Red")
                         .build())
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageForm)
                 .build());
 
@@ -561,11 +560,11 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         ROLES.NAME,
                                         USERS.ID
                                 ))
-                                .availableRoles(Roles.builder().roles(List.of("admin", "manager", "editor", "viewer", "guest")).build())
-                                .defaultReadRoles(List.of("viewer"))
-                                .defaultWriteRoles(List.of("admin"))
+                                .availableRoles(Roles.builder().roles(roles(ADMIN, MANAGER, EDITOR, VIEWER, GUEST)).build())
+                                .defaultReadRoles(roles(VIEWER))
+                                .defaultWriteRoles(roles(ADMIN))
                                 .signUpEnabled(true)
-                                .signUpRole("viewer")
+                                .signUpRole(VIEWER.roleName())
                                 .disabledField(USERS.DISABLED)
                                 .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH, USER_API_KEY.TITLE, USER_API_KEY.CREATED_AT))
                                 .loginView(DemoLoginView.class)
@@ -593,7 +592,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         ApiResourceField.of(PROJECTS.START_DATE, "startDate"),
                                         ApiResourceField.of(PROJECTS.END_DATE, "endDate")))
                                 .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE, ApiOperation.DELETE))
-                                .writeRoles(List.of("admin", "manager"))
+                                .writeRoles(roles(ADMIN, MANAGER))
                                 .build(),
                         "tasks", JooqApiResource.builder()
                                 .dataStoreConfig(tasksConfig)
@@ -604,8 +603,6 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         ApiResourceField.of(TASKS.DUE_DATE, "dueDate"),
                                         ApiResourceField.readOnly(TASKS.UPDATED_AT, "updatedAt")))
                                 .build()))
-                .versioning(JooqVersioning.builder().dataStores(List.of(PROJECTS, TASKS, TASK_COMMENTS)).build())
-                .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(Selects.builder()
                         .configs(Map.of("task-status", taskStatuses, "project-tags", projectTags))
                         .build())

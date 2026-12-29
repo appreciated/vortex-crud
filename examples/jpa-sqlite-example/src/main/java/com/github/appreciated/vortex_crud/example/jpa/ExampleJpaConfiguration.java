@@ -42,7 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
+import static com.github.appreciated.vortex_crud.example.jpa.ExampleRole.*;
+import static com.github.appreciated.vortex_crud.core.config.model.ApplicationRole.roles;
 import static com.github.appreciated.vortex_crud.example.jpa.entity.Status.*;
 import static io.github.dr0idbot.vlucide.LucideIcon.CALENDAR;
 import static io.github.dr0idbot.vlucide.LucideIcon.CAMERA;
@@ -285,7 +286,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .title("route.projects.title-cards")
                 .titleField("name")
                 .descriptionField("description")
-                .writeRoles(List.of("admin", "manager"))
+                .writeRoles(roles(ADMIN, MANAGER))
                 .actions(List.of(
                         GlobalRouteAction.<String, JpaRepository<?, ?>>builder()
                                 .componentFactory(() -> new Button("Global Action"))
@@ -298,7 +299,6 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .dataStoreConfig(projectConfig)
                 .iconFactory(FACTORY::create)
                 .title("route.projects.title-list")
-                .inlineEdit(true)
                 .searchField("name")
                 .columns(List.of(
                         JpaFormElement.builder("name", "route.projects.labels.name").build(),
@@ -306,7 +306,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                         JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
                         JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()
                 ))
-                .writeRoles(List.of("admin", "manager", "editor"))
+                .writeRoles(roles(ADMIN, MANAGER, EDITOR))
                 .form(projectForm)
                 .build()
                 .filterableColumns(List.of("name", "description"));
@@ -321,7 +321,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .rowIndexField("rowIndex")
                 .titleField("title")
                 .searchField("title")
-                .writeRoles(List.of("admin", "manager", "editor", "viewer"))
+                .writeRoles(roles(ADMIN, MANAGER, EDITOR, VIEWER))
                 .form(taskForm)
                 .build());
         routes.put("done-tasks", JpaMasterDetailRoute.builder()
@@ -330,7 +330,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .title("route.done-tasks.title")
                 .titleField("title")
                 .descriptionField("description")
-                .writeRoles(List.of("admin", "manager"))
+                .writeRoles(roles(ADMIN, MANAGER))
                 .form(taskForm)
                 .build());
         var imagesGrid = JpaGridRoute.builder()
@@ -340,7 +340,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .titleField("title")
                 .imageField("url")
                 .resourceProvider(new LocalImageResourceProvider())
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageForm)
                 .build();
         routes.put("images-grid", imagesGrid);
@@ -348,13 +348,12 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .dataStoreConfig(imageConfig)
                 .iconFactory(CAMERA::create)
                 .title("route.images-list")
-                .inlineEdit(true)
                 .searchField("title")
                 .columns(List.of(
                         JpaFormElement.builder("url", "route.images.labels.image").build(),
                         JpaFormElement.builder("title", "route.images.labels.title").build()
                 ))
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageForm)
                 .build());
 
@@ -365,7 +364,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .titleField("title")
                 .imageField("url")
                 .resourceProvider(new LocalImageResourceProvider())
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(imageSlideForm)
                 .build());
 
@@ -374,7 +373,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
                 .titleField("title")
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());
 
@@ -382,13 +381,12 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .dataStoreConfig(videoConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-list")
-                .inlineEdit(true)
                 .searchField("title")
                 .columns(List.of(
                         JpaFormElement.builder("title", "route.videos.labels.title").build(),
                         JpaFormElement.builder("url", "route.videos.labels.video").build()
                 ))
-                .writeRoles(List.of("admin"))
+                .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());
 
@@ -481,11 +479,11 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                         LocalIdentityAndAccessManagement.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                                 .dataStoreConfig(userConfig)
                                 .roleResolutionStrategy(new FieldBasedRoleResolutionStrategy<>("roles", createStore(roleRepository), "name"))
-                                .availableRoles(Roles.builder().roles(List.of("admin", "manager", "editor", "viewer", "guest")).build())
-                                .defaultReadRoles(List.of("viewer"))
-                                .defaultWriteRoles(List.of("admin"))
+                                .availableRoles(Roles.builder().roles(roles(ADMIN, MANAGER, EDITOR, VIEWER, GUEST)).build())
+                                .defaultReadRoles(roles(VIEWER))
+                                .defaultWriteRoles(roles(ADMIN))
                                 .signUpEnabled(true)
-                                .signUpRole("viewer")
+                                .signUpRole(VIEWER.roleName())
                                 .disabledField("disabled")
                                 .apiKeys(new ApiKeys<>(userApiKeyConfig, "userId", "keyHash", "title", "createdAt"))
                                 .loginView(DemoLoginView.class)
@@ -513,7 +511,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                         ApiResourceField.of("startDate"),
                                         ApiResourceField.of("endDate")))
                                 .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE, ApiOperation.DELETE))
-                                .writeRoles(List.of("admin", "manager"))
+                                .writeRoles(roles(ADMIN, MANAGER))
                                 .build(),
                         "tasks", JpaApiResource.builder()
                                 .dataStoreConfig(taskConfig)
@@ -524,8 +522,6 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                         ApiResourceField.of("dueDate"),
                                         ApiResourceField.readOnly("updatedAt", "updatedAt")))
                                 .build()))
-                .versioning(JpaVersioning.builder().dataStores(List.of(projectRepository, taskRepository, taskCommentRepository)).build())
-                .auditing(Auditing.builder().actions(List.of(CREATE, UPDATE, DELETE, LOGIN, LOGOUT)).build())
                 .selects(new Selects(Map.of("task-status", taskStatuses, "project-tags", projectTags)))
                 .build();
     }

@@ -33,7 +33,7 @@ public final class ApiContract {
             return;
         }
         String expected = Files.exists(committed) ? Files.readString(committed) : "";
-        assertEquals(expected, actual, committed + " differs from the application. Declare a breaking change in Application.apiVersions(), "
+        assertEquals(expected.replace("\r\n", "\n"), actual.replace("\r\n", "\n"), committed + " differs from the application. Declare a breaking change in Application.apiVersions(), "
                 + "then accept the new state with UPDATE_API_CONTRACT=true");
     }
 }

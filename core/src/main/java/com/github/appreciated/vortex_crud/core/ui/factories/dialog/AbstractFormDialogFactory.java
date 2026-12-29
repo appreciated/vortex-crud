@@ -49,9 +49,14 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             applyPayloadBeforeBind(payload, recordById, dataStore, context);
         }
 
-        FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer = dataStoreUtil.isNew(recordById) ? form : form.forRecord(recordById);
+        ModelClass entity = recordById;
+        boolean creating = dataStoreUtil.isNew(entity);
+        FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer = creating ? form : form.forRecord(entity);
+        boolean canSave = context.canWrite(formRouteRenderer, entity);
+        Runnable saveUpdate = creating || !canSave ? null
+                : dataStore.guardFormUpdate(entity, context.transactions(), () -> dataStore.updateRecordById(entity));
 
-        if (dataStoreUtil.isNew(recordById)) {
+        if (creating) {
             dialog.setHeaderTitle(dialog.getTranslation("button.create.title"));
         } else {
             dialog.setHeaderTitle(dialog.getTranslation("button.edit.title"));
@@ -99,9 +104,9 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
 
         binder.setBean(recordById);
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
-                context.canWrite(formRouteRenderer, recordById));
+                canSave, saveUpdate);
 
-        if (!dataStoreUtil.isNew(recordById) && formRouteRenderer.actions() != null) {
+        if (!creating && formRouteRenderer.actions() != null) {
             var actions = new RouteHeaderBarWithSaveDeleteBack(false, false, null, null, null, null, new Span());
             actions.renderRecordActions(formRouteRenderer, recordById, context, () -> {
                 dialog.close();
@@ -148,9 +153,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                               VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                               VortexCrudDataStore<FieldType, ModelClass> dataStore,
                               java.util.Map<FieldType, Component> components,
-                              boolean canSave) {
-
-        VortexCrudDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
+                              boolean canSave, Runnable saveUpdate) {
 
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
             onCancelListener.onCancel();
@@ -166,10 +169,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 binder.writeBean(entity);
                 applyPayloadBeforeSave(payload, entity, dataStore, context);
 
-                if (dataStoreUtil.isNew(entity)) {
+                if (saveUpdate == null) {
                     dataStore.insertRecord(entity);
                 } else {
-                    dataStore.updateRecordById(entity);
+                    saveUpdate.run();
                 }
                 dialog.close();
                 listener.onStore();

@@ -5,44 +5,34 @@ import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectValueField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Validation strategy for cross-references within the configuration:
- * <ul>
- *     <li>Select keys: every {@link SelectField}/{@link MultiSelectValueField} must reference a
- *     select config registered in {@code Application.selects()} — a missing key is a guaranteed
- *     runtime failure and is collected as an error.</li>
- *     <li>Roles: roles referenced in {@code writeRoles}/{@code readOnlyRoles}/
- *     {@code defaultReadRoles}/{@code defaultWriteRoles} that are not declared in
- *     {@code availableRoles} are collected as warnings — they may be contextual roles resolved
- *     per entity (e.g. a project 'owner'), but are often typos.</li>
- * </ul>
- * Findings are collected during traversal; the caller decides how to report them.
- */
+/** Collects invalid references to select configurations and declared roles. */
 public class ConsistencyValidationStrategy implements ValidationStrategy {
 
     private static final Set<String> ROLE_FIELD_NAMES =
-            Set.of("writeRoles", "readOnlyRoles", "defaultReadRoles", "defaultWriteRoles");
+            Set.of("writeRoles", "readOnlyRoles", "readOnlyForRoles");
 
     private final Set<String> knownSelectKeys;
     private final Set<String> declaredRoles;
-    private final boolean rolesConfigured;
+    private final Set<String> contextualRoles;
+    private final boolean validateRoles;
 
-    private final List<String> errors = new ArrayList<>();
-    private final Set<String> warnings = new LinkedHashSet<>();
+    private final Set<String> errors = new LinkedHashSet<>();
 
-    public ConsistencyValidationStrategy(Selects selects, Roles availableRoles) {
+    public ConsistencyValidationStrategy(Selects selects, Roles availableRoles, boolean validateRoles) {
         this.knownSelectKeys = selects != null && selects.configs() != null
                 ? selects.configs().keySet()
                 : Set.of();
-        this.rolesConfigured = availableRoles != null && availableRoles.roles() != null;
-        this.declaredRoles = rolesConfigured ? Set.copyOf(availableRoles.roles()) : Set.of();
+        this.validateRoles = validateRoles;
+        this.declaredRoles = availableRoles != null && availableRoles.roles() != null
+                ? Set.copyOf(availableRoles.roles()) : Set.of();
+        this.contextualRoles = availableRoles != null && availableRoles.contextualRoles() != null
+                ? Set.copyOf(availableRoles.contextualRoles()) : Set.of();
     }
 
     @Override
@@ -53,15 +43,19 @@ public class ConsistencyValidationStrategy implements ValidationStrategy {
             validateSelectKey(multiSelectField.values(), fieldName, context);
         } else if ("fields".equals(fieldName) && value instanceof Map<?, ?> fields) {
             fields.forEach((key, field) -> validate(field, String.valueOf(key), context));
-        } else if (rolesConfigured && ROLE_FIELD_NAMES.contains(fieldName) && value instanceof Collection<?> roles) {
+        } else if (validateRoles && ROLE_FIELD_NAMES.contains(fieldName) && value instanceof Collection<?> roles) {
             for (Object role : roles) {
-                if (role instanceof String roleName && !declaredRoles.contains(roleName)) {
-                    warnings.add("Role '" + roleName + "' is referenced in " + context + "." + fieldName
-                            + " but not declared in availableRoles " + declaredRoles
-                            + " — if it is a contextual role resolved per entity this is fine, otherwise it is a typo"
-                            + " and the permission can never be granted");
+                if (role instanceof String name) {
+                    validateRole(name, context + "." + fieldName, !"readOnlyForRoles".equals(fieldName));
                 }
             }
+        }
+    }
+
+    void validateRole(String role, String location, boolean allowContextual) {
+        if (role != null && !declaredRoles.contains(role) && !(allowContextual && contextualRoles.contains(role))) {
+            errors.add(location + " '" + role + "' is not declared in availableRoles " + declaredRoles
+                    + (allowContextual ? " or contextualRoles " + contextualRoles : ""));
         }
     }
 
@@ -78,10 +72,6 @@ public class ConsistencyValidationStrategy implements ValidationStrategy {
     }
 
     public List<String> errors() {
-        return errors;
-    }
-
-    public Collection<String> warnings() {
-        return warnings;
+        return List.copyOf(errors);
     }
 }

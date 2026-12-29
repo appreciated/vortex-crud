@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaGridRou
 import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
 import com.vaadin.flow.component.html.Div;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
@@ -19,11 +20,13 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormRou
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaKanbanRoute;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
@@ -38,9 +41,19 @@ public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigura
         this.annotationRegistryService = annotationRegistryService;
     }
 
+    private final AtomicInteger updateCalls = new AtomicInteger();
+
+    @Bean
+    public AtomicInteger updateCalls() {
+        return updateCalls;
+    }
+
     @Override
     public Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
-        var taskStore = new JpaRepositoryDataStore<>(taskRepository, annotationRegistryService);
+        var hooks = DataStoreHooks.<JpaKanbanTestEntity>builder()
+                .beforeUpdate(entity -> updateCalls.incrementAndGet())
+                .build();
+        var taskStore = new JpaRepositoryDataStore<>(taskRepository, annotationRegistryService, hooks);
         Map<Class<?>, VortexCrudDataStore> storeMap = Map.of(taskStore.getModelClass(), taskStore);
 
         var taskConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)

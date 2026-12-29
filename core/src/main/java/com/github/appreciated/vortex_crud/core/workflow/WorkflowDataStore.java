@@ -18,7 +18,6 @@ import java.util.function.Function;
  * The write and the transition's actions run in one transaction. The wrapped datastore must support
  * {@link VortexCrudDataStore#updateRecordByIdIfUnchanged}. Inserts and deletes are not transitions.
  */
-@Builder
 @UsesI18nKeys({"kanban.transition-not-allowed", "workflow.changed", "workflow.unknown-rule"})
 public final class WorkflowDataStore<FieldType, ModelClass, State> implements VortexCrudDataStore<FieldType, ModelClass> {
 
@@ -28,6 +27,8 @@ public final class WorkflowDataStore<FieldType, ModelClass, State> implements Vo
         void updateRecordById(ModelClass entity);
 
         boolean updateRecordByIdIfUnchanged(ModelClass entity, FieldType field, Object expectedValue);
+
+        boolean supportsConditionalUpdate(FieldType field);
 
         boolean isTransitionAllowed(FieldType field, Object from, Object to);
     }
@@ -45,6 +46,28 @@ public final class WorkflowDataStore<FieldType, ModelClass, State> implements Vo
     private final StateWorkflow<State, ModelClass> workflow;
     @NonNull
     private final VortexCrudTransactions transactions;
+
+    @Builder
+    private WorkflowDataStore(@NonNull VortexCrudDataStore<FieldType, ModelClass> dataStore,
+                              @NonNull Function<ModelClass, ?> id, @NonNull FieldType stateField,
+                              @NonNull Function<ModelClass, State> state, @NonNull StateWorkflow<State, ModelClass> workflow,
+                              @NonNull VortexCrudTransactions transactions) {
+        if (!dataStore.supportsConditionalUpdate(stateField)) {
+            throw new IllegalArgumentException("Workflow on field " + stateField + " requires conditional updates, but "
+                    + dataStore.getClass().getSimpleName() + " does not support them for this field");
+        }
+        this.dataStore = dataStore;
+        this.id = id;
+        this.stateField = stateField;
+        this.state = state;
+        this.workflow = workflow;
+        this.transactions = transactions;
+    }
+
+    @Override
+    public boolean supportsConditionalUpdate(FieldType field) {
+        return stateField.equals(field);
+    }
 
     @Override
     @SuppressWarnings("unchecked")

@@ -70,8 +70,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
@@ -104,7 +102,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
             FieldType colorField,
             FieldType imageField,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
@@ -128,7 +125,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.colorField = colorField;
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;

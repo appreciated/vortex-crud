@@ -59,7 +59,6 @@ public class JooqI18NTestVortexCrudConfiguration
         routes.put("images-list", JooqListRoute.builder()
                 .dataStoreConfig(config)
                 .title("route.images-list")
-                .inlineEdit(true)
                 .searchField(I18N_IMAGES.TITLE)
                 .columns(List.of(
                         JooqFormElement.of(I18N_IMAGES.URL, "route.projects.labels.description").build(),

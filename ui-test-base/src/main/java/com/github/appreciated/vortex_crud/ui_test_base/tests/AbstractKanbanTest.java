@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.ui_test_base.tests;
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer;
@@ -13,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,6 +28,9 @@ public abstract class AbstractKanbanTest extends BaseUITest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private AtomicInteger updateCalls;
 
     protected String getPath() {
         return "tasks";
@@ -64,6 +70,40 @@ public abstract class AbstractKanbanTest extends BaseUITest {
     void aFormBelowARecordShowsThatRecord() {
         navigateTo("boards/1/edit");
         waitForElementWithTagAndValue("vaadin-text-field", "Task A");
+    }
+
+    @Test
+    void kanbanEditSavesOnce() {
+        navigateTo(getPath());
+        int before = updateCalls.get();
+        page.getByText("Task A", new Page.GetByTextOptions().setExact(true)).first().click();
+        page.waitForURL("**/tasks/*");
+        waitForElement("vaadin-text-field").locator("input").fill("Updated task");
+        waitForButton("Save").click();
+        page.waitForURL("**/tasks");
+        page.getByText("Updated task", new Page.GetByTextOptions().setExact(true)).first().waitFor();
+        assertEquals(1, updateCalls.get() - before);
+    }
+
+    @Test
+    void formRouteKeepsEditsWhenAnotherUserSavedFirst() {
+        navigateTo("boards/1/edit");
+        Locator title = waitForElement("vaadin-text-field").locator("input");
+        title.fill("My changes");
+        try (Page secondPage = context.newPage()) {
+            // Give the form a previous page to return to after saving.
+            secondPage.navigate(page.url().replace("/1/edit", ""));
+            secondPage.navigate(page.url());
+            secondPage.locator("vaadin-text-field input").fill("Someone else's changes");
+            secondPage.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save").setExact(true)).click();
+            secondPage.waitForURL("**/boards");
+
+            int before = updateCalls.get();
+            waitForButton("Save").click();
+            page.getByText("This record has changed or been deleted.").first().waitFor();
+            assertEquals("My changes", title.inputValue());
+            assertEquals(before, updateCalls.get());
+        }
     }
 
     @Test

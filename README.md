@@ -203,7 +203,6 @@ Models that define the application's structure and behavior:
 - **CurrentUser**: Bean with the ID of the signed-in user for callbacks, such as `.valueProvider(currentUser::id)` for a "my tasks" page or a hook that sets the author.
 - **Validators**: A field takes Vaadin validators through `validators`. With `I18nValidator.maxLength(200)` or `new I18nValidator<>(predicate, "my.key", parameters)`, the message comes from the i18n bundle, in forms and in the APIs. `maxLength` needs the text `validation.max-length`, for example `At most {0} characters`.
 - **Relationships**: Configuration support for OneToMany and ManyToMany relationships.
-- **Auditing & Versioning**: Configuration models only. Changes are not recorded yet (see the [roadmap](#entity-versioning)).
 
 ### Lifecycle Hooks
 `vortex-crud` supports lifecycle hooks to intercept data operations. These are configured using the `DataStoreHooks` builder:
@@ -477,7 +476,7 @@ Configure authentication and user management in your application configuration. 
 .identityAndAccessManagement(
     LocalIdentityAndAccessManagement.builder()
         .dataStoreConfig(userDataStoreConfig) // Assuming user data store config is created
-        .availableRoles(Roles.builder().roles(List.of("user", "manager", "admin")).build())
+        .availableRoles(Roles.builder().roles(List.of("user", "manager", "admin", "guest")).build())
         .defaultReadRoles(List.of("user")) // Default roles required to read data
         .defaultWriteRoles(List.of("admin")) // Default roles required to write data
         .signUpEnabled(true)
@@ -495,6 +494,22 @@ Configure authentication and user management in your application configuration. 
         .build()
 )
 ```
+
+### Role enums and contextual roles
+
+Use an enum that implements `ApplicationRole` for names checked by the Java compiler. The SQLite examples use this pattern:
+
+```java
+import com.github.appreciated.vortex_crud.core.config.model.ApplicationRole;
+
+enum AppRole implements ApplicationRole {
+    ADMIN, MANAGER, VIEWER
+}
+```
+
+Pass `ApplicationRole.roles(AppRole.ADMIN, AppRole.MANAGER)` to `writeRoles` or any other role-list builder. Use `AppRole.VIEWER.roleName()` for `signUpRole`. By default, the enum names become lowercase strings such as `admin`. Existing string configuration and stored role names use the same format.
+
+When IAM is enabled, declare global roles with `availableRoles(Roles.builder().roles(...).build())`. Add `.contextualRoles(List.of("owner"))` to that builder for names your role resolver returns for a particular record, such as a project's owner. Startup checks role references. Sign-up and a form element's `readOnlyForRoles` require global roles.
 
 ### <a name="disable-users">Disable Users</a>
 
@@ -819,7 +834,7 @@ The opt-in [Vega-Lite module](charts/vega-lite/README.md) renders charts from sp
 ### Inline Grid Editing
 **Impact**: Medium | **Effort**: Medium
 
-Modern UX improvement for quick edits. Route models already have an `inlineEdit` option, but no route evaluates it yet:
+Planned support for editing fields directly in a grid:
 - Double-click cell to edit in place
 - Field-specific inline editors
 - Client-side and server-side validation
@@ -976,7 +991,7 @@ Trigger external systems on entity changes, based on the same events as the [mes
 ## 📊 Advanced Features
 
 ### Entity Versioning
-**Status**: Configuration defined, implementation pending
+**Status**: Planned
 
 Track complete entity history:
 - Automatic version snapshots on changes
@@ -985,7 +1000,7 @@ Track complete entity history:
 - Version metadata (timestamp, user, comment)
 
 ### Full Audit Logging
-**Status**: Configuration structure defined, implementation pending
+**Status**: Planned
 
 Comprehensive change tracking:
 - Who changed what and when
@@ -1143,7 +1158,7 @@ An application doesn't start if its configuration contains a mistake that would 
 - the type of a field doesn't fit its input, such as a `DateField` on a text column
 - a select names unknown options, or `signUpRole` an unknown role
 
-Missing texts and roles that aren't declared in `availableRoles` only cause a warning in the log.
+Missing texts cause warnings in the log. Undeclared role references fail startup when IAM is enabled.
 
 ### The VortexCrudDataStore Pattern
 
@@ -1254,6 +1269,10 @@ Inject `VortexCrudTransactions` into a view that needs several datastore writes 
 
 The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/ridgeline/README.md).
 
+### Concurrent form edits
+
+The built-in JPA and jOOQ datastores check the saved record against the state loaded when a form opened. If another save changed it, or if it was deleted, the form keeps the entered values and asks the user to reload before retrying. This applies to edit routes, multi-form routes, and edit dialogs. The comparison and update share a serializable transaction, including datastore hooks and workflows. Custom datastores can implement this behavior through `guardFormUpdate`.
+
 ### State workflows
 
 Declare a workflow in one place. Each transition can define its checks and actions alongside its source and target states.
@@ -1275,7 +1294,7 @@ var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TaskRecord.class, d
         TASK.STATUS, workflow, transactions);
 ```
 
-Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For other datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged`. The JPA datastore does not implement it yet, so its updates fail with an `UnsupportedOperationException`.
+Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For other datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged` and return true from `supportsConditionalUpdate` for the state field. Configuration fails when a datastore cannot guard the state update. Workflows on the built-in datastore currently require jOOQ.
 
 To let users edit transitions at runtime, build the workflow from a table with `DynamicStateWorkflow`. The application registers its checks and actions by key, and each row selects from them. [Relayboard](examples/relayboard/README.md) uses this for tasks. Mergeyard declares its pipeline lifecycle in Java.
 

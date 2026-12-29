@@ -40,7 +40,4 @@ public class PdfField<ModelClass, FieldType, RepositoryType> implements Field<Mo
     private FieldType imageField;
 
     private VortexCrudResourceProvider resourceProvider;
-
-    private boolean inlineEdit;
-
 }

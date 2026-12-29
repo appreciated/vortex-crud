@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.calendar;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -12,11 +13,13 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaCalenda
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaDataStoreConfig;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormElement;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class JpaCalendarVortexCrudConfiguration implements VortexCrudConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
@@ -33,9 +36,19 @@ public class JpaCalendarVortexCrudConfiguration implements VortexCrudConfigurati
         this.fieldService = fieldService;
     }
 
+    private final AtomicInteger updateCalls = new AtomicInteger();
+
+    @Bean
+    public AtomicInteger updateCalls() {
+        return updateCalls;
+    }
+
     @Override
     public Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
-        var dataStore = new JpaRepositoryDataStore<>(repository, annotationRegistryService);
+        var hooks = DataStoreHooks.<JpaEventEntity>builder()
+                .beforeUpdate(entity -> updateCalls.incrementAndGet())
+                .build();
+        var dataStore = new JpaRepositoryDataStore<>(repository, annotationRegistryService, hooks);
         var config = JpaDataStoreConfig.builder(repository, dataStore)
                         .withServices(fieldService, Map.of(JpaEventEntity.class, dataStore))
                         .build();

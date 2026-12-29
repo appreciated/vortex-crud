@@ -59,8 +59,6 @@ public class SingleFormRoute<ModelClass, FieldType, RepositoryType> implements F
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     private FieldType searchField;
 
     private SerializableSupplier<Component> iconFactory;

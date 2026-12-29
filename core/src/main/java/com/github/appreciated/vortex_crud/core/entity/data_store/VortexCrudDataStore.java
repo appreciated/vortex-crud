@@ -24,6 +24,20 @@ public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBa
     }
 
     /**
+     * Captures the state of a record before a form binds it. The returned save runs the
+     * supplied update only while that state is current. Custom stores may override this
+     * to implement concurrency checks using their own storage.
+     */
+    default Runnable guardFormUpdate(ModelClass entity, VortexCrudTransactions transactions, Runnable update) {
+        return update;
+    }
+
+    /** Whether the datastore can guard a write on the given field in the same database operation. */
+    default boolean supportsConditionalUpdate(FieldType field) {
+        return false;
+    }
+
+    /**
      * Updates the record by ID only if the stored field still equals the expected value.
      * Implementations must check the condition in the same database operation as the update.
      *

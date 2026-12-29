@@ -16,4 +16,12 @@ import java.util.List;
 public class Roles {
 
     private List<String> roles;
+
+    /** Role names that the application resolves against a specific record. */
+    @Builder.Default
+    private List<String> contextualRoles = List.of();
+
+    public Roles(List<String> roles) {
+        this(roles, List.of());
+    }
 }

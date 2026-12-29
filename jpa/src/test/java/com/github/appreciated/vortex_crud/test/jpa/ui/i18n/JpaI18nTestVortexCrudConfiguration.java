@@ -54,7 +54,6 @@ public class JpaI18nTestVortexCrudConfiguration implements VortexCrudConfigurati
         routes.put("images-list", JpaListRoute.builder()
                 .dataStoreConfig(imageConfig)
                 .title("route.images-list")
-                .inlineEdit(true)
                 .searchField("title")
                 .columns(List.of(
                         JpaFormElement.builder("url", "route.projects.labels.description").build(),

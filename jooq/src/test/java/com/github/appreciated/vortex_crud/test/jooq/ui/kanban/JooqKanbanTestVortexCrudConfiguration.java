@@ -14,11 +14,13 @@ import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.github.appreciated.vortex_crud.jooq.models.tables.KanbanTasks.KANBAN_TASKS;
 
@@ -31,9 +33,19 @@ public class JooqKanbanTestVortexCrudConfiguration implements VortexCrudConfigur
         this.dsl = dsl;
     }
 
+    private final AtomicInteger updateCalls = new AtomicInteger();
+
+    @Bean
+    public AtomicInteger updateCalls() {
+        return updateCalls;
+    }
+
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
-        JooqDataStore<KanbanTasksRecord> store = new JooqDataStore<>(KANBAN_TASKS.getRecordType(), dsl);
+        var hooks = DataStoreHooks.<KanbanTasksRecord>builder()
+                .beforeUpdate(entity -> updateCalls.incrementAndGet())
+                .build();
+        JooqDataStore<KanbanTasksRecord> store = new JooqDataStore<>(KANBAN_TASKS.getRecordType(), dsl, hooks);
         var config = JooqDataStoreConfig.of(KANBAN_TASKS)
                         .dataStoreInstance(store)
                         .fields(Map.of(

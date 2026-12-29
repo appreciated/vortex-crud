@@ -40,7 +40,4 @@ public class VideoField<ModelClass, FieldType, RepositoryType> implements Field<
     private FieldType imageField;
 
     private VortexCrudResourceProvider resourceProvider;
-
-    private boolean inlineEdit;
-
 }

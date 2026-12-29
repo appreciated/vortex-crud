@@ -42,8 +42,6 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
@@ -81,7 +79,6 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             boolean hiddenInMenu,
             VortexCrudItemFactory<FieldType> itemFactory,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
@@ -92,7 +89,7 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             List<RouteFilter<FieldType>> filters
     ) {
         this(dataStoreConfig, title, defaultRoute, factory, dialogFactory, hiddenInMenu, itemFactory,
-                resourceProvider, inlineEdit, searchField, null, null, iconFactory, writeRoles, readOnlyRoles,
+                resourceProvider, searchField, null, null, iconFactory, writeRoles, readOnlyRoles,
                 form, columns, actions, filters);
     }
 
@@ -106,7 +103,6 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             boolean hiddenInMenu,
             VortexCrudItemFactory<FieldType> itemFactory,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             String parentRouteName,
             FieldType parentRouteField,
@@ -126,7 +122,6 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.hiddenInMenu = hiddenInMenu;
         this.itemFactory = itemFactory != null ? itemFactory : new CardFactory<>();
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         if ((parentRouteName == null) != (parentRouteField == null)) {
             throw new IllegalArgumentException("List routes require both parentRouteName and parentRouteField when scoped");

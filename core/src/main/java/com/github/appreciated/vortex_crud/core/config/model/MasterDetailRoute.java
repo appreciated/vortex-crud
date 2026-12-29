@@ -48,8 +48,6 @@ public class MasterDetailRoute<ModelClass, FieldType, RepositoryType> implements
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     private FieldType searchField;
 
     private final boolean isDeleteButtonHidden = false;
@@ -80,7 +78,6 @@ public class MasterDetailRoute<ModelClass, FieldType, RepositoryType> implements
             FieldType descriptionField,
             FieldType imageField,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
@@ -100,7 +97,6 @@ public class MasterDetailRoute<ModelClass, FieldType, RepositoryType> implements
         this.descriptionField = descriptionField;
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;

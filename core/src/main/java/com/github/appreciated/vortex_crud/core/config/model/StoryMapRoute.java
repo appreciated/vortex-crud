@@ -65,8 +65,6 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     @UsesI18nKeys("search.caption")
     private FieldType searchField;
 
@@ -157,7 +155,6 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
             FieldType badgeField,
             FieldType imageField,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> backboneDataStoreConfig,
             @lombok.NonNull FieldType backboneTitleField,
@@ -190,7 +187,6 @@ public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.badgeField = badgeField;
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.backboneDataStoreConfig = backboneDataStoreConfig;
         this.backboneTitleField = backboneTitleField;

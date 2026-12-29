@@ -8,6 +8,7 @@ import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import jakarta.persistence.Id;
 import org.springframework.data.domain.*;
@@ -353,6 +354,16 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         List<ModelClass> records = visibleRecords == null ? repository.findAllById(parsed)
                 : filtered().findAll(visibleRecords.and((record, query, builder) -> record.get(idField.getName()).in(parsed)));
         return records.stream().collect(Collectors.toMap(this::getId, record -> record));
+    }
+
+    @Override
+    public Runnable guardFormUpdate(ModelClass entity, VortexCrudTransactions transactions, Runnable update) {
+        Object id = getId(entity);
+        var original = JpaRecordSnapshot.of(repositoryModelClass, entity);
+        return () -> transactions.updateFormRecord(() -> {
+            ModelClass current = getRecordById(id);
+            return current != null && original.equals(JpaRecordSnapshot.of(repositoryModelClass, current));
+        }, update);
     }
 
     /**

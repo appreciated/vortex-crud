@@ -50,8 +50,6 @@ public class GridRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
 
     private VortexCrudResourceProvider resourceProvider;
 
-    private boolean inlineEdit;
-
     private FieldType searchField;
 
     private SerializableSupplier<Component> iconFactory;
@@ -79,7 +77,6 @@ public class GridRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             FieldType descriptionField,
             FieldType imageField,
             VortexCrudResourceProvider resourceProvider,
-            boolean inlineEdit,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
             List<String> writeRoles,
@@ -99,7 +96,6 @@ public class GridRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.descriptionField = descriptionField;
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
-        this.inlineEdit = inlineEdit;
         this.searchField = searchField;
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;

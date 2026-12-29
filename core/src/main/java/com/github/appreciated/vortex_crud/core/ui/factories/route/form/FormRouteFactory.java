@@ -109,6 +109,9 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         }
 
         FormRouteProvider<ModelClass, FieldType, RepositoryType> recordForm = creationMode ? routeRenderer : routeRenderer.forRecord(entity);
+        boolean hasWriteAccess = context.canWrite(recordForm, entity);
+        Runnable saveUpdate = creationMode || !hasWriteAccess ? null
+                : dataStore.guardFormUpdate(entity, context.transactions(), () -> dataStore.updateRecord(entity));
         java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, recordForm, recordForm.fields(), entity, context, tables, binder, form);
         binder.setBean(entity);
 
@@ -128,7 +131,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
                 binder.writeBean(entity);
                 if (!creationMode) {
-                    dataStore.updateRecord(entity);
+                    saveUpdate.run();
                     binder.setBean(entity);
                 } else {
                     Object o = dataStore.insertRecord(entity);
@@ -158,8 +161,6 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         };
 
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
-
-        boolean hasWriteAccess = context.canWrite(recordForm, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,
