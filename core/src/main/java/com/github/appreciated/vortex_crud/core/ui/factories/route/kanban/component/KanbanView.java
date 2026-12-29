@@ -236,14 +236,14 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         grid.getStyle().set("--vaadin-grid-cell-padding", "0");
         grid.getStyle().set("--vaadin-background-color", "transparent");
         grid.setHeight("90%");
-        // Without a layout of a fixed height, an empty column would be too small to drop a card on
+        // In a layout without a fixed height, an empty column would be too small to drop a card on, and a long one would load all cards
         grid.setMinHeight("300px");
+        grid.setMaxHeight("80vh");
         grid.setWidthFull();
         grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addThemeVariants(GridVariant.LUMO_NO_ROW_BORDERS);
         grid.setSelectionMode(Grid.SelectionMode.SINGLE);
         grid.addComponentColumn(itemRenderer::createComponent).setWidth("100%").setFlexGrow(1);
-        grid.setAllRowsVisible(true);
 
         List<RouteFilter<FieldType>> columnFilters = new ArrayList<>(boardFilters);
         columnFilters.add(new StaticRouteFilter<>(kanbanRoute.columnField(), columnDatabaseValue));
