@@ -224,6 +224,7 @@ class JooqDataStoreTest {
         assertEquals(List.of(10, 20), orderedByAge(null, null, filters, 0));
         assertEquals(List.of(30), orderedByAge(null, null, filters, 2));
         assertEquals(List.of(20), orderedByAge(TestTable.TEST_TABLE.NAME, "B", filters, 0));
+        assertEquals(List.of(30, 20), dataStore.getLastRecordsWhereFiltersEqual(filters, TestTable.TEST_TABLE.AGE, 2).stream().map(TestTableRecord::getAge).toList());
     }
 
     private List<Integer> orderedByAge(TableField<TestTableRecord, ?> searchField, String search, List<RouteFilter<TableField<TestTableRecord, ?>>> filters, int offset) {

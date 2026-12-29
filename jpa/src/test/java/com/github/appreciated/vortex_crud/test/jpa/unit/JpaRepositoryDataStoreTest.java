@@ -254,6 +254,7 @@ class JpaRepositoryDataStoreTest {
         assertEquals(List.of("Card a", "Card b"), names(orderedByAge(null, null, filters, 0)));
         assertEquals(List.of("Card c", "Card without age"), names(orderedByAge(null, null, filters, 2)));
         assertEquals(List.of("Card a"), names(orderedByAge("name", "CARD A", List.of(), 0)));
+        assertEquals(List.of("Card c", "Card b", "Card a"), names(dataStore.getLastRecordsWhereFiltersEqual(filters, "age", 3)));
     }
 
     private List<TestEntity> orderedByAge(String searchField, String search, List<RouteFilter<String>> filters, int offset) {

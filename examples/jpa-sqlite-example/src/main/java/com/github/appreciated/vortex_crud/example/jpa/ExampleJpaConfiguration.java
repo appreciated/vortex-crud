@@ -294,7 +294,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 ))
                 .form(projectForm)
                 .build());
-        routes.put("projects-list", JpaListRoute.builder()
+        var projectsList = JpaListRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .iconFactory(FACTORY::create)
                 .title("route.projects.title-list")
@@ -309,7 +309,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .writeRoles(List.of("admin", "manager", "editor"))
                 .form(projectForm)
                 .build()
-                .filterableColumns(List.of("name", "description")));
+                .filterableColumns(List.of("name", "description"));
+        routes.put("projects-list", projectsList);
         routes.put("open-tasks", JpaKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(taskConfig)
@@ -332,7 +333,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .writeRoles(List.of("admin", "manager"))
                 .form(taskForm)
                 .build());
-        routes.put("images-grid", JpaGridRoute.builder()
+        var imagesGrid = JpaGridRoute.builder()
                 .dataStoreConfig(imageConfig)
                 .iconFactory(CAMERA::create)
                 .title("route.images-cards")
@@ -341,7 +342,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .resourceProvider(new LocalImageResourceProvider())
                 .writeRoles(List.of("admin"))
                 .form(imageForm)
-                .build());
+                .build();
+        routes.put("images-grid", imagesGrid);
         routes.put("images-list", JpaListRoute.builder()
                 .dataStoreConfig(imageConfig)
                 .iconFactory(CAMERA::create)
@@ -395,8 +397,8 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .dataStoreConfig(projectConfig)
                 .title("route.submenu.title")
                 .routes(Map.of(
-                        "project-form", projectForm,
-                        "image-form", imageForm))
+                        "projects", projectsList,
+                        "images", imagesGrid))
                 .build());
 
         routes.put("profile", JpaSingleFormRoute.builder()

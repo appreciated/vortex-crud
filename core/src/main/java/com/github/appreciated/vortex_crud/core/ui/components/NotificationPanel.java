@@ -194,9 +194,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
             }
             filters = List.of(new StaticRouteFilter<>(config.userField(), reflection.getId(user)));
         }
-        int offset = Math.max(0, dataStore.countWhereFiltersEqual(filters) - config.limit());
-        return dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(
-                null, null, filters, config.timestampField(), offset, config.limit()).reversed();
+        return dataStore.getLastRecordsWhereFiltersEqual(filters, config.timestampField(), config.limit());
     }
 
     private void markAllRead() {

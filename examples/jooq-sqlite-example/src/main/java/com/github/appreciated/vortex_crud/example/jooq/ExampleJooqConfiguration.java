@@ -352,7 +352,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 ))
                 .form(projectForm)
                 .build());
-        routes.put("projects-list", JooqListRoute.builder()
+        var projectsList = JooqListRoute.builder()
                 .dataStoreConfig(projectsConfig)
                 .iconFactory(FACTORY::create)
                 .title("route.projects.title-list")
@@ -366,7 +366,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .writeRoles(List.of("admin", "manager", "editor"))
                 .form(projectForm)
                 .build()
-                .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION)));
+                .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION));
+        routes.put("projects-list", projectsList);
         routes.put("open-tasks", JooqKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(tasksConfig)
@@ -388,7 +389,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .writeRoles(List.of("admin", "manager"))
                 .form(taskForm)
                 .build());
-        routes.put("images-grid", JooqGridRoute.builder()
+        var imagesGrid = JooqGridRoute.builder()
                 .dataStoreConfig(imagesConfig)
                 .iconFactory(CAMERA::create)
                 .title("route.images-cards")
@@ -397,7 +398,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .resourceProvider(new LocalImageResourceProvider())
                 .writeRoles(List.of("admin"))
                 .form(imageForm)
-                .build());
+                .build();
+        routes.put("images-grid", imagesGrid);
         routes.put("images-list", JooqListRoute.builder()
                 .dataStoreConfig(imagesConfig)
                 .iconFactory(CAMERA::create)
@@ -451,8 +453,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreConfig(projectsConfig)
                 .title("route.submenu.title")
                 .routes(Map.of(
-                        "project-form", projectForm,
-                        "image-form", imageForm))
+                        "projects", projectsList,
+                        "images", imagesGrid))
                 .build());
 
         routes.put("profile", JooqSingleFormRoute.builder()

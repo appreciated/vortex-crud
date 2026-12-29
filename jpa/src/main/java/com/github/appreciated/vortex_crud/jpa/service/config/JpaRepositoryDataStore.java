@@ -470,6 +470,17 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         return find(Example.of(probe, matcher), filters, page(offset, limit, Sort.by(Sort.Order.asc(orderField).nullsLast())));
     }
 
+    @Override
+    public List<ModelClass> getLastRecordsWhereFiltersEqual(List<RouteFilter<String>> filters, String orderField, int limit) {
+        if (hasFilterWithoutValue(filters)) {
+            return List.of();
+        }
+        ModelClass probe = newInstance();
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
+        Sort newestFirst = Sort.by(Sort.Order.desc(orderField).nullsLast(), Sort.Order.desc(idField.getName()));
+        return find(Example.of(probe, matcher), filters, PageRequest.of(0, limit, newestFirst));
+    }
+
     private List<ModelClass> find(Example<ModelClass> example, Pageable page) {
         return find(example, null, page);
     }

@@ -1288,7 +1288,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     panel.add(new H2(panel.getTranslation("route.settings.account")),
                             new Anchor("profile", panel.getTranslation("route.profile.title")),
                             new Anchor("ssh-keys", panel.getTranslation("route.ssh-keys.title")),
-                            new Anchor("api-keys", panel.getTranslation("route.api-keys.title")));
+                            new Anchor("api-keys", panel.getTranslation("api-keys.title")));
                     if (context.rbacPermissionChecker().hasUserWriteAccessToRoute(routes.get("users"))) {
                         panel.add(new H2(panel.getTranslation("route.settings.admin")),
                                 new Anchor("users", panel.getTranslation("route.users.title")),

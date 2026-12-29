@@ -280,6 +280,16 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         return fetch(search.and(conditionFor(filters)), List.of(orderField.asc().nullsLast()), offset, limit);
     }
 
+    @Override
+    public List<ModelClass> getLastRecordsWhereFiltersEqual(List<RouteFilter<TableField<ModelClass, ?>>> filters, TableField<ModelClass, ?> orderField, int limit) {
+        List<OrderField<?>> order = new ArrayList<>(List.of(orderField.desc().nullsLast()));
+        UniqueKey<ModelClass> primaryKey = getTable().getPrimaryKey();
+        if (primaryKey != null) {
+            primaryKey.getFields().forEach(field -> order.add(field.desc()));
+        }
+        return fetch(conditionFor(filters), order, 0, limit);
+    }
+
     private Condition conditionFor(List<RouteFilter<TableField<ModelClass, ?>>> filters) {
         return filters == null ? DSL.noCondition() : DSL.and(filters.stream().map(this::conditionFor).toList());
     }

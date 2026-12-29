@@ -268,7 +268,7 @@ CREATE TABLE notification (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_notification_user ON notification(user_id, created_at);
+CREATE INDEX idx_notification_user ON notification(user_id, created_at DESC NULLS LAST);
 CREATE INDEX idx_notification_read ON notification(is_read);
 
 CREATE TABLE release (
@@ -669,17 +669,17 @@ INSERT INTO pipeline (repository_id, name, trigger_branch, commit_hash, status, 
 (1, 'CI Build & Test', 'main', 'a1b2c3d4', 'SUCCESS', 1, 'steps:
   - name: Compile Sources
     group: build
-    image: eclipse-temurin:21-jdk-alpine
+    image: eclipse-temurin:21-jdk
     commands:
       - echo Compiling vortex-crud modules...
   - name: Run Unit Tests
     group: test
-    image: eclipse-temurin:21-jdk-alpine
+    image: eclipse-temurin:21-jdk
     commands:
       - echo Running JUnit 5 test suite...
   - name: Assemble Artifacts
     group: package
-    image: eclipse-temurin:21-jdk-alpine
+    image: eclipse-temurin:21-jdk
     commands:
       - echo Packaging release JARs...', '2026-03-01T12:00:00', '2026-03-01T12:01:12'),
 (1, 'Nightly Security Audit', 'main', 'a1b2c3d4', 'PENDING', 1, 'steps:
@@ -695,9 +695,9 @@ INSERT INTO pipeline (repository_id, name, trigger_branch, commit_hash, status, 
       - echo Publishing audit summary...', NULL, NULL);
 
 INSERT INTO pipeline_job (pipeline_id, step_order, stage, name, container_image, command, status, exit_code, duration_ms, log_output, started_at, finished_at) VALUES
-(1, 1, 'build', 'Compile Sources', 'eclipse-temurin:21-jdk-alpine', 'echo Compiling vortex-crud modules...', 'SUCCESS', 0, 1240, 'Compiling vortex-crud modules...\nBUILD SUCCESSFUL', '2026-03-01T12:00:00', '2026-03-01T12:00:02'),
-(1, 2, 'test', 'Run Unit Tests', 'eclipse-temurin:21-jdk-alpine', 'echo Running JUnit 5 test suite...', 'SUCCESS', 0, 3420, 'Running JUnit 5 test suite...\nAll tests passed.', '2026-03-01T12:00:02', '2026-03-01T12:00:06'),
-(1, 3, 'package', 'Assemble Artifacts', 'eclipse-temurin:21-jdk-alpine', 'echo Packaging release JARs...', 'SUCCESS', 0, 890, 'Packaging release JARs...\nDone.', '2026-03-01T12:00:06', '2026-03-01T12:00:07'),
+(1, 1, 'build', 'Compile Sources', 'eclipse-temurin:21-jdk', 'echo Compiling vortex-crud modules...', 'SUCCESS', 0, 1240, 'Compiling vortex-crud modules...\nBUILD SUCCESSFUL', '2026-03-01T12:00:00', '2026-03-01T12:00:02'),
+(1, 2, 'test', 'Run Unit Tests', 'eclipse-temurin:21-jdk', 'echo Running JUnit 5 test suite...', 'SUCCESS', 0, 3420, 'Running JUnit 5 test suite...\nAll tests passed.', '2026-03-01T12:00:02', '2026-03-01T12:00:06'),
+(1, 3, 'package', 'Assemble Artifacts', 'eclipse-temurin:21-jdk', 'echo Packaging release JARs...', 'SUCCESS', 0, 890, 'Packaging release JARs...\nDone.', '2026-03-01T12:00:06', '2026-03-01T12:00:07'),
 (2, 1, 'audit', 'Dependency Check', 'alpine:latest', 'echo Checking dependencies for CVEs...', 'PENDING', NULL, NULL, NULL, NULL, NULL),
 (2, 2, 'report', 'Publish Summary', 'alpine:latest', 'echo Publishing audit summary...', 'PENDING', NULL, NULL, NULL, NULL, NULL);
 

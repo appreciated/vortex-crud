@@ -139,6 +139,17 @@ public interface VortexCrudDataStore<FieldType, ModelClass> extends VortexCrudBa
     }
 
     /**
+     * Returns the records with the highest values in a field, starting with the highest.
+     *
+     * @param filters The filters to apply (AND logic)
+     * @throws UnsupportedOperationException if this datastore does not support ordered filters
+     */
+    default List<ModelClass> getLastRecordsWhereFiltersEqual(java.util.List<RouteFilter<FieldType>> filters, FieldType orderField, int limit) {
+        int offset = Math.max(0, countWhereFiltersEqual(filters) - limit);
+        return getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(null, null, filters, orderField, offset, limit).reversed();
+    }
+
+    /**
      * Counts the number of records in the data store where a column is like a value AND filters match.
      *
      * @param searchField The field to search (like)

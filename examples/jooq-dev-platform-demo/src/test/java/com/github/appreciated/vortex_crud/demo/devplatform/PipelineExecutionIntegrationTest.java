@@ -117,7 +117,7 @@ class PipelineExecutionIntegrationTest {
         step1.setStepOrder(1);
         step1.setStage("build");
         step1.setName("Compile");
-        step1.setContainerImage("eclipse-temurin:21-jdk-alpine");
+        step1.setContainerImage("eclipse-temurin:21-jdk");
         step1.setCommand("echo hello-from-step-1");
         step1.setStatus(PipelineStatus.PENDING);
         jobStore.insertRecord(step1);
@@ -197,7 +197,7 @@ class PipelineExecutionIntegrationTest {
     void podmanStepRunnerBuildsDaemonlessRootlessOciCommand(@TempDir Path workspace) {
         List<String> cmd = PodmanStepRunner.buildPodmanCommand(
                 "podman",
-                "eclipse-temurin:21-jdk-alpine",
+                "eclipse-temurin:21-jdk",
                 "./gradlew test",
                 workspace
         );
@@ -206,7 +206,7 @@ class PipelineExecutionIntegrationTest {
                 "podman", "run", "--rm",
                 "-v", workspace.toAbsolutePath() + ":/workspace",
                 "-w", "/workspace",
-                "eclipse-temurin:21-jdk-alpine",
+                "eclipse-temurin:21-jdk",
                 "sh", "-c", "./gradlew test"
         ), cmd);
     }
@@ -223,7 +223,7 @@ class PipelineExecutionIntegrationTest {
         String woodpeckerYaml = """
                 steps:
                   - name: build
-                    image: eclipse-temurin:21-jdk-alpine
+                    image: eclipse-temurin:21-jdk
                     commands:
                       - echo woodpecker-build-ok
                   - name: verify
@@ -246,7 +246,7 @@ class PipelineExecutionIntegrationTest {
         assertEquals(PipelineStatus.SUCCESS, result.getStatus());
         List<PipelineJobRecord> jobs = jobStore.getRecordsFromTableWhereColumnEquals(PIPELINE_JOB.PIPELINE_ID, pipeline.getId(), 0, 20);
         assertEquals(2, jobs.size());
-        assertEquals("eclipse-temurin:21-jdk-alpine", jobs.get(0).getContainerImage());
+        assertEquals("eclipse-temurin:21-jdk", jobs.get(0).getContainerImage());
         assertTrue(jobs.get(0).getLogOutput().contains("woodpecker-build-ok"));
         assertEquals("test", jobs.get(1).getStage());
         assertTrue(jobs.get(1).getLogOutput().contains("woodpecker-verify-ok"));

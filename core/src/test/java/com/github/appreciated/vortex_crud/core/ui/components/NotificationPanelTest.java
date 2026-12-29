@@ -141,9 +141,8 @@ class NotificationPanelTest {
         when(config.limit()).thenReturn(2);
         when(permissionChecker.currentUserEntity()).thenReturn("Max");
         when(reflection.getId("Max")).thenReturn(7);
-        when(notifications.countWhereFiltersEqual(argThat(NotificationPanelTest::onlyUserSeven))).thenReturn(5);
-        when(notifications.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(isNull(), isNull(),
-                argThat(NotificationPanelTest::onlyUserSeven), eq("timestamp"), eq(3), eq(2))).thenReturn(List.of("older", "newest"));
+        when(notifications.getLastRecordsWhereFiltersEqual(argThat(NotificationPanelTest::onlyUserSeven), eq("timestamp"), eq(2)))
+                .thenReturn(List.of("newest", "older"));
         when(reflection.getValue(any(), eq("read"))).thenReturn(false);
         when(reflection.getString(any(), eq("message"))).thenAnswer(call -> call.getArgument(0));
         List<Object> shown = new ArrayList<>();
