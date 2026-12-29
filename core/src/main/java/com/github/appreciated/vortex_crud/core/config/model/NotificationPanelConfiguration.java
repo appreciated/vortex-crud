@@ -26,8 +26,12 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
     /** The ID of the user a notification is for. Without this field, everybody sees all notifications and marks them as read for everybody. */
     private FieldType userField;
 
+    /** The text of a notification, or its i18n key if there is a {@link #messageParametersField}. */
     @lombok.NonNull
     private FieldType messageField;
+
+    /** The values for the i18n key in {@link #messageField}, written with {@link NotificationParameters#of}. */
+    private FieldType messageParametersField;
 
     @lombok.NonNull
     private FieldType timestampField;

@@ -199,7 +199,7 @@ Models that define the application's structure and behavior:
 
 - **DataStoreConfig**: The central configuration for mapping data to views.
 - **IdentityAndAccessManagement (IAM)**: Configuration for Role-Based Access Control (RBAC), defining Roles and permissions.
-- **NotificationPanelConfiguration**: Configuration for the global notification panel (bell icon), including message sources, timestamps, and read status management. With `userField`, users only see their own notifications.
+- **NotificationPanelConfiguration**: Configuration for the global notification panel (bell icon), including message sources, timestamps, and read status management. With `userField`, users only see their own notifications. With `messageParametersField`, `messageField` contains an i18n key and the other field its values, written with `NotificationParameters.of(...)`, so everybody reads notifications in their own language.
 - **CurrentUser**: Bean with the ID of the signed-in user for callbacks, such as `.valueProvider(currentUser::id)` for a "my tasks" page or a hook that sets the author.
 - **Relationships**: Configuration support for OneToMany and ManyToMany relationships.
 - **Auditing & Versioning**: Configuration models only. Changes are not recorded yet (see the [roadmap](#entity-versioning)).

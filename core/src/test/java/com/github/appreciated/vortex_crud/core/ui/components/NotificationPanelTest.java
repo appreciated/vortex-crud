@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import com.vaadin.flow.component.messages.MessageListItem;
+import com.github.appreciated.vortex_crud.core.config.model.NotificationParameters;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
@@ -168,6 +170,25 @@ class NotificationPanelTest {
         shown.clear();
         panel.refresh();
         assertEquals(List.of(), shown);
+    }
+
+    @Test
+    void translatesStoredKeysWithTheirValuesWhenShown() {
+        when(config.messageParametersField()).thenReturn("parameters");
+        when(reflection.getValue("moved", "read")).thenReturn(true);
+        when(reflection.getString("moved", "message")).thenReturn("task.moved");
+        when(reflection.getString("moved", "parameters")).thenReturn(NotificationParameters.of("Fix \"login\", now", 3));
+        panel = new NotificationPanel<>(config, reflection, null) {
+            @Override
+            public String getTranslation(String key, Object... params) {
+                return params.length == 0 ? key : key + " in German: " + List.of(params);
+            }
+        };
+
+        panel.setData(List.of("moved"));
+
+        assertEquals(List.of("task.moved in German: [Fix \"login\", now, 3]"),
+                panel.shownMessages().getItems().stream().map(MessageListItem::getText).toList());
     }
 
     private static boolean onlyUserSeven(List<RouteFilter<String>> filters) {

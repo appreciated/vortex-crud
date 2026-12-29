@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import com.github.appreciated.vortex_crud.core.config.model.NotificationParameters;
 import jakarta.annotation.Nullable;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
@@ -132,6 +133,10 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         updateUnreadTab(unreadItems);
     }
 
+    MessageList shownMessages() {
+        return allList;
+    }
+
     private void updateUnreadTab(List<MessageListItem> items) {
         unreadContent.removeAll();
         if (items.isEmpty()) {
@@ -147,6 +152,9 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
 
     private MessageListItem mapToItem(ModelClass entity) {
         String msg = reflection.getString(entity, config.messageField());
+        if (msg != null && config.messageParametersField() != null) {
+            msg = getTranslation(msg, NotificationParameters.parse(reflection.getString(entity, config.messageParametersField())));
+        }
         Object tsValue = reflection.getValue(entity, config.timestampField());
         String user = config.userNameField() != null ? reflection.getString(entity, config.userNameField()) : null;
         String avatar = config.userAvatarField() != null ? reflection.getString(entity, config.userAvatarField()) : null;

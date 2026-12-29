@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline;
 
+import com.github.appreciated.vortex_crud.core.config.model.NotificationParameters;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.core.workflow.WorkflowDataStore;
@@ -55,8 +56,8 @@ public final class PipelineWorkflow {
         }
         NotificationRecord notification = notifications.newInstance();
         notification.setUserId(pipeline.getTriggeredBy());
-        notification.setTitle("Pipeline " + pipeline.getStatus() + ": " + pipeline.getName());
-        notification.setMessage("Branch " + pipeline.getTriggerBranch() + " finished with status " + pipeline.getStatus());
+        notification.setMessage(pipeline.getStatus() == SUCCESS ? "notification.pipeline-succeeded" : "notification.pipeline-failed");
+        notification.setMessageParameters(NotificationParameters.of(pipeline.getName(), pipeline.getTriggerBranch()));
         notification.setIsRead(0);
         notification.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(notification);

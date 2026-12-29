@@ -1,8 +1,5 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
-import java.util.Locale;
-import org.springframework.beans.factory.ObjectProvider;
-import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -55,19 +52,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
     private final DSLContext dsl;
     private final VortexCrudTransactions transactions;
     private final CurrentUser currentUser;
-    private final ObjectProvider<I18NProvider> translations;
 
-    public ProjectManagementConfiguration(DSLContext dsl, VortexCrudTransactions transactions, CurrentUser currentUser,
-                                          ObjectProvider<I18NProvider> translations) {
-        this.translations = translations;
+    public ProjectManagementConfiguration(DSLContext dsl, VortexCrudTransactions transactions, CurrentUser currentUser) {
         this.dsl = dsl;
         this.currentUser = currentUser;
         this.transactions = transactions;
-    }
-
-    /** Notifications are stored, so they don't use the language of the user who causes them. */
-    private String text(String key, Object... parameters) {
-        return translations.getObject().getTranslation(key, Locale.ENGLISH, parameters);
     }
 
     private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, ButtonVariant variant) {
@@ -110,8 +99,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         if (project != null && assigneeId != null) {
                             var notif = dsl.newRecord(NOTIFICATION);
                             notif.setUserId(assigneeId);
-                            notif.setTitle(text("notification.task-assigned.title", title));
-                            notif.setMessage(text("notification.task-assigned.message", project.getName()));
+                            notif.setMessage("notification.task-assigned");
+                            notif.setMessageParameters(NotificationParameters.of(title, project.getName()));
                             notif.setIsRead(0);
                             notif.setCreatedAt(java.time.LocalDateTime.now());
                             notif.store();
@@ -124,7 +113,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         var workflowTransitionStore = new JooqDataStore<>(WORKFLOW_TRANSITION.getRecordType(), dsl);
         var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TASK.getRecordType(), dsl, taskHooks),
-                TASK.STATUS, TaskWorkflow.define(workflowTransitionStore, notificationStore, this::text), transactions);
+                TASK.STATUS, TaskWorkflow.define(workflowTransitionStore, notificationStore), transactions);
         JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
         JooqDataStore<LabelRecord> labelStore = new JooqDataStore<>(LABEL.getRecordType(), dsl);
         JooqDataStore<TaskCommentRecord> taskCommentStore = new JooqDataStore<>(TASK_COMMENT.getRecordType(), dsl, DataStoreHooks.<TaskCommentRecord>builder()
@@ -327,8 +316,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreInstance(notificationStore)
                 .fields(Map.of(
                         NOTIFICATION.ID, JooqNumericIdField.builder().build(),
-                        NOTIFICATION.TITLE, JooqTextField.builder().build(),
-                        NOTIFICATION.MESSAGE, JooqTextAreaField.builder().build(),
+                        NOTIFICATION.MESSAGE, JooqTextField.builder().build(),
+                        NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqCheckboxField.builder().build(),
                         NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
@@ -928,6 +917,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
+                        .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)

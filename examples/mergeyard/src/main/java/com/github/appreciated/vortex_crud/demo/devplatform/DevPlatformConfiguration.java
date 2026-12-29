@@ -156,8 +156,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             if (assigneeId != null) {
                                 var notif = dsl.newRecord(NOTIFICATION);
                                 notif.setUserId(assigneeId);
-                                notif.setTitle("Assigned to Issue: " + title);
-                                notif.setMessage("In repository " + repo.getName());
+                                notif.setMessage("notification.issue-assigned");
+                                notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -166,8 +166,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             if (ownerId != null && !ownerId.equals(assigneeId)) {
                                 var notif = dsl.newRecord(NOTIFICATION);
                                 notif.setUserId(ownerId);
-                                notif.setTitle("New Issue: " + title);
-                                notif.setMessage("In repository " + repo.getName());
+                                notif.setMessage("notification.issue-created");
+                                notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -195,8 +195,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             if (assigneeId != null) {
                                 var notif = dsl.newRecord(NOTIFICATION);
                                 notif.setUserId(assigneeId);
-                                notif.setTitle("Assigned to PR: " + title);
-                                notif.setMessage("In repository " + repo.getName());
+                                notif.setMessage("notification.pull-request-assigned");
+                                notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -205,8 +205,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                             if (ownerId != null && !ownerId.equals(assigneeId)) {
                                 var notif = dsl.newRecord(NOTIFICATION);
                                 notif.setUserId(ownerId);
-                                notif.setTitle("New PR: " + title);
-                                notif.setMessage("In repository " + repo.getName());
+                                notif.setMessage("notification.pull-request-created");
+                                notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -354,8 +354,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(notificationStore)
                 .fields(Map.of(
                         NOTIFICATION.ID, JooqNumericIdField.builder().build(),
-                        NOTIFICATION.TITLE, JooqTextField.builder().build(),
-                        NOTIFICATION.MESSAGE, JooqTextAreaField.builder().build(),
+                        NOTIFICATION.MESSAGE, JooqTextField.builder().build(),
+                        NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqSelectField.builder().values("yes-no").build(),
                         NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
@@ -1427,6 +1427,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
+                        .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)

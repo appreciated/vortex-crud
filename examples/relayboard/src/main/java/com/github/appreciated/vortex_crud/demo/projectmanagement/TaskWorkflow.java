@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
-import java.util.function.BiFunction;
+import com.github.appreciated.vortex_crud.core.config.model.NotificationParameters;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -22,8 +22,7 @@ final class TaskWorkflow {
 
     static StateWorkflow<String, TaskRecord> define(
             VortexCrudDataStore<TableField<WorkflowTransitionRecord, ?>, WorkflowTransitionRecord> definitions,
-            VortexCrudDataStore<TableField<NotificationRecord, ?>, NotificationRecord> notifications,
-            BiFunction<String, Object[], String> texts) {
+            VortexCrudDataStore<TableField<NotificationRecord, ?>, NotificationRecord> notifications) {
         return DynamicStateWorkflow.<String, TaskRecord, TableField<WorkflowTransitionRecord, ?>, WorkflowTransitionRecord>builder()
                 .definitions(definitions)
                 .scope(new StaticRouteFilter<>(WORKFLOW_TRANSITION.ENTITY_TYPE, "task"))
@@ -32,7 +31,7 @@ final class TaskWorkflow {
                 .checkKey(WorkflowTransitionRecord::getCheckKey)
                 .check("assignee_required", TaskWorkflow::requireAssignee)
                 .actionKey(WorkflowTransitionRecord::getActionKey)
-                .action("notify_assignee", transition -> notifyAssignee(transition, notifications, texts))
+                .action("notify_assignee", transition -> notifyAssignee(transition, notifications))
                 .build();
     }
 
@@ -43,14 +42,13 @@ final class TaskWorkflow {
     }
 
     private static void notifyAssignee(Transition<String, TaskRecord> transition,
-                                       VortexCrudDataStore<TableField<NotificationRecord, ?>, NotificationRecord> notifications,
-                                       BiFunction<String, Object[], String> texts) {
+                                       VortexCrudDataStore<TableField<NotificationRecord, ?>, NotificationRecord> notifications) {
         var task = transition.context();
         if (task.getAssigneeId() == null) return;
         var notification = notifications.newInstance();
         notification.setUserId(task.getAssigneeId());
-        notification.setTitle(texts.apply("notification.task-moved.title", new Object[]{task.getTitle()}));
-        notification.setMessage(texts.apply("notification.task-moved.message", new Object[]{transition.to().replace('_', ' ')}));
+        notification.setMessage("notification.task-moved." + transition.to());
+        notification.setMessageParameters(NotificationParameters.of(task.getTitle()));
         notification.setIsRead(0);
         notification.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(notification);

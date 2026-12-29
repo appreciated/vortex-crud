@@ -384,8 +384,8 @@ public class AppointmentBusinessService {
         transactions.afterCommit(() -> send(message));
     }
 
-    /** Emails and stored notifications are read by others, so they don't use the language of the current user. */
-    public String text(String key, Object... parameters) {
+    /** Others read the emails, so they don't use the language of the current user. */
+    private String text(String key, Object... parameters) {
         return translations.getObject().getTranslation(key, Locale.ENGLISH, parameters);
     }
 

@@ -11,18 +11,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Finds missing texts of custom pages and emails, which the validator of the configuration can't see.
+ * Finds missing texts of custom pages, emails and stored notifications, which the validator of the configuration can't see.
  */
 public final class SourceTexts {
-    private static final Pattern KEY = Pattern.compile("\"([a-z]+\\.[a-z0-9_.-]*[a-z0-9])\"");
+    private static final Pattern KEY = Pattern.compile("[\"']([a-z]+\\.[a-z0-9_.-]*[a-z0-9])[\"']");
 
     private SourceTexts() {}
 
     /** Keys in the sources of the module that a language lacks. Only literals count that start like an existing key. */
     public static Set<String> missing(String bundle, Locale... locales) throws IOException {
         var used = new TreeSet<String>();
-        try (var sources = Files.walk(Path.of("src/main/java"))) {
-            for (var source : sources.filter(path -> path.toString().endsWith(".java")).toList()) {
+        try (var sources = Files.walk(Path.of("src/main"))) {
+            for (var source : sources.filter(path -> path.toString().matches(".*\\.(java|sql)")).toList()) {
                 KEY.matcher(Files.readString(source)).results().map(match -> match.group(1)).forEach(used::add);
             }
         }

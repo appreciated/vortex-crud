@@ -148,7 +148,7 @@ class PipelineExecutionIntegrationTest {
         assertTrue(updated2.getLogOutput().contains("hello-from-step-2"));
 
         List<NotificationRecord> notifications = notifStore.getRecordsFromTableWhereColumnEquals(NOTIFICATION.USER_ID, 1, 0, 50);
-        assertTrue(notifications.stream().anyMatch(n -> n.getTitle() != null && n.getTitle().contains("E2E Build Pipeline")));
+        assertTrue(notifications.stream().anyMatch(n -> "notification.pipeline-succeeded".equals(n.getMessage()) && n.getMessageParameters().contains("E2E Build Pipeline")));
     }
 
     @Test

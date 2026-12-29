@@ -399,3 +399,21 @@ CREATE TABLE absence (
 );
 CREATE INDEX idx_absence_person ON absence(person_id);
 CREATE INDEX idx_absence_days ON absence(first_day, last_day);
+
+-- changeset slotwell:notification-keys
+-- Notifications contain an i18n key and its values, so that everybody reads them in their own language
+ALTER TABLE notification ADD COLUMN message_parameters TEXT;
+UPDATE notification SET message = sample.message_key, message_parameters = sample.message_parameters
+FROM (VALUES
+    ('John Smith booked an Initial Consultation for Jan 20, 2025 at 9:00 AM', 'notification.booked', '["John Smith","Initial Consultation","2025-01-20 09:00"]'),
+    ('Your appointment with Mary Johnson starts in 30 minutes', 'notification.starting-soon', '["Mary Johnson","30"]'),
+    ('Cancelled Customer has cancelled their appointment', 'notification.cancelled', '["Cancelled Customer"]'),
+    ('Enterprise Corp requested an appointment for Feb 10, 2025', 'notification.requested', '["Enterprise Corp","2025-02-10"]'),
+    ('You have 3 appointments scheduled for today', 'notification.daily-schedule', '["3"]'),
+    ('Your weekly appointment summary is ready', 'notification.weekly-report', '[]')
+) AS sample (text, message_key, message_parameters)
+WHERE notification.message = sample.text;
+DELETE FROM notification WHERE message_parameters IS NULL;
+ALTER TABLE notification ALTER COLUMN message SET NOT NULL;
+ALTER TABLE notification ALTER COLUMN message_parameters SET NOT NULL;
+ALTER TABLE notification DROP COLUMN title;

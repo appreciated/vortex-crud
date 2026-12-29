@@ -741,3 +741,21 @@ ALTER TABLE pull_request ADD COLUMN merge_commit VARCHAR(40);
 INSERT INTO pull_request (repository_id, pr_number, title, description, state, source_branch, target_branch, author_id)
 SELECT 1, max(pr_number) + 1, 'Greet people by name', 'Main takes a name now and greets the world without one.', 'open', 'greeting', 'main', 2
 FROM pull_request WHERE repository_id = 1;
+
+-- changeset mergeyard:notification-keys
+-- Notifications contain an i18n key and its values, so that everybody reads them in their own language
+ALTER TABLE notification ADD COLUMN message_parameters TEXT;
+UPDATE notification SET message = sample.message_key, message_parameters = sample.message_parameters
+FROM (VALUES
+    ('Issue #3 has been assigned to you', 'notification.issue-assigned', '["Fix memory leak in data processing","demo-repo"]'),
+    ('Review requested for PR #2', 'notification.review-requested', '["Feature: Add Redis caching","demo-repo"]'),
+    ('Someone commented on your issue #1', 'notification.issue-commented', '["Sample issue","demo-repo"]'),
+    ('Build failed for branch feature/redis-cache', 'notification.pipeline-failed', '["Build","feature/redis-cache"]'),
+    ('Your repository received a new star', 'notification.starred', '["web-framework"]'),
+    ('Your PR #3 has been merged', 'notification.pull-request-merged', '["Fix: Resolve race condition in async handlers","demo-repo"]')
+) AS sample (text, message_key, message_parameters)
+WHERE notification.message = sample.text;
+DELETE FROM notification WHERE message_parameters IS NULL;
+ALTER TABLE notification ALTER COLUMN message SET NOT NULL;
+ALTER TABLE notification ALTER COLUMN message_parameters SET NOT NULL;
+ALTER TABLE notification DROP COLUMN title;

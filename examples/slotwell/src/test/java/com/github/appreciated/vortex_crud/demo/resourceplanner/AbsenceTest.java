@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import com.github.appreciated.vortex_crud.core.config.model.NotificationParameters;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
@@ -65,9 +66,9 @@ class AbsenceTest {
         appointments.insertRecord(booked);
         appointments.insertRecord(appointment(MICHAEL, day.plusDays(1)));
         absent(SARAH, day, day.plusDays(1));
-        String message = dsl.select(NOTIFICATION.MESSAGE).from(NOTIFICATION).where(NOTIFICATION.USER_ID.eq(1))
+        String values = dsl.select(NOTIFICATION.MESSAGE_PARAMETERS).from(NOTIFICATION).where(NOTIFICATION.USER_ID.eq(1))
                 .orderBy(NOTIFICATION.ID.desc()).limit(1).fetchSingle().value1();
-        assertEquals("Vacation from " + day + " to " + day.plusDays(1) + ". Appointments to move or cancel: 1", message);
+        assertEquals(NotificationParameters.of("Vacation", day, day.plusDays(1), 1), values);
 
         booked.setStatus("COMPLETED");
         appointments.updateRecordById(booked);

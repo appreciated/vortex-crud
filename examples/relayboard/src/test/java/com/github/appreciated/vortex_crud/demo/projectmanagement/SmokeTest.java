@@ -94,7 +94,8 @@ class SmokeTest {
         var notifications = configService.configuration().notificationPanelConfiguration().dataStoreConfig().dataStoreInstance();
         assertEquals(1, notifications.getRecordsFromTable(0, 1000).stream()
                 .map(com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.NotificationRecord.class::cast)
-                .filter(notification -> "Task moved: Check workflow on save".equals(notification.getTitle())).count());
+                .filter(notification -> "notification.task-moved.in_progress".equals(notification.getMessage())
+                        && "[\"Check workflow on save\"]".equals(notification.getMessageParameters())).count());
     }
 
     @Test

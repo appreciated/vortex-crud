@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import java.util.Set;
+import java.util.Locale;
+import java.io.IOException;
+import com.github.appreciated.vortex_crud.ui_test_base.SourceTexts;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
@@ -137,5 +141,10 @@ class SmokeTest {
     private int listRemote(Path directory, String sshCommand, String path) throws Exception {
         String url = "ssh://git@127.0.0.1:" + gitSshServerService.getBoundPort() + "/" + path;
         return GitSshRoundtripIntegrationTest.runGit(directory, sshCommand, "ls-remote", url).exitCode();
+    }
+
+    @Test
+    void pagesAndNotificationsAreTranslated() throws IOException {
+        assertEquals(Set.of(), SourceTexts.missing("dev_i18n", Locale.ENGLISH, Locale.GERMAN));
     }
 }

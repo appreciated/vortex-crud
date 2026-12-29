@@ -224,8 +224,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .dataStoreInstance(notificationStore)
                 .fields(Map.of(
                         NOTIFICATION.ID, JooqNumericIdField.builder().build(),
-                        NOTIFICATION.TITLE, JooqTextField.builder().build(),
-                        NOTIFICATION.MESSAGE, JooqTextAreaField.builder().build(),
+                        NOTIFICATION.MESSAGE, JooqTextField.builder().build(),
+                        NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqCheckboxField.builder().build(),
                         NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
@@ -569,6 +569,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         .userField(NOTIFICATION.USER_ID)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .messageField(NOTIFICATION.MESSAGE)
+                        .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
@@ -582,9 +583,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         if (affected == 0 || user == null) return;
         var warning = notifications.newInstance();
         warning.setUserId(user);
-        warning.setTitle(appointmentBusinessService.text("notification.absence.title"));
-        warning.setMessage(appointmentBusinessService.text("notification.absence.message",
-                absence.getReason(), absence.getFirstDay().toString(), absence.getLastDay().toString(), affected));
+        warning.setMessage("notification.absence");
+        warning.setMessageParameters(NotificationParameters.of(absence.getReason(), absence.getFirstDay(), absence.getLastDay(), affected));
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);
