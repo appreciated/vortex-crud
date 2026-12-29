@@ -168,8 +168,8 @@ class TestData {
                 } else if (isPostgres() && Set.of(Types.TIMESTAMP, Types.DATE).contains(columns.getInt("DATA_TYPE"))) {
                     values.put(name, quoted(name) + " - (" + id + " * 7919 % " + DAYS + ") * interval '1 day'");
                 } else if (!isPostgres() && (type.equals("DATE") || type.startsWith("TIMESTAMP") || type.startsWith("DATETIME"))) {
-                    String format = type.equals("DATE") ? "%Y-%m-%d" : "%Y-%m-%d %H:%M:%f";
-                    values.put(name, "strftime('" + format + "', " + quoted(name) + ", '-' || (" + id + " * 7919 % " + DAYS + ") || ' days')");
+                    // The format that the SQLite driver reads, also for dates without a time
+                    values.put(name, "strftime('%Y-%m-%d %H:%M:%f', " + quoted(name) + ", '-' || (" + id + " * 7919 % " + DAYS + ") || ' days')");
                 } else {
                     values.put(name, quoted(name));
                 }
@@ -201,7 +201,8 @@ class TestData {
         Map<String, List<String>> indexes = new HashMap<>();
         try (ResultSet index = metaData.getIndexInfo(null, null, table, true, true)) {
             while (index.next()) {
-                if (index.getString("COLUMN_NAME") != null) {
+                // SQLite also returns the other indexes
+                if (index.getString("COLUMN_NAME") != null && !index.getBoolean("NON_UNIQUE")) {
                     indexes.computeIfAbsent(index.getString("INDEX_NAME"), name -> new ArrayList<>()).add(index.getString("COLUMN_NAME"));
                 }
             }

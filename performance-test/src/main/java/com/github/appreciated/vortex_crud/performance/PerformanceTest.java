@@ -98,8 +98,9 @@ public class PerformanceTest {
                 new OwnDatabase().initialize(starting);
             }
         });
+        // Tomcat remembers up to 10 MB of requested addresses, which would look like memory that pages keep
         context = example.run("--server.port=0", "--server.address=127.0.0.1", "--vaadin.launch-browser=false",
-                "--spring.datasource.hikari.maximum-pool-size=10");
+                "--spring.datasource.hikari.maximum-pool-size=10", "--server.tomcat.resource.allow-caching=false");
         errors = new LoggedErrors();
         application = context.getBean(VortexCrudConfigService.class).configuration();
         reflection = context.getBean(ReflectionService.class);

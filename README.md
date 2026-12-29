@@ -1303,10 +1303,12 @@ The module `performance-test` starts the packaged examples, reads from their con
 
 ```bash
 sh ./gradlew :performance-test:fader                      # One example
-sh ./gradlew :performance-test:performanceTest            # All of them, takes more than an hour
+sh ./gradlew :performance-test:performanceTest            # All of them, takes about 80 minutes
 sh ./gradlew :performance-test:fader -Psizes=50,1000      # With other database sizes in MB
 ```
 
-Each example is measured with a database of 100, 250 and 500 MB, made from copies of its sample data. The reports in `performance-test/build/reports/performance` compare the times and list everything that looks wrong: cases that get slower with more data, repeated and slow statements, references without an index, errors, and memory that a page keeps after the user left it. With JPA, set `spring.jpa.properties.hibernate.default_batch_fetch_size=50`, otherwise lists send one query per record for each relation. The tests aren't part of `check`.
+Each example is measured with a database of 100, 250 and 500 MB, made from copies of its sample data. The reports in `performance-test/build/reports/performance` compare the times and list everything that looks wrong: cases that get slower with more data, repeated and slow statements, references without an index, errors, and memory that a page keeps after the user left it. For pages with many images, that memory is overstated by about 100 to 200 KB per visit, because the test remembers the address of every image. The packaged application doesn't.
+
+With JPA, set `spring.jpa.properties.hibernate.default_batch_fetch_size=50`, otherwise lists send one query per record for each relation. The tests aren't part of `check`.
 
 For more detailed information on the project structure, modules, and testing infrastructure, please refer to [DEV_README.md](DEV_README.md).
