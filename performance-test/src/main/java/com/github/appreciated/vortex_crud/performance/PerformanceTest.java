@@ -266,7 +266,8 @@ public class PerformanceTest {
         if (username == null) {
             return;
         }
-        if (page.url().contains("login")) {
+        // The start page doesn't lead to the login if visitors may open it
+        if (page.url().contains("login") || readableRoutes().values().stream().anyMatch(route -> route.defaultRoute() && route.publicAccess())) {
             page.navigate(url + "login");
             page.waitForLoadState(LoadState.NETWORKIDLE);
         }
