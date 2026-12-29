@@ -92,6 +92,17 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                 ))
                 .form(parentForm)
                 .build());
+        routes.put("many-to-one-test", JooqListRoute.builder()
+                .dataStoreConfig(childConfig)
+                .iconFactory(FACTORY::create)
+                .title("relations.labels.children")
+                .searchField(ONE_TO_MANY_CHILD.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(ONE_TO_MANY_CHILD.NAME, "relations.labels.name").build(),
+                        JooqFormElement.of(ONE_TO_MANY_CHILD.PARENT_ID, "relations.labels.name").build()
+                ))
+                .form(childForm)
+                .build());
 
         return JooqApplication.builder()
                 .applicationName("application.name")

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.tree_grid.component;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -36,6 +37,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
     private final TreeGridRoute<ModelClass, FieldType, RepositoryType> treeGridRoute;
     private final VortexCrudDataStore<FieldType, Object> dataStore;
     private final ReflectionService<FieldType> reflectionService;
+    private ReferenceLabels<FieldType> labels;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final VortexCrudPathToRouteResolver routeResolver;
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
@@ -131,11 +133,11 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     private String formatCell(Object item, FieldType field) {
-        String value = reflectionService.getString(item, field);
-        return value != null ? value : "";
+        return Objects.toString(labels.of(item, field, treeGridRoute.dataStoreConfig().fields().get(field)), "");
     }
 
     public void refreshTree() {
+        labels = new ReferenceLabels<>(reflectionService, context.referenceFieldValueStrategy(), dataStoreUtil);
         List<Object> records = loadRecords();
         TreeData<Object> treeData = buildTreeData(records, dataStoreUtil::getId,
                 item -> reflectionService.getValue(item, treeGridRoute.parentField()));

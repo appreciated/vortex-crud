@@ -92,6 +92,17 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
                 ))
                 .form(parentForm)
                 .build());
+        routes.put("many-to-one-test", JpaListRoute.builder()
+                .dataStoreConfig(childConfig)
+                .iconFactory(FACTORY::create)
+                .title("relations.labels.children")
+                .searchField("name")
+                .columns(List.of(
+                        JpaFormElement.builder("name", "relations.labels.name").build(),
+                        JpaFormElement.builder("parent", "relations.labels.name").build()
+                ))
+                .form(childForm)
+                .build());
 
         return JpaApplication.builder()
                 .applicationName("application.name")

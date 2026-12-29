@@ -41,6 +41,13 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
     }
 
     @Test
+    void listsShowReferencesByName() {
+        navigateTo("many-to-one-test");
+        waitForAnyElementContainingText("Child A2").waitFor();
+        assertEquals(2, page.locator("vaadin-grid-cell-content").getByText(getExistingParentName()).count());
+    }
+
+    @Test
     void longListsLoadChildrenWhileScrolling() {
         navigateTo(getPath() + "/2");
         waitForAnyElementContainingText("Child B2").waitFor();

@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.list;
 
+import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
@@ -11,8 +14,13 @@ import com.vaadin.flow.component.grid.Grid;
 public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType> implements VortexCrudListColumnCallback<ModelClass, FieldType, RepositoryType> {
 
     private final ReflectionService<FieldType> reflectionService;
+    private final ReferenceFieldValueStrategy references;
+    private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
 
-    public DefaultListColumnImplCallback(ReflectionService<FieldType> reflectionService) {
+    public DefaultListColumnImplCallback(ReflectionService<FieldType> reflectionService, ReferenceFieldValueStrategy references,
+                                         VortexCrudDataStoreUtilStrategy dataStoreUtil) {
+        this.references = references;
+        this.dataStoreUtil = dataStoreUtil;
         this.reflectionService = reflectionService;
     }
 
@@ -34,7 +42,8 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
                     .setResizable(true)
                     .setAutoWidth(true);
         } else {
-            grid.addColumn(entity -> reflectionService.getValue(entity, field.field()))
+            var labels = new ReferenceLabels<>(reflectionService, references, dataStoreUtil);
+            grid.addColumn(entity -> labels.of(entity, field.field(), dataStoreField))
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
                     .setAutoWidth(true);
