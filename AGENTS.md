@@ -85,7 +85,7 @@ vortex-crud-root/
     ├── jpa-sqlite-example/     # All field and route types with JPA
     ├── jooq-sqlite-example/    # All field and route types with jOOQ
     ├── relayboard/             # Relayboard: 20 tables, custom fields, editable workflows
-    ├── mergeyard/              # Mergeyard: 28 tables, GitHub-like, REST/GraphQL, Keycloak login
+    ├── mergeyard/              # Mergeyard: 29 tables, GitHub-like, REST/GraphQL, Keycloak login
     ├── slotwell/               # Slotwell: 12 tables, appointments, public booking
     ├── fader/                  # Fader: 7 tables, music library, mostly custom views
     └── ridgeline/              # Ridgeline: 5 tables, shop with checkout

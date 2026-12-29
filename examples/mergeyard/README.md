@@ -19,15 +19,15 @@ The main menu contains Dashboard, Repositories, My Issues, My Pull Requests, Org
 - **Repositories**: Code repository management with visibility controls. A new repository gets an empty Git repository. With `devplatform.ssh.enabled=true` its page shows the address to clone from
 - **Organizations**: Team structure
 - **Issues**: Bug tracking and feature requests
-- **Pull Requests**: Open, merged and closed. Merging only changes the state and doesn't merge the branches in Git
+- **Pull Requests**: Shows the commits and changed files of a branch, with reviews and comments. Merging adds a merge commit to the target branch in Git
 - **Milestones**: Release planning
 - **Labels**: Flexible categorization
 - **Comments**: Collaboration on issues and PRs
 - **Custom Fields**: User-defined fields with JSON storage
 
-## Database Schema (28 tables)
+## Database Schema (29 tables)
 
-Core tables: `custom_field_definition`, `organization`, `organization_member`, `repository`, `repository_collaborator`, `label`, `milestone`, `issue`, `issue_label`, `pull_request`, `pull_request_label`, `comment`
+Core tables: `custom_field_definition`, `organization`, `organization_member`, `repository`, `repository_collaborator`, `label`, `milestone`, `issue`, `issue_label`, `pull_request`, `pull_request_label`, `pull_request_review`, `comment`
 
 ## Custom Fields System
 
@@ -84,6 +84,16 @@ cd examples/mergeyard && podman compose up -d keycloak && cd ../..
 Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in. API and SSH keys stop working 30 days after it, until the user signs in again.
 
 If you started an older version of this Keycloak before, recreate its container so that it imports the changed realm.
+
+## Review and merge a pull request
+
+Open [the pull requests of repository 1](http://localhost:8082/repositories/1/pull-requests) and choose **Greet people by name**. The page compares the branches, and you can comment, approve or request changes.
+
+- Only people who can push to the repository can review and merge, and nobody can review their own pull request.
+- Drafts, conflicts and requested changes block the merge. The same reviewer has to approve before a merge is possible again.
+- Forms follow the same rules, because the workflow of the datastore does the merge.
+
+The other sample repositories have no Git repository, so their pull requests show no changes. If you started an older version of the demo, stop it and delete `demo-repo` in its `repositories` folder. The next start creates it again with the sample branches.
 
 ## Repository navigation
 

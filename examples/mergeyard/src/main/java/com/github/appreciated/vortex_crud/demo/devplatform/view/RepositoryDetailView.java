@@ -399,7 +399,7 @@ public class RepositoryDetailView extends VerticalLayout {
         grid.addColumn(PullRequestRecord::getSourceBranch).setHeader("Source");
         grid.addColumn(PullRequestRecord::getTargetBranch).setHeader("Target");
         grid.setItems(prs);
-        grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests/" + e.getItem().getId() + "/edit"));
+        grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests/" + e.getItem().getId()));
 
         // Add link to full pull requests view
         Button viewAllPRs = new Button("View All Pull Requests", LucideIcon.ARROW_RIGHT.create());

@@ -1,6 +1,14 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.jooq.DSLContext;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
+import com.github.appreciated.vortex_crud.demo.devplatform.enums.ReviewVerdict;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestReviewRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.PullRequests;
 import com.github.appreciated.vortex_crud.core.config.model.Collection;
+import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
@@ -26,6 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.util.List;
 
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.PULL_REQUEST;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.COMMENT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,11 +48,19 @@ class CollaborationTest {
     private static final int ERIKA = 2;
 
     @Autowired VortexCrudConfigService<?, ?, ?> config;
+    @Autowired DSLContext dsl;
+    @Autowired CurrentUser currentUser;
     @MockitoSpyBean GitService gitService;
 
     @BeforeEach
-    void signIn() {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("erika@musterfrau.de", null, List.of()));
+    void signInWithOwnRepository(@TempDir Path directory) {
+        doReturn(directory.resolve("demo-repo")).when(gitService).getRepositoryDir("demo-repo");
+        gitService.initRepository("demo-repo");
+        signIn("erika@musterfrau.de");
+    }
+
+    private static void signIn(String username) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(username, null, List.of()));
     }
 
     @AfterEach
@@ -52,22 +69,45 @@ class CollaborationTest {
     }
 
     @Test
-    void pullRequestsGetANumberAndAnAuthorAndStayMerged() {
+    void pullRequestsGetANumberAndAnAuthorAndNeedExistingBranches() {
         var pullRequest = new PullRequestRecord();
         pullRequest.setRepositoryId(1);
         pullRequest.setTitle("Add a changelog");
-        pullRequest.setSourceBranch("changelog");
-        pullRequest.setTargetBranch("main");
+        pullRequest.setSourceBranch("feature-branch");
+        pullRequest.setTargetBranch("man");
         var store = store("my-pull-requests");
+        assertThrows(HookValidationException.class, () -> store.insertRecord(pullRequest));
+        pullRequest.setTargetBranch("main");
         store.insertRecord(pullRequest);
         assertTrue(pullRequest.getPrNumber() > 1);
         assertEquals(ERIKA, pullRequest.getAuthorId());
         assertEquals(PullRequestState.OPEN, pullRequest.getState());
+    }
 
-        pullRequest.setState(PullRequestState.MERGED);
-        store.updateRecordById(pullRequest);
-        pullRequest.setState(PullRequestState.OPEN);
-        assertThrows(HookValidationException.class, () -> store.updateRecordById(pullRequest));
+    @Test
+    void requestedChangesBlockTheMergeUntilTheReviewerApproves() {
+        var pullRequests = new PullRequests(dsl, gitService, currentUser);
+        PullRequestRecord greeting = greeting();
+        assertThrows(HookValidationException.class, () -> merge(greeting()), "Erika has no write access");
+        assertThrows(HookValidationException.class, () -> review(pullRequests, ReviewVerdict.APPROVED, null), "Erika is the author");
+
+        signIn("max@mustermann.de");
+        assertThrows(HookValidationException.class, () -> review(pullRequests, ReviewVerdict.CHANGES_REQUESTED, " "));
+        review(pullRequests, ReviewVerdict.CHANGES_REQUESTED, "Please add a test");
+        assertThrows(HookValidationException.class, () -> merge(greeting()));
+        assertEquals(PullRequestState.OPEN, greeting().getState());
+        assertFalse(gitService.getFileContent("demo-repo", "src/Main.java").contains("args[0]"));
+
+        review(pullRequests, ReviewVerdict.APPROVED, null);
+        merge(greeting());
+        PullRequestRecord merged = greeting();
+        assertNotNull(merged.getMergedAt());
+        assertTrue(gitService.getFileContent("demo-repo", "src/Main.java").contains("args[0]"));
+        assertEquals(0, pullRequests.compare(greeting).orElseThrow().commits().size());
+        assertEquals("src/Main.java", pullRequests.compare(merged).orElseThrow().files().getFirst().path());
+
+        merged.setState(PullRequestState.OPEN);
+        assertThrows(HookValidationException.class, () -> store("my-pull-requests").updateRecordById(merged));
     }
 
     @Test
@@ -94,6 +134,23 @@ class CollaborationTest {
         verify(gitService).initBareRepository("handbook", "main");
     }
 
+    private PullRequestRecord greeting() {
+        return dsl.fetchSingle(PULL_REQUEST, PULL_REQUEST.SOURCE_BRANCH.eq("greeting"));
+    }
+
+    private void merge(PullRequestRecord pullRequest) {
+        pullRequest.setState(PullRequestState.MERGED);
+        store("my-pull-requests").updateRecordById(pullRequest);
+    }
+
+    private void review(PullRequests pullRequests, ReviewVerdict verdict, String content) {
+        var review = new PullRequestReviewRecord();
+        review.setPullRequestId(greeting().getId());
+        review.setVerdict(verdict);
+        review.setContent(content);
+        pullRequests.reviews().insertRecord(review);
+    }
+
     private List<String> contents(String route) {
         return comments(route).getRecordsFromTableWhereColumnEquals(COMMENT.ENTITY_ID, 1, 0, 100).stream()
                 .map(record -> ((CommentRecord) record).getContent()).toList();
@@ -104,7 +161,8 @@ class CollaborationTest {
     }
 
     private VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> comments(String route) {
-        var form = (FormRoute<?, ?, ?>) ((RouteRendererSingleChild<?, ?, ?>) config.configuration().routes().get(route)).form();
+        var page = ((RouteRendererSingleChild<?, ?, ?>) config.configuration().routes().get(route)).form();
+        var form = (FormRoute<?, ?, ?>) (page instanceof CustomViewFactoryRoute<?, ?, ?> custom ? custom.form() : page);
         return (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) form.fields().stream()
                 .filter(Collection.class::isInstance).map(field -> (Collection<?, ?, ?>) field)
                 .filter(collection -> collection.oneToMany() != null && COMMENT.ENTITY_ID.equals(collection.oneToMany().getReferenceField(null)))

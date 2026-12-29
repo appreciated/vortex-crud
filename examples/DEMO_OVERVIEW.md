@@ -26,7 +26,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | Fader | Search, play, queue, like, history, upload, create, reorder, rename, delete and shuffle playlists | Accounts, repeat |
 | Slotwell | Guests book, get an email and cancel with its link, staff plan series, rooms and services | Rescheduling, notifying staff, absences and holidays, reminders |
 | Relayboard | Create projects, tasks and subtasks, move them through the workflow, comment, book time, attach files | Burn-down and velocity charts, timeline of comments with their authors |
-| Mergeyard | Create repositories and clone them over SSH, report issues, open and merge pull requests, comment, star, run pipelines | Comparing branches, code review, merging the branches in Git |
+| Mergeyard | Create repositories and clone them over SSH, report issues, compare branches, review and merge pull requests, comment, star, run pipelines | Comments on single lines, resolving conflicts in the browser |
 
 ## Custom Fields System
 

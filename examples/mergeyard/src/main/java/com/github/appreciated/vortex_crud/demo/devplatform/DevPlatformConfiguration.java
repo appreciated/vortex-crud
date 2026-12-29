@@ -21,10 +21,12 @@ import com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestStat
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
+import com.github.appreciated.vortex_crud.demo.devplatform.service.PullRequests;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.EnableUserDialog;
+import com.github.appreciated.vortex_crud.demo.devplatform.view.PullRequestView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
@@ -175,8 +177,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 })
                 .build();
 
+        var pullRequests = new PullRequests(dsl, gitService, currentUser);
         DataStoreHooks<PullRequestRecord> prHooks = DataStoreHooks.<PullRequestRecord>builder()
-                .beforeCreate(this::completeNewPullRequest)
+                .beforeCreate(pullRequest -> {
+                    completeNewPullRequest(pullRequest);
+                    pullRequests.requireBranches(pullRequest);
+                })
                 .afterCreate(record -> {
                     try {
                         String title = record.get(PULL_REQUEST.TITLE);
@@ -218,12 +224,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .transition(IssueState.IN_PROGRESS, IssueState.CLOSED)
                         .transition(IssueState.CLOSED, IssueState.OPEN)
                         .build(), transactions);
-        var pullRequestStore = JooqWorkflowDataStore.of(new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks, () -> inVisibleRepository(PULL_REQUEST.REPOSITORY_ID)), PULL_REQUEST.STATE,
-                StateWorkflow.<PullRequestState, PullRequestRecord>builder()
-                        .transition(PullRequestState.OPEN, PullRequestState.MERGED)
-                        .transition(PullRequestState.OPEN, PullRequestState.CLOSED)
-                        .transition(PullRequestState.CLOSED, PullRequestState.OPEN)
-                        .build(), transactions);
+        var pullRequestStore = pullRequests.guard(new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks, () -> inVisibleRepository(PULL_REQUEST.REPOSITORY_ID)), transactions);
+        var reviewStore = pullRequests.reviews();
         JooqDataStore<OrganizationRecord> organizationStore = new JooqDataStore<>(ORGANIZATION.getRecordType(), dsl);
         JooqDataStore<MilestoneRecord> milestoneStore = visible(MILESTONE.getRecordType(), () -> inVisibleRepository(MILESTONE.REPOSITORY_ID));
         JooqDataStore<LabelRecord> labelStore = visible(LABEL.getRecordType(), () -> inVisibleRepository(LABEL.REPOSITORY_ID));
@@ -668,6 +670,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
                 .build();
 
+        var pullRequestPage = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(pullRequestConfig)
+                .viewFactory(record -> new PullRequestView((PullRequestRecord) record, dsl, pullRequests, pullRequestStore, reviewStore, pullRequestCommentConfig.dataStoreInstance()))
+                .title("route.pull-requests.title")
+                .routes(Map.of("edit", pullRequestForm))
+                .form(pullRequestForm)
+                .build();
+
         // Repository Form Configuration
         var repositoryForm = JooqFormRoute.builder()
                 .titleField(REPOSITORY.NAME)
@@ -993,7 +1003,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PULL_REQUEST.SOURCE_BRANCH, "route.pull-requests.labels.source_branch").build(),
                         JooqFormElement.of(PULL_REQUEST.TARGET_BRANCH, "route.pull-requests.labels.target_branch").build()))
                 .writeRoles(List.of("admin", "developer", "contributor"))
-                .form(pullRequestForm)
+                .form(pullRequestPage)
                 .build();
 
         var repositoryMilestonesRoute = JooqListRoute.builder()
@@ -1147,7 +1157,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .field(PULL_REQUEST.AUTHOR_ID)
                         .valueProvider(currentUser::id)
                         .build())
-                .form(pullRequestForm)
+                .form(pullRequestPage)
                 .build());
 
         routes.put("my-milestones", JooqListRoute.builder()

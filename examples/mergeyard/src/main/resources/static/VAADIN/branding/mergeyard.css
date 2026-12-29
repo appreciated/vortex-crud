@@ -22,3 +22,49 @@
     --dashboard-accent: light-dark(#1858b9, #8bcbff);
     --dashboard-surface: light-dark(#ffffff, #18243a);
 }
+
+.pull-request {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+    padding: 1rem;
+}
+.pull-request .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.pull-request .file {
+    border: 1px solid light-dark(#d5dfec, #2b3a55);
+    border-radius: 8px;
+    margin-bottom: .75rem;
+}
+.pull-request pre {
+    margin: 0;
+    overflow: auto;
+    font-size: .85rem;
+}
+.pull-request pre span {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+}
+.pull-request .added { background: light-dark(#dcf5e3, #12391f); }
+.pull-request .removed { background: light-dark(#fde2e1, #4a1d20); }
+.pull-request .position { color: light-dark(#5a6b85, #93a5c4); }
+.pull-request article {
+    border-left: 3px solid light-dark(#d5dfec, #2b3a55);
+    margin: 1rem 0;
+    padding-left: 1rem;
+}
+.pull-request .state {
+    border-radius: 999px;
+    padding: .15rem .7rem;
+    background: light-dark(#e2e8f0, #33415c);
+}
+.pull-request .state.open, .pull-request .state.approved { background: light-dark(#cdeed7, #1d5a33); }
+.pull-request .state.merged { background: light-dark(#e6dafb, #4d3380); }
+.pull-request .state.changes_requested, .pull-request .state.closed { background: light-dark(#fbd5d3, #6b272b); }
+.pull-request vaadin-text-area { margin-bottom: .75rem; }
+.pull-request .decision { margin-top: 1.5rem; }

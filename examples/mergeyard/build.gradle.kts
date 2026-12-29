@@ -94,6 +94,12 @@ jooq {
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
+                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.ReviewVerdict"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.ReviewVerdict.class)"
+                        includeExpression = "pull_request_review.verdict"
+                        includeTypes = "VARCHAR"
+                    }
+                    forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority"
                         converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority.class)"
                         includeExpression = "issue.priority"
