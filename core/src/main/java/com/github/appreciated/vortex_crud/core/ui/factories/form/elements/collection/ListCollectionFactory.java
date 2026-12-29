@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection;
 
 import com.github.appreciated.vortex_crud.core.config.model.*;
+import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -10,7 +11,6 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.item.DefaultCollectionItem;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -25,7 +25,10 @@ import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static com.vaadin.flow.component.button.ButtonVariant.*;
 
@@ -52,7 +55,9 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
             items.setVisible(!isEmpty);
             empty.setVisible(isEmpty);
         };
-        items.setRenderer(new ComponentRenderer<>(record -> createItem(record, foreignKey, routeRenderer, collection, context, reload)));
+        // Many items refer to the same few records, so read each of them once
+        Map<Object, String> referenceLabels = new HashMap<>();
+        items.setRenderer(new ComponentRenderer<>(record -> createItem(record, foreignKey, routeRenderer, collection, context, referenceLabels, reload)));
         reload.run();
 
         HorizontalLayout header = new HorizontalLayout();
@@ -91,6 +96,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                                  RouteRenderer<ModelClass, FieldType, RepositoryType> parentRoute,
                                  Collection<ModelClass, FieldType, RepositoryType> collection,
                                  VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                 Map<Object, String> referenceLabels,
                                  Runnable reload) {
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         boolean canWrite = context.canWrite(parentRoute);
@@ -103,7 +109,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         }
         List<FieldType> fields = collection.children() != null && !collection.children().isEmpty() ? collection.children()
                 : collection.form().fields().stream().map(InternalFormElement::field).toList();
-        fields.forEach(field -> item.addContent(new Text(reflectionService.getString(record, field))));
+        fields.forEach(field -> item.addContent(new Span(text(record, field, collection, context, referenceLabels))));
 
         if (canWrite) {
             Button remove = new Button(VaadinIcon.TRASH.create());
@@ -119,6 +125,20 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         spaced.setWidthFull();
         spaced.getStyle().setPaddingBottom("var(--vaadin-padding-s)");
         return spaced;
+    }
+
+    private String text(Object record, FieldType field, Collection<ModelClass, FieldType, RepositoryType> collection,
+                        VortexCrudContext<ModelClass, FieldType, RepositoryType> context, Map<Object, String> referenceLabels) {
+        ReflectionService<FieldType> reflectionService = context.reflectionService();
+        Object value = reflectionService.getValue(record, field);
+        if (value == null || !(collection.dataStoreConfig().fields().get(field) instanceof ReferenceField<ModelClass, FieldType, RepositoryType> reference)) {
+            return reflectionService.getString(record, field);
+        }
+        return referenceLabels.computeIfAbsent(List.of(field, value), key -> {
+            Object referenced = context.referenceFieldValueStrategy().processIncomingValue(value, reference.dataStore(), context.dataStoreUtil()).getEntityValue();
+            return referenced == null ? "" : reference.children().stream()
+                    .map(child -> reflectionService.getString(referenced, child)).collect(Collectors.joining(", "));
+        });
     }
 
     private void openDialog(Object entityId,

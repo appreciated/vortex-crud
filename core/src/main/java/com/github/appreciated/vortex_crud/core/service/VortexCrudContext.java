@@ -2,6 +2,9 @@ package com.github.appreciated.vortex_crud.core.service;
 
 import com.github.appreciated.vortex_crud.core.config.model.AccessControlled;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
+import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
 import com.github.appreciated.vortex_crud.core.entity.data_store.ManyToManyPersistenceStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudForeignKeyResolutionStrategy;
@@ -115,6 +118,15 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
      */
     public boolean canWrite(AccessControlled route, Object entity) {
         return rbacPermissionChecker == null || rbacPermissionChecker.hasUserWriteAccessToRoute(route, entity);
+    }
+
+    /**
+     * The form for new records of a list, or null if there is none or the user may not create records.
+     * A custom detail page has to name one, because it can't be shown in a dialog itself.
+     */
+    public FormRouteProvider<ModelClass, FieldType, RepositoryType> creationForm(RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> list) {
+        var form = list.form() instanceof CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> page ? page.form() : list.form();
+        return form != null && form.dialogFactory() != null && canWrite(form) ? form : null;
     }
 
     public VortexCrudForeignKeyResolutionStrategy<FieldType> foreignKeyResolutionStrategy() {

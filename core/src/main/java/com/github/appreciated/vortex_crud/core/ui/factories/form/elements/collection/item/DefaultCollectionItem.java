@@ -21,6 +21,7 @@ public class DefaultCollectionItem extends Card {
         contentLayout = new VerticalLayout();
         contentLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
         contentLayout.setPadding(false);
+        contentLayout.setSpacing(false);
         actionsLayout = new VerticalLayout();
         actionsLayout.setPadding(false);
         actionsLayout.getElement().getStyle().set("flex", "0 0 28px");

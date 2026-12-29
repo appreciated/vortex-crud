@@ -143,6 +143,7 @@ Standard form view for creating and editing entities.
 - **Search**: Global search results view, aggregating results from configured routes (configured via `SearchRoute` model)
 - **Single Component**: Route displaying a single full-page input component, useful for document editing or specific single-field workflows (configured via `SingleComponentRoute` model)
 - **Custom**: Enables the integration of fully custom Vaadin components/views into the routing system (configured via `CustomRoute` model)
+  - Use `CustomViewFactoryRoute` as the detail page of a list. Set its `form` to the form for new records, otherwise the list has no **Create** button
 - **Page**: Combines custom sections on one page, created on each navigation (configured via `PageRoute` model)
 
 ## <a name="ui-actions">UI Actions</a>

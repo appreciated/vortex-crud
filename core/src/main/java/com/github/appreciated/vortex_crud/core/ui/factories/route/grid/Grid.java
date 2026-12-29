@@ -33,7 +33,7 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                !context.canWrite(typedRouteRenderer.form()) ? null : event -> onAdd(context, typedRouteRenderer, typedRouteRenderer.dataStoreInstance()),
+                context.creationForm(typedRouteRenderer) == null ? null : event -> onAdd(context, typedRouteRenderer, typedRouteRenderer.dataStoreInstance()),
                 null,
                 null,
                 routeHeader);
@@ -77,20 +77,21 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                        RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> routeRenderer,
                        VortexCrudDataStore<FieldType, ModelClass> dataStore) {
 
-        if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
-            Dialog dialog = routeRenderer.form().dialogFactory().create(
-                    null,
-                    null,
-                    null,
-                    routeRenderer.form(),
-                    null,
-                    dataStore,
-                    context,
-                    () -> UI.getCurrent().getPage().reload(),
-                    () -> {
-
-                    });
-            dialog.open();
+        var form = context.creationForm(routeRenderer);
+        if (form == null) {
+            return;
         }
+        Dialog dialog = form.dialogFactory().create(
+                null,
+                null,
+                null,
+                form,
+                null,
+                dataStore,
+                context,
+                () -> UI.getCurrent().getPage().reload(),
+                () -> {
+                });
+        dialog.open();
     }
 }

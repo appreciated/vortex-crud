@@ -12,6 +12,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collec
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqReferenceField;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -50,7 +51,9 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                         .dataStoreInstance(childStore)
                         .fields(Map.of(
                                 ONE_TO_MANY_CHILD.ID, NumericIdField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
-                                ONE_TO_MANY_CHILD.NAME, TextField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build()
+                                ONE_TO_MANY_CHILD.NAME, TextField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
+                                ONE_TO_MANY_CHILD.PARENT_ID, JooqReferenceField.builder().dataStore(parentStore).field(ONE_TO_MANY_CHILD.PARENT_ID)
+                                        .searchField(ONE_TO_MANY_PARENT.NAME).children(List.of(ONE_TO_MANY_PARENT.NAME)).build()
                         )).build();
 
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> childForm = JooqFormRoute.builder()
@@ -71,7 +74,7 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
                                 .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(childConfig)
                                 .oneToMany(new JooqOneToMany(ONE_TO_MANY_CHILD.PARENT_ID))
-                                .children(List.of(ONE_TO_MANY_CHILD.NAME))
+                                .children(List.of(ONE_TO_MANY_CHILD.NAME, ONE_TO_MANY_CHILD.PARENT_ID))
                                 .emptyMessage("relations.children.empty")
                                 .form(childForm)
                                 .build()

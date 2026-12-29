@@ -37,6 +37,7 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         waitForAnyElementContainingText("Child A1").waitFor();
         waitForAnyElementContainingText("Child A2").waitFor();
         assertEquals(0, page.getByText("Child B1").count(), "Children of other parents must not be listed");
+        assertEquals(2, page.locator("vaadin-virtual-list").getByText(getExistingParentName()).count(), "References are shown by name");
     }
 
     @Test

@@ -74,7 +74,7 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
                                 .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(childConfig)
                                 .oneToMany(new JpaOneToMany("parent"))
-                                .children(List.of("name"))
+                                .children(List.of("name", "parent"))
                                 .emptyMessage("relations.children.empty")
                                 .form(childForm)
                                 .build()

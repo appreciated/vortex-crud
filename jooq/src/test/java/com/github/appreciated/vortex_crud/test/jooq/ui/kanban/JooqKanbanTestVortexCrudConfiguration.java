@@ -76,6 +76,7 @@ public class JooqKanbanTestVortexCrudConfiguration implements VortexCrudConfigur
                         .dataStoreConfig(config)
                         .title("route.tasks.title")
                         .viewFactory(record -> new Div())
+                        .form(taskForm)
                         .routes(Map.of("edit", taskForm, "tasks", JooqKanbanRoute.builder()
                                 .parentRouteName("boards")
                                 .parentRouteField(KANBAN_TASKS.ID)

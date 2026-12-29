@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.one_to_many;
 
+import com.github.appreciated.vortex_crud.jpa.service.annoations.ReferenceField;
 import com.github.appreciated.vortex_crud.jpa.service.annoations.TextField;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -23,5 +24,6 @@ public class JpaOneToManyChildEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
+    @ReferenceField("name")
     private JpaOneToManyParentEntity parent;
 }

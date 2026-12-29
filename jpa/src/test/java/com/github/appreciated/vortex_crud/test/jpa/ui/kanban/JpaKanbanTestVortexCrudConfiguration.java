@@ -81,6 +81,7 @@ public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigura
                         .dataStoreConfig(taskConfig)
                         .title("route.tasks.title")
                         .viewFactory(record -> new Div())
+                        .form(taskForm)
                         .routes(Map.of("edit", taskForm, "tasks", JpaKanbanRoute.builder()
                                 .parentRouteName("boards")
                                 .parentRouteField("id")

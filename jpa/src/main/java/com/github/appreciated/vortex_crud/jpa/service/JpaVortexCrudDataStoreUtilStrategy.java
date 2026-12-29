@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.jpa.service;
 
+import org.hibernate.proxy.HibernateProxy;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import jakarta.persistence.Id;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,10 @@ public class JpaVortexCrudDataStoreUtilStrategy implements VortexCrudDataStoreUt
     public String getId(Object record) {
         if (record == null) {
             return null;
+        }
+        // The fields of a relation that isn't loaded yet are empty
+        if (record instanceof HibernateProxy proxy) {
+            return String.valueOf(proxy.getHibernateLazyInitializer().getIdentifier());
         }
         try {
             Field field = findIdField(record.getClass());

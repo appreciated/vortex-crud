@@ -140,7 +140,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                !context.canWrite(this.kanbanRoute.form()) ? null : event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
+                context.creationForm(kanbanRoute) == null ? null : event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
                 null,
                 parentId == null ? null : event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(routeIndex - 1, null)),
                 routeHeader);
@@ -419,19 +419,21 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     private void onAdd(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                        RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> routeRenderer,
                        VortexCrudDataStore<FieldType, ModelClass> dataStore) {
-        if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
-            Dialog dialog = routeRenderer.form().dialogFactory().create(
-                    null,
-                    parentId,
-                    kanbanRoute.parentRouteField(),
-                    routeRenderer.form(),
-                    null,
-                    dataStore,
-                    context,
-                    this::refreshColumns,
-                    () -> {
-                    });
-            dialog.open();
+        var form = context.creationForm(routeRenderer);
+        if (form == null) {
+            return;
         }
+        Dialog dialog = form.dialogFactory().create(
+                null,
+                parentId,
+                kanbanRoute.parentRouteField(),
+                form,
+                null,
+                dataStore,
+                context,
+                this::refreshColumns,
+                () -> {
+                });
+        dialog.open();
     }
 }

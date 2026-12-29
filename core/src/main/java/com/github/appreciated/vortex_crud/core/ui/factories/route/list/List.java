@@ -30,7 +30,7 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                !context.canWrite(routeRenderer.form()) ? null : event -> onAdd(context, routeRenderer, routeRenderer.dataStoreInstance(),
+                context.creationForm(routeRenderer) == null ? null : event -> onAdd(context, routeRenderer, routeRenderer.dataStoreInstance(),
                         resolveParentId(routeRenderer, routeResolver, currentPathIndex, context)),
                 null,
                 routeRenderer.parentRouteField() == null ? null :
@@ -84,20 +84,21 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
     private void onAdd(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                        ListRoute<ModelClass, FieldType, RepositoryType> routeRenderer,
                        VortexCrudDataStore<FieldType, ModelClass> dataStore, Object parentId) {
-        if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
-             Dialog dialog = routeRenderer.form().dialogFactory().create(
+        var form = context.creationForm(routeRenderer);
+        if (form == null) {
+            return;
+        }
+        Dialog dialog = form.dialogFactory().create(
                 null,
                 parentId,
                 routeRenderer.parentRouteField(),
-                routeRenderer.form(),
+                form,
                 null,
                 dataStore,
                 context,
                 () -> UI.getCurrent().getPage().reload(),
                 () -> {
-                }
-            );
-            dialog.open();
-        }
+                });
+        dialog.open();
     }
 }

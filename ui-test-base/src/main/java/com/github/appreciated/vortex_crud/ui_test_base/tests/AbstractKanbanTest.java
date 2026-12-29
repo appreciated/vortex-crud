@@ -66,6 +66,13 @@ public abstract class AbstractKanbanTest extends BaseUITest {
         waitForElementWithTagAndValue("vaadin-text-field", "Task A");
     }
 
+    @Test
+    void recordsWithACustomPageCanBeCreated() {
+        navigateTo("boards");
+        waitForButton("Create").click();
+        waitForButton("Save");
+    }
+
     private Locator getGridForColumn(String title) {
         Locator header = waitForElement("//h4[contains(text(), '" + title + "')]");
         Locator wrapper = header.locator("xpath=../..");
