@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.demo.shopping;
 
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.P
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment.TEST_CARD;
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.CENTRAL;
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.RIVERFRONT;
+import static com.github.appreciated.vortex_crud.demo.shopping.OrderStatus.*;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -135,7 +137,37 @@ class CheckoutTest {
         checkout.cancelOrder(shopperId, id);
         checkout.cancelOrder(shopperId, id);
         assertEquals(10, stock(9));
-        assertTrue(checkout.receipts(shopperId).getFirst().cancelled());
+        assertEquals(CANCELLED, checkout.receipts(shopperId).getFirst().status());
+    }
+
+    @Test
+    void staffPrepareAnOrderAndCanNoLongerCancelItAfterThePickup() {
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 10, 2);
+        int id = checkout.placeOrder(shopperId, checkout.review(shopperId), order(RIVERFRONT, null, TEST_CARD));
+        assertThrows(HookValidationException.class, () -> move(id, PICKED_UP));
+        move(id, READY);
+        assertEquals(READY, checkout.receipts(shopperId).getFirst().status());
+        move(id, PICKED_UP);
+        assertThrows(HookValidationException.class, () -> checkout.cancelOrder(shopperId, id));
+        assertEquals(10, stock(10));
+    }
+
+    @Test
+    void ordersThatStaffCancelReturnToTheStock() {
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 11, 1);
+        int id = checkout.placeOrder(shopperId, checkout.review(shopperId), order(RIVERFRONT, null, TEST_CARD));
+        assertEquals(3, stock(11));
+        move(id, READY);
+        move(id, CANCELLED);
+        assertEquals(4, stock(11));
+    }
+
+    private void move(int id, OrderStatus status) {
+        var order = tables.purchases.dataStoreInstance().getRecordById(id);
+        order.setStatus(status);
+        tables.purchases.dataStoreInstance().updateRecordById(order);
     }
 
     private static CheckoutService.OrderDetails order(CheckoutService.PickupLocation pickup, String window,

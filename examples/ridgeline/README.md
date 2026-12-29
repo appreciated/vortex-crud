@@ -1,6 +1,6 @@
 # Ridgeline
 
-<img src="src/main/resources/static/logo.png" width="72" alt="Ridgeline logo">
+<img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Ridgeline logo">
 
 An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL.
 
@@ -17,7 +17,8 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 3. At checkout, choose **Central station**. A time window appears as a required step. Go back and switch locations to see the path change.
    Enter a name and an email address, then choose how to pay. Payments are simulated: one test card is accepted, one is declined, and nothing asks for real card details. After a declined payment the cart and the stock are unchanged, so you can choose another way to pay.
 4. To test limited stock, add **Meadow 2P Tent** to the cart in two separate browser sessions before either places an order. One order claims the last tent. The other cart remains intact with an availability error.
-5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock.
+5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock. Close the browser and come back later: the cart and the orders are still there.
+6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup** and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
 
 ![Checkout review with its steps and the order summary](../../img/screenshot-ridgeline-checkout.png)
 
@@ -25,11 +26,13 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 
 - `PageRoute` composes the storefront, detail, cart, checkout and receipt views.
 - `StepperForm` supports adding and removing steps by ID, preserving input components and returning to a step when validation fails. Supply a validator for each step and use the form validator for rules across steps.
+- The shop pages are `PageRoute`s with `publicAccess(true)`, so visitors open them without an account, while the staff board needs a sign-in.
+- The staff board is a `KanbanRoute` over the orders. One `StateWorkflow` in `ShopTables` defines which status can follow and returns the items of a cancelled order to the stock, no matter whether the shopper or the staff cancel it.
 - `CheckoutService` handles cart changes, pickup rules, and order placement through configured datastores. It loads the variants and products for a cart in two batch reads and snapshots the items and prices shown for review.
 - Order placement uses `VortexCrudTransactions` to commit inventory, receipt rows and cart removal together. The simulated payment runs last in the same transaction, so a declined card rolls everything back. Each stock update checks the previously read quantity in the same SQL statement. The database also enforces nonnegative stock and a unique request key per shopper.
 - The checkout tests run two competing shoppers through one app instance, verify rollback for the losing cart, and retry the winning submission key. A separate test checks that a stale stock update leaves the newer value intact.
-- The catalog filters, searches and sorts with a direct jOOQ query. All writes go through the datastores. Guest carts and receipts are scoped to a browser session. Saved gear is held in that session. Pickup and payment are simulated.
+- The catalog filters, searches and sorts with a direct jOOQ query. All writes go through the datastores. A cookie that is valid for a year and that scripts can't read connects a browser with its cart and orders. Another browser or deleted cookies start with an empty cart. Saved gear is only kept until the session ends. Pickup and payment are simulated.
 
 To regenerate the screenshots, run `./gradlew -DcaptureScreenshots=true :examples:ridgeline:test --tests '*ReadmeScreenshotCaptureTest'` with Playwright Chromium installed.
 
-The built-in image generator created [gear.png](src/main/resources/static/gear.png) from a prompt for a 3×3 product photo sheet on a neutral studio backdrop and [ridge.png](src/main/resources/static/ridge.png) from a prompt for a panoramic photograph of a hiker looking out over the Alps.
+The built-in image generator created [gear.png](src/main/resources/static/VAADIN/branding/gear.png) from a prompt for a 3×3 product photo sheet on a neutral studio backdrop and [ridge.png](src/main/resources/static/VAADIN/branding/ridge.png) from a prompt for a panoramic photograph of a hiker looking out over the Alps.

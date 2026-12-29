@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":jooq")) {
         exclude(group = "com.vaadin", module = "copilot")
     }
+    implementation(project(":security:userstore-local"))
     implementation(libs.vaadin.dev.server)
     implementation(libs.spring.boot.liquibase)
     implementation(libs.postgresql)
@@ -62,6 +63,14 @@ jooq {
                 isOutputSchemaToDefault = true
                 isIncludeRoutines = false
                 excludes = "databasechangelog.*"
+                forcedTypes {
+                    forcedType {
+                        userType = "com.github.appreciated.vortex_crud.demo.shopping.OrderStatus"
+                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.shopping.OrderStatus.class)"
+                        includeExpression = "purchase.status"
+                        includeTypes = "VARCHAR"
+                    }
+                }
             }
             target {
                 packageName = "com.github.appreciated.vortex_crud.demo.shopping.jooq"

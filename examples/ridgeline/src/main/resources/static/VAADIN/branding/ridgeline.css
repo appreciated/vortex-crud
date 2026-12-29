@@ -94,6 +94,8 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .line .gear { width: 68px; border-radius: 8px; }
 .ridgeline .line-main { display: grid; flex: 1; }
 .ridgeline .line-main span, .ridgeline .back { color: var(--muted); }
+.ridgeline .order-card { display: grid; gap: 4px; padding: 12px; cursor: grab; }
+.ridgeline .order-card span { color: var(--muted); font-size: .9rem; }
 .ridgeline .vortex-stepper [theme~="primary"] { background: var(--green); color: white; }
 .ridgeline .stepper-feedback:empty { display: none; }
 @media (max-width: 760px) {

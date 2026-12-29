@@ -1,16 +1,27 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
 import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
+import com.github.appreciated.vortex_crud.core.config.model.Roles;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
+import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.StaffRecord;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqDataStoreConfig;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqEmailField;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqPasswordField;
+import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
+import com.github.appreciated.vortex_crud.security.core.view.LoginView;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
 import com.vaadin.flow.server.AppShellSettings;
 import com.vaadin.flow.theme.aura.Aura;
+import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
@@ -19,12 +30,17 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.STAFF;
 
 @SpringBootApplication
 @StyleSheet(Aura.STYLESHEET)
-@StyleSheet("ridgeline.css")
+@StyleSheet("VAADIN/branding/ridgeline.css")
 @ColorScheme(ColorScheme.Value.LIGHT)
 public class Ridgeline implements AppShellConfigurator {
     public static void main(String[] args) {
@@ -33,7 +49,7 @@ public class Ridgeline implements AppShellConfigurator {
 
     @Override
     public void configurePage(AppShellSettings settings) {
-        settings.addFavIcon("icon", "logo.png", "192x192");
+        settings.addFavIcon("icon", "VAADIN/branding/logo.png", "192x192");
     }
 
     @Bean
@@ -49,18 +65,43 @@ public class Ridgeline implements AppShellConfigurator {
 
     @Bean
     VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> routes(
-            ObjectProvider<Storefront> view) {
+            ObjectProvider<Storefront> view, ShopTables tables, CheckoutService checkout, DSLContext dsl) {
         return () -> {
             var pages = new LinkedHashMap<String, RouteRenderer<?, ?, ?>>();
             for (String page : new String[]{"shop", "product", "saved", "cart", "checkout", "orders"}) {
                 pages.put(page, PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .title("route." + page)
                         .defaultRoute(page.equals("shop"))
+                        .publicAccess(true)
                         .section((ctx, query) -> view.getObject().render(page, query))
                         .build());
             }
+            pages.put("staff", OrderBoard.route(tables, checkout));
             return JooqApplication.builder().applicationName("application.name")
-                    .i18nBundlePrefix("shop").routes(pages).build();
+                    .i18nBundlePrefix("shop")
+                    .identityAndAccessManagement(staffAccounts(dsl))
+                    .selects(Selects.builder().configs(Map.of(
+                            "order-status", Selects.fromEnum(OrderStatus.class, "selects.order-status"))).build())
+                    .routes(pages).build();
         };
+    }
+
+    /** Shoppers have no account, so everyone who signs in works for the shop. */
+    private static LocalIdentityAndAccessManagement<TableRecord<?>, TableField<?, ?>, TableImpl<?>> staffAccounts(DSLContext dsl) {
+        return LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(JooqDataStoreConfig.of(STAFF)
+                        .dataStoreInstance(new JooqDataStore<>(StaffRecord.class, dsl))
+                        .fields(Map.of(
+                                STAFF.USERNAME, JooqEmailField.builder().required(true).build(),
+                                STAFF.PASSWORD_HASH, JooqPasswordField.builder().required(true).build()))
+                        .build())
+                .username(JooqFormElement.of(STAFF.USERNAME, "staff.username").build())
+                .password(JooqFormElement.of(STAFF.PASSWORD_HASH, "staff.password").build())
+                .roleResolutionStrategy((reflection, user, target) -> List.of(new SimpleGrantedAuthority("staff")))
+                .availableRoles(Roles.builder().roles(List.of("staff")).build())
+                .defaultReadRoles(List.of("staff"))
+                .defaultWriteRoles(List.of("staff"))
+                .loginView(LoginView.class)
+                .build();
     }
 }

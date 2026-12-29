@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.ui.components.StepperForm;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.CartChanged;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.CartItem;
@@ -8,6 +9,7 @@ import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.OrderDet
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PaymentDeclined;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation;
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Receipt;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Review;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -158,26 +160,35 @@ final class CheckoutView {
             return;
         }
         for (var receipt : orders) {
-            var heading = receipt.cancelled() ? "Order #" + receipt.id() + " · Cancelled" : String.valueOf(receipt.id()).equals(selected) ? "Order placed" : "Order #" + receipt.id();
-            var list = box("paper receipt", new H2(heading),
-                    new Span(receipt.placedAt() + " · " + receipt.pickup()),
-                    new Span(receipt.customer() + " · " + receipt.payment().label()));
-            for (var item : receipt.items()) {
-                list.add(box("summary-line",
-                        new Span(item.quantity() + " × " + item.name() + " · " + item.option()),
-                        new Strong(money(item.priceCents()))));
-            }
-            list.add(new Strong(money(receipt.totalCents())));
-            if (!receipt.cancelled()) list.add(new Button("Cancel order", e -> cancel(panel, receipt.id())));
+            boolean justPlaced = String.valueOf(receipt.id()).equals(selected);
+            var list = receipt(receipt, justPlaced ? "Order placed" : "Order #" + receipt.id() + " · " + status(panel, receipt.status()));
+            if (receipt.status().cancellable()) list.add(new Button("Cancel order", e -> cancel(panel, receipt.id())));
             panel.add(list);
         }
+    }
+
+    static String status(Component view, OrderStatus status) {
+        return view.getTranslation("selects.order-status." + status.name().toLowerCase());
+    }
+
+    static Div receipt(Receipt receipt, String heading) {
+        var list = box("paper receipt", new H2(heading),
+                new Span(receipt.placedAt() + " · " + receipt.pickup()),
+                new Span(receipt.contact().name() + " · " + receipt.contact().email() + " · " + receipt.payment().label()));
+        for (var item : receipt.items()) {
+            list.add(box("summary-line",
+                    new Span(item.quantity() + " × " + item.name() + " · " + item.option()),
+                    new Strong(money(item.priceCents()))));
+        }
+        list.add(new Strong(money(receipt.totalCents())));
+        return list;
     }
 
     private void cancel(Div panel, int orderId) {
         try {
             service.cancelOrder(shopperId, orderId);
-        } catch (CartChanged ex) {
-            Notification.show(ex.getMessage());
+        } catch (HookValidationException ex) {
+            Notification.show(ex.getMessage(panel));
         }
         fillOrders(panel, "");
     }

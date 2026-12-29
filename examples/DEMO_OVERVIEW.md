@@ -14,7 +14,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 - **Navigation and state.** `PageRoute` composes fresh sections and passes URL query parameters to them. Fader keeps playback in the UI-scoped layout so changing the search or artist leaves the audio element in place.
 - **Related lists.** Set `parentRouteName` and `parentRouteField` together on a `ListRoute` to filter its records and prefill the create dialog. The development platform uses this for repository tools. Apply authorization separately to direct record URLs.
-- **Guest access.** With IAM enabled, a standalone view must opt in through both `@AnonymousAllowed` and `Application.publicViews`. The planner exposes the booking form while staff keep their usual sign-in.
+- **Guest access.** With IAM enabled, a standalone view must opt in through both `@AnonymousAllowed` and `Application.publicViews`. The planner exposes the booking form while staff keep their usual sign-in. A `PageRoute` opts in with `publicAccess(true)`, as the pages of Ridgeline's shop do.
 - **Multi-step forms.** `StepperForm` validates individual steps and the full form. Ridgeline inserts a pickup window when the shopper chooses Central station.
 - **Table filters.** Opt in to per-column substring filters on text fields in a `ListRoute`. Both SQLite examples demonstrate filtering project names and descriptions.
 
@@ -22,7 +22,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 | Demo | Covered | Not covered |
 | --- | --- | --- |
-| Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history, cancel an order | Confirmation email, a page for the shop's staff, orders after the browser session ends |
+| Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history that outlasts the browser session, cancel an order, staff prepare orders on a board | Confirmation email, managing products and stock, orders on another device |
 | Fader | Search, play, queue, like, history, upload, create, reorder, rename, delete and shuffle playlists | Accounts, repeat |
 | Slotwell | Guests book, get an email and move or cancel the appointment with its link, specialists are told by email, staff plan series, rooms, services, absences and holidays | Reminders, moving appointments by drag and drop |
 | Relayboard | Create projects, tasks and subtasks, move them through the workflow, comment, book time, attach files | Burn-down and velocity charts, timeline of comments with their authors |

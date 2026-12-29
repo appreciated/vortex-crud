@@ -1,7 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
+import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.ProductRecord;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.SkuRecord;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
@@ -12,15 +15,19 @@ import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLayout;
+import com.vaadin.flow.server.VaadinRequest;
+import com.vaadin.flow.server.VaadinResponse;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
 import io.github.dr0idbot.vlucide.LucideIcon;
+import jakarta.servlet.http.Cookie;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Duration;
 import java.util.*;
 
 import static com.github.appreciated.vortex_crud.demo.shopping.ShopUi.*;
@@ -41,19 +48,40 @@ public class Storefront extends Div implements RouterLayout {
     private final Shopper shopper;
     private final Span count = new Span();
     private final TextField search = new TextField();
+    private final CurrentUser currentUser;
+    private final Div staff;
+    private final Anchor staffSignIn = link("login", "Staff sign-in", "back");
 
     record Shopper(String id, Set<Integer> saved) implements java.io.Serializable {
-        Shopper() { this(UUID.randomUUID().toString(), new HashSet<>()); }
+        private static final String COOKIE = "ridgeline-shopper";
 
         static Shopper current() {
             var session = VaadinSession.getCurrent();
-            if (session.getAttribute(Shopper.class) == null) session.setAttribute(Shopper.class, new Shopper());
+            if (session.getAttribute(Shopper.class) == null) session.setAttribute(Shopper.class, new Shopper(rememberedId(), new HashSet<>()));
             return session.getAttribute(Shopper.class);
+        }
+
+        /** The cookie leads to the cart and the orders after the session has ended. It works like a password, so scripts can't read it. */
+        private static String rememberedId() {
+            var request = VaadinRequest.getCurrent();
+            var cookies = Optional.ofNullable(request.getCookies()).orElse(new Cookie[0]);
+            var id = Arrays.stream(cookies).filter(cookie -> COOKIE.equals(cookie.getName())).map(Cookie::getValue)
+                    .findFirst().orElseGet(() -> UUID.randomUUID().toString());
+            var cookie = new Cookie(COOKIE, id);
+            cookie.setMaxAge((int) Duration.ofDays(365).toSeconds());
+            cookie.setPath("/");
+            cookie.setHttpOnly(true);
+            cookie.setSecure(request.isSecure());
+            cookie.setAttribute("SameSite", "Lax");
+            VaadinResponse.getCurrent().addCookie(cookie);
+            return id;
         }
     }
 
     @Autowired
-    public Storefront(ShopTables db, DSLContext dsl, CheckoutService checkoutService) {
+    public Storefront(ShopTables db, DSLContext dsl, CheckoutService checkoutService,
+                      CurrentUser currentUser, VortexCrudLogoutService logoutService) {
+        this.currentUser = currentUser;
         this.db = db;
         this.dsl = dsl;
         this.checkoutService = checkoutService;
@@ -70,9 +98,19 @@ public class Storefront extends Div implements RouterLayout {
         count.addClassName("cart-count");
         cart.add(count);
         var brand = link("shop", "", "brand");
-        brand.add(new Image("logo.png", ""), new Span("RIDGELINE"));
+        brand.add(new Image("VAADIN/branding/logo.png", ""), new Span("RIDGELINE"));
+        staff = box("links", nav("staff", "Staff", CLIPBOARD_LIST), new Button("Sign out", e -> logoutService.logout()));
         add(box("mast", brand, search,
-                box("links", nav("saved", "Saved", HEART), nav("orders", "Orders", PACKAGE), cart)));
+                box("links", staff, nav("saved", "Saved", HEART), nav("orders", "Orders", PACKAGE), cart)));
+    }
+
+    /** Signing in and out leaves the shop's layout, which stays the same for the whole browser tab. */
+    @Override
+    protected void onAttach(AttachEvent event) {
+        super.onAttach(event);
+        boolean signedIn = currentUser.id() != null;
+        staff.setVisible(signedIn);
+        staffSignIn.setVisible(!signedIn);
     }
 
     private void updateCount() {
@@ -136,7 +174,7 @@ public class Storefront extends Div implements RouterLayout {
         if (page > 0 || !term.isBlank() || !category.equals(CATEGORIES.getFirst())) return shelf;
         var hero = box("hero", box("hero-copy", new H1("Out there is better."), new Paragraph("Trail-tested gear for camp, summit and everywhere between."),
                 link("shop?category=Packs", "Shop packs", "primary")));
-        return box("home", hero, shelf);
+        return box("home", hero, shelf, staffSignIn);
     }
 
     private static String shopUrl(String category, String term, String order) {

@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.CartLineRecord;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.PurchaseLineRecord;
+import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.PurchaseRecord;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.SkuRecord;
 
 import java.time.LocalDate;
@@ -78,8 +79,8 @@ final class CheckoutService {
 
     record ReceiptItem(int skuId, String name, String option, int priceCents, int quantity) {}
 
-    record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, String customer, Payment payment,
-                   boolean cancelled, List<ReceiptItem> items) {}
+    record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, Contact contact, Payment payment,
+                   OrderStatus status, List<ReceiptItem> items) {}
 
     static final class CartChanged extends RuntimeException {
         CartChanged(String message) { super(message); }
@@ -168,7 +169,7 @@ final class CheckoutService {
             order.setCustomerName(details.contact().name().strip());
             order.setCustomerEmail(details.contact().email().strip());
             order.setPayment(details.payment().name());
-            order.setCancelled(false);
+            order.setStatus(OrderStatus.PLACED);
             purchases.insertRecord(order);
             for (var line : review.items()) {
                 reserve(current.variants().get(line.skuId()), line);
@@ -182,24 +183,11 @@ final class CheckoutService {
     }
 
     void cancelOrder(String shopperId, int orderId) {
-        transactions.executeWithoutResult(() -> {
-            var purchases = db.purchases.dataStoreInstance();
-            var order = purchases.getRecordById(orderId);
-            if (order == null || !shopperId.equals(order.getShopper())) return;
-            order.setCancelled(true);
-            if (!purchases.updateRecordByIdIfUnchanged(order, PURCHASE.CANCELLED, false)) return;
-
-            var variants = db.variants.dataStoreInstance();
-            for (var line : db.lines.dataStoreInstance().getRecordsFromTableWhereColumnEquals(
-                    PURCHASE_LINE.PURCHASE_ID, orderId, 0, Integer.MAX_VALUE)) {
-                var sku = variants.getRecordById(line.getSkuId());
-                int stock = sku.getStock();
-                sku.setStock(stock + line.getQuantity());
-                if (!variants.updateRecordByIdIfUnchanged(sku, SKU.STOCK, stock)) {
-                    throw new CartChanged("The order could not be cancelled. Try again.");
-                }
-            }
-        });
+        var purchases = db.purchases.dataStoreInstance();
+        var order = purchases.getRecordById(orderId);
+        if (order == null || !shopperId.equals(order.getShopper())) return;
+        order.setStatus(OrderStatus.CANCELLED);
+        purchases.updateRecordById(order);
     }
 
     private static void charge(Payment payment) {
@@ -209,6 +197,14 @@ final class CheckoutService {
     List<Receipt> receipts(String shopperId) {
         var orders = db.purchases.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
                 PURCHASE.SHOPPER, shopperId, PURCHASE.ID, 0, Integer.MAX_VALUE).reversed();
+        return receipts(orders);
+    }
+
+    Receipt receipt(PurchaseRecord order) {
+        return receipts(List.of(order)).getFirst();
+    }
+
+    private List<Receipt> receipts(List<PurchaseRecord> orders) {
         if (orders.isEmpty()) return List.of();
 
         var orderIds = orders.stream().map(order -> order.getId().toString()).toList();
@@ -218,8 +214,8 @@ final class CheckoutService {
                         item -> new ReceiptItem(item.getSkuId(), item.getName(), item.getVariant(),
                                 item.getPriceCents(), item.getQuantity()), Collectors.toUnmodifiableList())));
         return orders.stream().map(order -> new Receipt(order.getId(), order.getPlacedAt(), order.getPickup(),
-                order.getTotalCents(), order.getCustomerName(), Payment.valueOf(order.getPayment()),
-                order.getCancelled(), items.getOrDefault(order.getId(), List.of()))).toList();
+                order.getTotalCents(), new Contact(order.getCustomerName(), order.getCustomerEmail()), Payment.valueOf(order.getPayment()),
+                order.getStatus(), items.getOrDefault(order.getId(), List.of()))).toList();
     }
 
     static int totalOf(List<ReviewedItem> items) {
