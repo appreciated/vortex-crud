@@ -22,7 +22,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 
 | Demo | Covered | Not covered |
 | --- | --- | --- |
-| Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history that outlasts the browser session, confirmation email whose link shows and cancels the order on any device, cancel an order, staff prepare orders on a board | Email when an order is ready, managing products and stock |
+| Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history that outlasts the browser session, confirmation email whose link shows and cancels the order on any device, cancel an order, staff prepare orders on a board and shoppers get an email when theirs is ready | Managing products and stock |
 | Fader | Search, play, queue, like, history, upload, create, reorder, rename, delete and shuffle playlists | Accounts, repeat |
 | Slotwell | Guests book, get an email and move or cancel the appointment with its link, specialists are told by email, staff plan series, rooms, services, absences and holidays | Reminders, moving appointments by drag and drop |
 | Relayboard | Create projects, tasks and subtasks, move them through the workflow, comment, book time, attach files | Burn-down and velocity charts, timeline of comments with their authors |

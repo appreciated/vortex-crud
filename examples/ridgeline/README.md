@@ -19,7 +19,7 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 4. To test limited stock, add **Meadow 2P Tent** to the cart in two separate browser sessions before either places an order. One order claims the last tent. The other cart remains intact with an availability error.
 5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock. Close the browser and come back later: the cart and the orders are still there.
    With a mail server, the shopper also gets a confirmation by email. The link in it opens the order in any browser, where the shopper follows its status or cancels it.
-6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup** and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
+6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup**, which also tells the shopper by email, and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
 
 ![Checkout review with its steps and the order summary](../../img/screenshot-ridgeline-checkout.png)
 
@@ -32,7 +32,7 @@ Without a mail server Ridgeline sends no emails. To read them, start [Mailpit](h
 ./gradlew :examples:ridgeline:bootRun --args='--spring.mail.host=localhost --spring.mail.port=54325'
 ```
 
-The email leaves only after the order is saved, so a declined payment sends none, and a mail server that fails doesn't undo the order. `OrderMailTest` places an order, reads the email from Mailpit and cancels the order with its link. Set `ridgeline.public-url` to the address shoppers can reach.
+Shoppers get an email when they place an order and when staff mark it as ready for pickup. The second one says whether they still have to pay. Emails leave only after the order is saved, so a declined payment sends none, and a mail server that fails doesn't undo anything. `OrderMailTest` reads both emails from Mailpit and cancels an order with its link. Set `ridgeline.public-url` to the address shoppers can reach.
 
 ## What it exercises
 

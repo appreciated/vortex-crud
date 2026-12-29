@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class OrderMailTest {
     @Autowired CheckoutService checkout;
+    @Autowired ShopTables tables;
     @Value("${mailpit.api}") String mailpit;
 
     @Test
@@ -54,6 +55,30 @@ class OrderMailTest {
         assertEquals(id, checkout.orderOf(token).orElseThrow().getId());
         checkout.cancelOrderOf(token);
         assertEquals(OrderStatus.CANCELLED, checkout.receipts(shopper).getFirst().status());
+    }
+
+    @Test
+    void shoppersAreToldWhenTheirOrderIsReadyAndWhatIsLeftToPay() {
+        String shopper = UUID.randomUUID().toString();
+        String email = shopper + "@example.org";
+        checkout.changeQuantity(shopper, 1, 1);
+        int id = checkout.placeOrder(shopper, checkout.review(shopper), details(email, Payment.AT_PICKUP));
+
+        move(id, OrderStatus.READY);
+        assertEquals("Your Ridgeline order #" + id + " is ready for pickup", subjects(email).getFirst());
+        String text = newestText(email);
+        assertTrue(text.contains("Pickup: Riverfront store"), text);
+        assertTrue(text.contains("To pay at pickup: $149.00"), text);
+        assertTrue(text.contains("/order?token=" + tables.purchases.dataStoreInstance().getRecordById(id).getToken()), text);
+
+        move(id, OrderStatus.PICKED_UP);
+        assertEquals(2, subjects(email).size());
+    }
+
+    private void move(int id, OrderStatus status) {
+        var order = tables.purchases.dataStoreInstance().getRecordById(id);
+        order.setStatus(status);
+        tables.purchases.dataStoreInstance().updateRecordById(order);
     }
 
     private static OrderDetails details(String email, Payment payment) {

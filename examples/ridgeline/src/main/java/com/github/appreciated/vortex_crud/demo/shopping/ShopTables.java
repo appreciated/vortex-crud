@@ -26,21 +26,22 @@ class ShopTables {
     final DataStoreConfig<PurchaseRecord, TableField<PurchaseRecord, ?>, TableImpl<?>> purchases;
     final DataStoreConfig<PurchaseLineRecord, TableField<PurchaseLineRecord, ?>, TableImpl<?>> lines;
 
-    ShopTables(DSLContext dsl, VortexCrudTransactions transactions) {
+    ShopTables(DSLContext dsl, VortexCrudTransactions transactions, OrderMail mail) {
         products = JooqDataStoreConfig.builder(PRODUCT, dsl).fields(Map.of()).build();
         variants = JooqDataStoreConfig.builder(SKU, dsl).fields(Map.of()).build();
         cart = JooqDataStoreConfig.builder(CART_LINE, dsl).fields(Map.of()).build();
         lines = JooqDataStoreConfig.builder(PURCHASE_LINE, dsl).fields(Map.of()).build();
         purchases = DataStoreConfig.<PurchaseRecord, TableField<PurchaseRecord, ?>, TableImpl<?>>builder()
                 .factory(PURCHASE)
-                .dataStoreInstance(JooqWorkflowDataStore.of(new JooqDataStore<>(PurchaseRecord.class, dsl), PURCHASE.STATUS, orderWorkflow(), transactions))
+                .dataStoreInstance(JooqWorkflowDataStore.of(new JooqDataStore<>(PurchaseRecord.class, dsl), PURCHASE.STATUS, orderWorkflow(transactions, mail), transactions))
                 .fields(Map.of())
                 .build();
     }
 
-    private StateWorkflow<OrderStatus, PurchaseRecord> orderWorkflow() {
+    private StateWorkflow<OrderStatus, PurchaseRecord> orderWorkflow(VortexCrudTransactions transactions, OrderMail mail) {
         return StateWorkflow.<OrderStatus, PurchaseRecord>builder()
-                .transition(PLACED, READY)
+                .transition(PLACED, READY, step -> step.action(transition ->
+                        transactions.afterCommit(() -> mail.readyForPickup(transition.context()))))
                 .transition(READY, PLACED)
                 .transition(READY, PICKED_UP)
                 .transitionsWhen((from, to) -> from.cancellable() && to == CANCELLED,

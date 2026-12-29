@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Receipt;
+import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.PurchaseRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -29,22 +31,46 @@ class OrderMail {
         this.sender = sender;
     }
 
-    /** The order is already placed, so a mail server that fails must not turn the checkout into an error. */
     void confirm(Receipt receipt, String token) {
+        send(receipt.contact().email(), "Your Ridgeline order #" + receipt.id(), confirmation(receipt, link(token)));
+    }
+
+    void readyForPickup(PurchaseRecord order) {
+        boolean unpaid = Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
+        send(order.getCustomerEmail(), "Your Ridgeline order #" + order.getId() + " is ready for pickup", """
+                Hello %s,
+
+                your order #%d is ready for pickup.
+
+                Pickup: %s
+                %s: %s
+
+                See your order:
+                %s
+                """.formatted(order.getCustomerName(), order.getId(), order.getPickup(),
+                unpaid ? "To pay at pickup" : "Already paid", money(order.getTotalCents()), link(order.getToken())));
+    }
+
+    private String link(String token) {
+        return publicUrl + "/order?token=" + token;
+    }
+
+    /** The change of the order is already saved, so a mail server that fails must not show up as an error there. */
+    private void send(String recipient, String subject, String text) {
         var message = new SimpleMailMessage();
         message.setFrom(sender);
-        message.setTo(receipt.contact().email());
-        message.setSubject("Your Ridgeline order #" + receipt.id());
-        message.setText(text(receipt, publicUrl + "/order?token=" + token));
+        message.setTo(recipient);
+        message.setSubject(subject);
+        message.setText(text);
         try {
             mailServer.ifAvailable(server -> server.send(message));
-            LOGGER.info("Confirmation of order {} {}", receipt.id(), mailServer.getIfAvailable() == null ? "not sent, there is no mail server" : "sent");
+            LOGGER.info("Email \"{}\" {}", subject, mailServer.getIfAvailable() == null ? "not sent, there is no mail server" : "sent");
         } catch (MailException e) {
-            LOGGER.error("Could not send the confirmation of order {}", receipt.id(), e);
+            LOGGER.error("Could not send the email \"{}\"", subject, e);
         }
     }
 
-    private static String text(Receipt receipt, String link) {
+    private static String confirmation(Receipt receipt, String link) {
         var items = receipt.items().stream()
                 .map(item -> item.quantity() + " × " + item.name() + " · " + item.option() + ": " + money(item.priceCents() * item.quantity()))
                 .collect(Collectors.joining("\n"));
