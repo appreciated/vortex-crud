@@ -51,6 +51,22 @@ class OrderMail {
                 unpaid ? "To pay at pickup" : "Already paid", money(order.getTotalCents()), link(order.getToken())));
     }
 
+    void cancelled(PurchaseRecord order) {
+        boolean unpaid = Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
+        send(order.getCustomerEmail(), "Your Ridgeline order #" + order.getId() + " was cancelled", """
+                Hello %s,
+
+                your order #%d for %s was cancelled.
+
+                %s
+
+                See your order:
+                %s
+                """.formatted(order.getCustomerName(), order.getId(), money(order.getTotalCents()),
+                unpaid ? "You don't have to pay anything." : "The payment was simulated, so there is nothing to refund.",
+                link(order.getToken())));
+    }
+
     private String link(String token) {
         return publicUrl + "/order?token=" + token;
     }

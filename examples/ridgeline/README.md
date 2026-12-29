@@ -32,7 +32,7 @@ Without a mail server Ridgeline sends no emails. To read them, start [Mailpit](h
 ./gradlew :examples:ridgeline:bootRun --args='--spring.mail.host=localhost --spring.mail.port=54325'
 ```
 
-Shoppers get an email when they place an order and when staff mark it as ready for pickup. The second one says whether they still have to pay. Emails leave only after the order is saved, so a declined payment sends none, and a mail server that fails doesn't undo anything. `OrderMailTest` reads both emails from Mailpit and cancels an order with its link. Set `ridgeline.public-url` to the address shoppers can reach.
+Shoppers get an email when they place an order, when staff mark it as ready for pickup and when it is cancelled, no matter by whom. The second one says whether they still have to pay. Emails leave only after the order is saved, so a declined payment sends none, and a mail server that fails doesn't undo anything. `OrderMailTest` reads the emails from Mailpit and cancels an order with its link. Set `ridgeline.public-url` to the address shoppers can reach.
 
 ## What it exercises
 

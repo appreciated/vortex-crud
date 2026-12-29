@@ -45,7 +45,8 @@ class ShopTables {
                 .transition(READY, PLACED)
                 .transition(READY, PICKED_UP)
                 .transitionsWhen((from, to) -> from.cancellable() && to == CANCELLED,
-                        step -> step.action(transition -> returnToStock(transition.context())))
+                        step -> step.action(transition -> returnToStock(transition.context()))
+                                .action(transition -> transactions.afterCommit(() -> mail.cancelled(transition.context()))))
                 .build();
     }
 

@@ -55,6 +55,11 @@ class OrderMailTest {
         assertEquals(id, checkout.orderOf(token).orElseThrow().getId());
         checkout.cancelOrderOf(token);
         assertEquals(OrderStatus.CANCELLED, checkout.receipts(shopper).getFirst().status());
+        assertEquals("Your Ridgeline order #" + id + " was cancelled", subjects(email).getFirst());
+        assertTrue(newestText(email).contains("nothing to refund"), newestText(email));
+
+        checkout.cancelOrderOf(token);
+        assertEquals(2, subjects(email).size());
     }
 
     @Test
@@ -73,6 +78,18 @@ class OrderMailTest {
 
         move(id, OrderStatus.PICKED_UP);
         assertEquals(2, subjects(email).size());
+    }
+
+    @Test
+    void shoppersAreToldWhenStaffCancelTheirOrder() {
+        String shopper = UUID.randomUUID().toString();
+        String email = shopper + "@example.org";
+        checkout.changeQuantity(shopper, 1, 1);
+        int id = checkout.placeOrder(shopper, checkout.review(shopper), details(email, Payment.AT_PICKUP));
+
+        move(id, OrderStatus.CANCELLED);
+        assertEquals("Your Ridgeline order #" + id + " was cancelled", subjects(email).getFirst());
+        assertTrue(newestText(email).contains("You don't have to pay anything."), newestText(email));
     }
 
     private void move(int id, OrderStatus status) {
