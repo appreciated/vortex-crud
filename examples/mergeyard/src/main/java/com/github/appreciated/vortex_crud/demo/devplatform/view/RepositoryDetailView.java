@@ -372,7 +372,7 @@ public class RepositoryDetailView extends VerticalLayout {
         grid.addColumn(IssueRecord::getState).setHeader("State");
         grid.addColumn(IssueRecord::getPriority).setHeader("Priority");
         grid.setItems(issues);
-        grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues/" + e.getItem().getId() + "/edit"));
+        grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues/" + e.getItem().getId()));
 
         // Add link to full issues view
         Button viewAllIssues = new Button("View All Issues", LucideIcon.ARROW_RIGHT.create());

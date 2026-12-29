@@ -146,6 +146,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         // Notification Hooks
         DataStoreHooks<IssueRecord> issueHooks = DataStoreHooks.<IssueRecord>builder()
                 .beforeCreate(this::completeNewIssue)
+                .beforeCreate(this::requireMilestoneOfItsRepository)
+                .beforeUpdate(this::requireMilestoneOfItsRepository)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(ISSUE.TITLE);
@@ -185,6 +187,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     completeNewPullRequest(pullRequest);
                     pullRequests.requireBranches(pullRequest);
                 })
+                .beforeCreate(this::requireMilestoneOfItsRepository)
+                .beforeUpdate(this::requireMilestoneOfItsRepository)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(PULL_REQUEST.TITLE);
@@ -474,7 +478,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(ISSUE.PRIORITY, JooqSelectField.builder().values("priority").build()),
                         Map.entry(ISSUE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(ISSUE.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
-                        Map.entry(ISSUE.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(ISSUE.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).build()),
+                        Map.entry(ISSUE.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(ISSUE.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).dependsOn(ISSUE.REPOSITORY_ID).matching(MILESTONE.REPOSITORY_ID).build()),
                         Map.entry(ISSUE.CLOSED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(ISSUE.CREATED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(ISSUE.UPDATED_AT, JooqDateTimePickerField.builder().build()),
@@ -494,7 +498,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(PULL_REQUEST.TARGET_BRANCH, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 200 characters", 0, 200))).build()),
                         Map.entry(PULL_REQUEST.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(PULL_REQUEST.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PULL_REQUEST.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(PULL_REQUEST.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
-                        Map.entry(PULL_REQUEST.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(PULL_REQUEST.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).build()),
+                        Map.entry(PULL_REQUEST.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(PULL_REQUEST.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).dependsOn(PULL_REQUEST.REPOSITORY_ID).matching(MILESTONE.REPOSITORY_ID).build()),
                         Map.entry(PULL_REQUEST.IS_DRAFT, JooqSelectField.builder().values("yes-no").build()),
                         Map.entry(PULL_REQUEST.MERGED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PULL_REQUEST.CLOSED_AT, JooqDateTimePickerField.builder().build()),
@@ -607,6 +611,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .emptyMessage("comments.empty-message")
                                 .form(JooqFormRoute.builder()
                                         .titleField(COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
                                         .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
                                         .build())
                                 .build(),
@@ -651,6 +656,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .emptyMessage("comments.empty-message")
                                 .form(JooqFormRoute.builder()
                                         .titleField(COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
                                         .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
                                         .build())
                                 .build(),
@@ -1514,6 +1520,26 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         }
     }
 
+    private void requireMilestoneOfItsRepository(IssueRecord issue) {
+        requireMilestone(issue.getMilestoneId(), issue.getRepositoryId(), ISSUE.MILESTONE_ID);
+    }
+
+    private void requireMilestoneOfItsRepository(PullRequestRecord pullRequest) {
+        requireMilestone(pullRequest.getMilestoneId(), pullRequest.getRepositoryId(), PULL_REQUEST.MILESTONE_ID);
+    }
+
+    private void requireMilestone(Integer milestone, Integer repository, TableField<?, Integer> field) {
+        if (milestone != null && !dsl.fetchExists(MILESTONE, MILESTONE.ID.eq(milestone).and(MILESTONE.REPOSITORY_ID.eq(repository)))) {
+            throw HookValidationException.forFieldKey(field, "route.issues.errors.milestone-of-other-repository");
+        }
+    }
+
+    private void requireOwnComment(CommentRecord comment) {
+        if (!dsl.fetchExists(COMMENT, COMMENT.ID.eq(comment.getId()).and(COMMENT.AUTHOR_ID.eq(currentUser.<Integer>id())))) {
+            throw HookValidationException.ofKey("comments.errors.other-user");
+        }
+    }
+
     private Integer nextNumber(TableField<?, Integer> number, TableField<?, Integer> repositoryId, Integer repository) {
         // Records created at the same time wait here, so that they don't get the same number
         dsl.select(REPOSITORY.ID).from(REPOSITORY).where(REPOSITORY.ID.eq(repository)).forNoKeyUpdate().fetch();
@@ -1529,6 +1555,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     comment.setAuthorId(currentUser.id());
                     comment.setCreatedAt(LocalDateTime.now());
                 })
+                .beforeUpdate(this::requireOwnComment)
+                .beforeDelete(this::requireOwnComment)
                 .build(), () -> RepositoryAccess.visibleComments().and(COMMENT.ENTITY_TYPE.eq(entityType)));
         return JooqDataStoreConfig.of(COMMENT)
                 .dataStoreInstance(store)

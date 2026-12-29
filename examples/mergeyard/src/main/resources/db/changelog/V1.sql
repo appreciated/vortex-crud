@@ -759,3 +759,10 @@ DELETE FROM notification WHERE message_parameters IS NULL;
 ALTER TABLE notification ALTER COLUMN message SET NOT NULL;
 ALTER TABLE notification ALTER COLUMN message_parameters SET NOT NULL;
 ALTER TABLE notification DROP COLUMN title;
+
+-- changeset mergeyard:milestones-of-own-repository
+-- The sample issues and pull requests above have milestones of another repository
+UPDATE issue SET milestone_id = (SELECT CASE issue.milestone_id WHEN 1 THEN min(id) ELSE max(id) END FROM milestone WHERE repository_id = issue.repository_id)
+WHERE milestone_id IN (SELECT id FROM milestone WHERE repository_id <> issue.repository_id);
+UPDATE pull_request SET milestone_id = (SELECT CASE pull_request.milestone_id WHEN 1 THEN min(id) ELSE max(id) END FROM milestone WHERE repository_id = pull_request.repository_id)
+WHERE milestone_id IN (SELECT id FROM milestone WHERE repository_id <> pull_request.repository_id);

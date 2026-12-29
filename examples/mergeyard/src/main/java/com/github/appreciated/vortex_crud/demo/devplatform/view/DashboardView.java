@@ -86,7 +86,7 @@ public class DashboardView extends Div {
         grid.addItemClickListener(event -> {
             var record = event.getItem();
             var repositoryId = Objects.toString(fields.getValue(record, repository));
-            UI.getCurrent().navigate("repositories/" + repositoryId + "/" + route + "/" + fields.getId(record) + "/edit");
+            UI.getCurrent().navigate("repositories/" + repositoryId + "/" + route + "/" + fields.getId(record));
         });
         return grid;
     }

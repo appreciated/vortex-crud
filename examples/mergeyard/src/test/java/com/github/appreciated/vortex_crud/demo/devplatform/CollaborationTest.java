@@ -16,6 +16,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.CommentRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.IssueRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
@@ -36,6 +37,8 @@ import java.util.List;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.PULL_REQUEST;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.COMMENT;
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.ISSUE;
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.MILESTONE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -122,6 +125,41 @@ class CollaborationTest {
         assertTrue(contents("my-pull-requests").contains("Only for the pull request"));
         assertFalse(contents("my-issues").contains("Only for the pull request"));
         assertFalse(contents("my-issues").isEmpty());
+    }
+
+    @Test
+    void onlyTheAuthorChangesAndDeletesAComment() {
+        var comment = new CommentRecord();
+        comment.setEntityId(1);
+        comment.setContent("Looks good");
+        var comments = comments("my-issues");
+        comments.insertRecord(comment);
+
+        signIn("max@mustermann.de");
+        comment.setContent("Looks bad");
+        assertThrows(HookValidationException.class, () -> comments.updateRecordById(comment));
+        assertThrows(HookValidationException.class, () -> comments.deleteRecord(comment));
+        signIn("erika@musterfrau.de");
+        comments.updateRecordById(comment);
+        comments.deleteRecord(comment);
+        assertFalse(contents("my-issues").contains("Looks bad"));
+    }
+
+    @Test
+    void issuesOnlyGetMilestonesOfTheirRepository() {
+        int otherMilestone = dsl.fetchValue(MILESTONE.ID, MILESTONE.REPOSITORY_ID.eq(2).and(MILESTONE.TITLE.eq("v1.0")));
+        var issue = new IssueRecord();
+        issue.setRepositoryId(1);
+        issue.setTitle("Plan the release");
+        issue.setMilestoneId(otherMilestone);
+        assertThrows(HookValidationException.class, () -> store("my-issues").insertRecord(issue));
+        issue.setMilestoneId(dsl.fetchValue(MILESTONE.ID, MILESTONE.REPOSITORY_ID.eq(1).and(MILESTONE.TITLE.eq("v1.0"))));
+        store("my-issues").insertRecord(issue);
+        issue.setMilestoneId(otherMilestone);
+        assertThrows(HookValidationException.class, () -> store("my-issues").updateRecordById(issue));
+
+        assertFalse(dsl.fetchExists(dsl.selectOne().from(ISSUE).join(MILESTONE).on(MILESTONE.ID.eq(ISSUE.MILESTONE_ID)).where(MILESTONE.REPOSITORY_ID.ne(ISSUE.REPOSITORY_ID))));
+        assertFalse(dsl.fetchExists(dsl.selectOne().from(PULL_REQUEST).join(MILESTONE).on(MILESTONE.ID.eq(PULL_REQUEST.MILESTONE_ID)).where(MILESTONE.REPOSITORY_ID.ne(PULL_REQUEST.REPOSITORY_ID))));
     }
 
     @Test
