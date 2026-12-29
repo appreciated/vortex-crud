@@ -740,15 +740,15 @@ Before growing the feature surface further, the existing core needs to earn the 
 
 Some demos describe the whole application in one class, up to 1,500 lines in Mergeyard. Split them into pieces that are easy to read, such as one per area with its datastores, forms and routes.
 
-### Honest Runtime Typing
-**Impact**: High | **Effort**: Medium
+### Scoped Sidebar Navigation (Mergeyard)
+**Impact**: Medium | **Effort**: Medium
 
-The configuration API is type-safe by design — the generics are the deliberate price for that and stay. The runtime layer underneath (`Binder<Object>`, reflection-based access, raw casts) should be hardened and honestly documented:
-- Reduce raw/unchecked casts in core (KanbanView, form binding paths) where possible
-- Fail fast with descriptive errors where runtime types can mismatch (instead of `ClassCastException`)
-- Document precisely what is checked at compile time, at startup, and at runtime
+Unlike the other demos where the left-hand menu is global, Mergeyard's sidebar menu should always reflect the current context:
+- Scope the left navigation entries to the currently selected project (repository) or project group (organization)
+- Update the sidebar items dynamically when switching between a project, a project group, and the top-level overview
+- Provide framework support for context-scoped navigation so other multi-project/multi-tenant apps can use the same pattern
 
-**Value**: Adopters know exactly what guarantees they get and when.
+**Value**: Matches how GitLab/GitHub-style workspaces navigate within a project or group instead of repeating global links.
 
 ### Scalable Data Paths
 **Impact**: High | **Effort**: Medium
