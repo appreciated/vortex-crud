@@ -42,7 +42,8 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
     ) {
         @SuppressWarnings("unchecked")
         FormRouteProvider<ModelClass, FieldType, RepositoryType> routeProvider =
-                (FormRouteProvider<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(currentPathIndex);
+                (FormRouteProvider<ModelClass, FieldType, RepositoryType>) VortexCrudRouteFactory.requireRoute(
+                        routeResolver.getRouteForIndex(currentPathIndex), FormRouteProvider.class, this);
 
         assert detailRouteSetting != null;
         return getForm(context, routeResolver, detailRouteSetting.isWrapped(), detailRouteSetting.isHeaderHidden(), detailRouteSetting.isCreationMode(), routeProvider.isDeleteButtonHidden(), routeProvider);

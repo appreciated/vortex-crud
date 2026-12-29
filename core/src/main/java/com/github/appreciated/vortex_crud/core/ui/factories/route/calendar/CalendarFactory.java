@@ -2,7 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.calendar;
 
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
-import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.config.model.CalendarRoute;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.calendar.component.CalendarView;
@@ -17,9 +17,12 @@ public class CalendarFactory<ModelClass, FieldType, RepositoryType> implements V
             Integer currentPathIndex,
             VortexCrudPathToRouteResolver routeResolver,
             @Nullable DetailRouteSetting detailRouteSetting) {
-        RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer = (RouteRenderer<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(currentPathIndex);
+        @SuppressWarnings("unchecked")
+        CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute =
+                (CalendarRoute<ModelClass, FieldType, RepositoryType>) VortexCrudRouteFactory.requireRoute(
+                        routeResolver.getRouteForIndex(currentPathIndex), CalendarRoute.class, this);
 
-        return new CalendarView<>(routeRenderer, context, routeResolver, detailRouteSetting);
+        return new CalendarView<>(calendarRoute, context, routeResolver, detailRouteSetting);
     }
 
     @Override

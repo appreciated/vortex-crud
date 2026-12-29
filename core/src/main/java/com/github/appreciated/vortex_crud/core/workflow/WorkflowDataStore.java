@@ -72,7 +72,15 @@ public final class WorkflowDataStore<FieldType, ModelClass, State> implements Vo
     @Override
     @SuppressWarnings("unchecked")
     public boolean isTransitionAllowed(FieldType field, Object from, Object to) {
-        return !stateField.equals(field) || workflow.isTransitionAllowed((State) from, (State) to);
+        if (!stateField.equals(field)) {
+            return true;
+        }
+        try {
+            return workflow.isTransitionAllowed((State) from, (State) to);
+        } catch (ClassCastException mismatch) {
+            throw new IllegalStateException("Workflow on field '" + stateField
+                    + "' received an incompatible state value (" + typeOf(from) + " -> " + typeOf(to) + ")", mismatch);
+        }
     }
 
     @Override
@@ -97,7 +105,18 @@ public final class WorkflowDataStore<FieldType, ModelClass, State> implements Vo
         if (!stateField.equals(field)) {
             throw new UnsupportedOperationException("A workflow datastore only supports conditional updates on " + stateField);
         }
-        return transactions.execute(() -> save(entity, (State) expectedValue));
+        return transactions.execute(() -> {
+            try {
+                return save(entity, (State) expectedValue);
+            } catch (ClassCastException mismatch) {
+                throw new IllegalStateException("Workflow on field '" + stateField
+                        + "' received an incompatible expected state value (" + typeOf(expectedValue) + ")", mismatch);
+            }
+        });
+    }
+
+    private static String typeOf(Object value) {
+        return value == null ? "null" : value.getClass().getSimpleName();
     }
 
     private boolean save(ModelClass entity, State from) {

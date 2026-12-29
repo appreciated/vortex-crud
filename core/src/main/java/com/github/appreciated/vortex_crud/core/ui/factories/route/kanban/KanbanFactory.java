@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.kanban;
 
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.KanbanRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
@@ -19,10 +20,14 @@ public class KanbanFactory<ModelClass, FieldType, RepositoryType> implements Vor
             @Nullable DetailRouteSetting detailRouteSetting) {
 
         RouteRenderer<?, ?, ?> routeRenderer = routeResolver.getRouteForIndex(currentPathIndex);
+        @SuppressWarnings("unchecked")
+        KanbanRoute<ModelClass, FieldType, RepositoryType> kanbanRoute =
+                (KanbanRoute<ModelClass, FieldType, RepositoryType>) VortexCrudRouteFactory.requireRoute(
+                        routeRenderer, KanbanRoute.class, this);
 
         return new KanbanView<>(
-                routeRenderer.dataStoreConfig().factory(),
-                routeRenderer,
+                kanbanRoute.dataStoreConfig().factory(),
+                kanbanRoute,
                 context,
                 routeResolver,
                 detailRouteSetting

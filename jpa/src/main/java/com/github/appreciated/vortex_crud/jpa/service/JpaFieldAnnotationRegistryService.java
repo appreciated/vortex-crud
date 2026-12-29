@@ -2,7 +2,11 @@ package com.github.appreciated.vortex_crud.jpa.service;
 
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
 import com.github.appreciated.vortex_crud.jpa.service.annoations.*;
+import jakarta.persistence.EntityManager;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -23,8 +27,23 @@ import java.util.Set;
 public class JpaFieldAnnotationRegistryService {
 
     private final Set<Class<? extends Annotation>> registeredAnnotations = new LinkedHashSet<>();
+    private final EntityManager entityManager;
+    private final PlatformTransactionManager transactionManager;
 
     public JpaFieldAnnotationRegistryService() {
+        this((EntityManager) null, null);
+    }
+
+    @Autowired
+    public JpaFieldAnnotationRegistryService(ObjectProvider<EntityManager> entityManagers,
+                                             ObjectProvider<PlatformTransactionManager> transactionManagers) {
+        this(entityManagers.getIfAvailable(), transactionManagers.getIfUnique());
+    }
+
+    private JpaFieldAnnotationRegistryService(EntityManager entityManager,
+                                              PlatformTransactionManager transactionManager) {
+        this.entityManager = entityManager;
+        this.transactionManager = transactionManager;
         register(BigDecimalNumberField.class);
         register(CheckboxField.class);
         register(DateField.class);
@@ -54,5 +73,13 @@ public class JpaFieldAnnotationRegistryService {
 
     public boolean hasFieldAnnotation(Field field) {
         return registeredAnnotations.stream().anyMatch(field::isAnnotationPresent);
+    }
+
+    public EntityManager entityManager() {
+        return entityManager;
+    }
+
+    public PlatformTransactionManager transactionManager() {
+        return transactionManager;
     }
 }

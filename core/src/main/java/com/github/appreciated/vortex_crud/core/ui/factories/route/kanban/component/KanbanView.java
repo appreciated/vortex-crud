@@ -45,41 +45,37 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     private final VortexCrudItemFactory<FieldType> itemFactory;
     private final KanbanRoute<ModelClass, FieldType, RepositoryType> kanbanRoute;
     private final ComponentRenderer<Component, Object> itemRenderer;
-    private final RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer;
-    private final VortexCrudDataStore<FieldType, Object> dataStore;
+    private final VortexCrudDataStore<FieldType, ModelClass> dataStore;
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
     private final VortexCrudDataStoreFieldNameResolver<FieldType> fieldNameResolver;
     private final ReflectionService<FieldType> reflectionService;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
-    private final  VortexCrudPathToRouteResolver routeResolver;
+    private final VortexCrudPathToRouteResolver routeResolver;
     private final Map<Object, Grid<Object>> columns = new HashMap<>();
     private final Map<Object, ConfigurableFilterDataProvider<Object, Void, String>> columnProviders = new HashMap<>();
 
     private final List<RouteFilter<FieldType>> boardFilters = new ArrayList<>();
     private final Object parentId;
 
-    private Object draggedItem;
+    private ModelClass draggedItem;
     private Grid<Object> dragSource;
 
     public KanbanView(Object dataStoreIdentifier,
-                      RouteRenderer<?, ?, ?> routeRenderer,
+                      KanbanRoute<ModelClass, FieldType, RepositoryType> kanbanRoute,
                       VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
-                       VortexCrudPathToRouteResolver routeResolver,
+                      VortexCrudPathToRouteResolver routeResolver,
                       DetailRouteSetting detailRouteSetting
     ) {
-        RouteRenderer<ModelClass, FieldType, RepositoryType> typedRouteRenderer =
-                (RouteRenderer<ModelClass, FieldType, RepositoryType>) routeRenderer;
-        this.routeRenderer = typedRouteRenderer;
+        this.kanbanRoute = kanbanRoute;
         this.context = context;
-        this.dataStore = (VortexCrudDataStore<FieldType, Object>) typedRouteRenderer.dataStoreInstance();
+        this.dataStore = kanbanRoute.dataStoreInstance();
         this.fieldNameResolver = context.fieldNameResolver();
         this.reflectionService = context.reflectionService();
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
 
         Selects selects = context.configService().configuration().selects();
-        DataStoreConfig<ModelClass, FieldType, RepositoryType> config = typedRouteRenderer.dataStoreConfig();
-        this.kanbanRoute = (KanbanRoute<ModelClass, FieldType, RepositoryType>) typedRouteRenderer;
+        DataStoreConfig<ModelClass, FieldType, RepositoryType> config = kanbanRoute.dataStoreConfig();
         Field<ModelClass, FieldType, RepositoryType> dataStoreField = config.fields().get(kanbanRoute.columnField());
 
         this.itemFactory = kanbanRoute.itemFactory();
@@ -95,7 +91,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         }
 
         itemRenderer = new ComponentRenderer<>(entity -> {
-            Div cardWrapper = new Div(itemFactory.renderItem(this.routeRenderer,
+            Div cardWrapper = new Div(itemFactory.renderItem(this.kanbanRoute,
                     entity,
                     null,
                     context));
@@ -137,19 +133,19 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         refreshColumns();
         kanbanBoard.setSizeFull();
 
-        RouteHeader routeHeader = new RouteHeader(routeRenderer);
+        RouteHeader routeHeader = new RouteHeader(kanbanRoute);
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                context.creationForm(kanbanRoute) == null ? null : event -> onAdd(context, (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer, (VortexCrudDataStore<FieldType, ModelClass>) dataStore),
+                context.creationForm(kanbanRoute) == null ? null : event -> onAdd(context, kanbanRoute, dataStore),
                 null,
                 parentId == null ? null : event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(routeIndex - 1, null)),
                 routeHeader);
 
-        if (this.routeRenderer.actions() != null && !this.routeRenderer.actions().isEmpty()) {
-            headerBar.renderActions(this.routeRenderer.actions(), contextConsumer -> {
+        if (this.kanbanRoute.actions() != null && !this.kanbanRoute.actions().isEmpty()) {
+            headerBar.renderActions(this.kanbanRoute.actions(), contextConsumer -> {
                 RouteActionContext<FieldType, ModelClass> actionContext = RouteActionContext.<FieldType, ModelClass>builder()
-                    .dataStore((VortexCrudDataStore<FieldType, ModelClass>) dataStore)
+                    .dataStore(dataStore)
                     .selectedEntities(java.util.Collections.emptyList())  // No selection support yet
                     .refreshCallback(() -> UI.getCurrent().getPage().reload())
                     .viewComponent(this)
@@ -173,10 +169,10 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     private void openDialog(
                             RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> routeRenderer,
-                            VortexCrudDataStore<FieldType, ?> dataStore,
+                            VortexCrudDataStore<FieldType, ModelClass> dataStore,
                             VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
-                             VortexCrudPathToRouteResolver routeResolver,
-                            Object entity) {
+                            VortexCrudPathToRouteResolver routeResolver,
+                            ModelClass entity) {
         if (routeRenderer.form() != null && routeRenderer.form().dialogFactory() != null) {
             Dialog dialog = routeRenderer.form().dialogFactory().create(
                     context.dataStoreUtil().getId(entity),
@@ -184,7 +180,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     null,
                     routeRenderer.form(),
                     null,
-                    (VortexCrudDataStore<FieldType, ModelClass>) dataStore,
+                    dataStore,
                     context,
                     () -> {
                         refreshColumns();
@@ -217,9 +213,9 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         int i = currentIndex + 1;
         if (routeResolver.hasPathForIndex(i)) {
             String pathForIndex = routeResolver.getPathForIndex(i);
-            Object recordById = dataStore.getRecordById(pathForIndex);
+            ModelClass recordById = dataStore.getRecordById(pathForIndex);
             openDialog(
-                    (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer,
+                    kanbanRoute,
                     dataStore,
                     context,
                     routeResolver,
@@ -282,7 +278,9 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             if (e.getDraggedItems() == null || e.getDraggedItems().isEmpty()) {
                 return;
             }
-            draggedItem = e.getDraggedItems().get(0);
+            @SuppressWarnings("unchecked")
+            ModelClass item = (ModelClass) e.getDraggedItems().get(0);
+            draggedItem = item;
             dragSource = grid;
             Object sourceColumnValue = reflectionService.getValue(draggedItem, kanbanRoute.columnField());
             // Allow dropping anywhere on the grid, including empty areas — but only on
@@ -341,11 +339,11 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             return rowIndexOf(draggedItem);
         }
         Object previous = null;
-        List<Object> cards;
+        List<ModelClass> cards;
         int offset = 0;
         do {
             cards = dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(null, null, columnFilters, kanbanRoute.rowIndexField(), offset, PAGE_SIZE);
-            for (Object card : cards) {
+            for (ModelClass card : cards) {
                 if (draggedId.equals(reflectionService.getId(card))) {
                     continue;
                 }
@@ -376,7 +374,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     /** Renumbers the column and returns the position that it leaves free after the given card. */
     private Integer spreadOutAround(Object previous, List<RouteFilter<FieldType>> columnFilters) {
         Object draggedId = reflectionService.getId(draggedItem);
-        List<Object> cards = new ArrayList<>(dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(
+        List<ModelClass> cards = new ArrayList<>(dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqualOrdered(
                 null, null, columnFilters, kanbanRoute.rowIndexField(), 0, Integer.MAX_VALUE));
         cards.removeIf(card -> draggedId.equals(reflectionService.getId(card)));
         List<Object> cardIds = cards.stream().map(reflectionService::getId).toList();
@@ -384,7 +382,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
         context.transactions().executeWithoutResult(() -> {
             for (int i = 0; i < cards.size(); i++) {
-                Object card = cards.get(i);
+                ModelClass card = cards.get(i);
                 Integer position = (i < freeSlot ? i : i + 1) * FractionalIndex.GAP;
                 if (!position.equals(rowIndexOf(card))) {
                     reflectionService.setValue(card, kanbanRoute.rowIndexField(), position);

@@ -844,6 +844,28 @@ Planned support for editing fields directly in a grid:
 
 **Value**: Reduces friction for common editing tasks. Expected in modern applications.
 
+### Comments Component
+**Impact**: Medium | **Effort**: Medium
+
+A dedicated comments component for records instead of modeling comments as a generic child list:
+- Chronological or threaded comment stream bound to a child datastore
+- Author avatar/name, relative timestamps, and optional Markdown rendering
+- Inline compose box with role-based edit and delete permissions
+- Optional mentions and integration with the notification panel
+
+**Value**: Common collaboration pattern for issues, tasks, reviews, and approvals without custom UI code.
+
+### Labels / Tags Component
+**Impact**: Medium | **Effort**: Low
+
+A dedicated labels and tags component for categorizing records:
+- Colored pill/badge rendering in grids, lists, Kanban cards, and forms
+- Searchable multi-select picker with color swatches and optional inline label creation
+- Works with both many-to-many label tables and multi-value fields
+- Clickable label filtering in collection views
+
+**Value**: Replaces plain text multi-selects with compact, scannable categorization across views.
+
 ## 🚀 New Route Types
 
 ### TreeGrid Enhancements
@@ -1160,6 +1182,14 @@ An application doesn't start if its configuration contains a mistake that would 
 
 Missing texts cause warnings in the log. Undeclared role references fail startup when IAM is enabled.
 
+### Type Safety Guarantees
+
+The configuration API is strongly typed, while the generic rendering and binding layer underneath (`Binder<Object>`, reflective field access, dynamic route dispatch) works with erased types. Checks happen at three distinct stages:
+
+- **Compile time**: Route and field builders, datastore wiring, `ApplicationRole` enums, and (with jOOQ) generated table and column references are verified by the Java compiler.
+- **Startup**: `FieldValidationStrategy`, `ConfigurationConsistencyValidator`, and `WorkflowDataStore` fail startup if a route or filter names an unknown field, a field's Java/SQL type does not fit its input, a select key or IAM role is undeclared, or a workflow datastore cannot guard conditional updates on its state field.
+- **Runtime**: Form binding (`DataBinder`), validator invocation, route factory dispatch, and workflow state transitions validate runtime types where erasure applies and fail fast with descriptive `IllegalStateException` messages naming the field, component, or route instead of raw `ClassCastException`s.
+
 ### The VortexCrudDataStore Pattern
 
 **Important:** `vortex-crud` uses its own data access abstraction instead of traditional Spring patterns. This is a core architectural decision that differentiates it from vanilla Spring Boot applications.
@@ -1267,7 +1297,7 @@ classDiagram
 
 Inject `VortexCrudTransactions` into a view that needs several datastore writes to commit together. Use `execute` for operations that return a result or `executeWithoutResult` for writes that return nothing. The configured datastores must participate in the same Spring transaction manager. A runtime exception rolls back their writes. Use `afterCommit` inside them for things that can't be rolled back, such as sending an email.
 
-The jOOQ datastore also supports `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the SQL update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/ridgeline/README.md).
+Both the jOOQ and JPA datastores also support `updateRecordByIdIfUnchanged`. It matches the primary key and expected field value in the same database update. Ridgeline uses it to update stock and treats an unmatched update as a checkout conflict. Its database schema also prevents negative stock. See the [shopping demo](examples/ridgeline/README.md).
 
 ### Concurrent form edits
 
@@ -1294,7 +1324,14 @@ var taskStore = JooqWorkflowDataStore.of(new JooqDataStore<>(TaskRecord.class, d
         TASK.STATUS, workflow, transactions);
 ```
 
-Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For other datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged` and return true from `supportsConditionalUpdate` for the state field. Configuration fails when a datastore cannot guard the state update. Workflows on the built-in datastore currently require jOOQ.
+With JPA:
+
+```java
+var taskStore = JpaWorkflowDataStore.of(new JpaRepositoryDataStore<>(taskRepository, annotations),
+        "status", Task::getStatus, workflow, transactions);
+```
+
+Pass `taskStore` as the `dataStoreInstance`. Every update through a form, route action, board or service then follows the workflow, and Kanban boards on that field only offer allowed columns. A check rejects a change by throwing `HookValidationException`. The write is conditional on the stored state and commits together with the transition's actions. For custom datastores, use `WorkflowDataStore.builder()`. The wrapped datastore must implement `updateRecordByIdIfUnchanged` and return true from `supportsConditionalUpdate` for the state field; configuration fails at startup otherwise.
 
 To let users edit transitions at runtime, build the workflow from a table with `DynamicStateWorkflow`. The application registers its checks and actions by key, and each row selects from them. [Relayboard](examples/relayboard/README.md) uses this for tasks. Mergeyard declares its pipeline lifecycle in Java.
 

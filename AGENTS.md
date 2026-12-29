@@ -19,7 +19,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**
 - Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexCrudDataStore`.
 - Use `VortexCrudTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
-- Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
+- Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore` or `JpaWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
 - Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
 - Don't catch an exception to return an empty result. Failed role lookups and unreadable values have to surface, and mistakes in the configuration belong in the startup checks (`FieldValidationStrategy`).

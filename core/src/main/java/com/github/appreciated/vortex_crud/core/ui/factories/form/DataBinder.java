@@ -30,14 +30,15 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                                 ReflectionService<FieldType> reflectionService,
                                 PasswordHasher passwordHasher) {
         Object currentHash = reflectionService.getValue(entity, fieldName);
-        Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) component);
+        Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) requireHasValue(component, fieldName));
         if (field.required() && reflectionService.getId(entity) == null) {
             builder = builder.asRequired();
         }
         if (field.validators() != null) {
             for (Validator<?> validator : field.validators()) {
+                Validator<String> checked = checkedValidator(validator, fieldName, component);
                 builder = builder.withValidator((password, context) ->
-                        password.isEmpty() ? ValidationResult.ok() : ((Validator<String>) validator).apply(password, context));
+                        password.isEmpty() ? ValidationResult.ok() : checked.apply(password, context));
             }
         }
         builder.bind(user -> "", (user, password) ->
@@ -61,8 +62,9 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                               Binder<Object> binder,
                               ReflectionService<FieldType> reflectionService,
                               Class<?> modelFieldType) {
+        HasValue<?, ?> hasValue = requireHasValue(component, fieldName);
         if (component instanceof NumericIdTextField) {
-            Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) component);
+            Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) hasValue);
 
             Converter<String, Object> numericConverter = new Converter<String, Object>() {
                 @Override
@@ -83,13 +85,13 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                     } // Read-only, no need to set
             );
         } else if (component instanceof Checkbox && (modelFieldType == Integer.class || modelFieldType == int.class)) {
-            Binder.BindingBuilder<Object, Boolean> builder = binder.forField((HasValue<?, Boolean>) component);
+            Binder.BindingBuilder<Object, Boolean> builder = binder.forField((HasValue<?, Boolean>) hasValue);
             if (field.required()) {
                 builder = builder.asRequired();
             }
             if (field.validators() != null && !field.validators().isEmpty()) {
                 for (Validator<?> validator : field.validators()) {
-                    builder = builder.withValidator((Validator<Boolean>) validator);
+                    builder = builder.withValidator(checkedValidator(validator, fieldName, component));
                 }
             }
             Converter<Boolean, Integer> boolToIntConverter = new Converter<>() {
@@ -107,17 +109,17 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 }
             };
             builder.withConverter(boolToIntConverter).bind(
-                    entity1 -> (Integer) reflectionService.getValue(entity1, fieldName),
+                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Integer.class, fieldName),
                     (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
             );
         } else if (component instanceof NumberField && (modelFieldType == Float.class || modelFieldType == float.class)) {
-            Binder.BindingBuilder<Object, Double> builder = binder.forField((HasValue<?, Double>) component);
+            Binder.BindingBuilder<Object, Double> builder = binder.forField((HasValue<?, Double>) hasValue);
             if (field.required()) {
                 builder = builder.asRequired();
             }
             if (field.validators() != null && !field.validators().isEmpty()) {
                 for (Validator<?> validator : field.validators()) {
-                    builder = builder.withValidator((Validator<Double>) validator);
+                    builder = builder.withValidator(checkedValidator(validator, fieldName, component));
                 }
             }
             Converter<Double, Float> doubleToFloatConverter = new Converter<>() {
@@ -135,22 +137,22 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 }
             };
             builder.withConverter(doubleToFloatConverter).bind(
-                    entity1 -> (Float) reflectionService.getValue(entity1, fieldName),
+                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Float.class, fieldName),
                     (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
             );
         } else {
-            Binder.BindingBuilder<Object, Object> builder = (Binder.BindingBuilder<Object, Object>) binder.forField((HasValue<?, ?>) component);
+            Binder.BindingBuilder<Object, Object> builder = (Binder.BindingBuilder<Object, Object>) binder.forField(hasValue);
 
             if (fieldName instanceof String propertyName) {
                 builder = builder.withValidator(new BeanValidator(entity.getClass(), propertyName));
             }
-            if (field.required() && component instanceof HasValue) {
+            if (field.required()) {
                 builder = builder.asRequired();
             }
 
             if (field.validators() != null && !field.validators().isEmpty()) {
                 for (Validator<?> validator : field.validators()) {
-                    builder = builder.withValidator((Validator<Object>) validator);
+                    builder = builder.withValidator(checkedValidator(validator, fieldName, component));
                 }
             }
 
@@ -159,5 +161,36 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                     (entity1, o) -> reflectionService.setValue(entity1, fieldName, o)
             );
         }
+    }
+
+    private HasValue<?, ?> requireHasValue(Component component, FieldType fieldName) {
+        if (component instanceof HasValue<?, ?> hasValue) {
+            return hasValue;
+        }
+        throw new IllegalStateException("Field '" + fieldName + "' produced component "
+                + (component == null ? "null" : component.getClass().getSimpleName())
+                + ", which does not implement HasValue and cannot be bound to a form");
+    }
+
+    private <T> T requireValueType(Object value, Class<T> expectedType, FieldType fieldName) {
+        if (value == null || expectedType.isInstance(value)) {
+            return expectedType.cast(value);
+        }
+        throw new IllegalStateException("Field '" + fieldName + "' expected a " + expectedType.getSimpleName()
+                + " value, but got " + value.getClass().getSimpleName());
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> Validator<T> checkedValidator(Validator<?> validator, FieldType fieldName, Component component) {
+        Validator<T> typed = (Validator<T>) validator;
+        return (value, context) -> {
+            try {
+                return typed.apply(value, context);
+            } catch (ClassCastException mismatch) {
+                String actualType = value == null ? "null" : value.getClass().getSimpleName();
+                throw new IllegalStateException("Validator on field '" + fieldName + "' expects a different value type than "
+                        + component.getClass().getSimpleName() + " produces (" + actualType + ")", mismatch);
+            }
+        };
     }
 }

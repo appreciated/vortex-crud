@@ -10,17 +10,28 @@ import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.FlushModeType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Transient;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.convert.QueryByExamplePredicateBuilder;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaUpdate;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.lang.reflect.Modifier;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -42,6 +53,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     private final Class<ModelClass> repositoryModelClass;
     private final JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService;
     private final Map<String, java.lang.reflect.Field> fields;
+    private final List<java.lang.reflect.Field> updatableFields;
+    private final Set<String> updatableFieldNames;
     private final java.lang.reflect.Field idField;
     private final DataStoreHooks<ModelClass> hooks;
     private final Specification<ModelClass> visibleRecords;
@@ -78,7 +91,38 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         this.jpaFieldAnnotationRegistryService = jpaFieldAnnotationRegistryService;
         this.hooks = hooks;
         this.fields = getModelFields();
+        this.updatableFields = findUpdatableFields();
+        this.updatableFieldNames = this.updatableFields.stream()
+                .map(java.lang.reflect.Field::getName)
+                .collect(Collectors.toUnmodifiableSet());
         this.idField = findIdField(repositoryModelClass);
+    }
+
+    private List<java.lang.reflect.Field> findUpdatableFields() {
+        List<java.lang.reflect.Field> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Class<?> type = repositoryModelClass; type != null && type != Object.class; type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                if (seen.contains(field.getName()) || !isUpdatableField(field)) {
+                    continue;
+                }
+                seen.add(field.getName());
+                field.setAccessible(true);
+                result.add(field);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private static boolean isUpdatableField(java.lang.reflect.Field field) {
+        return !Modifier.isStatic(field.getModifiers())
+                && !Modifier.isTransient(field.getModifiers())
+                && !field.isSynthetic()
+                && !field.isAnnotationPresent(Id.class)
+                && !field.isAnnotationPresent(EmbeddedId.class)
+                && !field.isAnnotationPresent(Transient.class)
+                && !field.isAnnotationPresent(OneToMany.class)
+                && !field.isAnnotationPresent(ManyToMany.class);
     }
 
     private Map<String, java.lang.reflect.Field> getModelFields() {
@@ -170,7 +214,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         return id1;
     }
 
-    private Object getId(ModelClass save) {
+    public Object getId(ModelClass save) {
         try {
             idField.setAccessible(true);
             return idField.get(save);
@@ -364,6 +408,78 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             ModelClass current = getRecordById(id);
             return current != null && original.equals(JpaRecordSnapshot.of(repositoryModelClass, current));
         }, update);
+    }
+
+    @Override
+    public boolean supportsConditionalUpdate(String field) {
+        return field != null
+                && idField != null
+                && jpaFieldAnnotationRegistryService.entityManager() != null
+                && jpaFieldAnnotationRegistryService.transactionManager() != null
+                && updatableFieldNames.contains(field);
+    }
+
+    @Override
+    public boolean updateRecordByIdIfUnchanged(ModelClass entity, String field, Object expectedValue) {
+        EntityManager entityManager = jpaFieldAnnotationRegistryService.entityManager();
+        PlatformTransactionManager transactionManager = jpaFieldAnnotationRegistryService.transactionManager();
+        if (entityManager == null || transactionManager == null) {
+            throw new UnsupportedOperationException(
+                    "Conditional updates require a Spring-managed EntityManager and PlatformTransactionManager");
+        }
+        if (!updatableFieldNames.contains(field)) {
+            throw new IllegalArgumentException(
+                    "Field '" + field + "' is not an updatable persistent field of " + repositoryModelClass.getSimpleName());
+        }
+        Object id = getId(entity);
+        if (id == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(new TransactionTemplate(transactionManager).execute(status -> {
+            if (hooks != null) {
+                hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+            }
+            CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+            CriteriaUpdate<ModelClass> update = cb.createCriteriaUpdate(repositoryModelClass);
+            Root<ModelClass> root = update.from(repositoryModelClass);
+            for (java.lang.reflect.Field updatable : updatableFields) {
+                update.set(root.get(updatable.getName()), readFieldValue(updatable, entity));
+            }
+            Path<Object> comparedPath = root.get(field);
+            Predicate expectedMatch = expectedValue == null
+                    ? cb.isNull(comparedPath)
+                    : cb.equal(comparedPath, expectedValue);
+            Predicate condition = cb.and(cb.equal(root.get(idField.getName()), id), expectedMatch);
+            if (visibleRecords != null) {
+                Predicate visible = visibleRecords.toPredicate(root, null, cb);
+                if (visible != null) {
+                    condition = cb.and(condition, visible);
+                }
+            }
+            update.where(condition);
+            int matched = entityManager.createQuery(update)
+                    .setFlushMode(FlushModeType.COMMIT)
+                    .executeUpdate();
+            if (matched == 0) {
+                return false;
+            }
+            ModelClass managed = entityManager.find(repositoryModelClass, id);
+            if (managed != null) {
+                entityManager.refresh(managed);
+            }
+            if (hooks != null) {
+                hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+            }
+            return true;
+        }));
+    }
+
+    private Object readFieldValue(java.lang.reflect.Field field, ModelClass entity) {
+        try {
+            return field.get(entity);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot read field '" + field.getName() + "' on " + repositoryModelClass.getSimpleName(), e);
+        }
     }
 
     /**

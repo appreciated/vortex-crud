@@ -5,9 +5,13 @@ import java.util.ArrayList;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
+import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_crud.jpa.service.config.JpaRepositoryDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.datastore.JpaFieldTypeResolverService;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaWorkflowDataStore;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +45,9 @@ class JpaRepositoryDataStoreTest {
 
     @Autowired
     private JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService;
+
+    @Autowired
+    private VortexCrudTransactions transactions;
 
     @BeforeEach
     void setUp() {
@@ -289,6 +296,7 @@ class JpaRepositoryDataStoreTest {
 
         hidden.setAge(21);
         assertThrows(IllegalArgumentException.class, () -> filtered.updateRecordById(hidden));
+        assertFalse(filtered.updateRecordByIdIfUnchanged(hidden, "name", "Hidden"));
         filtered.deleteRecordById(2);
         assertEquals(20, dataStore.getRecordById(2).getAge());
     }
@@ -330,6 +338,65 @@ class JpaRepositoryDataStoreTest {
         assertEquals(1, dataStore.getRecordsFromTable(0, 1).getFirst().getId());
         assertEquals(1, dataStore.getRecordsFromTableWhereColumnEquals("age", 10, 0, 1).getFirst().getId());
         assertEquals(1, dataStore.getRecordsFromTableWhereColumnLike("name", "s", 0, 1).getFirst().getId());
+    }
+
+    @Test
+    void conditionalUpdateChecksExpectedValueAndRunsHooks() {
+        List<String> events = new ArrayList<>();
+        var hooked = new JpaRepositoryDataStore<>(testRepository, jpaFieldAnnotationRegistryService,
+                DataStoreHooks.<TestEntity>builder()
+                        .beforeUpdate(entity -> events.add("before:" + entity.getName()))
+                        .afterUpdate(entity -> events.add("after:" + entity.getName()))
+                        .build());
+
+        assertTrue(hooked.supportsConditionalUpdate("name"));
+        assertFalse(hooked.supportsConditionalUpdate("missing"));
+
+        insertTestRecord("open", 10);
+        TestEntity record = hooked.getRecordById(1);
+        record.setName("in_progress");
+        assertTrue(hooked.updateRecordByIdIfUnchanged(record, "name", "open"));
+        assertEquals("in_progress", hooked.getRecordById(1).getName());
+        assertEquals(List.of("before:in_progress", "after:in_progress"), events);
+
+        events.clear();
+        record.setName("done");
+        assertFalse(hooked.updateRecordByIdIfUnchanged(record, "name", "open"));
+        assertEquals("in_progress", hooked.getRecordById(1).getName());
+        assertEquals(List.of("before:done"), events);
+
+        record.setName(null);
+        assertTrue(hooked.updateRecordByIdIfUnchanged(record, "name", "in_progress"));
+        assertNull(hooked.getRecordById(1).getName());
+        record.setName("reopened");
+        assertTrue(hooked.updateRecordByIdIfUnchanged(record, "name", null));
+        assertEquals("reopened", hooked.getRecordById(1).getName());
+    }
+
+    @Test
+    void jpaWorkflowDataStoreEnforcesTransitionsAndGuardsConcurrentChanges() {
+        List<String> actions = new ArrayList<>();
+        var workflow = StateWorkflow.<String, TestEntity>builder()
+                .transition("open", "in_progress", rule -> rule.action(transition -> actions.add("started:" + transition.context().getAge())))
+                .transition("in_progress", "done")
+                .build();
+        var workflowStore = JpaWorkflowDataStore.of(dataStore, "name", TestEntity::getName, workflow, transactions);
+
+        insertTestRecord("open", 5);
+        TestEntity task = workflowStore.getRecordById(1);
+        task.setName("done");
+        assertThrows(HookValidationException.class, () -> workflowStore.updateRecordById(task));
+        assertEquals("open", dataStore.getRecordById(1).getName());
+
+        task.setName("in_progress");
+        workflowStore.updateRecordById(task);
+        assertEquals("in_progress", dataStore.getRecordById(1).getName());
+        assertEquals(List.of("started:5"), actions);
+
+        TestEntity stale = workflowStore.copyForUpdate(dataStore.getRecordById(1));
+        stale.setName("in_progress");
+        assertFalse(workflowStore.updateRecordByIdIfUnchanged(stale, "name", "open"));
+        assertEquals("in_progress", dataStore.getRecordById(1).getName());
     }
 
     String generatedId() {

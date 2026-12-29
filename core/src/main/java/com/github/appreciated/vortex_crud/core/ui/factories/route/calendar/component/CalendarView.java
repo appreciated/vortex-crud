@@ -47,8 +47,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     private static final int MAX_ENTRIES = 10_000;
 
     private final CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute;
-    private final RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer;
-    private final VortexCrudDataStore<FieldType, Object> dataStore;
+    private final VortexCrudDataStore<FieldType, ModelClass> dataStore;
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
     private final ReflectionService<FieldType> reflectionService;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
@@ -57,18 +56,17 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     private final EntryProvider<Entry> entries;
     private String searchText = "";
 
-    public CalendarView(RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer,
+    public CalendarView(CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute,
                         VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                         VortexCrudPathToRouteResolver routeResolver,
                         @Nullable DetailRouteSetting detailRouteSetting
     ) {
-        this.routeRenderer = routeRenderer;
+        this.calendarRoute = calendarRoute;
         this.context = context;
-        this.dataStore = (VortexCrudDataStore<FieldType, Object>) routeRenderer.dataStoreInstance();
+        this.dataStore = calendarRoute.dataStoreInstance();
         this.reflectionService = context.reflectionService();
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
-        this.calendarRoute = (CalendarRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
 
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setLocale(getLocale());
@@ -82,7 +80,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         Div toolbar = createToolbar(calendar);
 
         calendar.addEntryClickedListener(event -> {
-            Object entity = dataStore.getRecordById(dataStore.parseId(event.getEntry().getId()));
+            ModelClass entity = dataStore.getRecordById(dataStore.parseId(event.getEntry().getId()));
             if (entity != null) {
                 openDialog(entity);
             }
@@ -100,7 +98,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
         var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
                 showHeader && canCreate ? event -> onAdd(null) : null, null, null,
-                showHeader ? new RouteHeader(routeRenderer) : new com.vaadin.flow.component.html.Div());
+                showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div());
         header.addClassName("calendar-heading");
         if (calendarRoute.searchField() != null) {
             SearchField search = new SearchField(event -> applyFilter(event.getValue()));
@@ -171,16 +169,16 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Stream<Entry> load(List<RouteFilter<FieldType>> period, int limit) {
         List<RouteFilter<FieldType>> filters = new ArrayList<>(period);
-        if (routeRenderer.filters() != null) {
-            filters.addAll(routeRenderer.filters());
+        if (calendarRoute.filters() != null) {
+            filters.addAll(calendarRoute.filters());
         }
-        List<Object> records = searchText.isBlank()
+        List<ModelClass> records = searchText.isBlank()
                 ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, limit)
                 : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, limit);
         return records.stream().map(this::createEntryFromEntity).filter(Objects::nonNull);
     }
 
-    private Entry createEntryFromEntity(Object entity) {
+    private Entry createEntryFromEntity(ModelClass entity) {
         if (entity == null || calendarRoute.titleField() == null || calendarRoute.startDateField() == null) {
             return null;
         }
@@ -235,7 +233,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         if (calendarRoute.entryCustomizer() != null) {
-            calendarRoute.entryCustomizer().customize(entry, (ModelClass) entity, reflectionService);
+            calendarRoute.entryCustomizer().customize(entry, entity, reflectionService);
         }
         return entry;
     }
@@ -254,16 +252,15 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         refreshCalendar();
     }
 
-    private void openDialog(Object entity) {
-        RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> singleChildRenderer = (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer;
-        if (singleChildRenderer.form() != null && singleChildRenderer.form().dialogFactory() != null) {
-            Dialog dialog = singleChildRenderer.form().dialogFactory().create(
+    private void openDialog(ModelClass entity) {
+        if (calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null) {
+            Dialog dialog = calendarRoute.form().dialogFactory().create(
                     dataStoreUtil.getId(entity),
                     null,
                     null,
-                    singleChildRenderer.form(),
+                    calendarRoute.form(),
                     null,
-                    (VortexCrudDataStore<FieldType, ModelClass>) dataStore,
+                    dataStore,
                     context,
                     () -> {
                         refreshCalendar();
@@ -287,17 +284,15 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         int i = currentIndex + 1;
         if (routeResolver.hasPathForIndex(i)) {
             String pathForIndex = routeResolver.getPathForIndex(i);
-            Object recordById = dataStore.getRecordById(pathForIndex);
+            ModelClass recordById = dataStore.getRecordById(pathForIndex);
             openDialog(recordById);
         }
     }
 
     private void onAdd(LocalDateTime defaultStart) {
         // A null entity ID signals the dialog factory to create a new instance
-        RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> singleChildRenderer = (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer;
-
-        if (singleChildRenderer.form() != null && singleChildRenderer.form().dialogFactory() != null) {
-            var payloadBuilder = com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(singleChildRenderer.filters());
+        if (calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null) {
+            var payloadBuilder = com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(calendarRoute.filters());
             if (defaultStart != null) {
                 if (calendarRoute.startDateField() != null) {
                     payloadBuilder.field(calendarRoute.startDateField(), defaultStart);
@@ -306,11 +301,11 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                     payloadBuilder.field(calendarRoute.endDateField(), defaultStart.plusHours(1));
                 }
             }
-            Dialog dialog = singleChildRenderer.form().dialogFactory().create(
+            Dialog dialog = calendarRoute.form().dialogFactory().create(
                     payloadBuilder.build(),
-                    singleChildRenderer.form(),
+                    calendarRoute.form(),
                     null,
-                    (VortexCrudDataStore<FieldType, ModelClass>) dataStore,
+                    dataStore,
                     context,
                     this::refreshCalendar,
                     () -> {

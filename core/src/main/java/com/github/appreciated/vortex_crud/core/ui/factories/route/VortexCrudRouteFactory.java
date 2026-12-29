@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route;
 
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.Component;
 import jakarta.annotation.Nullable;
@@ -12,6 +13,15 @@ import jakarta.annotation.Nullable;
  */
 
 public interface VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> {
+
+    static <T> T requireRoute(RouteRenderer<?, ?, ?> route, Class<T> expectedType, Object factory) {
+        if (expectedType.isInstance(route)) {
+            return expectedType.cast(route);
+        }
+        throw new IllegalStateException(factory.getClass().getSimpleName() + " requires a "
+                + expectedType.getSimpleName() + " configuration, but received "
+                + (route == null ? "null" : route.getClass().getSimpleName()));
+    }
 
     Component renderRoute(
             VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
