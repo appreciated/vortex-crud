@@ -127,7 +127,7 @@ CREATE TABLE notification (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_notification_user ON notification(user_id);
+CREATE INDEX idx_notification_user ON notification(user_id, created_at);
 CREATE INDEX idx_notification_read ON notification(is_read);
 
 -- Lists of the records that belong to another one, and deleting that one

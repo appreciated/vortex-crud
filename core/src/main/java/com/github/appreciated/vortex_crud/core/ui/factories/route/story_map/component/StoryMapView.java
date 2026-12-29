@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.story_map.component;
 
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StoryMapRoute;
@@ -24,15 +25,19 @@ import com.vaadin.flow.component.dnd.DropEffect;
 import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.dnd.EffectAllowed;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Interactive 2D User Story Map view.
@@ -44,7 +49,9 @@ import java.util.Objects;
 @CssImport("./vortex-story-map.css")
 public class StoryMapView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
-    private static final int MAX_ITEMS = 500;
+    /** Every combination of a column and a row is a drop target, so a board with more of them can't be used anyway. */
+    private static final int MAX_AXIS_ENTRIES = 30;
+    private static final int MAX_CARDS = 500;
 
     private final StoryMapRoute<ModelClass, FieldType, RepositoryType> storyMapRoute;
     private final VortexCrudDataStore<FieldType, Object> cardStore;
@@ -59,6 +66,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
     private String searchQuery = "";
     private final boolean canMoveCards;
     private Object draggedCard;
+    private boolean truncated;
 
     @SuppressWarnings("unchecked")
     public StoryMapView(StoryMapRoute<ModelClass, FieldType, RepositoryType> storyMapRoute,
@@ -97,7 +105,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         if (storyMapRoute.searchField() != null) {
             SearchField searchField = new SearchField(e -> {
-                this.searchQuery = e.getValue() != null ? e.getValue().trim().toLowerCase() : "";
+                this.searchQuery = e.getValue() != null ? e.getValue().trim() : "";
                 refreshBoard();
             });
             headerBar.add(searchField);
@@ -116,9 +124,16 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         boardContainer.removeAll();
 
         Object parentId = resolveParentEntityId();
-        List<Object> backboneItems = loadFiltered(backboneStore, storyMapRoute.backboneFilters(), storyMapRoute.backboneParentField(), parentId);
-        List<Object> sliceItems = loadFiltered(sliceStore, storyMapRoute.sliceFilters(), storyMapRoute.sliceParentField(), parentId);
+        truncated = false;
+        List<Object> backboneItems = load(backboneStore, filters(storyMapRoute.backboneFilters(), storyMapRoute.backboneParentField(), parentId), MAX_AXIS_ENTRIES);
+        List<Object> sliceItems = load(sliceStore, filters(storyMapRoute.sliceFilters(), storyMapRoute.sliceParentField(), parentId), MAX_AXIS_ENTRIES);
         List<Object> allCards = loadCards(parentId);
+        if (truncated) {
+            boardContainer.add(new Paragraph(getTranslation("story-map.truncated", MAX_AXIS_ENTRIES, MAX_CARDS)));
+        }
+        Map<List<Object>, List<Object>> cardsByCell = allCards.stream().collect(Collectors.groupingBy(card -> Arrays.asList(
+                normalizeId(reflectionService.getValue(card, storyMapRoute.columnField())),
+                normalizeId(reflectionService.getValue(card, storyMapRoute.rowField())))));
 
         // Build column descriptors: each backbone item + trailing "Unassigned" column
         List<AxisEntry> columns = new ArrayList<>();
@@ -190,23 +205,19 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             grid.add(sliceLabel);
 
             for (AxisEntry col : columns) {
-                grid.add(createCell(col, slice, allCards));
+                grid.add(createCell(col, slice, cardsByCell.getOrDefault(Arrays.asList(normalizeId(col.id()), normalizeId(slice.id())), List.of())));
             }
         }
 
         boardContainer.add(grid);
     }
 
-    private Div createCell(AxisEntry col, AxisEntry slice, List<Object> allCards) {
+    private Div createCell(AxisEntry col, AxisEntry slice, List<Object> cellCards) {
         Div cell = new Div();
         cell.addClassName("story-cell");
         cell.getElement().setAttribute("data-activity", col.label());
         cell.getElement().setAttribute("data-slice", slice.label());
 
-        List<Object> cellCards = allCards.stream()
-                .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.columnField())), normalizeId(col.id())))
-                .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.rowField())), normalizeId(slice.id())))
-                .toList();
         if (cellCards.isEmpty()) cell.addClassName("story-cell-empty");
 
         for (Object card : cellCards) {
@@ -308,34 +319,29 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 .getIdForRoute(storyMapRoute.parentRouteName());
     }
 
-    private List<Object> loadFiltered(VortexCrudDataStore<FieldType, Object> store,
-                                      List<RouteFilter<FieldType>> baseFilters,
-                                      FieldType parentField,
-                                      Object parentId) {
-        List<RouteFilter<FieldType>> effectiveFilters = new ArrayList<>();
-        if (baseFilters != null) {
-            effectiveFilters.addAll(baseFilters);
-        }
+    private List<RouteFilter<FieldType>> filters(List<RouteFilter<FieldType>> configured, FieldType parentField, Object parentId) {
+        List<RouteFilter<FieldType>> filters = new ArrayList<>(configured == null ? List.of() : configured);
         if (parentField != null && parentId != null) {
-            effectiveFilters.add(new StaticRouteFilter<>(parentField, parentId));
+            filters.add(new StaticRouteFilter<>(parentField, parentId));
         }
-        if (!effectiveFilters.isEmpty()) {
-            return store.getRecordsFromTableWhereFiltersEqual(effectiveFilters, 0, MAX_ITEMS);
+        return filters;
+    }
+
+    private List<Object> load(VortexCrudDataStore<FieldType, Object> store, List<RouteFilter<FieldType>> filters, int limit) {
+        List<Object> records = store.getRecordsFromTableWhereFiltersEqual(filters, 0, limit + 1);
+        if (records.size() <= limit) {
+            return records;
         }
-        return store.getRecordsFromTable(0, MAX_ITEMS);
+        truncated = true;
+        return records.subList(0, limit);
     }
 
     private List<Object> loadCards(Object parentId) {
-        List<Object> records = loadFiltered(cardStore, storyMapRoute.filters(), storyMapRoute.parentField(), parentId);
-        if (searchQuery.isEmpty() || storyMapRoute.searchField() == null) {
-            return records;
+        List<RouteFilter<FieldType>> filters = filters(storyMapRoute.filters(), storyMapRoute.parentField(), parentId);
+        if (!searchQuery.isEmpty()) {
+            filters.add(new ContainsRouteFilter<>(storyMapRoute.searchField(), searchQuery));
         }
-        return records.stream()
-                .filter(entity -> {
-                    String val = reflectionService.getString(entity, storyMapRoute.searchField());
-                    return val != null && val.toLowerCase().contains(searchQuery);
-                })
-                .toList();
+        return load(cardStore, filters, MAX_CARDS);
     }
 
     @SuppressWarnings("unchecked")

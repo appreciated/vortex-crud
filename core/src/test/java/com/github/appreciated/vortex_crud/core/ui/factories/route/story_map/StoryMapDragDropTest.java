@@ -33,13 +33,13 @@ class StoryMapDragDropTest {
         Map<String, Object> sprint2 = Map.of("id", 2, "name", "Sprint 2");
 
         VortexCrudDataStore<String, Object> cardStore = mock(VortexCrudDataStore.class);
-        when(cardStore.getRecordsFromTable(anyInt(), anyInt())).thenReturn(List.of(task));
+        when(cardStore.getRecordsFromTableWhereFiltersEqual(any(), anyInt(), anyInt())).thenReturn(List.of(task));
 
         VortexCrudDataStore<String, Object> backboneStore = mock(VortexCrudDataStore.class);
-        when(backboneStore.getRecordsFromTable(anyInt(), anyInt())).thenReturn(List.of(milestone1, milestone2));
+        when(backboneStore.getRecordsFromTableWhereFiltersEqual(any(), anyInt(), anyInt())).thenReturn(List.of(milestone1, milestone2));
 
         VortexCrudDataStore<String, Object> sliceStore = mock(VortexCrudDataStore.class);
-        when(sliceStore.getRecordsFromTable(anyInt(), anyInt())).thenReturn(List.of(sprint1, sprint2));
+        when(sliceStore.getRecordsFromTableWhereFiltersEqual(any(), anyInt(), anyInt())).thenReturn(List.of(sprint1, sprint2));
 
         DataStoreConfig<Object, String, Object> cardConfig = mock(DataStoreConfig.class);
         when(cardConfig.dataStoreInstance()).thenReturn(cardStore);

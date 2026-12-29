@@ -1497,6 +1497,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
     private void completeNewIssue(IssueRecord issue) {
         if (issue.getIssueNumber() == null) {
+            // Issues created at the same time wait here, so that they don't get the same number
+            dsl.select(REPOSITORY.ID).from(REPOSITORY).where(REPOSITORY.ID.eq(issue.getRepositoryId())).forNoKeyUpdate().fetch();
             issue.setIssueNumber(dsl.select(coalesce(max(ISSUE.ISSUE_NUMBER), 0).plus(1)).from(ISSUE)
                     .where(ISSUE.REPOSITORY_ID.eq(issue.getRepositoryId())).fetchSingle().value1());
         }

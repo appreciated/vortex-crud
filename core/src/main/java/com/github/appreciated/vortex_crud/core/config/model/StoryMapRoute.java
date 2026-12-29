@@ -33,7 +33,7 @@ import java.util.List;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
-@UsesI18nKeys({"story-map.add", "story-map.unassigned", "story-map.backlog", "story-map.backbone", "story-map.slices", "story-map.untitled",
+@UsesI18nKeys({"story-map.add", "story-map.unassigned", "story-map.backlog", "story-map.backbone", "story-map.slices", "story-map.untitled", "story-map.truncated",
         "form.notification.failed-to-save"})
 public class StoryMapRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> {
 
