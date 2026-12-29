@@ -27,6 +27,11 @@ final class ShopUi {
         return NumberFormat.getCurrencyInstance(Locale.US).format(java.math.BigDecimal.valueOf(cents, 2));
     }
 
+    /** Categories and sort orders have fixed names in addresses and in the database. */
+    static String choice(String kind, String name) {
+        return text("shop." + kind + "." + name.toLowerCase(Locale.ROOT).replace(' ', '-'));
+    }
+
     static String productUrl(int productId) { return "product?id=" + productId; }
 
     static Div photo(int photoNumber) {

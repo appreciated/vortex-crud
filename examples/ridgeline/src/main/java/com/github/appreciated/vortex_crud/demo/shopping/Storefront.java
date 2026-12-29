@@ -38,7 +38,7 @@ import static io.github.dr0idbot.vlucide.LucideIcon.*;
 @SpringComponent
 @UIScope
 public class Storefront extends Div implements RouterLayout {
-    private static final List<String> CATEGORIES = List.of("All gear", "Packs", "Apparel", "Camp");
+    static final List<String> CATEGORIES = List.of("All gear", "Packs", "Apparel", "Camp");
     private static final int PAGE_SIZE = 24;
     private static final List<String> SORT = List.of("Featured", "Price low to high", "Price high to low");
     private final ShopTables db;
@@ -99,7 +99,8 @@ public class Storefront extends Div implements RouterLayout {
         cart.add(count);
         var brand = link("shop", "", "brand");
         brand.add(new Image("VAADIN/branding/logo.png", ""), new Span("RIDGELINE"));
-        staff = box("links", nav("staff", text("staff.title"), CLIPBOARD_LIST), new Button(text("staff.sign-out"), e -> logoutService.logout()));
+        staff = box("links", nav("staff", text("staff.title"), CLIPBOARD_LIST), nav("products", text("route.products"), TAG),
+                nav("low-stock", text("route.low-stock"), TRIANGLE_ALERT), new Button(text("staff.sign-out"), e -> logoutService.logout()));
         add(box("mast", brand, search,
                 box("links", staff, nav("saved", text("route.saved"), HEART), nav("orders", text("route.orders"), PACKAGE), cart)));
     }
@@ -125,7 +126,7 @@ public class Storefront extends Div implements RouterLayout {
         return box("content", switch (page) {
             case "product" -> detail(query.getSingleParameter("id").orElse(""));
             case "saved" -> box("section", new H1(text("saved.title")), catalog(
-                    dsl.selectFrom(PRODUCT).where(PRODUCT.ID.in(shopper.saved())).orderBy(PRODUCT.ID).fetch(),
+                    dsl.selectFrom(PRODUCT).where(OFFERED.and(PRODUCT.ID.in(shopper.saved()))).orderBy(PRODUCT.ID).fetch(),
                     text("saved.empty")));
             case "cart" -> checkout.cart();
             case "checkout" -> checkout.checkout();
@@ -135,9 +136,12 @@ public class Storefront extends Div implements RouterLayout {
         });
     }
 
+    /** Products without an option can't be ordered, so they stay hidden until staff add one. */
+    static final Condition OFFERED = DSL.condition(PRODUCT.OFFERED).and(DSL.exists(DSL.selectOne().from(SKU).where(SKU.PRODUCT_ID.eq(PRODUCT.ID))));
+
     static Condition matching(String category, String term) {
         var searchText = DSL.concat(PRODUCT.NAME, DSL.inline(" "), PRODUCT.CATEGORY, DSL.inline(" "), PRODUCT.COLOR);
-        return (category.equals(CATEGORIES.getFirst()) ? DSL.noCondition() : PRODUCT.CATEGORY.eq(category))
+        return (category.equals(CATEGORIES.getFirst()) ? OFFERED : OFFERED.and(PRODUCT.CATEGORY.eq(category)))
                 .and(term.isBlank() ? DSL.noCondition() : searchText.containsIgnoreCase(term));
     }
 
@@ -180,11 +184,6 @@ public class Storefront extends Div implements RouterLayout {
         return box("home", hero, shelf, staffSignIn);
     }
 
-    /** Categories and sort orders have fixed names in addresses and in the database. */
-    private static String choice(String kind, String name) {
-        return text("shop." + kind + "." + name.toLowerCase(Locale.ROOT).replace(' ', '-'));
-    }
-
     private static String shopUrl(String category, String term, String order) {
         return "shop?" + QueryParameters.simple(Map.of("category", category, "q", term, "sort", order)).getQueryString();
     }
@@ -218,7 +217,7 @@ public class Storefront extends Div implements RouterLayout {
     }
 
     private Component detail(String id) {
-        ProductRecord item = id.matches("[1-9][0-9]{0,8}") ? db.products.dataStoreInstance().getRecordById(Integer.parseInt(id)) : null;
+        ProductRecord item = id.matches("[1-9][0-9]{0,8}") ? dsl.fetchOne(PRODUCT, OFFERED.and(PRODUCT.ID.eq(Integer.parseInt(id)))) : null;
         if (item == null) return box("empty", new H1(text("product.unavailable")), link("shop", text("shop.browse"), "primary"));
         var variants = db.variants.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
                 SKU.PRODUCT_ID, item.getId(), SKU.ID, 0, Integer.MAX_VALUE);
@@ -241,7 +240,7 @@ public class Storefront extends Div implements RouterLayout {
         add.addClassName("primary");
         Runnable update = () -> {
             int stock = option.getValue().getStock();
-            availability.setText(stock == 0 ? text("product.sold-out") : stock <= 3 ? text("product.left", stock) : text("product.in-stock"));
+            availability.setText(stock == 0 ? text("product.sold-out") : stock <= StockStore.LOW ? text("product.left", stock) : text("product.in-stock"));
             add.setEnabled(stock > 0);
         };
         option.addValueChangeListener(e -> update.run());

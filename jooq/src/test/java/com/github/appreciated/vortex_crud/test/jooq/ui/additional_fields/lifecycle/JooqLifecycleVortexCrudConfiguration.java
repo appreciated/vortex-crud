@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jooq.ui.additional_fields.lifecycle;
 
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.ListRoute;
@@ -55,7 +57,13 @@ public class JooqLifecycleVortexCrudConfiguration
     }
 
     private RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>> createLifecycleTestRoute() {
-        JooqDataStore<LifecycleTestRecord> store = new JooqDataStore<>(LIFECYCLE_TEST.getRecordType(), dsl);
+        JooqDataStore<LifecycleTestRecord> store = new JooqDataStore<>(LIFECYCLE_TEST.getRecordType(), dsl, DataStoreHooks.<LifecycleTestRecord>builder()
+                .beforeDelete(entity -> {
+                    if ("Locked Entity".equals(entity.getName())) {
+                        throw HookValidationException.ofKey("lifecycle-test.errors.locked");
+                    }
+                })
+                .build());
         var config = JooqDataStoreConfig.of(LIFECYCLE_TEST)
                 .dataStoreInstance(store)
                 .fields(Map.of(

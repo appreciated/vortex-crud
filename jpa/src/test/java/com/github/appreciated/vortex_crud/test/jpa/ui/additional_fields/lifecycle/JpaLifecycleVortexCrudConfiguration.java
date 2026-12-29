@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.additional_fields.lifecycle;
 
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.ListRoute;
@@ -60,7 +62,13 @@ public class JpaLifecycleVortexCrudConfiguration implements VortexCrudConfigurat
     }
 
     private RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>> createLifecycleTestRoute() {
-        var store = new JpaRepositoryDataStore<>(lifecycleTestRepository, annotationRegistryService);
+        var store = new JpaRepositoryDataStore<>(lifecycleTestRepository, annotationRegistryService, DataStoreHooks.<JpaLifecycleTestEntity>builder()
+                .beforeDelete(entity -> {
+                    if ("Locked Entity".equals(entity.getName())) {
+                        throw HookValidationException.ofKey("lifecycle-test.errors.locked");
+                    }
+                })
+                .build());
         Map<Class<?>, VortexCrudDataStore> storeMap = Map.of(store.getModelClass(), store);
 
         var config = JpaDataStoreConfig.builder(lifecycleTestRepository, store)

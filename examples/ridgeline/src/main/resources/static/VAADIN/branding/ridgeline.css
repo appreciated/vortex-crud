@@ -68,7 +68,7 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .product-card { border: 1px solid var(--line); border-radius: 11px; background: white; overflow: hidden; }
 .ridgeline .photo-container { position: relative; }
 .ridgeline .product-photo { display: block; }
-.ridgeline .gear { background: #ece9e6 url(gear.png) no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
+.gear { background: #ece9e6 url(gear.png) no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
 .ridgeline .product-info { padding: 12px 14px; display: grid; gap: 5px; }
 .ridgeline .product-info > span { color: var(--muted); font-size: .8rem; }
 .ridgeline .product-name { font-weight: 720; font-size: 1.04rem; }
@@ -109,3 +109,5 @@ html, body { margin: 0; background: #f7f6f1; }
     .ridgeline .products { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .ridgeline .detail, .ridgeline .split { grid-template-columns: 1fr; }
 }
+.photo-choice::part(group-field) { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.photo-choice .gear { width: 72px; border-radius: 8px; }

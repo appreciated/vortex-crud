@@ -20,6 +20,7 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock. Close the browser and come back later: the cart and the orders are still there.
    With a mail server, the shopper also gets a confirmation by email. The link in it opens the order in any browser, where the shopper follows its status or cancels it.
 6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup**, which also tells the shopper by email, and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
+7. Under **Products**, staff create products, change prices and keep the options with their stock. A product appears in the shop once **Show in the shop** is set and it has an option. **Low stock** lists the options of which three or fewer are left; open one to enter a delivery. Products and options that were ordered can't be deleted, but products can be taken out of the shop.
 
 ![Checkout review with its steps and the order summary](../../img/screenshot-ridgeline-checkout.png)
 
@@ -40,6 +41,8 @@ Shoppers get an email when they place an order, when staff mark it as ready for 
 - `StepperForm` supports adding and removing steps by ID, preserving input components and returning to a step when validation fails. Supply a validator for each step and use the form validator for rules across steps.
 - The shop pages are `PageRoute`s with `publicAccess(true)`, so visitors open them without an account, while the staff board needs a sign-in.
 - The staff board is a `KanbanRoute` over the orders. One `StateWorkflow` in `ShopTables` defines which status can follow and returns the items of a cancelled order to the stock, no matter whether the shopper or the staff cancel it.
+- `ProductAdmin` configures the product and stock pages with a `GridRoute`, a `ListRoute` and a form with a collection. `PriceField` edits cents as dollars. The low stock list is the same datastore with a `visibleRecords` condition.
+- `StockStore` only saves a stock if nobody changed the one staff saw, so an order that arrives in the meantime isn't overwritten.
 - `CheckoutService` handles cart changes, pickup rules, and order placement through configured datastores. It loads the variants and products for a cart in two batch reads and snapshots the items and prices shown for review.
 - Order placement uses `VortexCrudTransactions` to commit inventory, receipt rows and cart removal together. The simulated payment runs last in the same transaction, so a declined card rolls everything back. Each stock update checks the previously read quantity in the same SQL statement. The database also enforces nonnegative stock and a unique request key per shopper.
 - The checkout tests run two competing shoppers through one app instance, verify rollback for the losing cart, and retry the winning submission key. A separate test checks that a stale stock update leaves the newer value intact.

@@ -99,6 +99,8 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
 
         setDataProvider(dataProvider);
         setSizeFull();
+        // In a layout without a fixed height, the list would otherwise grow and render every record
+        setMaxHeight("100dvh");
         addItemClickListener(event -> onItemClick(event.getItem()));
     }
 

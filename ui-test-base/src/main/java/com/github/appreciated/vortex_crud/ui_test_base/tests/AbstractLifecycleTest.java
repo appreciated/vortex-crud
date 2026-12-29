@@ -85,4 +85,19 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
         waitForTextToDisappear(getExpectedEntityName());
         assertTrue(page.getByText(getExpectedEntityName(), new Page.GetByTextOptions().setExact(true)).all().isEmpty());
     }
+
+    /** The hook of the test application rejects it. */
+    @Test
+    void testRejectedDeletionTellsWhy() {
+        navigateTo(getAdditionalFieldsPath());
+        waitForAnyElementContainingText("Create").click();
+        waitForElementContainingText("vaadin-text-field", "Name").locator("input").fill("Locked Entity");
+        waitForAnyElementContainingText("Save").click();
+        waitForAnyElementContainingText("Locked Entity").click();
+        waitForUrlToBe(getAdditionalFieldsPath() + "/2");
+
+        waitForButton("Delete").click();
+        waitForAnyElementContainingText("This entity is locked");
+        waitForUrlToBe(getAdditionalFieldsPath() + "/2");
+    }
 }

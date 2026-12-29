@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import org.jooq.impl.DSL;
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
@@ -27,8 +29,14 @@ class ShopTables {
     final DataStoreConfig<PurchaseLineRecord, TableField<PurchaseLineRecord, ?>, TableImpl<?>> lines;
 
     ShopTables(DSLContext dsl, VortexCrudTransactions transactions, OrderMail mail) {
-        products = JooqDataStoreConfig.builder(PRODUCT, dsl).fields(Map.of()).build();
-        variants = JooqDataStoreConfig.builder(SKU, dsl).fields(Map.of()).build();
+        products = JooqDataStoreConfig.builder(PRODUCT, dsl).fields(Map.of())
+                .withHooks(DataStoreHooks.<ProductRecord>builder().beforeDelete(product -> requireNeverOrdered(dsl, product)).build())
+                .build();
+        variants = DataStoreConfig.<SkuRecord, TableField<SkuRecord, ?>, TableImpl<?>>builder()
+                .factory(SKU)
+                .dataStoreInstance(new StockStore(dsl, DSL::noCondition))
+                .fields(Map.of())
+                .build();
         cart = JooqDataStoreConfig.builder(CART_LINE, dsl).fields(Map.of()).build();
         lines = JooqDataStoreConfig.builder(PURCHASE_LINE, dsl).fields(Map.of()).build();
         purchases = DataStoreConfig.<PurchaseRecord, TableField<PurchaseRecord, ?>, TableImpl<?>>builder()
@@ -36,6 +44,13 @@ class ShopTables {
                 .dataStoreInstance(JooqWorkflowDataStore.of(new JooqDataStore<>(PurchaseRecord.class, dsl), PURCHASE.STATUS, orderWorkflow(transactions, mail), transactions))
                 .fields(Map.of())
                 .build();
+    }
+
+    /** Deleting a product also deletes its options and removes them from the carts, but orders keep theirs. */
+    private static void requireNeverOrdered(DSLContext dsl, ProductRecord product) {
+        if (dsl.fetchExists(DSL.selectOne().from(PURCHASE_LINE).join(SKU).on(SKU.ID.eq(PURCHASE_LINE.SKU_ID)).where(SKU.PRODUCT_ID.eq(product.getId())))) {
+            throw HookValidationException.ofKey("products.errors.ordered");
+        }
     }
 
     private StateWorkflow<OrderStatus, PurchaseRecord> orderWorkflow(VortexCrudTransactions transactions, OrderMail mail) {

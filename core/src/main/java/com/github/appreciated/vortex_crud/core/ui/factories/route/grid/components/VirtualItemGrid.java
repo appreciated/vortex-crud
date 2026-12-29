@@ -60,6 +60,8 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
         this.itemFactory = typedConfig.itemFactory();
         setSizeFull();
         setMinHeight("400px");
+        // In a layout without a fixed height, the list would otherwise grow and render every record
+        setMaxHeight("100dvh");
     }
 
     private void initRenderer() {

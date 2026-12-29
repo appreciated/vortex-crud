@@ -63,6 +63,7 @@ final class CheckoutService {
         String choice() { return color + " · " + variant; }
     }
 
+    /** @param stock 0 if the product is no longer in the shop */
     record CartItem(ReviewedItem item, int photo, int stock) {}
 
     record Review(String key, List<ReviewedItem> items) {
@@ -136,7 +137,8 @@ final class CheckoutService {
                 return;
             }
             var sku = db.variants.dataStoreInstance().getRecordById(skuId);
-            if (sku == null || quantity > 99 || delta > 0 && quantity > sku.getStock()) {
+            if (sku == null || quantity > 99 || delta > 0 && (quantity > sku.getStock()
+                    || !db.products.dataStoreInstance().getRecordById(sku.getProductId()).getOffered())) {
                 throw new CartChanged("cart.errors.no-more");
             }
             var row = existing.orElseGet(store::newInstance);
@@ -171,6 +173,9 @@ final class CheckoutService {
             if (current.items().isEmpty() || !review.items().equals(reviewedItems(current.items()))) {
                 throw new CartChanged("cart.errors.changed");
             }
+            current.items().stream().filter(entry -> entry.item().quantity() > entry.stock()).findFirst().ifPresent(entry -> {
+                throw new CartChanged("cart.errors.insufficient-stock", entry.item().name());
+            });
 
             var order = purchases.newInstance();
             order.setRequestKey(review.key());
@@ -275,16 +280,13 @@ final class CheckoutService {
             var product = products.get(sku.getProductId());
             return new CartItem(new ReviewedItem(row.getId(), sku.getId(), product.getId(), product.getName(),
                     product.getColor(), sku.getVariant(), product.getPriceCents(), row.getQuantity()),
-                    product.getPhoto(), sku.getStock());
+                    product.getPhoto(), product.getOffered() ? sku.getStock() : 0);
         }).toList();
         return new LoadedCart(items, variants);
     }
 
     private void reserve(SkuRecord sku, ReviewedItem item) {
         int stock = sku.getStock();
-        if (item.quantity() > stock) {
-            throw new CartChanged("cart.errors.insufficient-stock", item.name());
-        }
         sku.setStock(stock - item.quantity());
         if (!db.variants.dataStoreInstance().updateRecordByIdIfUnchanged(sku, SKU.STOCK, stock)) {
             throw new CartChanged("cart.errors.stock-changed", item.name());

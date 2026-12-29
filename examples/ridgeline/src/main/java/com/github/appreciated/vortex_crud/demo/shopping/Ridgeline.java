@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import java.util.stream.Collectors;
+import java.util.Locale;
 import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -77,13 +79,22 @@ public class Ridgeline implements AppShellConfigurator {
                         .build());
             }
             pages.put("staff", OrderBoard.route(tables, checkout));
+            var productAdmin = new ProductAdmin(tables, dsl);
+            pages.put("products", productAdmin.productRoute());
+            pages.put("low-stock", productAdmin.lowStockRoute());
             return JooqApplication.builder().applicationName("application.name")
                     .i18nBundlePrefix("shop")
                     .identityAndAccessManagement(staffAccounts(dsl))
                     .selects(Selects.builder().configs(Map.of(
-                            "order-status", Selects.fromEnum(OrderStatus.class, "selects.order-status"))).build())
+                            "order-status", Selects.fromEnum(OrderStatus.class, "selects.order-status"),
+                            "category", categories())).build())
                     .routes(pages).build();
         };
+    }
+
+    private static LinkedHashMap<String, String> categories() {
+        return Storefront.CATEGORIES.stream().skip(1)
+                .collect(Collectors.toMap(name -> name, name -> "shop.category." + name.toLowerCase(Locale.ROOT), (a, b) -> a, LinkedHashMap::new));
     }
 
     /** Shoppers have no account, so everyone who signs in works for the shop. */

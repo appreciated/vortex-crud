@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -63,7 +64,8 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         header.setWidthFull();
         header.add(new H4(items.getTranslation(collection.label())));
-        if (context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
+        // A new record has no id yet that its items could refer to
+        if (foreignKey != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
             Button button = new Button(VaadinIcon.PLUS.create());
             button.addThemeVariants(LUMO_PRIMARY);
             button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, collection, context, reload));
@@ -113,8 +115,12 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
             Button remove = new Button(VaadinIcon.TRASH.create());
             remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
             remove.addClickListener(event -> {
-                collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
-                reload.run();
+                try {
+                    collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
+                    reload.run();
+                } catch (HookValidationException rejected) {
+                    rejected.show(remove);
+                }
             });
             item.addActions(remove);
         }

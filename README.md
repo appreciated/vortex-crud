@@ -216,6 +216,8 @@ DataStoreHooks<MyRecord> hooks = DataStoreHooks.<MyRecord>builder()
     .build();
 ```
 
+A `before...` hook rejects the change by throwing a `HookValidationException`, for example `HookValidationException.ofKey("my.key")`. Forms, dialogs and lists then show its text, also when it rejects a deletion.
+
 # <a name="code-examples">Code Examples</a>
 
 The repository includes several example applications located in the `examples/` directory to help you get started and understand different aspects of the framework.
@@ -240,7 +242,7 @@ The [demo overview](examples/DEMO_OVERVIEW.md) links to the screenshots, explain
 
 - **[Vega-Lite charts](charts/vega-lite)** are available as an opt-in framework module. Mergeyard and Slotwell render responsive charts from their configured data stores.
 
-- **[Ridgeline shopping demo](examples/ridgeline)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps, competing orders for limited stock and a board on which staff prepare the orders.
+- **[Ridgeline shopping demo](examples/ridgeline)** covers catalog filtering, product variants, a persisted cart, conditional checkout steps, competing orders for limited stock, a board on which staff prepare the orders, and product and stock management.
 
 - **[Fader music demo](examples/fader)** combines a persistent audio player with a searchable catalog, ordered playlists, likes, listening history and uploads. Its `PageRoute` sections are created on each navigation.
 

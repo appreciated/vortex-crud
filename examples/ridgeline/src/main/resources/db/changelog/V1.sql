@@ -107,3 +107,10 @@ ALTER TABLE purchase ADD COLUMN token VARCHAR(36) NOT NULL DEFAULT gen_random_uu
 -- changeset store:order-language
 -- Emails about an order are written in the language it was placed in
 ALTER TABLE purchase ADD COLUMN language VARCHAR(8) NOT NULL DEFAULT 'en';
+
+-- changeset store:manage-products
+-- Staff prepare new products before they appear in the shop, and take old ones out that orders still refer to
+ALTER TABLE product ADD COLUMN offered BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE sku DROP CONSTRAINT sku_product_id_fkey, ADD FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE;
+ALTER TABLE cart_line DROP CONSTRAINT cart_line_sku_id_fkey, ADD FOREIGN KEY (sku_id) REFERENCES sku(id) ON DELETE CASCADE;
+CREATE INDEX idx_sku_stock ON sku(stock);
