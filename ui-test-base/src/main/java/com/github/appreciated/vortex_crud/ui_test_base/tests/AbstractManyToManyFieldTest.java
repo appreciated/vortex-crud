@@ -45,7 +45,9 @@ public abstract class AbstractManyToManyFieldTest extends BaseUITest {
         List<Locator> elements = page.locator("//*[contains(text(), 'Item 3')]").all();
         assertTrue(elements.stream().noneMatch(Locator::isVisible));
         waitForElement("//vaadin-icon[@icon='vaadin:plus']/..").click();
-        waitForAnyElementContainingText("Item 3").click();
+        page.locator("vaadin-multi-select-combo-box input").fill("item 3");
+        page.locator("vaadin-multi-select-combo-box-item").getByText("Item 3").click();
+        page.keyboard().press("Escape");
         waitForButton("Link").click();
         waitForAnyElementContainingText("Item 3");
     }

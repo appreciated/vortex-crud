@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
@@ -12,13 +13,16 @@ import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.listbox.MultiSelectListBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import jakarta.annotation.Nullable;
 
-import java.util.HashMap;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @UsesI18nKeys({"button.link.title", "button.cancel.title"})
@@ -89,39 +93,24 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
         layout.setPadding(false);
         layout.setSpacing(false);
 
-        // Fetch available connections
-        HashMap<String, Object> availableConnections = new HashMap<>(dataStore.getRecordsFromTable(0, Integer.MAX_VALUE)
-                .stream()
-                .map(o -> (Object) o)
-                .collect(Collectors.toMap(dataStoreUtilStrategy::getId, o -> o)));
+        Map<String, Object> connected = byId(manyToManyPersistenceStrategy.resolveManyToMany(dataStore, manyToMany, entityId), dataStoreUtilStrategy);
 
-        List<ModelClass> list = manyToManyPersistenceStrategy.resolveManyToMany(
-                dataStore,
-                manyToMany,
-                entityId
-        ).stream().toList();
-        Set<Object> previousAssociativeEntries = list.stream()
-                .map(dataStoreId -> availableConnections.get(dataStoreUtilStrategy.getId(dataStoreId)))
-                .collect(Collectors.toSet());
-
-        // Create a list of selectable items
-        MultiSelectListBox<Object> connectionList = new MultiSelectListBox<>();
-        connectionList.setItems(availableConnections.values());
         List<FieldType> children = collectionConfiguration.children();
-        connectionList.setItemLabelGenerator(obj -> children.stream()
-                .map(fieldId -> {
-                    try {
-                        Object value = reflectionService.getValue(obj, fieldId);
-                        return value != null ? value.toString() : "";
-                    } catch (Exception e) {
-                        return "";
-                    }
-                })
-                .collect(Collectors.joining(","))
-        );
-        connectionList.setValue(previousAssociativeEntries);
+        MultiSelectComboBox<Object> connections = new MultiSelectComboBox<>();
+        connections.setAriaLabel(dialog.getTranslation("button.link.title"));
+        connections.setWidthFull();
+        connections.setItems(new GenericFilterableDataProvider<>(dataStore, children.getFirst(), List.of()) {
+            @Override
+            public Object getId(Object item) {
+                return dataStoreUtilStrategy.getId(item);
+            }
+        });
+        connections.setItemLabelGenerator(obj -> children.stream()
+                .map(field -> Objects.toString(reflectionService.getValue(obj, field), ""))
+                .collect(Collectors.joining(",")));
+        connections.setValue(new LinkedHashSet<>(connected.values()));
 
-        layout.add(connectionList);
+        layout.add(connections);
 
         // Footer buttons
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
@@ -129,22 +118,15 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
             dialog.close();
         });
         Button connectButton = new Button(dialog.getTranslation("button.link.title"), event -> {
-            Set<Object> newSelectedConnections = connectionList.getSelectedItems();
-
-            // Find objects to insert (new connections)
-            List<Object> toBeInserted = newSelectedConnections.stream()
-                    .filter(selection -> !previousAssociativeEntries.contains(selection))
-                    .toList();
+            Map<String, Object> selected = byId(connections.getValue(), dataStoreUtilStrategy);
+            List<Object> toBeInserted = missingIn(connected, selected);
 
             // Insert new connections
             if (!toBeInserted.isEmpty()) {
                 manyToManyPersistenceStrategy.insert(foreignKeyValue, toBeInserted, manyToMany);
             }
 
-            // Find objects to delete (removed connections)
-            List<Object> toBeDeleted = previousAssociativeEntries.stream()
-                    .filter(connection -> !newSelectedConnections.contains(connection))
-                    .toList();
+            List<Object> toBeDeleted = missingIn(selected, connected);
 
             // Delete removed connections
             if (!toBeDeleted.isEmpty()) {
@@ -163,5 +145,15 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
         dialog.setDraggable(false);
         dialog.setMinWidth(500, Unit.PIXELS);
         return dialog;
+    }
+
+    private static Map<String, Object> byId(Collection<?> records, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
+        Map<String, Object> byId = new LinkedHashMap<>();
+        records.forEach(record -> byId.put(dataStoreUtil.getId(record), record));
+        return byId;
+    }
+
+    private static List<Object> missingIn(Map<String, Object> existing, Map<String, Object> records) {
+        return records.entrySet().stream().filter(entry -> !existing.containsKey(entry.getKey())).map(Map.Entry::getValue).toList();
     }
 }
