@@ -352,7 +352,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 (VortexCrudDataStore<FieldType, ModelClass>) storyMapRoute.dataStoreInstance();
 
         Dialog dialog = dialogFactory.create(
-                FormDialogPayload.withField(storyMapRoute.parentField(), resolveParentEntityId()),
+                FormDialogPayload.<FieldType>builder().matching(storyMapRoute.filters()).field(storyMapRoute.parentField(), resolveParentEntityId()).build(),
                 storyMapRoute.form(),
                 null,
                 typedStore,

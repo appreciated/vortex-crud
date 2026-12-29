@@ -54,12 +54,13 @@ public class GitService {
         return repoRoot;
     }
 
-    public Path getRepositoryDir(String slug) {
-        return repoRoot.resolve(slug);
+    /** Named by the id, because the slug can change. */
+    public Path getRepositoryDir(int repositoryId) {
+        return repoRoot.resolve(String.valueOf(repositoryId));
     }
 
-    public void initRepository(String slug) {
-        File repoDir = getRepositoryDir(slug).toFile();
+    public void initRepository(int repositoryId) {
+        File repoDir = getRepositoryDir(repositoryId).toFile();
         if (!repoDir.exists()) {
             try {
                 Git.init().setDirectory(repoDir).setInitialBranch("main").call();
@@ -70,12 +71,12 @@ public class GitService {
         }
     }
 
-    public Path initBareRepository(String slug) {
-        return initBareRepository(slug, "master");
+    public Path initBareRepository(int repositoryId) {
+        return initBareRepository(repositoryId, "master");
     }
 
-    public Path initBareRepository(String slug, String defaultBranch) {
-        File repoDir = getRepositoryDir(slug).toFile();
+    public Path initBareRepository(int repositoryId, String defaultBranch) {
+        File repoDir = getRepositoryDir(repositoryId).toFile();
         if (!repoDir.exists()) {
             try (Git ignored = Git.init().setDirectory(repoDir).setBare(true).setInitialBranch(defaultBranch).call()) {
                 // initialized bare repository for remote clone/push
@@ -86,8 +87,8 @@ public class GitService {
         return repoDir.toPath();
     }
 
-    public List<CommitEntry> listCommits(String slug) {
-        File repoDir = getRepositoryDir(slug).toFile();
+    public List<CommitEntry> listCommits(int repositoryId) {
+        File repoDir = getRepositoryDir(repositoryId).toFile();
         List<CommitEntry> commits = new ArrayList<>();
         if (!repoDir.exists()) {
             return commits;
@@ -105,13 +106,13 @@ public class GitService {
                 ));
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to list commits for " + slug, e);
+            throw new RuntimeException("Failed to list commits for " + repositoryId, e);
         }
         return commits;
     }
 
-    public List<String> listBranches(String slug) {
-        File repoDir = getRepositoryDir(slug).toFile();
+    public List<String> listBranches(int repositoryId) {
+        File repoDir = getRepositoryDir(repositoryId).toFile();
         List<String> branches = new ArrayList<>();
         if (!repoDir.exists()) {
             return branches;
@@ -121,7 +122,7 @@ public class GitService {
                 branches.add(Repository.shortenRefName(ref.getName()));
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to list branches for " + slug, e);
+            throw new RuntimeException("Failed to list branches for " + repositoryId, e);
         }
         return branches;
     }
@@ -154,8 +155,8 @@ public class GitService {
          }
     }
 
-    public List<FileEntry> listFiles(String slug, String path) {
-        File repoDir = getRepositoryDir(slug).toFile();
+    public List<FileEntry> listFiles(int repositoryId, String path) {
+        File repoDir = getRepositoryDir(repositoryId).toFile();
         List<FileEntry> files = new ArrayList<>();
 
         if (!repoDir.exists()) {
@@ -204,8 +205,8 @@ public class GitService {
         return files;
     }
 
-    public String getFileContent(String slug, String path) {
-         File repoDir = getRepositoryDir(slug).toFile();
+    public String getFileContent(int repositoryId, String path) {
+         File repoDir = getRepositoryDir(repositoryId).toFile();
          if (!repoDir.exists()) return null;
 
          try (Git git = Git.open(repoDir)) {
@@ -233,18 +234,18 @@ public class GitService {
     }
 
     /** What the source branch adds since it left the target branch, or empty if one of them doesn't exist. */
-    public Optional<Comparison> compareBranches(String slug, String source, String target) {
-        return inRepository(slug, repository -> compare(repository, branch(repository, target), branch(repository, source)));
+    public Optional<Comparison> compareBranches(int repositoryId, String source, String target) {
+        return inRepository(repositoryId, repository -> compare(repository, branch(repository, target), branch(repository, source)));
     }
 
     /** What a merge brought in. Works after its source branch has moved on or was deleted. */
-    public Optional<Comparison> compareMerged(String slug, String mergeCommit) {
-        return inRepository(slug, repository -> compare(repository, repository.resolve(mergeCommit + "^1"), repository.resolve(mergeCommit + "^2")));
+    public Optional<Comparison> compareMerged(int repositoryId, String mergeCommit) {
+        return inRepository(repositoryId, repository -> compare(repository, repository.resolve(mergeCommit + "^1"), repository.resolve(mergeCommit + "^2")));
     }
 
     /** The changes of one file as a unified diff. */
-    public String diff(String slug, Comparison comparison, String path) {
-        return inRepository(slug, repository -> {
+    public String diff(int repositoryId, Comparison comparison, String path) {
+        return inRepository(repositoryId, repository -> {
             var out = new ByteArrayOutputStream();
             try (var formatter = new DiffFormatter(out); var walk = new RevWalk(repository)) {
                 formatter.setRepository(repository);
@@ -256,8 +257,8 @@ public class GitService {
     }
 
     /** Adds a merge commit to the target branch and returns its hash. */
-    public String merge(String slug, String source, String target, String message, String author) {
-        return inRepository(slug, repository -> {
+    public String merge(int repositoryId, String source, String target, String message, String author) {
+        return inRepository(repositoryId, repository -> {
             ObjectId ours = branch(repository, target);
             ObjectId theirs = branch(repository, source);
             Merger merger = MergeStrategy.RECURSIVE.newMerger(repository, true);
@@ -326,15 +327,15 @@ public class GitService {
                 : new CanonicalTreeParser(null, walk.getObjectReader(), walk.parseCommit(ObjectId.fromString(commit)).getTree());
     }
 
-    private <T> Optional<T> inRepository(String slug, GitCall<T> call) {
-        File directory = getRepositoryDir(slug).toFile();
+    private <T> Optional<T> inRepository(int repositoryId, GitCall<T> call) {
+        File directory = getRepositoryDir(repositoryId).toFile();
         if (!directory.exists()) {
             return Optional.empty();
         }
         try (Git git = Git.open(directory)) {
             return call.apply(git.getRepository());
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to read repository " + slug, e);
+            throw new UncheckedIOException("Failed to read repository " + repositoryId, e);
         }
     }
 

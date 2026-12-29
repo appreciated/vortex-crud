@@ -8,6 +8,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -82,6 +83,43 @@ class TeamWorkTest {
         assertEquals(ERIKA, time.getUserId());
     }
 
+    @Test
+    void onlyAuthorsChangeAndDeleteTheirComments() {
+        var comments = collection(TASK_COMMENT.TASK_ID);
+        var foreign = comments.getRecordById(1);
+        foreign.set(TASK_COMMENT.CONTENT, "Changed");
+        assertThrows(HookValidationException.class, () -> comments.updateRecordById(foreign));
+        assertThrows(HookValidationException.class, () -> comments.deleteRecordById(1));
+        assertTrue(commentForm().forRecord(foreign).readOnly());
+
+        var own = new TaskCommentRecord();
+        own.setTaskId(1);
+        own.setContent("Tpyo");
+        comments.insertRecord(own);
+        assertFalse(commentForm().forRecord(own).readOnly());
+        own.setContent("Typo");
+        comments.updateRecordById(own);
+        comments.deleteRecordById(own.getId());
+        assertNull(comments.getRecordById(own.getId()));
+    }
+
+    @Test
+    void milestonesAndSprintsBelongToTheProjectOfTheTask() {
+        assertEquals(0, dsl.fetchCount(TASK.join(MILESTONE).on(MILESTONE.ID.eq(TASK.MILESTONE_ID)), MILESTONE.PROJECT_ID.ne(TASK.PROJECT_ID)));
+        assertEquals(0, dsl.fetchCount(TASK.join(SPRINT).on(SPRINT.ID.eq(TASK.SPRINT_ID)), SPRINT.PROJECT_ID.ne(TASK.PROJECT_ID)));
+
+        var task = task("Plan the launch", 2, null);
+        task.setMilestoneId(dsl.fetchValue(MILESTONE.ID, MILESTONE.TITLE.eq("Payment Integration")));
+        task.setSprintId(dsl.fetchValue(SPRINT.ID, SPRINT.NAME.eq("Sprint 4")));
+        store("my-tasks").updateRecordById(task);
+
+        task.setMilestoneId(dsl.fetchValue(MILESTONE.ID, MILESTONE.TITLE.eq("API Gateway")));
+        assertThrows(HookValidationException.class, () -> store("my-tasks").updateRecordById(task));
+        task.setMilestoneId(null);
+        task.setSprintId(dsl.fetchValue(SPRINT.ID, SPRINT.NAME.eq("Sprint 7")));
+        assertThrows(HookValidationException.class, () -> store("my-tasks").updateRecordById(task));
+    }
+
     private TaskRecord task(String title, Integer project, Integer parent) {
         var task = new TaskRecord();
         task.setTitle(title);
@@ -95,11 +133,19 @@ class TeamWorkTest {
         return (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) config.configuration().routes().get(route).dataStoreInstance();
     }
 
+    private FormRouteProvider<TableRecord<?>, TableField<?, ?>, ?> commentForm() {
+        return (FormRouteProvider<TableRecord<?>, TableField<?, ?>, ?>) taskList(TASK_COMMENT.TASK_ID).form();
+    }
+
     private VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> collection(TableField<?, ?> reference) {
+        return (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) taskList(reference).dataStoreInstance();
+    }
+
+    private Collection<?, ?, ?> taskList(TableField<?, ?> reference) {
         var form = (FormRoute<?, ?, ?>) ((KanbanRoute<?, ?, ?>) config.configuration().routes().get("my-tasks")).form();
-        return (VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) form.fields().stream()
+        return form.fields().stream()
                 .filter(Collection.class::isInstance).map(field -> (Collection<?, ?, ?>) field)
                 .filter(collection -> collection.oneToMany() != null && reference.equals(collection.oneToMany().getReferenceField(null)))
-                .findFirst().orElseThrow().dataStoreInstance();
+                .findFirst().orElseThrow();
     }
 }

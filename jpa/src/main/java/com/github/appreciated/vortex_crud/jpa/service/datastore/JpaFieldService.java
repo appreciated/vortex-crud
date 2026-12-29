@@ -85,6 +85,8 @@ public class JpaFieldService {
                                 .searchField(filterField)
                                 .children(children)
                                 .required(required)
+                                .dependsOn(referenceField.dependsOn().isEmpty() ? null : referenceField.dependsOn())
+                                .matching(referenceField.matching().isEmpty() ? null : referenceField.matching())
                                 .build();
                     }).or(() -> getAnnotation(entityField, MultiSelectField.class).map(multiSelectField -> {
                         Class<?> targetEntityClass = fieldTypeResolver.resolveTargetClass(dataStore, entityField);

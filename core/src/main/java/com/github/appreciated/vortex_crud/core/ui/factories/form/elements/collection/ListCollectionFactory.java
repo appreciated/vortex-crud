@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection;
 
+import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
@@ -108,7 +109,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                 : collection.form().fields().stream().map(InternalFormElement::field).toList();
         fields.forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
 
-        if (canWrite && (collection.form() == null || !collection.form().isDeleteButtonHidden())) {
+        if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
             Button remove = new Button(VaadinIcon.TRASH.create());
             remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
             remove.addClickListener(event -> {
@@ -122,6 +123,10 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         spaced.setWidthFull();
         spaced.getStyle().setPaddingBottom("var(--vaadin-padding-s)");
         return spaced;
+    }
+
+    private boolean canDelete(FormRouteProvider<ModelClass, FieldType, RepositoryType> form, ModelClass record) {
+        return form == null || !form.isDeleteButtonHidden() && !form.forRecord(record).readOnly();
     }
 
     private void openDialog(Object entityId,

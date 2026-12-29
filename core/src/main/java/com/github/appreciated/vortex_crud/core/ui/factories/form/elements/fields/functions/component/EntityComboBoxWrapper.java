@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
+import com.github.appreciated.vortex_crud.core.config.model.DynamicRouteFilter;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
@@ -24,6 +25,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     private final VortexCrudDataStore<FieldType, ?> dataStore;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final ReferenceFieldValueStrategy valueStrategy;
+    private final FieldType searchField;
     private Object currentValue;
     private Object currentEntityValue;
 
@@ -35,6 +37,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     ) {
         ReferenceField<ModelClass, FieldType, RepositoryType> refField = (ReferenceField<ModelClass, FieldType, RepositoryType>) dataStoreField;
         this.dataStore = (VortexCrudDataStore<FieldType, ?>) refField.dataStore();
+        this.searchField = refField.searchField();
         this.dataStoreUtil = dataStoreUtil;
         this.valueStrategy = valueStrategy;
         this.comboBox = new ComboBox<>();
@@ -77,6 +80,21 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         });
         comboBox.setWidthFull();
         add(comboBox);
+    }
+
+    /**
+     * Only offers records that have the same value as another input of the form. A selection that doesn't match
+     * anymore after the user changed the other input is removed.
+     */
+    public void dependOn(HasValue<?, ?> other, FieldType matchingField) {
+        comboBox.setItems(new GenericFilterableDataProvider<>(dataStore, searchField, List.of(new DynamicRouteFilter<>(matchingField,
+                () -> other instanceof EntityComboBoxWrapper<?, ?, ?> reference ? reference.currentValue : other.getValue()))));
+        other.addValueChangeListener(event -> {
+            if (event.isFromClient()) {
+                setValue(null);
+            }
+            comboBox.getDataProvider().refreshAll();
+        });
     }
 
     // Return the ComboBox component

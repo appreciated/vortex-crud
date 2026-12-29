@@ -257,6 +257,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                 (VortexCrudDataStore<FieldType, ModelClass>) treeGridRoute.dataStoreInstance();
 
         FormDialogPayload.Builder<FieldType> payloadBuilder = FormDialogPayload.<FieldType>builder()
+                .matching(treeGridRoute.filters())
                 .field(treeGridRoute.parentField(), parentEntityId);
         Object parentRouteId = resolveParentRouteEntityId();
         if (treeGridRoute.parentRouteField() != null && parentRouteId != null) {

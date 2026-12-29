@@ -275,7 +275,7 @@ public class RepositoryDetailView extends VerticalLayout {
         if (cloneAddress != null) {
             container.add(new Pre("git clone " + cloneAddress + repository.getSlug()));
         }
-        List<GitService.FileEntry> files = gitService.listFiles(repository.getSlug(), path);
+        List<GitService.FileEntry> files = gitService.listFiles(repository.getId(), path);
         if (files.isEmpty()) {
             container.add(new Paragraph("No files found."));
             return;
@@ -317,7 +317,7 @@ public class RepositoryDetailView extends VerticalLayout {
         backButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         container.add(backButton);
 
-        String content = gitService.getFileContent(repository.getSlug(), path);
+        String content = gitService.getFileContent(repository.getId(), path);
 
         Pre codeBlock = new Pre();
         codeBlock.setText(content);

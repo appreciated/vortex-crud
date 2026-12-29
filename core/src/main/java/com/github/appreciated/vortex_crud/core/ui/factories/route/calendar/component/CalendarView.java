@@ -305,7 +305,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> singleChildRenderer = (RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>) routeRenderer;
 
         if (singleChildRenderer.form() != null && singleChildRenderer.form().dialogFactory() != null) {
-            var payloadBuilder = com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder();
+            var payloadBuilder = com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(singleChildRenderer.filters());
             if (defaultStart != null) {
                 if (calendarRoute.startDateField() != null) {
                     payloadBuilder.field(calendarRoute.startDateField(), defaultStart);

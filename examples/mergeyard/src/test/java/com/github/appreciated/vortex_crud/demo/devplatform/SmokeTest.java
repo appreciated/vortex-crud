@@ -29,6 +29,7 @@ import java.security.KeyPairGenerator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.REPOSITORY;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_SSH_KEY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -111,7 +112,7 @@ class SmokeTest {
     void privateRepositoriesCanOnlyBeClonedByTheirPeople(@TempDir(cleanup = CleanupMode.NEVER) Path directory) throws Exception {
         Path repositories = Files.createDirectories(directory.resolve("repositories"));
         for (String slug : List.of("demo-repo", "data-pipeline")) {
-            new GitService(repositories).initBareRepository(slug);
+            new GitService(repositories).initBareRepository(dsl.fetchValue(REPOSITORY.ID, REPOSITORY.SLUG.eq(slug)));
         }
         String owner = registerSshKey(1, directory.resolve("owner"));
         String stranger = registerSshKey(3, directory.resolve("stranger"));

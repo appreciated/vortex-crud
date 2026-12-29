@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.grid;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -82,9 +83,7 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
             return;
         }
         Dialog dialog = form.dialogFactory().create(
-                null,
-                null,
-                null,
+                FormDialogPayload.<FieldType>builder().matching(routeRenderer.filters()).build(),
                 form,
                 null,
                 dataStore,

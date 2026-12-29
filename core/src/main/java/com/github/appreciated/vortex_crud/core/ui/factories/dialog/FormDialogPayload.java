@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStoreFieldNameResolver;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudForeignKeyResolutionStrategy;
@@ -8,6 +11,7 @@ import jakarta.annotation.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,10 +25,12 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
 
     private final Object entityId;
     private final Map<FieldType, Object> initialFieldValues;
+    private final Map<FieldType, Object> defaultValues;
 
-    private FormDialogPayload(@Nullable Object entityId, Map<FieldType, Object> initialFieldValues) {
+    private FormDialogPayload(@Nullable Object entityId, Map<FieldType, Object> initialFieldValues, Map<FieldType, Object> defaultValues) {
         this.entityId = entityId;
         this.initialFieldValues = Collections.unmodifiableMap(new LinkedHashMap<>(initialFieldValues));
+        this.defaultValues = Collections.unmodifiableMap(new LinkedHashMap<>(defaultValues));
     }
 
     @Override
@@ -41,10 +47,8 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
     public void applyBeforeBind(Object entity,
                                 VortexCrudDataStore<FieldType, Object> dataStore,
                                 VortexCrudContext<Object, FieldType, ?> context) {
-        if (initialFieldValues.isEmpty()) {
-            return;
-        }
-        applyFields(entity, dataStore, context);
+        applyFields(defaultValues, entity, dataStore, context);
+        applyFields(initialFieldValues, entity, dataStore, context);
     }
 
     @Override
@@ -68,10 +72,11 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
         }
     }
 
-    private void applyFields(Object entity,
+    private void applyFields(Map<FieldType, Object> values,
+                             Object entity,
                              VortexCrudDataStore<FieldType, Object> dataStore,
                              VortexCrudContext<Object, FieldType, ?> context) {
-        for (Map.Entry<FieldType, Object> entry : initialFieldValues.entrySet()) {
+        for (Map.Entry<FieldType, Object> entry : values.entrySet()) {
             FieldType field = entry.getKey();
             Object value = entry.getValue();
             if (field != null && value != null) {
@@ -95,11 +100,11 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
     }
 
     public static <FieldType> FormDialogPayload<FieldType> empty() {
-        return new FormDialogPayload<>(null, Collections.emptyMap());
+        return new FormDialogPayload<>(null, Collections.emptyMap(), Collections.emptyMap());
     }
 
     public static <FieldType> FormDialogPayload<FieldType> forEntity(@Nullable Object entityId) {
-        return new FormDialogPayload<>(entityId, Collections.emptyMap());
+        return new FormDialogPayload<>(entityId, Collections.emptyMap(), Collections.emptyMap());
     }
 
     public static <FieldType> FormDialogPayload<FieldType> withField(FieldType field, Object value) {
@@ -107,7 +112,7 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
     }
 
     public static <FieldType> FormDialogPayload<FieldType> withFields(Map<FieldType, Object> initialFieldValues) {
-        return new FormDialogPayload<>(null, initialFieldValues != null ? initialFieldValues : Collections.emptyMap());
+        return new FormDialogPayload<>(null, initialFieldValues != null ? initialFieldValues : Collections.emptyMap(), Collections.emptyMap());
     }
 
     public static <FieldType> Builder<FieldType> builder() {
@@ -117,6 +122,7 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
     public static final class Builder<FieldType> {
         private Object entityId;
         private final Map<FieldType, Object> initialFieldValues = new LinkedHashMap<>();
+        private final Map<FieldType, Object> defaultValues = new LinkedHashMap<>();
 
         public Builder<FieldType> entityId(@Nullable Object entityId) {
             this.entityId = entityId;
@@ -137,8 +143,22 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
             return this;
         }
 
+        /**
+         * Starts a new record with the values the list it is created in filters by. The user can change or clear them,
+         * and the record then doesn't appear there. Filters by period or by part of a text don't name a single value.
+         */
+        public Builder<FieldType> matching(@Nullable List<RouteFilter<FieldType>> filters) {
+            if (filters != null) {
+                filters.stream()
+                        .filter(filter -> !(filter instanceof ContainsRouteFilter<?> || filter instanceof PeriodRouteFilter<?>))
+                        .filter(filter -> filter.value() != null)
+                        .forEach(filter -> defaultValues.put(filter.field(), filter.value()));
+            }
+            return this;
+        }
+
         public FormDialogPayload<FieldType> build() {
-            return new FormDialogPayload<>(entityId, initialFieldValues);
+            return new FormDialogPayload<>(entityId, initialFieldValues, defaultValues);
         }
     }
 }

@@ -178,6 +178,7 @@ A rich set of fields for data input and display, handling various data types and
     - `SelectField`: For static lists or Enum values.
     - `MultiSelectField` / `MultiSelectValueField`: For selecting multiple values or relations.
     - `ReferenceField`: For selecting a single related entity (Many-to-One).
+        - `dependsOn` and `matching` limit the selection to records that fit another field of the form. With `.dependsOn(TASK.PROJECT_ID).matching(MILESTONE.PROJECT_ID)`, or `@ReferenceField(value = "title", dependsOn = "project", matching = "project")` with JPA, a task only offers the milestones of its project. This only affects the form; enforce the rule with a hook or a constraint.
     - `Collection`: For managing One-to-Many or Many-to-Many relationships inline (e.g. subtasks, comments).
         - Long lists scroll. One-to-Many records are loaded while scrolling.
         - Configured via `CollectionConfiguration` (or `Collection` model).
@@ -550,7 +551,7 @@ For any other login, such as SAML or LDAP, declare your own `SecurityFilterChain
 `vortex-crud` supports fine-grained access control:
 - **Route Level**: Use `.writeRoles(...)` and `.readOnlyRoles(...)` on any route configuration (e.g., `GridRoute`, `FormRoute`) to restrict access. A page in a submenu needs access to both the submenu and the page. Users without write access don't see create, save, delete or link buttons and can't move cards. A form without its own roles uses those of the route that opens it. The menu and submenus only show pages the user may open.
 - **Field Level**: Use `.readOnlyForRoles(...)` on form elements (like `JpaFormElement` or `JooqFormElement`) to make specific fields read-only for certain user roles, or `.readOnly(true)` to make them read-only for everyone.
-- **Form Level**: Use `.readOnly(true)` on a `FormRoute`, `MultiFormRoute` or `SingleFormRoute` to only show the record. Nobody can create, change or delete records there, including those in its lists. Use `.isDeleteButtonHidden(true)` on a `FormRoute` or `MultiFormRoute` if records can be changed but not deleted. This only affects the form: published API resources have their own settings, and a datastore hook can enforce a rule everywhere.
+- **Form Level**: Use `.readOnly(true)` on a `FormRoute`, `MultiFormRoute` or `SingleFormRoute` to only show the record. Nobody can create, change or delete records there, including those in its lists. Use `.isDeleteButtonHidden(true)` on a `FormRoute` or `MultiFormRoute` if records can be changed but not deleted. This only affects the form: published API resources have their own settings, and a datastore hook can enforce a rule everywhere. If this depends on the record, use `.editableWhen(...)` on a `FormRoute`, such as `.editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))`. The other records are only shown.
 - **Record Level**: Pass a condition to the datastore. It becomes part of the `WHERE` of every query, so that a user can only read, update and delete the matching records, in every route, search, selection and API that uses this datastore:
 
 ```java
@@ -1013,7 +1014,7 @@ Recoverable deletion:
 ### Prefiltered Routes
 **Status**: Partly implemented
 
-List, grid, Kanban, calendar, story map, tree grid and master-detail routes accept `filters(...)` with static and dynamic values. Still open:
+List, grid, Kanban, calendar, story map, tree grid and master-detail routes accept `filters(...)` with static and dynamic values, which new records created there also start with. Still open:
 - Count badges for filtered views
 
 ## ⚡ Performance & Optimization

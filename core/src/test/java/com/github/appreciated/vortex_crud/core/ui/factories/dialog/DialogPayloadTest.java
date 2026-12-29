@@ -1,11 +1,18 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.DynamicRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +40,26 @@ class DialogPayloadTest {
                                     VortexCrudContext<Map<String, Object>, String, ?> context) {
             entity.putIfAbsent("projectId", projectId);
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void newRecordsStartWithTheFiltersOfTheirListButCanLeaveThem() {
+        List<RouteFilter<String>> filters = List.of(new StaticRouteFilter<>("status", "open"), new DynamicRouteFilter<>("assignee", () -> 2),
+                new ContainsRouteFilter<>("title", "a"), new PeriodRouteFilter<>("start", null, LocalDateTime.MIN, LocalDateTime.MAX));
+        Map<String, Object> entity = new HashMap<>();
+        ReflectionService<String> reflection = mock(ReflectionService.class);
+        doAnswer(call -> entity.put(call.getArgument(1), call.getArgument(2))).when(reflection).setValue(any(), any(), any());
+        VortexCrudContext<Object, String, Object> context = mock(VortexCrudContext.class);
+        when(context.reflectionService()).thenReturn(reflection);
+        var payload = FormDialogPayload.<String>builder().matching(filters).build();
+
+        payload.applyBeforeBind(entity, mock(VortexCrudDataStore.class), context);
+        assertEquals(Map.of("status", "open", "assignee", 2), entity);
+
+        entity.put("assignee", null);
+        payload.applyBeforeSave(entity, mock(VortexCrudDataStore.class), context);
+        assertNull(entity.get("assignee"));
     }
 
     @Test

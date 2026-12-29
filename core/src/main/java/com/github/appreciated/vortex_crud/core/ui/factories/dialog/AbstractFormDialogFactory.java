@@ -30,7 +30,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
 
     @Override
     public Dialog create(@Nullable DialogPayload payload,
-                         FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer,
+                         FormRouteProvider<ModelClass, FieldType, RepositoryType> form,
                          CollectionConfiguration<ModelClass, FieldType, RepositoryType> config,
                          VortexCrudDataStore<FieldType, ModelClass> dataStore,
                          VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
@@ -48,6 +48,8 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             recordById = dataStore.newInstance();
             applyPayloadBeforeBind(payload, recordById, dataStore, context);
         }
+
+        FormRouteProvider<ModelClass, FieldType, RepositoryType> formRouteRenderer = dataStoreUtil.isNew(recordById) ? form : form.forRecord(recordById);
 
         if (dataStoreUtil.isNew(recordById)) {
             dialog.setHeaderTitle(dialog.getTranslation("button.create.title"));

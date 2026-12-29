@@ -108,13 +108,14 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             }
         }
 
-        java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, routeRenderer, routeRenderer.fields(), entity, context, tables, binder, form);
+        FormRouteProvider<ModelClass, FieldType, RepositoryType> recordForm = creationMode ? routeRenderer : routeRenderer.forRecord(entity);
+        java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, recordForm, recordForm.fields(), entity, context, tables, binder, form);
         binder.setBean(entity);
 
-        if (routeRenderer instanceof FormRoute) {
-            FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
+        if (recordForm instanceof FormRoute) {
+            FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) recordForm;
             if (formRoute.dynamicFields() != null) {
-                new DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>(!context.canWrite(routeRenderer, entity))
+                new DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>(!context.canWrite(recordForm, entity))
                         .bindAndAddToLayout(formRoute.dynamicFields(), table, entity, context, binder, form);
             }
             if (formRoute.formLogic() != null) {
@@ -156,7 +157,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
 
         // Check write permissions for save/delete buttons
-        boolean hasWriteAccess = context.canWrite(routeRenderer, entity);
+        boolean hasWriteAccess = context.canWrite(recordForm, entity);
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,
@@ -168,7 +169,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 titleComponent
         );
         if (!creationMode) {
-            headerBar.renderRecordActions(routeRenderer, entity, context, () -> UI.getCurrent().getPage().reload());
+            headerBar.renderRecordActions(recordForm, entity, context, () -> UI.getCurrent().getPage().reload());
         }
         if (!isHeaderHidden) {
             layout.add(headerBar);

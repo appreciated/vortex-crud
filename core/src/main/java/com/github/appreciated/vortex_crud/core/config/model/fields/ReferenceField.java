@@ -35,4 +35,7 @@ public class ReferenceField<ModelClass, FieldType, RepositoryType> implements Fi
     private FieldType searchField;
     private List<FieldType> children;
     private VortexCrudDataStore<FieldType, ?> dataStore;
+    /** Field of the same form. Only records with its value in the field {@link #matching} are offered. */
+    private FieldType dependsOn;
+    private FieldType matching;
 }

@@ -29,4 +29,11 @@ public interface FormRouteProvider<ModelClass, FieldType, RepositoryType> extend
     default FormRouteProvider<ModelClass, FieldType, RepositoryType> inheritRoles(AccessControlled parent) {
         return this;
     }
+
+    /**
+     * The form to show this existing record with, which can be read-only.
+     */
+    default FormRouteProvider<ModelClass, FieldType, RepositoryType> forRecord(ModelClass entity) {
+        return this;
+    }
 }

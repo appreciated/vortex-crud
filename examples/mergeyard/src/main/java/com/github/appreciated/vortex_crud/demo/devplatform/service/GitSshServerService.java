@@ -84,21 +84,24 @@ public class GitSshServerService {
         });
         sshd.setCommandFactory(new GitPackCommandFactory((command, args, session, fileSystem) -> {
             boolean read = "git-upload-pack".equals(args[0]);
-            requireRepository(args[args.length - 1], session.getAttribute(USER_ID), read);
+            // The library appends this argument to the returned directory
+            args[args.length - 1] = String.valueOf(requireRepository(args[args.length - 1], session.getAttribute(USER_ID), read));
             return reposRoot;
         }));
         sshd.start();
         log.info("Dev Platform Git SSH server listening on 127.0.0.1:{}", sshd.getPort());
     }
 
-    private void requireRepository(String path, Integer userId, boolean read) throws IOException {
+    private int requireRepository(String path, Integer userId, boolean read) throws IOException {
         String slug = path.replaceAll("^/+|(\\.git)?/*$", "");
-        if (!dsl.fetchExists(REPOSITORY, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.visibleTo(DSL.val(userId))))) {
+        Integer id = dsl.fetchValue(REPOSITORY.ID, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.visibleTo(DSL.val(userId))));
+        if (id == null) {
             throw new IOException("Repository not found");
         }
-        if (!read && !dsl.fetchExists(REPOSITORY, REPOSITORY.SLUG.eq(slug).and(RepositoryAccess.writableBy(DSL.val(userId))))) {
+        if (!read && !dsl.fetchExists(REPOSITORY, REPOSITORY.ID.eq(id).and(RepositoryAccess.writableBy(DSL.val(userId))))) {
             throw new IOException("No permission to push to this repository");
         }
+        return id;
     }
 
     public Optional<Integer> findKeyOwner(PublicKey incomingKey) {

@@ -9,9 +9,12 @@ import com.vaadin.flow.server.AppShellSettings;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.vaadin.flow.theme.aura.Aura;
 import org.springframework.boot.CommandLineRunner;
+import org.jooq.DSLContext;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+
+import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.REPOSITORY;
 
 @SpringBootApplication
 @StyleSheet(Aura.STYLESHEET)
@@ -25,9 +28,12 @@ public class Application implements AppShellConfigurator {
     }
 
     @Bean
-    public CommandLineRunner init(GitService gitService) {
+    public CommandLineRunner init(GitService gitService, DSLContext dsl) {
         return args -> {
-            gitService.initRepository("demo-repo");
+            Integer demoRepository = dsl.fetchValue(REPOSITORY.ID, REPOSITORY.SLUG.eq("demo-repo"));
+            if (demoRepository != null) {
+                gitService.initRepository(demoRepository);
+            }
         };
     }
 

@@ -137,7 +137,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         JooqDataStore<RepositoryRecord> repositoryStore = new JooqDataStore<>(REPOSITORY.getRecordType(), dsl,
                 DataStoreHooks.<RepositoryRecord>builder().beforeCreate(this::completeNewRepository)
-                .afterCreate(repository -> gitService.initBareRepository(repository.getSlug(), repository.getDefaultBranch())).build(), RepositoryAccess::visibleRepositories);
+                .afterCreate(repository -> gitService.initBareRepository(repository.getId(), repository.getDefaultBranch())).build(), RepositoryAccess::visibleRepositories);
         JooqDataStore<RepositoryStarRecord> repositoryStarStore = new JooqDataStore<>(REPOSITORY_STAR.getRecordType(), dsl);
         JooqDataStore<WikiPageRecord> wikiPageStore = visible(WIKI_PAGE.getRecordType(), () -> inVisibleRepository(WIKI_PAGE.REPOSITORY_ID));
         JooqDataStore<GitCommitRecord> gitCommitStore = visible(GIT_COMMIT.getRecordType(), () -> inVisibleRepository(GIT_COMMIT.REPOSITORY_ID));

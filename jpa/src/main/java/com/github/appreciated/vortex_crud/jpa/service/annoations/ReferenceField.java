@@ -11,4 +11,9 @@ public @interface ReferenceField {
     String value() default "";
 
     String[] fields() default {};
+
+    /** Field of the same entity. Only records with its value in the field {@link #matching} are offered. */
+    String dependsOn() default "";
+
+    String matching() default "";
 }

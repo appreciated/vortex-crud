@@ -576,3 +576,9 @@ BEGIN
         EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, ''id''), (SELECT coalesce(max(id), 0) + 1 FROM %I), false)', name, name);
     END LOOP;
 END $$;
+
+-- changeset relayboard:milestones-of-own-project
+-- The sample tasks above have milestones of other projects
+UPDATE task SET milestone_id = sample.milestone_id
+FROM (VALUES (2, 1, 2), (3, 2, 5), (3, 3, 5), (3, 4, 6), (5, 6, 8), (5, 7, 9), (6, 8, 10), (6, 9, 11)) AS sample (project_id, wrong_id, milestone_id)
+WHERE task.project_id = sample.project_id AND task.milestone_id = sample.wrong_id;

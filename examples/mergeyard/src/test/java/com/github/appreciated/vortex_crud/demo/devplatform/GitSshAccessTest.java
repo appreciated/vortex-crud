@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationE
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UsersRecord;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UserSshKeyRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitSshServerService;
@@ -60,7 +61,7 @@ class GitSshAccessTest {
 
     @BeforeEach
     void startServerWithKeyOfErika() throws Exception {
-        new GitService(directory.resolve("repositories")).initBareRepository("demo-repo");
+        new GitService(directory.resolve("repositories")).initBareRepository(1);
         server.start(0, directory.resolve("repositories"), directory.resolve("hostkey.ser"));
         url = "ssh://git@127.0.0.1:" + server.getBoundPort() + "/demo-repo";
         KeyPair key = generateRsaKeyPair();
@@ -98,6 +99,23 @@ class GitSshAccessTest {
         dsl.update(USER_SSH_KEY).set(USER_SSH_KEY.USER_ID, ERIKA).where(USER_SSH_KEY.PUBLIC_KEY.eq(publicKey)).execute();
         dsl.update(USERS).set(USERS.EXTERNAL_ROLES, "viewer,admin").where(USERS.ID.eq(ERIKA)).execute();
         assertTrue(canPush());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void renamedRepositoriesKeepTheirFiles() throws Exception {
+        assertTrue(canClone());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("max@mustermann.de", null, List.of()));
+        var repositories = (VortexCrudDataStore<TableField<?, ?>, RepositoryRecord>) (VortexCrudDataStore<?, ?>)
+                configService.configuration().routes().get("repositories").dataStoreInstance();
+        RepositoryRecord repository = repositories.getRecordById(1);
+        repository.setSlug("renamed");
+        repositories.updateRecordById(repository);
+        assertFalse(canClone());
+        url = url.replace("demo-repo", "renamed");
+        assertTrue(canClone());
+        repository.setSlug("demo-repo");
+        repositories.updateRecordById(repository);
     }
 
     @Test

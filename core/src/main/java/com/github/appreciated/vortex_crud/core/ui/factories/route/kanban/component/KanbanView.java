@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -426,9 +427,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             return;
         }
         Dialog dialog = form.dialogFactory().create(
-                null,
-                parentId,
-                kanbanRoute.parentRouteField(),
+                FormDialogPayload.<FieldType>builder().matching(kanbanRoute.filters()).field(kanbanRoute.parentRouteField(), parentId).build(),
                 form,
                 null,
                 dataStore,

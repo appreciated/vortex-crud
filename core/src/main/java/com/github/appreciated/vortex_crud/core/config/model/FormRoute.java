@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
+import com.vaadin.flow.function.SerializablePredicate;
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
@@ -77,6 +78,9 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
 
     private DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> dynamicFields;
 
+    /** Records that don't meet this condition are only shown. It doesn't apply to new records. */
+    private SerializablePredicate<ModelClass> editableWhen;
+
     @Builder
     public FormRoute(
             boolean defaultRoute,
@@ -99,7 +103,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
             List<RouteAction<FieldType, ModelClass>> actions,
             Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes,
             FormLogic<ModelClass, FieldType, RepositoryType> formLogic,
-            DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> dynamicFields
+            DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> dynamicFields,
+            SerializablePredicate<ModelClass> editableWhen
     ) {
         this.defaultRoute = defaultRoute;
         this.factory = factory != null ? factory : new FormRouteFactory<>();
@@ -122,6 +127,12 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.routes = routes;
         this.formLogic = formLogic;
         this.dynamicFields = dynamicFields;
+        this.editableWhen = editableWhen;
+    }
+
+    @Override
+    public FormRoute<ModelClass, FieldType, RepositoryType> forRecord(ModelClass entity) {
+        return editableWhen == null || editableWhen.test(entity) ? this : withReadOnly(true);
     }
 
     @Override

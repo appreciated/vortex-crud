@@ -41,8 +41,8 @@ class GitSshRoundtripIntegrationTest {
         Files.createDirectories(reposRoot);
 
         GitService gitService = new GitService(reposRoot);
-        String repoSlug = "demo-app.git";
-        gitService.initBareRepository(repoSlug);
+        int repositoryId = 1;
+        gitService.initBareRepository(repositoryId);
 
         // Generate authorized and unauthorized 2048-bit RSA key pairs
         KeyPair authorizedKeyPair = generateRsaKeyPair();
@@ -65,7 +65,7 @@ class GitSshRoundtripIntegrationTest {
 
         try {
             int port = sshd.getPort();
-            String remoteUrl = "ssh://git@127.0.0.1:" + port + "/" + repoSlug;
+            String remoteUrl = "ssh://git@127.0.0.1:" + port + "/" + repositoryId;
             String authorizedSshCmd = buildGitSshCommand(authorizedPrivateKeyFile);
             String unauthorizedSshCmd = buildGitSshCommand(unauthorizedPrivateKeyFile);
 
@@ -93,21 +93,21 @@ class GitSshRoundtripIntegrationTest {
             assertGitSuccess(runGit(workDir, authorizedSshCmd, "push", "-u", "origin", "main"));
 
             // Point bare repo HEAD to refs/heads/main so GitService.listFiles/getFileContent resolve HEAD
-            Files.writeString(reposRoot.resolve(repoSlug).resolve("HEAD"), "ref: refs/heads/main\n", StandardCharsets.UTF_8);
+            Files.writeString(gitService.getRepositoryDir(repositoryId).resolve("HEAD"), "ref: refs/heads/main\n", StandardCharsets.UTF_8);
 
             // 4. Verify pushed commit, branch, and file content via GitService
-            List<String> branches = gitService.listBranches(repoSlug);
+            List<String> branches = gitService.listBranches(repositoryId);
             assertTrue(branches.contains("main"), "Expected 'main' branch in server repo, got: " + branches);
 
-            List<GitService.CommitEntry> commits = gitService.listCommits(repoSlug);
+            List<GitService.CommitEntry> commits = gitService.listCommits(repositoryId);
             assertEquals(1, commits.size(), "Expected 1 commit on server");
             assertEquals("Add hello.txt via RSA SSH push", commits.getFirst().message());
             assertEquals("Demo Developer", commits.getFirst().author());
 
-            List<GitService.FileEntry> files = gitService.listFiles(repoSlug, "");
+            List<GitService.FileEntry> files = gitService.listFiles(repositoryId, "");
             assertTrue(files.stream().anyMatch(f -> "hello.txt".equals(f.name()) && !f.isDirectory()),
                     "Expected hello.txt in server repository root, got: " + files);
-            assertEquals(expectedContent, gitService.getFileContent(repoSlug, "hello.txt"));
+            assertEquals(expectedContent, gitService.getFileContent(repositoryId, "hello.txt"));
 
             // 5. Second client clones from the server and receives the pushed file
             Path secondClientDir = tempDir.resolve("second-client");

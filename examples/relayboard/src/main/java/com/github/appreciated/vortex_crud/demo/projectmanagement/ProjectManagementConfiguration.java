@@ -41,6 +41,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.github.appreciated.vortex_crud.core.config.model.AuditingAction.*;
 import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tables.*;
@@ -87,6 +88,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         // Notification Hooks
         DataStoreHooks<TaskRecord> taskHooks = DataStoreHooks.<TaskRecord>builder()
                 .beforeCreate(this::completeNewTask)
+                .beforeCreate(this::requirePlanOfOwnProject)
+                .beforeUpdate(this::requirePlanOfOwnProject)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(TASK.TITLE);
@@ -118,6 +121,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                     comment.setAuthorId(currentUser.id());
                     comment.setCreatedAt(LocalDateTime.now());
                 })
+                .beforeUpdate(this::requireOwnComment)
+                .beforeDelete(this::requireOwnComment)
                 .build());
         JooqDataStore<TaskLabelRecord> taskLabelStore = new JooqDataStore<>(TASK_LABEL.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
@@ -209,8 +214,10 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .fields(Map.ofEntries(
                         Map.entry(TASK.ID, JooqNumericIdField.builder().build()),
                         Map.entry(TASK.PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(TASK.PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build()),
-                        Map.entry(TASK.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(TASK.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).build()),
-                        Map.entry(TASK.SPRINT_ID, JooqReferenceField.builder().dataStore(sprintStore).field(TASK.SPRINT_ID).searchField(SPRINT.NAME).children(List.of(SPRINT.NAME)).build()),
+                        Map.entry(TASK.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(TASK.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE))
+                                .dependsOn(TASK.PROJECT_ID).matching(MILESTONE.PROJECT_ID).build()),
+                        Map.entry(TASK.SPRINT_ID, JooqReferenceField.builder().dataStore(sprintStore).field(TASK.SPRINT_ID).searchField(SPRINT.NAME).children(List.of(SPRINT.NAME))
+                                .dependsOn(TASK.PROJECT_ID).matching(SPRINT.PROJECT_ID).build()),
                         Map.entry(TASK.PARENT_TASK_ID, JooqReferenceField.builder().dataStore(taskStore).field(TASK.PARENT_TASK_ID).searchField(TASK.TITLE).children(List.of(TASK.TITLE)).build()),
                         Map.entry(TASK.TASK_NUMBER, JooqIntegerField.builder().required(true).build()),
                         Map.entry(TASK.TITLE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 300 characters", 0, 300))).build()),
@@ -476,6 +483,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 .emptyMessage("route.tasks.labels.comments-empty-message")
                                 .form(JooqFormRoute.builder()
                                         .titleField(TASK_COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(TASK_COMMENT.AUTHOR_ID), currentUser.id()))
                                         .fields(List.of(
                                                 JooqFormElement.of(TASK_COMMENT.CONTENT, "route.tasks.labels.comment").build()))
                                         .build())
@@ -931,6 +939,21 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         }
         if (task.getReporterId() == null) task.setReporterId(currentUser.id());
         if (task.getStatus() == null) task.setStatus("todo");
+    }
+
+    private void requirePlanOfOwnProject(TaskRecord task) {
+        if (task.getMilestoneId() != null && !dsl.fetchExists(MILESTONE, MILESTONE.ID.eq(task.getMilestoneId()).and(MILESTONE.PROJECT_ID.eq(task.getProjectId())))) {
+            throw HookValidationException.forFieldKey(TASK.MILESTONE_ID, "route.tasks.errors.milestone-of-other-project");
+        }
+        if (task.getSprintId() != null && !dsl.fetchExists(SPRINT, SPRINT.ID.eq(task.getSprintId()).and(SPRINT.PROJECT_ID.eq(task.getProjectId())))) {
+            throw HookValidationException.forFieldKey(TASK.SPRINT_ID, "route.tasks.errors.sprint-of-other-project");
+        }
+    }
+
+    private void requireOwnComment(TaskCommentRecord comment) {
+        if (!dsl.fetchExists(TASK_COMMENT, TASK_COMMENT.ID.eq(comment.getId()).and(TASK_COMMENT.AUTHOR_ID.eq(currentUser.<Integer>id())))) {
+            throw HookValidationException.ofKey("route.tasks.errors.comment-of-other-user");
+        }
     }
 
     /** Only members with this role can change a project. */

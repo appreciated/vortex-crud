@@ -38,6 +38,7 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.PU
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.COMMENT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 /** Saves what the forms ask for. The application adds the rest. */
@@ -54,8 +55,8 @@ class CollaborationTest {
 
     @BeforeEach
     void signInWithOwnRepository(@TempDir Path directory) {
-        doReturn(directory.resolve("demo-repo")).when(gitService).getRepositoryDir("demo-repo");
-        gitService.initRepository("demo-repo");
+        doReturn(directory.resolve("demo-repo")).when(gitService).getRepositoryDir(1);
+        gitService.initRepository(1);
         signIn("erika@musterfrau.de");
     }
 
@@ -96,13 +97,13 @@ class CollaborationTest {
         review(pullRequests, ReviewVerdict.CHANGES_REQUESTED, "Please add a test");
         assertThrows(HookValidationException.class, () -> merge(greeting()));
         assertEquals(PullRequestState.OPEN, greeting().getState());
-        assertFalse(gitService.getFileContent("demo-repo", "src/Main.java").contains("args[0]"));
+        assertFalse(gitService.getFileContent(1, "src/Main.java").contains("args[0]"));
 
         review(pullRequests, ReviewVerdict.APPROVED, null);
         merge(greeting());
         PullRequestRecord merged = greeting();
         assertNotNull(merged.getMergedAt());
-        assertTrue(gitService.getFileContent("demo-repo", "src/Main.java").contains("args[0]"));
+        assertTrue(gitService.getFileContent(1, "src/Main.java").contains("args[0]"));
         assertEquals(0, pullRequests.compare(greeting).orElseThrow().commits().size());
         assertEquals("src/Main.java", pullRequests.compare(merged).orElseThrow().files().getFirst().path());
 
@@ -125,13 +126,13 @@ class CollaborationTest {
 
     @Test
     void newRepositoriesCanBeCloned() {
-        doReturn(null).when(gitService).initBareRepository(any(), any());
+        doReturn(null).when(gitService).initBareRepository(anyInt(), any());
         var repository = new RepositoryRecord();
         repository.setName("Handbook");
         repository.setSlug("handbook");
         store("repositories").insertRecord(repository);
         assertEquals(ERIKA, repository.getOwnerId());
-        verify(gitService).initBareRepository("handbook", "main");
+        verify(gitService).initBareRepository(repository.getId(), "main");
     }
 
     private PullRequestRecord greeting() {

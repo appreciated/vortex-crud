@@ -41,6 +41,16 @@ public class JooqReferenceField {
             return this;
         }
 
+        public <R extends org.jooq.Record> TypeSafeBuilder dependsOn(TableField<R, ?> formField) {
+            builder.dependsOn(formField);
+            return this;
+        }
+
+        public <R extends org.jooq.Record> TypeSafeBuilder matching(TableField<R, ?> referencedField) {
+            builder.matching(referencedField);
+            return this;
+        }
+
         public TypeSafeBuilder required(boolean required) {
             builder.required(required);
             return this;

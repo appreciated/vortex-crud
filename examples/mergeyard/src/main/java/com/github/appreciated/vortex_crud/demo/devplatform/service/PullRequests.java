@@ -54,7 +54,7 @@ public class PullRequests {
                         .action(transition -> {
                             PullRequestRecord pullRequest = transition.context();
                             pullRequest.setMergedAt(LocalDateTime.now());
-                            pullRequest.setMergeCommit(git.merge(slug(pullRequest), pullRequest.getSourceBranch(), pullRequest.getTargetBranch(),
+                            pullRequest.setMergeCommit(git.merge(pullRequest.getRepositoryId(), pullRequest.getSourceBranch(), pullRequest.getTargetBranch(),
                                     "Merge pull request #" + pullRequest.getPrNumber() + ": " + pullRequest.getTitle(), username()));
                             pullRequests.updateRecordById(pullRequest);
                         }))
@@ -72,12 +72,12 @@ public class PullRequests {
     /** Empty if a branch doesn't exist (anymore). */
     public Optional<Comparison> compare(PullRequestRecord pullRequest) {
         return pullRequest.getMergeCommit() != null
-                ? git.compareMerged(slug(pullRequest), pullRequest.getMergeCommit())
-                : git.compareBranches(slug(pullRequest), pullRequest.getSourceBranch(), pullRequest.getTargetBranch());
+                ? git.compareMerged(pullRequest.getRepositoryId(), pullRequest.getMergeCommit())
+                : git.compareBranches(pullRequest.getRepositoryId(), pullRequest.getSourceBranch(), pullRequest.getTargetBranch());
     }
 
     public String diff(PullRequestRecord pullRequest, Comparison comparison, String path) {
-        return git.diff(slug(pullRequest), comparison, path);
+        return git.diff(pullRequest.getRepositoryId(), comparison, path);
     }
 
     /** The key of the text that says why a pull request can't be merged. */
@@ -108,7 +108,7 @@ public class PullRequests {
 
     /** Branches can be missing in an existing pull request, but nobody should start with a typo. */
     public void requireBranches(PullRequestRecord pullRequest) {
-        var branches = git.listBranches(slug(pullRequest));
+        var branches = git.listBranches(pullRequest.getRepositoryId());
         for (var field : List.of(PULL_REQUEST.SOURCE_BRANCH, PULL_REQUEST.TARGET_BRANCH)) {
             if (!branches.contains(pullRequest.get(field))) {
                 throw HookValidationException.forFieldKey(field, "pull-request.errors.unknown-branch", pullRequest.get(field));
@@ -132,10 +132,6 @@ public class PullRequests {
         }
         review.setReviewerId(currentUser.id());
         review.setCreatedAt(LocalDateTime.now());
-    }
-
-    private String slug(PullRequestRecord pullRequest) {
-        return dsl.fetchValue(REPOSITORY.SLUG, REPOSITORY.ID.eq(pullRequest.getRepositoryId()));
     }
 
     private String username() {

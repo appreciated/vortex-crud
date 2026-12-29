@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
+import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
@@ -124,6 +126,13 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 formBuilder.createAndAddCollectionToForm(routeRenderer, (Collection<ModelClass, FieldType, RepositoryType>) element, entity, context, form);
             }
         }
+        createdComponents.forEach((fieldName, component) -> {
+            if (fieldsConfig.get(fieldName) instanceof ReferenceField<ModelClass, FieldType, RepositoryType> reference && reference.dependsOn() != null
+                    && createdComponents.get(reference.dependsOn()) instanceof HasValue<?, ?> other
+                    && component instanceof EntityComboBoxWrapper<?, ?, ?>) {
+                ((EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType>) component).dependOn(other, reference.matching());
+            }
+        });
         return createdComponents;
     }
 
