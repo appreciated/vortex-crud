@@ -21,7 +21,7 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 | **api**                      | Optional modules (`api:rest`, `api:graphql`) that serve published resources to other programs.                                                         |
 | **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
 | **ui-test-base**             | Shared Playwright Page Objects, base UI test classes, and i18n tuples.                                                                                |
-| **performance-test**         | Measures the pages, API and data access of the examples with different amounts of data, see [README](README.md#performance-tests).                    |
+| **performance-test**         | Measures the pages, API and data access of the examples with different amounts of data, see [performance-test/README.md](performance-test/README.md). |
 
 ### Common Gradle Commands
 

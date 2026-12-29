@@ -89,7 +89,7 @@ cd examples/mergeyard && podman compose up -d keycloak && cd ../..
 ./gradlew :examples:mergeyard:bootRun --args='--server.port=8082 --spring.profiles.active=keycloak'
 ```
 
-Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in. API and SSH keys stop working 30 days after it, until the user signs in again.
+Sign in as `admin@vortex.local` (password `admin`) or `dev@vortex.local` (password `dev`). The first sign-in creates a user in the demo, and the roles come from Keycloak at every sign-in. The demo uses the [OpenID Connect module](../../security/README.md#sign-in-with-openid-connect) for this. API keys of these users have the roles of their last sign-in. API and SSH keys stop working 30 days after it, until the user signs in again.
 
 If you started an older version of this Keycloak before, recreate its container so that it imports the changed realm.
 
