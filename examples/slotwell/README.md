@@ -37,6 +37,12 @@ Open **Appointment load** to compare daily appointment counts and scheduled hour
 
 ![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)
 
+## Absences and holidays
+
+Under **Absences and holidays**, staff enter the first and last day of a vacation or sick leave. An entry without a person is a holiday for everyone. Guests are offered no times on these days, and staff can't plan appointments there either. A recurring series leaves these days out.
+
+Appointments that were booked before stay in the calendar, and a notification says how many have to be moved or cancelled.
+
 ## Features
 
 - **Appointments**: Scheduling with conflict detection
@@ -46,7 +52,7 @@ Open **Appointment load** to compare daily appointment counts and scheduled hour
 
 ## Database Schema
 
-Core tables: `appointment`, `appointment_type`, `room`, `person`, `person_appointment_type`
+Core tables: `appointment`, `appointment_type`, `room`, `person`, `person_appointment_type`, `absence`
 
 ## Missing Features in Core
 
@@ -61,7 +67,7 @@ Features that would be expected in a full implementation:
 
 - **Reminders** by email before an appointment.
 - **Drag-and-Drop Rescheduling**: Full interaction support on the calendar.
-- **Availability exceptions** for holidays, absences and irregular hours.
+- **Irregular working hours**, such as a different closing time on Fridays.
 
 ## Technology
 

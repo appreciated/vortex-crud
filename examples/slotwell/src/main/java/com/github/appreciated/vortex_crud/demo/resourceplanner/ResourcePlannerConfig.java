@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.demo.resourceplanner;
 import org.jooq.impl.DSL;
 import org.jooq.Condition;
 import com.github.appreciated.vortex_crud.core.config.model.*;
+import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
@@ -35,6 +36,7 @@ import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +49,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
     private final DSLContext dsl;
     private final AppointmentBusinessService appointmentBusinessService;
     private final VortexCrudTransactions transactions;
+    private final CurrentUser currentUser;
     private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
 
     public DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications() {
@@ -54,7 +57,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
     }
 
     public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService,
-                                 VortexCrudTransactions transactions) {
+                                 VortexCrudTransactions transactions, CurrentUser currentUser) {
+        this.currentUser = currentUser;
         this.dsl = dsl;
         this.appointmentBusinessService = appointmentBusinessService;
         this.transactions = transactions;
@@ -85,6 +89,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         JooqDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl);
         JooqDataStore<SettingsRecord> settingsStore = new JooqDataStore<>(SETTINGS.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
+        JooqDataStore<AbsenceRecord> absenceStore = new JooqDataStore<>(ABSENCE.getRecordType(), dsl, DataStoreHooks.<AbsenceRecord>builder()
+                .beforeCreate(appointmentBusinessService::checkDays)
+                .beforeUpdate(appointmentBusinessService::checkDays)
+                .afterCreate(absence -> warnAboutAppointments(absence, notificationStore))
+                .afterUpdate(absence -> warnAboutAppointments(absence, notificationStore))
+                .build());
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -118,6 +128,16 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         PERSON.WORKING_HOURS_START, JooqTextField.builder().build(),
                         PERSON.WORKING_HOURS_END, JooqTextField.builder().build(),
                         PERSON.IS_ACTIVE, JooqCheckboxField.builder().build()))
+                .build();
+
+        var absenceConfig = JooqDataStoreConfig.of(ABSENCE)
+                .dataStoreInstance(absenceStore)
+                .fields(Map.of(
+                        ABSENCE.ID, JooqNumericIdField.builder().build(),
+                        ABSENCE.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(ABSENCE.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build(),
+                        ABSENCE.FIRST_DAY, JooqDateField.builder().required(true).build(),
+                        ABSENCE.LAST_DAY, JooqDateField.builder().required(true).build(),
+                        ABSENCE.REASON, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()))
                 .build();
 
         var customerConfig = JooqDataStoreConfig.of(CUSTOMER)
@@ -494,6 +514,20 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         routes.put("persons", personsRoute);
 
+        List<InternalFormElement<TableField<?, ?>>> absenceFields = List.of(
+                JooqFormElement.of(ABSENCE.REASON, "route.absences.labels.reason").build(),
+                JooqFormElement.of(ABSENCE.PERSON_ID, "route.absences.labels.person").build(),
+                JooqFormElement.of(ABSENCE.FIRST_DAY, "route.absences.labels.first_day").build(),
+                JooqFormElement.of(ABSENCE.LAST_DAY, "route.absences.labels.last_day").build());
+        routes.put("absences", JooqListRoute.builder()
+                .dataStoreConfig(absenceConfig)
+                .iconFactory(LucideIcon.CALENDAR_OFF::create)
+                .title("route.absences.title")
+                .searchField(ABSENCE.REASON)
+                .columns(absenceFields)
+                .form(JooqFormRoute.builder().titleField(ABSENCE.REASON).fields(absenceFields).build())
+                .build());
+
         routes.put("customers", customersRoute);
 
         routes.put("types", JooqGridRoute.builder()
@@ -576,5 +610,19 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         .readStatusValueForUnread(0)
                         .build())
                 .build();
+    }
+
+    private void warnAboutAppointments(AbsenceRecord absence, JooqDataStore<NotificationRecord> notifications) {
+        long affected = appointmentBusinessService.affectedAppointments(absence);
+        Integer user = currentUser.id();
+        if (affected == 0 || user == null) return;
+        var warning = notifications.newInstance();
+        warning.setUserId(user);
+        warning.setTitle("Appointments during an absence");
+        warning.setMessage(absence.getReason() + " from " + absence.getFirstDay() + " to " + absence.getLastDay()
+                + ". Appointments to move or cancel: " + affected);
+        warning.setIsRead(0);
+        warning.setCreatedAt(LocalDateTime.now());
+        notifications.insertRecord(warning);
     }
 }

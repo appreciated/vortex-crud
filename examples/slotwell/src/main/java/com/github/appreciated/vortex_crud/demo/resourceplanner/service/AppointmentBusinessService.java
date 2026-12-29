@@ -104,6 +104,8 @@ public class AppointmentBusinessService {
         Integer minutes = type.getDurationMinutes();
         if (minutes == null || minutes <= 0 || minutes > 1440) return List.of();
 
+        if (absence(personId, date, date).isPresent()) return List.of();
+
         var open = date.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
         var close = date.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
         var booked = appointmentsWithin(open, close).stream().filter(row -> !row.getId().equals(excludedId)).toList();
@@ -221,6 +223,9 @@ public class AppointmentBusinessService {
                         room.getWorkingHoursStart(), room.getWorkingHoursEnd(), errors);
             }
         }
+        absence(record.getPersonId(), start.toLocalDate(), end.toLocalDate()).filter(absence -> !keepsItsTime(record))
+                .ifPresent(absence -> errors.fieldError(absence.getPersonId() == null ? APPOINTMENT.START_TIME : APPOINTMENT.PERSON_ID,
+                        "Not available from " + absence.getFirstDay() + " to " + absence.getLastDay() + ": " + absence.getReason()));
         if (record.getPersonId() != null) {
             var person = (PersonRecord) store("persons").getRecordById(record.getPersonId());
             if (person != null) {
@@ -229,6 +234,36 @@ public class AppointmentBusinessService {
             }
         }
         if (errors.hasErrors()) throw errors.build();
+    }
+
+    /** The first absence of the person or holiday within these days. */
+    private Optional<AbsenceRecord> absence(Integer personId, LocalDate from, LocalDate to) {
+        return store("absences").getRecordsFromTableWhereFiltersEqual(
+                        List.of(new PeriodRouteFilter<>(ABSENCE.FIRST_DAY, ABSENCE.LAST_DAY, from.atStartOfDay(), to.atStartOfDay())), 0, Integer.MAX_VALUE)
+                .stream().map(AbsenceRecord.class::cast)
+                .filter(absence -> absence.getPersonId() == null || absence.getPersonId().equals(personId)).findFirst();
+    }
+
+    /** Appointments from before an absence was entered can still be completed or get another room. */
+    private boolean keepsItsTime(AppointmentRecord record) {
+        var stored = record.getId() == null ? null : (AppointmentRecord) store("appointments").getRecordById(record.getId());
+        return stored != null && !"CANCELLED".equals(stored.getStatus())
+                && stored.getStartTime().equals(record.getStartTime()) && stored.getEndTime().equals(record.getEndTime())
+                && Objects.equals(stored.getPersonId(), record.getPersonId());
+    }
+
+    public void checkDays(AbsenceRecord absence) {
+        if (absence.getLastDay().isBefore(absence.getFirstDay())) {
+            throw HookValidationException.forField(ABSENCE.LAST_DAY, "The last day must not be before the first day.");
+        }
+    }
+
+    /** Upcoming appointments that somebody has to move or cancel because of the absence. */
+    public long affectedAppointments(AbsenceRecord absence) {
+        var now = LocalDateTime.now();
+        return appointmentsWithin(absence.getFirstDay().atStartOfDay(), absence.getLastDay().atTime(LocalTime.MAX)).stream()
+                .filter(row -> row.getStartTime().isAfter(now))
+                .filter(row -> absence.getPersonId() == null || absence.getPersonId().equals(row.getPersonId())).count();
     }
 
     private void checkResource(AppointmentRecord record, TableField<AppointmentRecord, Integer> field,
@@ -295,7 +330,9 @@ public class AppointmentBusinessService {
             occurrence.setStartTime(start);
             occurrence.setEndTime(end);
             occurrence.setRecurrenceFrequency("NONE");
-            appointments.insertRecord(occurrence);
+            if (absence(record.getPersonId(), start.toLocalDate(), end.toLocalDate()).isEmpty()) {
+                appointments.insertRecord(occurrence);
+            }
             start = nextDate(start, frequency, interval);
             end = nextDate(end, frequency, interval);
         }
