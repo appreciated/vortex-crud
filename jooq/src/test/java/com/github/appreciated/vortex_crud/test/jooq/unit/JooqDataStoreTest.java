@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_crud.test.jooq.unit;
 
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.github.appreciated.vortex_crud.jooq.models.tables.CalendarEvents.CALENDAR_EVENTS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -261,6 +266,43 @@ class JooqDataStoreTest {
         Object id = insert("John", 30);
 
         assertEquals("John", dataStore.getRecordById(String.valueOf(id)).getName());
+    }
+
+    @Test
+    void periodMatchesRecordsThatTakePlacePartlyWithin() {
+        dslContext.execute("CREATE TABLE calendar_events (id " + generatedId() + ", title VARCHAR(255) NOT NULL, start_date TIMESTAMP, end_date TIMESTAMP)");
+        var events = new JooqDataStore<>(CalendarEventsRecord.class, dslContext);
+        insertEvent(events, "before", 1, 3);
+        insertEvent(events, "ends within", 9, 11);
+        insertEvent(events, "within", 12, 13);
+        insertEvent(events, "throughout", 5, 25);
+        insertEvent(events, "without end", 14, null);
+        insertEvent(events, "earlier without end", 5, null);
+        insertEvent(events, "after", 21, 22);
+
+        List<RouteFilter<TableField<CalendarEventsRecord, ?>>> withEnd = List.of(new PeriodRouteFilter<>(
+                CALENDAR_EVENTS.START_DATE, CALENDAR_EVENTS.END_DATE, day(10), day(20)));
+        assertEquals(List.of("ends within", "within", "throughout", "without end"),
+                events.getRecordsFromTableWhereFiltersEqual(withEnd, 0, 10).stream().map(CalendarEventsRecord::getTitle).toList());
+        assertEquals(4, events.countWhereFiltersEqual(withEnd));
+
+        List<RouteFilter<TableField<CalendarEventsRecord, ?>>> startOnly = List.of(new PeriodRouteFilter<>(
+                CALENDAR_EVENTS.START_DATE, null, day(10), day(20)));
+        assertEquals(List.of("within", "without end"),
+                events.getRecordsFromTableWhereFiltersEqual(startOnly, 0, 10).stream().map(CalendarEventsRecord::getTitle).toList());
+    }
+
+    private void insertEvent(JooqDataStore<CalendarEventsRecord> events, String title, int start, Integer end) {
+        CalendarEventsRecord event = events.newInstance();
+        event.setId(events.count() + 1);
+        event.setTitle(title);
+        event.setStartDate(day(start));
+        event.setEndDate(end == null ? null : day(end));
+        events.insertRecord(event);
+    }
+
+    private static LocalDateTime day(int day) {
+        return LocalDate.of(2026, 5, day).atTime(9, 0);
     }
 
     String generatedId() {

@@ -3,9 +3,10 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.calendar.comp
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.CalendarRoute;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererSingleChild;
-import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -23,14 +24,12 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
-import com.vaadin.flow.data.provider.Query;
 import jakarta.annotation.Nullable;
 import org.vaadin.stefan.fullcalendar.Entry;
 import org.vaadin.stefan.fullcalendar.CalendarViewImpl;
 import org.vaadin.stefan.fullcalendar.FullCalendar;
 import org.vaadin.stefan.fullcalendar.FullCalendarBuilder;
-import org.vaadin.stefan.fullcalendar.dataprovider.InMemoryEntryProvider;
+import org.vaadin.stefan.fullcalendar.dataprovider.EntryProvider;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,9 +38,13 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.*;
+import java.util.stream.Stream;
 
 @CssImport("./vortex-calendar.css")
 public class CalendarView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
+
+    /** For one visible period, usually a month. */
+    private static final int MAX_ENTRIES = 10_000;
 
     private final CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute;
     private final RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer;
@@ -51,9 +54,8 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final VortexCrudPathToRouteResolver routeResolver;
 
-    private final ConfigurableFilterDataProvider<Object, Void, String> dataProvider;
-    private final Map<String, Object> entryToEntityMap = new HashMap<>();
-    private final InMemoryEntryProvider<Entry> inMemoryData;
+    private final EntryProvider<Entry> entries;
+    private String searchText = "";
 
     public CalendarView(RouteRenderer<ModelClass, FieldType, RepositoryType> routeRenderer,
                         VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
@@ -68,21 +70,19 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.routeResolver = routeResolver;
         this.calendarRoute = (CalendarRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
 
-        dataProvider = new GenericFilterableDataProvider<>(this.dataStore, calendarRoute.searchField(), routeRenderer.filters()).withConfigurableFilter();
-
         // Create the FullCalendar instance
         FullCalendar calendar = FullCalendarBuilder.create().build();
         calendar.setLocale(getLocale());
         calendar.setSizeFull();
         calendar.addClassName("vortex-calendar");
-        inMemoryData = new InMemoryEntryProvider<>();
-        calendar.setEntryProvider(inMemoryData);
+        entries = EntryProvider.fromCallbacks(period -> entriesWithin(period.getStart(), period.getEnd()),
+                id -> createEntryFromEntity(dataStore.getRecordById(dataStore.parseId(id))));
+        calendar.setEntryProvider(entries);
         Div toolbar = createToolbar(calendar);
 
         // Add click listeners
         calendar.addEntryClickedListener(event -> {
-            Entry entry = event.getEntry();
-            Object entity = entryToEntityMap.get(entry.getId());
+            Object entity = dataStore.getRecordById(dataStore.parseId(event.getEntry().getId()));
             if (entity != null) {
                 openDialog(entity);
             }
@@ -94,13 +94,8 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             calendar.addTimeslotClickedListener(event -> onAdd(event.getDateTime()));
         }
 
-        // Load entries and jump to the first entry's date if present
-        refreshCalendar();
-        inMemoryData.getEntries().stream()
-                .map(Entry::getStart)
-                .filter(java.util.Objects::nonNull)
-                .findFirst()
-                .ifPresent(first -> calendar.gotoDate(first.toLocalDate()));
+        // Jump to the first entry's date if present
+        load(List.of(), 1).findFirst().ifPresent(first -> calendar.gotoDate(first.getStart().toLocalDate()));
 
         boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
         var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
@@ -164,24 +159,29 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     private void refreshCalendar() {
-        entryToEntityMap.clear();
-        inMemoryData.removeAllEntries();
+        entries.refreshAll();
+    }
 
-        // Fetch all entities and create entries
-        Query<Object, Void> query = new Query<>(0, 10000, Collections.emptyList(), null, null);
-        dataProvider.fetch(query).forEach(entity -> {
-            Entry entry = createEntryFromEntity(entity);
-            if (entry != null) {
-                entryToEntityMap.put(entry.getId(), entity);
-                // Add entry to calendar
-                inMemoryData.addEntries(entry);
-            }
-        });
-        inMemoryData.refreshAll();
+    private Stream<Entry> entriesWithin(LocalDateTime from, LocalDateTime to) {
+        if (calendarRoute.startDateField() == null) {
+            return Stream.empty();
+        }
+        return load(List.of(new PeriodRouteFilter<>(calendarRoute.startDateField(), calendarRoute.endDateField(), from, to)), MAX_ENTRIES);
+    }
+
+    private Stream<Entry> load(List<RouteFilter<FieldType>> period, int limit) {
+        List<RouteFilter<FieldType>> filters = new ArrayList<>(period);
+        if (routeRenderer.filters() != null) {
+            filters.addAll(routeRenderer.filters());
+        }
+        List<Object> records = searchText.isBlank()
+                ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, limit)
+                : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, limit);
+        return records.stream().map(this::createEntryFromEntity).filter(Objects::nonNull);
     }
 
     private Entry createEntryFromEntity(Object entity) {
-        if (calendarRoute.titleField() == null || calendarRoute.startDateField() == null) {
+        if (entity == null || calendarRoute.titleField() == null || calendarRoute.startDateField() == null) {
             return null;
         }
 
@@ -199,7 +199,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             return null;
         }
 
-        Entry entry = new Entry();
+        Entry entry = new Entry(String.valueOf(dataStoreUtil.getId(entity)));
         entry.setTitle(title);
         entry.setStart(start);
 
@@ -254,7 +254,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     private void applyFilter(String filterText) {
-        dataProvider.setFilter(filterText);
+        searchText = filterText == null ? "" : filterText;
         refreshCalendar();
     }
 

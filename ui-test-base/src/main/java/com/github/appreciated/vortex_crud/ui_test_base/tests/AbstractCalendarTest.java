@@ -45,12 +45,8 @@ public abstract class AbstractCalendarTest extends BaseUITest {
     void testCalendarEventsVisible() {
         navigateTo(getPath());
         waitForElement(".fc-view");
-        // Wait for calendar to render
-        page.waitForTimeout(1000);
-        // Check if there are events rendered in the calendar
         // Playwright locators pierce shadow DOM by default
-        List<Locator> events = page.locator(".fc-view .fc-event").all();
-        assertFalse(events.isEmpty(), "Calendar should have at least one event");
+        page.locator(".fc-view .fc-event").first().waitFor();
     }
 
     @Test
@@ -77,6 +73,20 @@ public abstract class AbstractCalendarTest extends BaseUITest {
         }
         page.waitForTimeout(500);
         waitForAnyElementContainingText(absent);
+    }
+
+    @Test
+    void laterEventsAreLoadedWhenTheirMonthIsOpened() {
+        navigateTo(getPath());
+        page.locator(".fc-event").getByText("Event A").first().waitFor();
+        Locator later = page.locator(".fc-event").getByText("Event C");
+        assertEquals(0, later.count());
+
+        for (int month = 0; month < 3 && later.count() == 0; month++) {
+            page.getByLabel("Next period").click();
+            page.waitForTimeout(1000);
+        }
+        later.first().waitFor();
     }
 
     @Test

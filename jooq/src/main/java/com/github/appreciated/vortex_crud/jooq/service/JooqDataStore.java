@@ -1,11 +1,13 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.function.Supplier;
 import java.util.Objects;
 import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import jakarta.validation.constraints.NotNull;
@@ -212,7 +214,25 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (filter instanceof ContainsRouteFilter<?> contains) {
             return filter.field().cast(String.class).containsIgnoreCase(contains.value());
         }
+        if (filter instanceof PeriodRouteFilter<TableField<ModelClass, ?>> period) {
+            return conditionFor(period);
+        }
         return ((Field<Object>) filter.field()).eq(filter.value());
+    }
+
+    private Condition conditionFor(PeriodRouteFilter<TableField<ModelClass, ?>> period) {
+        Condition startsWithin = atLeast(period.field(), period.from());
+        Condition endsLater = period.endField() == null ? startsWithin
+                : atLeast(period.endField(), period.from()).or(period.endField().isNull().and(startsWithin));
+        return atMost(period.field(), period.to()).and(endsLater);
+    }
+
+    private static <T> Condition atLeast(Field<T> field, LocalDateTime time) {
+        return field.ge(PeriodRouteFilter.as(field.getType(), time));
+    }
+
+    private static <T> Condition atMost(Field<T> field, LocalDateTime time) {
+        return field.le(PeriodRouteFilter.as(field.getType(), time));
     }
 
     @Override

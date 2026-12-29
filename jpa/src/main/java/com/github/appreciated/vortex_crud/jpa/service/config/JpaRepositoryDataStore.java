@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.jpa.service.config;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
@@ -14,6 +15,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+
+import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
@@ -418,7 +424,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return count(example);
+        return count(example, filters);
     }
 
     @Override
@@ -429,7 +435,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), null, null, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return find(example, page(offset, limit, Sort.unsorted()));
+        return find(example, filters, page(offset, limit, Sort.unsorted()));
     }
 
     @Override
@@ -440,7 +446,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return find(example, page(offset, limit, Sort.unsorted()));
+        return find(example, filters, page(offset, limit, Sort.unsorted()));
     }
 
     @Override
@@ -451,7 +457,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
         Example<ModelClass> example = Example.of(probe, matcher);
-        return count(example);
+        return count(example, filters);
     }
 
     @Override
@@ -461,24 +467,67 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         }
         ModelClass probe = newInstance();
         ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll().withIgnoreCase(), searchField, searchValue, filters);
-        return find(Example.of(probe, matcher), page(offset, limit, Sort.by(Sort.Order.asc(orderField).nullsLast())));
+        return find(Example.of(probe, matcher), filters, page(offset, limit, Sort.by(Sort.Order.asc(orderField).nullsLast())));
     }
 
     private List<ModelClass> find(Example<ModelClass> example, Pageable page) {
-        return (visibleRecords == null ? repository.findAll(example, page) : filtered().findAll(visibleAnd(example), page)).getContent();
+        return find(example, null, page);
+    }
+
+    private List<ModelClass> find(Example<ModelClass> example, List<RouteFilter<String>> filters, Pageable page) {
+        Specification<ModelClass> conditions = conditions(filters);
+        return (conditions == null ? repository.findAll(example, page) : filtered().findAll(and(conditions, example), page)).getContent();
     }
 
     private int count(Example<ModelClass> example) {
-        return (int) (visibleRecords == null ? repository.count(example) : filtered().count(visibleAnd(example)));
+        return count(example, null);
     }
 
-    private Specification<ModelClass> visibleAnd(Example<ModelClass> example) {
-        return visibleRecords.and((record, query, builder) -> QueryByExamplePredicateBuilder.getPredicate(record, builder, example));
+    private int count(Example<ModelClass> example, List<RouteFilter<String>> filters) {
+        Specification<ModelClass> conditions = conditions(filters);
+        return (int) (conditions == null ? repository.count(example) : filtered().count(and(conditions, example)));
     }
 
-    /** The constructor only accepts visible records together with such a repository. */
+    private Specification<ModelClass> and(Specification<ModelClass> conditions, Example<ModelClass> example) {
+        return conditions.and((record, query, builder) -> QueryByExamplePredicateBuilder.getPredicate(record, builder, example));
+    }
+
+    /** Everything a query by example can't express, or null if there is nothing like that. */
+    private Specification<ModelClass> conditions(List<RouteFilter<String>> filters) {
+        Specification<ModelClass> conditions = visibleRecords;
+        for (RouteFilter<String> filter : filters == null ? List.<RouteFilter<String>>of() : filters) {
+            if (filter instanceof PeriodRouteFilter<String> period) {
+                Specification<ModelClass> within = (record, query, builder) -> within(period, record, builder);
+                conditions = conditions == null ? within : conditions.and(within);
+            }
+        }
+        return conditions;
+    }
+
+    private static Predicate within(PeriodRouteFilter<String> period, Path<?> record, CriteriaBuilder builder) {
+        Predicate startsWithin = atLeast(record.get(period.field()), period.from(), builder);
+        Predicate endsLater = period.endField() == null ? startsWithin : builder.or(
+                atLeast(record.get(period.endField()), period.from(), builder),
+                builder.and(record.get(period.endField()).isNull(), startsWithin));
+        return builder.and(atMost(record.get(period.field()), period.to(), builder), endsLater);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Predicate atLeast(Path field, LocalDateTime time, CriteriaBuilder builder) {
+        return builder.greaterThanOrEqualTo(field, (Comparable) PeriodRouteFilter.as(field.getJavaType(), time));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Predicate atMost(Path field, LocalDateTime time, CriteriaBuilder builder) {
+        return builder.lessThanOrEqualTo(field, (Comparable) PeriodRouteFilter.as(field.getJavaType(), time));
+    }
+
     @SuppressWarnings("unchecked")
     private JpaSpecificationExecutor<ModelClass> filtered() {
+        if (!(repository instanceof JpaSpecificationExecutor<?>)) {
+            throw new IllegalStateException("The repository of " + repositoryModelClass.getSimpleName()
+                    + " has to extend JpaSpecificationExecutor to be shown in a calendar");
+        }
         return (JpaSpecificationExecutor<ModelClass>) repository;
     }
 
@@ -504,6 +553,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             }
             if (filters != null) {
                 for (RouteFilter<String> filter : filters) {
+                    if (filter instanceof PeriodRouteFilter<?>) {
+                        continue;
+                    }
                     java.lang.reflect.Field field = requireField(filter.field());
                     field.setAccessible(true);
                     field.set(probe, convertToFieldType(filter.value(), field.getType()));
@@ -524,7 +576,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         Set<String> searched = new HashSet<>();
         searched.add(searchField);
         if (filters != null) {
-            filters.forEach(filter -> searched.add(filter.field()));
+            filters.stream().filter(filter -> !(filter instanceof PeriodRouteFilter<?>)).forEach(filter -> searched.add(filter.field()));
         }
         Set<String> names = propertyNames(getModelClass());
         names.removeAll(searched);
