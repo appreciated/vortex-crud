@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.performance;
 
+import com.github.appreciated.vortex_crud.core.config.model.CalendarRoute;
 import com.github.appreciated.vortex_crud.core.config.model.ApiOperation;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -30,6 +31,7 @@ import org.springframework.util.ClassUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import jakarta.persistence.Table;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.net.URI;
@@ -121,7 +123,7 @@ public class PerformanceTest {
             if (stopped) {
                 break;
             }
-            Map<String, Integer> rows = TestData.growTo(dataSource, size);
+            Map<String, Integer> rows = TestData.growTo(dataSource, size, calendars());
             boolean first = size == sizes.getFirst();
             report.size(size + " MB", rows);
             try {
@@ -339,6 +341,26 @@ public class PerformanceTest {
             Thread.sleep(200);
         }
         return Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+    }
+
+    private List<TestData.Calendar> calendars() {
+        return readableRoutes().values().stream().filter(CalendarRoute.class::isInstance).map(route -> (CalendarRoute<?, ?, ?>) route)
+                .map(route -> new TestData.Calendar(table(route), column(route.startDateField()), route.endDateField() == null ? null : column(route.endDateField())))
+                .toList();
+    }
+
+    /** JPA names fields by their property. Fields of jOOQ have the table in their name. */
+    private static String table(CalendarRoute<?, ?, ?> route) {
+        if (route.startDateField() instanceof String) {
+            return route.dataStoreInstance().getModelClass().getAnnotation(Table.class).name();
+        }
+        String[] names = route.startDateField().toString().replace("\"", "").split("\\.");
+        return names[names.length - 2];
+    }
+
+    private static String column(Object field) {
+        String name = field.toString().replace("\"", "");
+        return name.substring(name.lastIndexOf('.') + 1).replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
     }
 
     private Map<String, RouteRenderer<?, ?, ?>> readableRoutes() {

@@ -17,12 +17,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
  * Copies the sample data of an example until its database has a certain size. The copies belong to
- * all records of the parent tables, and their times are spread over some years.
+ * all records of the parent tables, and their times are spread over some years. Tables shown in a
+ * calendar are spread so that every week has a realistic number of entries.
  */
 class TestData {
 
@@ -30,6 +32,8 @@ class TestData {
     private static final Pattern DEFINITIONS = Pattern.compile(
             "sqlite_.*|databasechangelog.*|roles|user_roles|custom_field_definition|workflow_transition|settings|email_templates", Pattern.CASE_INSENSITIVE);
     private static final int DAYS = 4 * 365;
+    /** More than that is unrealistic, even for a business with many employees. */
+    private static final int CALENDAR_ENTRIES_PER_WEEK = 200;
     /** Every 50th copy belongs to the same records as the original, so that the signed-in user has many records too. */
     private static final int KEPT_REFERENCES = 50;
 
@@ -37,16 +41,23 @@ class TestData {
     private final Statement statement;
     private final DatabaseMetaData metaData;
     private final int rows;
+    private final Map<String, Calendar> calendars;
     private final Map<String, Integer> counts = new TreeMap<>();
 
+    /** @param end the column with the end of an entry, or null */
+    record Calendar(String table, String start, String end) {
+    }
+
     /** @return the number of rows by table */
-    static Map<String, Integer> growTo(DataSource dataSource, int megabytes) throws SQLException {
+    static Map<String, Integer> growTo(DataSource dataSource, int megabytes, Collection<Calendar> shown) throws SQLException {
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
-            TestData data = new TestData(connection, statement, 0);
+            Map<String, Calendar> calendars = shown.stream()
+                    .collect(Collectors.toMap(Calendar::table, Function.identity(), (first, second) -> first));
+            TestData data = new TestData(connection, statement, 0, calendars);
             double size = data.megabytes();
             double rows = 1000;
             for (int round = 0; round < 8 && size < megabytes * 0.95; round++) {
-                data = new TestData(connection, statement, (int) rows);
+                data = new TestData(connection, statement, (int) rows, calendars);
                 for (String table : tables(connection)) {
                     data.fill(table);
                 }
@@ -70,11 +81,12 @@ class TestData {
         return values(connection.getMetaData().getTables(null, connection.getSchema(), "%", new String[]{"TABLE"}), "TABLE_NAME");
     }
 
-    private TestData(Connection connection, Statement statement, int rows) throws SQLException {
+    private TestData(Connection connection, Statement statement, int rows, Map<String, Calendar> calendars) throws SQLException {
         this.connection = connection;
         this.statement = statement;
         this.metaData = connection.getMetaData();
         this.rows = rows;
+        this.calendars = calendars;
     }
 
     /** Fills the parent tables first, so that the copies can refer to their new records. */
@@ -110,6 +122,29 @@ class TestData {
             }
         }
         counts.put(table, count);
+    }
+
+    /**
+     * The number of days that a copy takes place earlier. In a calendar the copies follow one after the other, from two
+     * years before the first entry on, and keep their weekday. A week shows the same number of entries in any amount of
+     * data that way. Entries that last longer are visible in more weeks, so fewer of them start in each.
+     */
+    private String daysEarlier(String table, String primaryKey, String id) throws SQLException {
+        Calendar calendar = calendars.get(table);
+        if (calendar == null) {
+            return "(" + id + " * 7919 % " + DAYS + ")";
+        }
+        String start = quoted(calendar.start());
+        String end = calendar.end() == null ? start : "coalesce(" + quoted(calendar.end()) + ", " + start + ")";
+        int duration = number("SELECT avg(" + days(start, end) + ") FROM " + quoted(table));
+        String first = "(SELECT " + start + " FROM " + quoted(table) + " ORDER BY " + quoted(primaryKey) + " LIMIT 1)";
+        String week = "(" + id + " + " + maximum(primaryKey, table) + ") * " + (duration + 7) + " / " + 7 * CALENDAR_ENTRIES_PER_WEEK;
+        return "((104 - " + week + " - " + days(start, first) + " / 7) * 7)";
+    }
+
+    private String days(String from, String to) throws SQLException {
+        return isPostgres() ? "(CAST(" + to + " AS date) - CAST(" + from + " AS date))"
+                : "CAST(julianday(" + to + ") - julianday(" + from + ") AS INTEGER)";
     }
 
     /** For tables without sample data. Columns that may be empty stay so, unless they refer to another table. */
@@ -149,6 +184,7 @@ class TestData {
     private String copyStatement(String table, String primaryKey, Map<String, String> parents) throws SQLException {
         String id = "CAST(" + quoted(primaryKey) + " AS BIGINT)";
         Set<String> unique = uniqueColumns(table, primaryKey, parents.keySet());
+        String daysEarlier = daysEarlier(table, primaryKey, id);
         Map<String, String> values = new LinkedHashMap<>();
         try (ResultSet columns = metaData.getColumns(null, null, table, "%")) {
             while (columns.next()) {
@@ -166,10 +202,10 @@ class TestData {
                             ? "substr(" + quoted(name) + ", 1, " + Math.max(1, columns.getInt("COLUMN_SIZE") - 10) + ") || '-' || (" + id + " + " + maximum(primaryKey, table) + ")"
                             : quoted(name) + " + " + maximum(name, table));
                 } else if (isPostgres() && Set.of(Types.TIMESTAMP, Types.DATE).contains(columns.getInt("DATA_TYPE"))) {
-                    values.put(name, quoted(name) + " - (" + id + " * 7919 % " + DAYS + ") * interval '1 day'");
+                    values.put(name, quoted(name) + " - " + daysEarlier + " * interval '1 day'");
                 } else if (!isPostgres() && (type.equals("DATE") || type.startsWith("TIMESTAMP") || type.startsWith("DATETIME"))) {
                     // The format that the SQLite driver reads, also for dates without a time
-                    values.put(name, "strftime('%Y-%m-%d %H:%M:%f', " + quoted(name) + ", '-' || (" + id + " * 7919 % " + DAYS + ") || ' days')");
+                    values.put(name, "strftime('%Y-%m-%d %H:%M:%f', " + quoted(name) + ", -" + daysEarlier + " || ' days')");
                 } else {
                     values.put(name, quoted(name));
                 }

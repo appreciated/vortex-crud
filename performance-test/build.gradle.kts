@@ -6,6 +6,7 @@ dependencies {
     compileOnly(project(":security:core"))
     compileOnly(libs.spring.security.core)
     compileOnly(libs.spring.security.crypto)
+    compileOnly("jakarta.persistence:jakarta.persistence-api")
 
     implementation(project(":ui-test-base")) { isTransitive = false }
     implementation(libs.playwright)
