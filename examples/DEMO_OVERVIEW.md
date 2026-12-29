@@ -24,7 +24,7 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 | --- | --- | --- |
 | Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history, cancel an order | Confirmation email, a page for the shop's staff, orders after the browser session ends |
 | Fader | Search, play, queue, like, history, upload, create, reorder, rename, delete and shuffle playlists | Accounts, repeat |
-| Slotwell | Guests book, get an email and cancel with its link, staff plan series, rooms and services | Rescheduling, notifying staff, absences and holidays, reminders |
+| Slotwell | Guests book, get an email and move or cancel the appointment with its link, specialists are told by email, staff plan series, rooms and services | Absences and holidays, reminders, moving appointments by drag and drop |
 | Relayboard | Create projects, tasks and subtasks, move them through the workflow, comment, book time, attach files | Burn-down and velocity charts, timeline of comments with their authors |
 | Mergeyard | Create repositories and clone them over SSH, report issues, compare branches, review and merge pull requests, comment, star, run pipelines | Comments on single lines, resolving conflicts in the browser |
 

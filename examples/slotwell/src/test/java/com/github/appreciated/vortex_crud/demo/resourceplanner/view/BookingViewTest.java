@@ -77,6 +77,24 @@ class BookingViewTest {
     }
 
     @Test
+    void movingAnAppointmentFreesItsOldTimeAndRespectsOthers() {
+        var date = LocalDate.now().plusDays(31);
+        var person = bookings.specialists(1).getFirst();
+        var slots = bookings.availableSlots(1, person.getId(), date);
+        var first = slots.getFirst();
+        String token = bookings.bookGuest(1, person.getId(), first, "Guest", "guest-move@example.org").getCancellationToken();
+        bookings.bookGuest(1, person.getId(), slots.getLast(), "Other guest", "guest-other@example.org");
+        assertThrows(HookValidationException.class, () -> bookings.reschedule(token, slots.getLast()));
+
+        // Overlaps the own appointment, which doesn't block it
+        var overlapping = bookings.otherSlots(bookings.changeable(token).orElseThrow(), date).getFirst();
+        assertTrue(overlapping.start().isBefore(first.end()));
+        assertEquals(overlapping.start(), bookings.reschedule(token, overlapping).orElseThrow().getStartTime());
+        assertEquals(overlapping.end(), bookings.changeable(token).orElseThrow().getEndTime());
+        assertTrue(bookings.reschedule("another-token", first).isEmpty());
+    }
+
+    @Test
     void unknownServiceDoesNotOfferSlots() {
         assertFalse(children(visitor("9999")).anyMatch(Button.class::isInstance));
     }

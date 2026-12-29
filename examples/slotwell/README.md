@@ -23,7 +23,9 @@ Without a mail server Slotwell only logs the subjects of emails. To read them, s
 ./gradlew :examples:slotwell:bootRun --args='--spring.mail.host=localhost --spring.mail.port=54325'
 ```
 
-`AppointmentMailTest` books as a guest, reads the confirmation from Mailpit and cancels with the link in it. Staff edit the texts under **Settings**. Set `slotwell.public-url` to the address guests can reach.
+Guests get an email when they book, and when their appointment is moved or cancelled. The link in it opens a page where they choose another time or cancel. The specialist gets an email for everything a guest does, but not for changes by staff. Staff edit the texts under **Email Templates** and choose the templates under **Settings**; without a staff template, specialists get no emails.
+
+`AppointmentMailTest` books as a guest, moves and cancels the appointment with the link, and reads all emails from Mailpit. Set `slotwell.public-url` to the address guests can reach.
 
 ## Staff access
 
@@ -57,8 +59,7 @@ The following features are currently missing in the Vortex CRUD core but would g
 
 Features that would be expected in a full implementation:
 
-- **Rescheduling by guests**: So far they cancel and book again.
-- **Notification of staff** when a guest books or cancels.
+- **Reminders** by email before an appointment.
 - **Drag-and-Drop Rescheduling**: Full interaction support on the calendar.
 - **Availability exceptions** for holidays, absences and irregular hours.
 

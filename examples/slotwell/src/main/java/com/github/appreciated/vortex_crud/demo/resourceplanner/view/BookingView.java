@@ -12,7 +12,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -35,8 +34,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
     private final AppointmentBusinessService bookings;
     private final ComboBox<AppointmentTypeRecord> service = new ComboBox<>("Service");
     private final ComboBox<PersonRecord> person = new ComboBox<>("Specialist");
-    private final DatePicker date = new DatePicker("Date");
-    private final Div slots = new Div();
+    private final SlotPicker times = new SlotPicker(LocalDate.now().plusDays(1), this::available, this::select);
     private final Span feedback = new Span();
     private final TextField name = new TextField("Your name");
     private final EmailField email = new EmailField("Email address");
@@ -59,23 +57,17 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         service.setRequired(true);
         person.setItemLabelGenerator(PersonRecord::getName);
         person.setRequired(true);
-        date.setMin(LocalDate.now());
-        date.setValue(LocalDate.now().plusDays(1));
-        date.setRequired(true);
         name.setRequired(true);
         email.setRequired(true);
         name.setMaxLength(100);
         email.setMaxLength(100);
         service.addValueChangeListener(e -> updatePeople());
-        person.addValueChangeListener(e -> updateSlots());
-        date.addValueChangeListener(e -> updateSlots());
-        slots.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "8px");
+        person.addValueChangeListener(e -> times.refresh());
         feedback.getElement().setAttribute("role", "status");
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         submit.setDisableOnClick(true);
         submit.setEnabled(false);
-        add(brand(), new H1("Book an appointment"), pair(service, person), date,
-                new H3("Available times · " + ZoneId.systemDefault()), slots, pair(name, email),
+        add(brand(), new H1("Book an appointment"), pair(service, person), times, pair(name, email),
                 consent, feedback, submit);
     }
 
@@ -151,31 +143,22 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         var choices = service.isEmpty() ? List.<PersonRecord>of() : bookings.specialists(service.getValue().getId());
         person.setItems(choices);
         if (!choices.isEmpty()) person.setValue(choices.getFirst());
-        else updateSlots();
+        else times.refresh();
     }
 
-    private void updateSlots() {
-        selected = null;
-        submit.setEnabled(false);
-        slots.removeAll();
-        feedback.setText("");
-        for (var slot : available()) {
-            var choice = new Button(slot.start().toLocalTime().toString());
-            choice.addClickListener(e -> {
-                slots.getChildren().forEach(b -> ((Button) b).removeThemeVariants(ButtonVariant.LUMO_PRIMARY));
-                choice.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                selected = slot;
-                feedback.setText("Selected " + slot.start().toLocalTime() + " – " + slot.end().toLocalTime());
-                submit.setEnabled(true);
-            });
-            slots.add(choice);
-        }
-        if (slots.getComponentCount() == 0) slots.add(new Span("No times available. Try another date or specialist."));
+    private void select(Slot slot) {
+        selected = slot;
+        feedback.setText(slot == null ? "" : "Selected " + time(slot.start(), slot.end()));
+        submit.setEnabled(slot != null);
     }
 
-    private List<Slot> available() {
-        if (date.isEmpty() || date.isInvalid() || service.isEmpty() || person.isEmpty()) return List.of();
-        return bookings.availableSlots(service.getValue().getId(), person.getValue().getId(), date.getValue());
+    static String time(LocalDateTime start, LocalDateTime end) {
+        return start.toLocalTime() + " – " + end.toLocalTime();
+    }
+
+    private List<Slot> available(LocalDate date) {
+        return service.isEmpty() || person.isEmpty() ? List.of()
+                : bookings.availableSlots(service.getValue().getId(), person.getValue().getId(), date);
     }
 
     private void book() {
@@ -192,10 +175,10 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
             booked = true;
             removeAll();
             add(brand(), new H1("Appointment confirmed"), new H3(label(service.getValue())),
-                    new Paragraph(person.getValue().getName() + " · " + date.getValue() + " · "
-                            + selected.start().toLocalTime() + " – " + selected.end().toLocalTime() + " " + ZoneId.systemDefault()),
-                    new Paragraph("Keep the link below in case you need to cancel."),
-                    new Anchor("cancel?token=" + appointment.getCancellationToken(), "Cancel this appointment"),
+                    new Paragraph(person.getValue().getName() + " · " + selected.start().toLocalDate() + " · "
+                            + time(selected.start(), selected.end()) + " " + ZoneId.systemDefault()),
+                    new Paragraph("Keep the link below in case you need another time or have to cancel."),
+                    new Anchor("my-appointment?token=" + appointment.getCancellationToken(), "Change or cancel this appointment"),
                     new Anchor("booking", "Book another appointment"));
         } catch (HookValidationException e) {
             conflict();
@@ -203,7 +186,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private void conflict() {
-        updateSlots();
+        times.refresh();
         feedback.setText("This time is no longer available. Please choose another.");
     }
 }

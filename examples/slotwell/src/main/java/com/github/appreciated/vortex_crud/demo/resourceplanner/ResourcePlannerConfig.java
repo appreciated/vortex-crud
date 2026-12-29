@@ -12,7 +12,7 @@ import com.github.appreciated.vortex_crud.demo.resourceplanner.service.Appointme
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.view.BookingView;
-import com.github.appreciated.vortex_crud.demo.resourceplanner.view.CancellationView;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.view.MyAppointmentView;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.view.LoadDashboard;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
@@ -188,6 +188,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, JooqReferenceField.builder()
                                 .dataStore(emailTemplatesStore)
                                 .field(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID)
+                                .searchField(EMAIL_TEMPLATES.NAME)
+                                .children(List.of(EMAIL_TEMPLATES.NAME, EMAIL_TEMPLATES.SUBJECT))
+                                .build(),
+                        SETTINGS.STAFF_EMAIL_TEMPLATE_ID, JooqReferenceField.builder()
+                                .dataStore(emailTemplatesStore)
+                                .field(SETTINGS.STAFF_EMAIL_TEMPLATE_ID)
                                 .searchField(EMAIL_TEMPLATES.NAME)
                                 .children(List.of(EMAIL_TEMPLATES.NAME, EMAIL_TEMPLATES.SUBJECT))
                                 .build()))
@@ -516,7 +522,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .fields(List.of(
                         JooqFormElement.of(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text").build(),
                         JooqFormElement.of(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, "route.settings.labels.default_email_template").build(),
-                        JooqFormElement.of(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template").build()))
+                        JooqFormElement.of(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template").build(),
+                        JooqFormElement.of(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template").build()))
                 .build());
 
         LinkedHashMap<String, String> recurrenceFrequencies = new LinkedHashMap<>();
@@ -534,7 +541,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         return JooqApplication.builder()
                 .applicationName("application.name")
-                .publicViews(java.util.Set.of(BookingView.class, CancellationView.class))
+                .publicViews(java.util.Set.of(BookingView.class, MyAppointmentView.class))
                 .i18nBundlePrefix("rp_i18n")
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(usersConfig)

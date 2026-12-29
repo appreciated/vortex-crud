@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
@@ -86,6 +87,17 @@ public class AppointmentBusinessService {
     }
 
     public List<Slot> availableSlots(int typeId, int personId, LocalDate date) {
+        return availableSlots(typeId, personId, date, null);
+    }
+
+    /** Other times for an appointment. Its own time doesn't block them. */
+    public List<Slot> otherSlots(AppointmentRecord appointment, LocalDate date) {
+        if (appointment.getPersonId() == null) return List.of();
+        return availableSlots(appointment.getAppointmentTypeId(), appointment.getPersonId(), date, appointment.getId()).stream()
+                .filter(slot -> !slot.start().equals(appointment.getStartTime())).toList();
+    }
+
+    private List<Slot> availableSlots(int typeId, int personId, LocalDate date, Integer excludedId) {
         var type = activeType(typeId).orElse(null);
         var person = specialists(typeId).stream().filter(p -> p.getId() == personId).findFirst().orElse(null);
         if (type == null || person == null) return List.of();
@@ -94,7 +106,7 @@ public class AppointmentBusinessService {
 
         var open = date.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
         var close = date.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
-        var booked = appointmentsWithin(open, close);
+        var booked = appointmentsWithin(open, close).stream().filter(row -> !row.getId().equals(excludedId)).toList();
         var busy = booked.stream().filter(row -> Objects.equals(row.getPersonId(), personId)).toList();
         var free = new ArrayList<Slot>();
         var now = LocalDateTime.now();
@@ -144,6 +156,7 @@ public class AppointmentBusinessService {
             record.setStatus("CONFIRMED");
             record.setCreatedAt(LocalDateTime.now());
             appointments.insertRecord(record);
+            notifyStaff(record, "New booking", null);
             return record;
         });
     }
@@ -152,8 +165,8 @@ public class AppointmentBusinessService {
         record.setCancellationToken(UUID.randomUUID().toString());
     }
 
-    /** The appointment of a cancellation link, unless it is over or already cancelled. */
-    public Optional<AppointmentRecord> cancellable(String token) {
+    /** The appointment of a guest's personal link, unless it is over or already cancelled. */
+    public Optional<AppointmentRecord> changeable(String token) {
         return store("appointments").getRecordsFromTableWhereColumnEquals(APPOINTMENT.CANCELLATION_TOKEN, token, 0, 1).stream()
                 .map(AppointmentRecord.class::cast)
                 .filter(row -> !"CANCELLED".equals(row.getStatus()) && row.getStartTime().isAfter(LocalDateTime.now()))
@@ -162,12 +175,32 @@ public class AppointmentBusinessService {
 
     public boolean cancel(String token) {
         return transactions.execute(() -> {
-            var appointment = cancellable(token);
+            var appointment = changeable(token);
             appointment.ifPresent(record -> {
                 record.setStatus("CANCELLED");
                 store("appointments").updateRecordById(record);
+                notifyStaff(record, "Appointment cancelled", null);
             });
             return appointment.isPresent();
+        });
+    }
+
+    /** Moves the appointment with its specialist and service. Empty if the link can't be used anymore. */
+    public Optional<AppointmentRecord> reschedule(String token, Slot slot) {
+        return transactions.execute(() -> {
+            var appointment = changeable(token);
+            appointment.ifPresent(record -> {
+                if (!otherSlots(record, slot.start().toLocalDate()).contains(slot)) {
+                    throw HookValidationException.of("This time is no longer available. Please choose another.");
+                }
+                var previous = record.getStartTime();
+                record.setStartTime(slot.start());
+                record.setEndTime(slot.end());
+                record.setRoomId(slot.room());
+                store("appointments").updateRecordById(record);
+                notifyStaff(record, "Appointment moved", previous);
+            });
+            return appointment;
         });
     }
 
@@ -286,17 +319,45 @@ public class AppointmentBusinessService {
         String recipient = customer == null ? record.getCustomerEmail() : customer.getEmail();
         if (recipient == null || recipient.isBlank()) return;
 
+        var message = message(recipient);
+        message.setSubject("Appointment Update");
+        message.setText("Your appointment on " + record.getStartTime() + " is " + record.getStatus() + ".");
+        var template = template("CANCELLED".equals(record.getStatus())
+                ? SettingsRecord::getCancellationEmailTemplateId : SettingsRecord::getDefaultEmailTemplateId);
+        if (template != null) fill(message, template, placeholders(record, customer));
+        sendAfterCommit(message);
+    }
+
+    /** Tells the specialist what a guest did. Staff who change the calendar themselves get no email. */
+    private void notifyStaff(AppointmentRecord record, String event, LocalDateTime previousTime) {
+        if (record.getPersonId() == null) return;
+        var person = (PersonRecord) store("persons").getRecordById(record.getPersonId());
+        var template = template(SettingsRecord::getStaffEmailTemplateId);
+        if (template == null || person == null || person.getEmail() == null || person.getEmail().isBlank()) return;
+
+        var customer = record.getCustomerId() == null ? null
+                : (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
+        var values = placeholders(record, customer);
+        values.put("event", event);
+        values.put("previous_time", previousTime == null ? null : previousTime.toLocalDate() + " at " + previousTime.toLocalTime());
+        var message = message(person.getEmail());
+        fill(message, template, values);
+        sendAfterCommit(message);
+    }
+
+    private SimpleMailMessage message(String recipient) {
         var message = new SimpleMailMessage();
         message.setFrom(sender);
         message.setTo(recipient);
-        message.setSubject("Appointment Update");
-        message.setText("Your appointment on " + record.getStartTime() + " is " + record.getStatus() + ".");
-        var template = template(record);
-        if (template != null) {
-            var values = placeholders(record, customer);
-            if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), values));
-            if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), values));
-        }
+        return message;
+    }
+
+    private static void fill(SimpleMailMessage message, EmailTemplatesRecord template, Map<String, Object> values) {
+        if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), values));
+        if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), values));
+    }
+
+    private void sendAfterCommit(SimpleMailMessage message) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -320,10 +381,10 @@ public class AppointmentBusinessService {
         }
     }
 
-    private EmailTemplatesRecord template(AppointmentRecord record) {
+    private EmailTemplatesRecord template(Function<SettingsRecord, Integer> setting) {
         var settings = (SettingsRecord) store("settings").getRecordById(1);
         if (settings == null) return null;
-        Integer id = "CANCELLED".equals(record.getStatus()) ? settings.getCancellationEmailTemplateId() : settings.getDefaultEmailTemplateId();
+        Integer id = setting.apply(settings);
         return id == null ? null : (EmailTemplatesRecord) store("email-templates").getRecordById(id);
     }
 
@@ -333,6 +394,7 @@ public class AppointmentBusinessService {
         var room = record.getRoomId() == null ? null : (RoomRecord) store("rooms").getRecordById(record.getRoomId());
         var values = new HashMap<String, Object>();
         values.put("customer_name", customer == null ? record.getCustomerName() : customer.getName());
+        values.put("customer_email", customer == null ? record.getCustomerEmail() : customer.getEmail());
         values.put("date", record.getStartTime().toLocalDate());
         values.put("time", record.getStartTime().toLocalTime());
         values.put("duration", Duration.between(record.getStartTime(), record.getEndTime()).toMinutes());
@@ -340,7 +402,7 @@ public class AppointmentBusinessService {
         values.put("appointment_type", type.getName());
         values.put("person_name", person == null ? null : person.getName());
         values.put("room_name", room == null ? null : room.getName());
-        values.put("cancel_url", publicUrl + "/cancel?token=" + record.getCancellationToken());
+        values.put("manage_url", publicUrl + "/my-appointment?token=" + record.getCancellationToken());
         return values;
     }
 

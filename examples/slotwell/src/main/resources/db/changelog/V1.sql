@@ -369,3 +369,22 @@ UPDATE settings SET cancellation_email_template_id = (SELECT min(id) FROM email_
 UPDATE email_templates SET body = replace(body, 'please contact us at least 24 hours in advance.', 'use this link: {{cancel_url}}')
 WHERE name = 'Appointment Confirmation';
 CREATE INDEX idx_settings_cancellation_template ON settings(cancellation_email_template_id);
+
+-- changeset slotwell:staff-email
+ALTER TABLE settings ADD COLUMN staff_email_template_id INTEGER REFERENCES email_templates(id);
+INSERT INTO email_templates (name, subject, body) VALUES
+('Staff Notification', '{{event}}: {{appointment_type}} on {{date}} at {{time}}',
+'Hello {{person_name}},
+
+{{customer_name}} ({{customer_email}}) changed your calendar.
+
+{{event}}
+- Type: {{appointment_type}}
+- Time: {{date}} at {{time}}, {{duration}} minutes
+- Previous time: {{previous_time}}
+- Location: {{room_name}}');
+UPDATE settings SET staff_email_template_id = (SELECT max(id) FROM email_templates WHERE name = 'Staff Notification');
+CREATE INDEX idx_settings_staff_template ON settings(staff_email_template_id);
+
+-- changeset slotwell:guest-rescheduling
+UPDATE email_templates SET body = replace(body, '{{cancel_url}}', '{{manage_url}}');
