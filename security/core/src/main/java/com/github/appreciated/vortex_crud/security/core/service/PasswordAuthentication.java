@@ -8,11 +8,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Checks credentials against the user datastore, for the login view and for API clients. */
+/** Checks credentials against the user datastore for the login view. */
 public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
 
     private final IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> userManagement;
@@ -34,15 +33,7 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
     public Optional<UsernamePasswordAuthenticationToken> authenticate(String username, String password) {
         return findUser(username)
                 .filter(user -> hasPassword(user, password))
-                .map(user -> tokenFor(user, username, password));
-    }
-
-    /** Also accepts an API key of the user in place of the password. */
-    public Optional<UsernamePasswordAuthenticationToken> authenticateApiClient(String username, String secret) {
-        return findUser(username)
-                .filter(user -> hasApiKey(user, secret) || hasPassword(user, secret))
-                .filter(this::hasSignedInRecently)
-                .map(user -> tokenFor(user, username, secret));
+                .map(user -> tokenFor(userManagement, reflectionService, user, username, password));
     }
 
     @SuppressWarnings("unchecked")
@@ -59,35 +50,10 @@ public class PasswordAuthentication<ModelClass, FieldType, RepositoryType> {
         return passwordHash != null && passwordEncoder.matches(password, passwordHash.toString());
     }
 
-    private boolean hasApiKey(Object user, String secret) {
-        var apiKeys = userManagement.apiKeys();
-        if (apiKeys == null) {
-            return false;
-        }
-        return apiKeys.dataStoreConfig().dataStoreInstance()
-                .getRecordsFromTableWhereColumnEquals(apiKeys.hashField(), ApiKey.hash(secret), 0, 1).stream()
-                .map(key -> reflectionService.getValue(key, apiKeys.userField()))
-                .anyMatch(owner -> isSameUser(user, owner));
-    }
-
-    /** Only applies to users who sign in at an external provider. */
-    private boolean hasSignedInRecently(Object user) {
-        var externalLogin = userManagement.externalLogin();
-        if (externalLogin == null || reflectionService.getValue(user, externalLogin.idField()) == null) {
-            return true;
-        }
-        return reflectionService.getValue(user, externalLogin.lastSignInField()) instanceof LocalDateTime lastSignIn
-                && lastSignIn.plus(externalLogin.apiAccessDuration()).isAfter(LocalDateTime.now());
-    }
-
-    /** The key refers to its owner by id or, with JPA, by entity. */
-    private boolean isSameUser(Object user, Object owner) {
-        Object ownerId = user.getClass().isInstance(owner) ? reflectionService.getId(owner) : owner;
-        return ownerId != null && ownerId.equals(reflectionService.getId(user));
-    }
-
     @SuppressWarnings("unchecked")
-    private UsernamePasswordAuthenticationToken tokenFor(Object user, String username, String secret) {
+    static <FieldType> UsernamePasswordAuthenticationToken tokenFor(IdentityAndAccessManagement<?, FieldType, ?> userManagement,
+                                                                    ReflectionService<FieldType> reflectionService,
+                                                                    Object user, String username, String secret) {
         if (userManagement.isDisabled(reflectionService, user)) {
             throw new DisabledException("User '" + username + "' is disabled");
         }

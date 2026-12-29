@@ -15,7 +15,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
-import java.util.Base64;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApiTest {
 
-    private static final String MAX = "max@mustermann.de:mergeyard-demo-key-max";
-    private static final String ERIKA = "erika@musterfrau.de:mergeyard-demo-key-erika";
+    private static final String MAX = "mergeyard-demo-key-max";
+    private static final String ERIKA = "mergeyard-demo-key-erika";
 
     @Autowired
     private DSLContext dsl;
@@ -36,13 +35,10 @@ class ApiTest {
     private int port;
 
     @Test
-    void keysOnlyWorkForTheirOwner() throws Exception {
+    void onlyAcceptsKnownKeys() throws Exception {
         assertEquals(200, send("GET", "/api/rest/repositories", MAX, null).statusCode());
         assertEquals(200, send("GET", "/api/rest/repositories", ERIKA, null).statusCode());
-        assertEquals(200, send("GET", "/api/rest/repositories", "max@mustermann.de:password", null).statusCode());
-
-        assertEquals(401, send("GET", "/api/rest/repositories", "max@mustermann.de:mergeyard-demo-key-erika", null).statusCode());
-        assertEquals(401, send("GET", "/api/rest/repositories", "max@mustermann.de:unknown", null).statusCode());
+        assertEquals(401, send("GET", "/api/rest/repositories", "unknown", null).statusCode());
     }
 
     @Test
@@ -91,11 +87,11 @@ class ApiTest {
         ApiContract.verify(directory.resolve("schema.graphqls"), send("GET", "/api/graphql/schema.graphqls", MAX, null).body());
     }
 
-    private HttpResponse<String> send(String method, String path, String credentials, String body) throws Exception {
+    private HttpResponse<String> send(String method, String path, String key, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes()))
+                .header("Authorization", "Bearer " + key)
                 .build();
         return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }

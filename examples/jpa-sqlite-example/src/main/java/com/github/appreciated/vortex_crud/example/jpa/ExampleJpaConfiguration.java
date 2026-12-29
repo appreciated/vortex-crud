@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.example.jpa;
 
+import io.github.dr0idbot.vlucide.LucideIcon;
+import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -65,6 +67,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
     private final TaskCommentRepository taskCommentRepository;
     private final TaskRepository taskRepository;
     private final RoleRepository roleRepository;
+    private final UserApiKeyRepository userApiKeyRepository;
     private final UserRepository userRepository;
     private final VideoRepository videoRepository;
     private final DocumentRepository documentRepository;
@@ -92,6 +95,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
             TaskCommentRepository taskCommentRepository,
             TaskRepository taskRepository,
             RoleRepository roleRepository,
+            UserApiKeyRepository userApiKeyRepository,
             UserRepository userRepository,
             VideoRepository videoRepository,
             DocumentRepository documentRepository,
@@ -106,6 +110,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         this.taskCommentRepository = taskCommentRepository;
         this.taskRepository = taskRepository;
         this.roleRepository = roleRepository;
+        this.userApiKeyRepository = userApiKeyRepository;
         this.userRepository = userRepository;
         this.videoRepository = videoRepository;
         this.documentRepository = documentRepository;
@@ -149,6 +154,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         var imageConfig = JpaDataStoreConfig.builder(imageRepository, imageStore).withServices(fieldService, storeMap).build();
         var videoConfig = JpaDataStoreConfig.builder(videoRepository, videoStore).withServices(fieldService, storeMap).build();
         var userConfig = JpaDataStoreConfig.builder(userRepository, userStore).withServices(fieldService, storeMap).build();
+        var userApiKeyConfig = JpaDataStoreConfig.builder(userApiKeyRepository, createStore(userApiKeyRepository)).withServices(fieldService, storeMap).build();
         var documentConfig = JpaDataStoreConfig.builder(documentRepository, documentStore).withServices(fieldService, storeMap).build();
 
         var notesConfig = DataStoreConfig.<SimpleMapDataStore.Note, String, JpaRepository<?, ?>>builder()
@@ -262,6 +268,11 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                         UI.getCurrent().getTranslation("route.overview.projects", projectConfig.dataStoreInstance().count()))))
                 .section((context, query) -> new Div(new Anchor("open-tasks",
                         UI.getCurrent().getTranslation("route.overview.tasks", taskConfig.dataStoreInstance().count()))))
+                .build());
+        routes.put("api-keys", PageRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                .title("api-keys.title")
+                .iconFactory(LucideIcon.KEY::create)
+                .section((context, query) -> new ApiKeysView<>(context))
                 .build());
         routes.put("search", SearchRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                 .title("route.search.title")
@@ -474,6 +485,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                 .signUpEnabled(true)
                                 .signUpRole("viewer")
                                 .disabledField("disabled")
+                                .apiKeys(new ApiKeys<>(userApiKeyConfig, "userId", "keyHash", "title", "createdAt"))
                                 .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JpaFormElement.builder("username", "route.profile.labels.username").build())

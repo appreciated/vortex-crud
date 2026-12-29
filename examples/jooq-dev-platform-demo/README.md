@@ -56,15 +56,15 @@ Access: http://localhost:8082
 
 ## API
 
-Repositories, issues and pull requests are available through REST and GraphQL. Issues can also be created and changed. Every user can create API keys under **Settings > API Keys** and use them in place of the password. The demo comes with one key for an administrator (`mergeyard-demo-key-max`) and one for a developer (`mergeyard-demo-key-erika`):
+Repositories, issues and pull requests are available through REST and GraphQL. Issues can also be created and changed. Every user can create API keys under **Settings > API Keys**; passwords are not accepted. The demo comes with one key for an administrator (`mergeyard-demo-key-max`) and one for a developer (`mergeyard-demo-key-erika`):
 
 ```bash
-curl -u max@mustermann.de:mergeyard-demo-key-max "http://localhost:8082/api/rest/issues?filter.state=OPEN"
+curl -H "Authorization: Bearer mergeyard-demo-key-max" "http://localhost:8082/api/rest/issues?filter.state=OPEN"
 
-curl -u erika@musterfrau.de:mergeyard-demo-key-erika -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer mergeyard-demo-key-erika" -H "Content-Type: application/json" \
   -d '{"repository": 1, "title": "Reported by CI"}' http://localhost:8082/api/rest/issues
 
-curl -u max@mustermann.de:mergeyard-demo-key-max -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer mergeyard-demo-key-max" -H "Content-Type: application/json" \
   -d '{"query": "{ issues(size: 5) { total items { number title state } } }"}' http://localhost:8082/api/graphql
 ```
 

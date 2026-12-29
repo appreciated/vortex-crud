@@ -3,7 +3,6 @@ package com.github.appreciated.vortex_crud.demo.devplatform;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.security.core.service.ApiKey;
-import java.util.Base64;
 import com.github.appreciated.vortex_crud.security.core.service.LocalStorageUserContextService;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -104,7 +103,7 @@ class KeycloakLoginTest {
         int userId = dsl.select(USERS.ID).from(USERS).where(USERS.USERNAME.eq(USERNAME)).fetchSingle().value1();
         dsl.insertInto(USER_API_KEY).set(USER_API_KEY.USER_ID, userId).set(USER_API_KEY.TITLE, "Test").set(USER_API_KEY.KEY_HASH, ApiKey.hash("test-key")).execute();
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/rest/repositories"))
-                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((USERNAME + ":test-key").getBytes())).build();
+                .header("Authorization", "Bearer test-key").build();
 
         assertEquals(200, client(HttpClient.Redirect.NEVER).send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
         dsl.update(USERS).set(USERS.DISABLED, true).where(USERS.ID.eq(userId)).execute();

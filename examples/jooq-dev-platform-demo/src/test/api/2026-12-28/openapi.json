@@ -142,8 +142,8 @@
       }
     },
     "securitySchemes" : {
-      "basic" : {
-        "scheme" : "basic",
+      "apiKey" : {
+        "scheme" : "bearer",
         "type" : "http"
       }
     }
@@ -741,7 +741,7 @@
     }
   },
   "security" : [ {
-    "basic" : [ ]
+    "apiKey" : [ ]
   } ],
   "servers" : [ {
     "url" : "/api/rest"

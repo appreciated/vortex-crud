@@ -40,10 +40,10 @@ class OpenApiDocument {
                 "openapi", "3.1.0",
                 "info", Map.of("title", "REST API", "version", version.name()),
                 "servers", List.of(Map.of("url", serverUrl)),
-                "security", List.of(Map.of("basic", List.of())),
+                "security", List.of(Map.of("apiKey", List.of())),
                 "paths", paths,
                 "components", Map.of(
-                        "securitySchemes", Map.of("basic", Map.of("type", "http", "scheme", "basic")),
+                        "securitySchemes", Map.of("apiKey", Map.of("type", "http", "scheme", "bearer")),
                         "schemas", schemas));
     }
 

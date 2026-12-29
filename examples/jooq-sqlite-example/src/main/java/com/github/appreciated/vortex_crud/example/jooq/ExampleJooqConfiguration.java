@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
+import io.github.dr0idbot.vlucide.LucideIcon;
+import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApiResource;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -54,6 +56,7 @@ import static com.github.appreciated.vortex_crud.jooq.models.tables.Roles.ROLES;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.TaskComments.TASK_COMMENTS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.TaskHasTask.TASK_HAS_TASK;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Tasks.TASKS;
+import static com.github.appreciated.vortex_crud.jooq.models.tables.UserApiKey.USER_API_KEY;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.UserRoles.USER_ROLES;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Users.USERS;
 import static com.github.appreciated.vortex_crud.jooq.models.tables.Videos.VIDEOS;
@@ -115,6 +118,12 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         PROJECTS.UPDATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
+        var userApiKeyConfig = JooqDataStoreConfig.of(USER_API_KEY)
+                .dataStoreInstance(new JooqDataStore<>(USER_API_KEY.getRecordType(), dsl))
+                .fields(Map.of(
+                        USER_API_KEY.ID, JooqNumericIdField.builder().build(),
+                        USER_API_KEY.TITLE, JooqTextField.builder().required(true).build()))
+                .build();
         var usersConfig = JooqDataStoreConfig.of(USERS)
                 .dataStoreInstance(usersStore)
                 .fields(Map.of(
@@ -317,6 +326,11 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         UI.getCurrent().getTranslation("route.overview.projects", projectsConfig.dataStoreInstance().count()))))
                 .section((context, query) -> new Div(new Anchor("open-tasks",
                         UI.getCurrent().getTranslation("route.overview.tasks", tasksConfig.dataStoreInstance().count()))))
+                .build());
+        routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("api-keys.title")
+                .iconFactory(LucideIcon.KEY::create)
+                .section((context, query) -> new ApiKeysView<>(context))
                 .build());
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
@@ -551,6 +565,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                 .signUpEnabled(true)
                                 .signUpRole("viewer")
                                 .disabledField(USERS.DISABLED)
+                                .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH, USER_API_KEY.TITLE, USER_API_KEY.CREATED_AT))
                                 .loginView(DemoLoginView.class)
                                 .signUpView(SignUpView.class)
                                 .username(JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build())

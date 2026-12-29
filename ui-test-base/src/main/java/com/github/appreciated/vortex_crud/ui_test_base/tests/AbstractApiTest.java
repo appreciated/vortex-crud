@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
+import com.github.appreciated.vortex_crud.security.core.service.ApiKey;
 import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,9 +57,13 @@ public abstract class AbstractApiTest {
     }
 
     @BeforeEach
-    void addViewer() {
+    void addViewerAndKeys() {
         jdbc.update("insert or ignore into users (username, password_hash) select ?, password_hash from users where username = ?", VIEWER, ADMIN);
         jdbc.update("insert or ignore into user_roles (user_id, role_id) select u.id, r.id from users u, roles r where u.username = ? and r.name = 'viewer'", VIEWER);
+        for (String user : List.of(ADMIN, VIEWER, GUEST)) {
+            jdbc.update("insert or ignore into user_api_key (user_id, title, key_hash, created_at) select id, 'Test', ?, '2026-01-01 00:00:00.000' from users where username = ?",
+                    ApiKey.hash(user), user);
+        }
     }
 
     @Test
@@ -121,6 +126,7 @@ public abstract class AbstractApiTest {
         assertEquals(401, rest("GET", PROJECTS, "nobody", null).statusCode());
         assertEquals(401, rest("GET", "/api/graphql/schema.graphqls", null, null).statusCode());
         assertEquals(401, graphQl(null, "{ projects { total } }").statusCode());
+        assertEquals(401, statusWithPassword(), "Passwords only work in the login view");
         assertEquals(403, rest("GET", PROJECTS, GUEST, null).statusCode());
 
         assertEquals(200, rest("GET", PROJECTS + "/1", VIEWER, null).statusCode());
@@ -209,9 +215,16 @@ public abstract class AbstractApiTest {
             request.header("Api-Version", version);
         }
         if (user != null) {
-            request.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((user + ":password").getBytes()));
+            request.header("Authorization", "Bearer " + user);
         }
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private int statusWithPassword() throws Exception {
+        String credentials = Base64.getEncoder().encodeToString((ADMIN + ":password").getBytes());
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + environment.getProperty("local.server.port") + PROJECTS))
+                .header("Authorization", "Basic " + credentials).build();
+        return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     protected <T> T read(HttpResponse<String> response, String path) {

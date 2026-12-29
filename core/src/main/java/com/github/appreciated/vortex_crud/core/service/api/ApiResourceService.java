@@ -47,6 +47,10 @@ public class ApiResourceService<ModelClass, FieldType, RepositoryType> {
             throw new IllegalStateException("API resources need user management and role checks. Add a user store such as "
                     + "security:userstore-local and set Application.identityAndAccessManagement()");
         }
+        if (!configuration.apiResources().isEmpty() && configuration.identityAndAccessManagement().apiKeys() == null) {
+            throw new IllegalStateException("API resources need API keys, because clients can't sign in with a password. "
+                    + "Set apiKeys() in the identityAndAccessManagement()");
+        }
         configuration.apiResources()
                 .forEach((name, resource) -> definitions.put(name, ApiResourceDefinition.of(name, resource, context)));
         var declared = configuration.apiVersions().versions();

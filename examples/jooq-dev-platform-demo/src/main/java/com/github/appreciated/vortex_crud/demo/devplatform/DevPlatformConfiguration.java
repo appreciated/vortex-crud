@@ -23,11 +23,11 @@ import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.*
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineExecutionService;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
-import com.github.appreciated.vortex_crud.demo.devplatform.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.EnableUserDialog;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqWorkflowDataStore;
@@ -1235,8 +1235,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .hiddenInMenu(true)
                 .iconFactory(LucideIcon.KEY::create)
-                .title("route.api-keys.title")
-                .section((context, query) -> new ApiKeysView(userApiKeyStore, (UsersRecord) context.rbacPermissionChecker().currentUserEntity()))
+                .title("api-keys.title")
+                .section((context, query) -> new ApiKeysView<>(context))
                 .build());
 
         routes.put("custom-fields", JooqListRoute.builder()
@@ -1382,7 +1382,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())
                         .signUpFields(List.of())
-                        .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH))
+                        .apiKeys(new ApiKeys<>(userApiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH, USER_API_KEY.TITLE, USER_API_KEY.CREATED_AT))
                         .build())
                 .routes(routes)
                 .apiVersions(ApiVersions.startingWith("2026-12-28"))

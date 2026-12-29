@@ -60,7 +60,7 @@ public interface IdentityAndAccessManagement<ModelClass, FieldType, RepositoryTy
         return false;
     }
 
-    /** Without it, API clients can only sign in with a password. */
+    /** Required to publish API resources, because API clients only sign in with keys. */
     default ApiKeys<ModelClass, FieldType, RepositoryType> apiKeys() {
         return null;
     }

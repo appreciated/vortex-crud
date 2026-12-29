@@ -1,13 +1,15 @@
 package com.github.appreciated.vortex_crud.security.core.config;
 
-import org.springframework.security.config.Customizer;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.core.annotation.Order;
-import com.github.appreciated.vortex_crud.security.core.service.PasswordAuthentication;
+import org.springframework.http.HttpHeaders;
+import com.github.appreciated.vortex_crud.security.core.service.ApiKeyAuthentication;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
@@ -21,7 +23,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolderStrategy;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.AuthenticationFilter;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
 import static com.vaadin.flow.spring.security.VaadinSecurityConfigurer.vaadin;
 
@@ -47,25 +55,41 @@ public class SecurityConfig {
         );
     }
 
-    /** API clients send their credentials with every request, so no session of the UI can be used or created. */
+    /** API clients send their key with every request. Passwords and sessions of the UI are not accepted. */
     @Bean
     @Order(0)
     <ModelClass, FieldType, RepositoryType> SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
             VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService,
             ReflectionService<FieldType> reflectionService,
-            PasswordEncoder passwordEncoder) {
-        AuthenticationManager authenticationManager = credentials ->
-                new PasswordAuthentication<>(configService.configuration().identityAndAccessManagement(), reflectionService, passwordEncoder)
-                        .authenticateApiClient(credentials.getName(), String.valueOf(credentials.getCredentials()))
-                        .orElseThrow(() -> new BadCredentialsException("Unknown user or wrong password"));
+            SecurityContextHolderStrategy securityContext) {
+        AuthenticationEntryPoint keyRequired = (request, response, exception) -> {
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+        };
+        AuthenticationManager keyCheck = sent ->
+                new ApiKeyAuthentication<>(configService.configuration().identityAndAccessManagement(), reflectionService)
+                        .authenticate(String.valueOf(sent.getCredentials()))
+                        .orElseThrow(() -> new BadCredentialsException("Unknown or expired API key"));
+        var keyFilter = new AuthenticationFilter(keyCheck, SecurityConfig::sentKey);
+        // Vaadin replaces the default, which the filter would otherwise use
+        keyFilter.setSecurityContextHolderStrategy(securityContext);
+        keyFilter.setSuccessHandler((request, response, authentication) -> {
+        });
+        keyFilter.setFailureHandler(keyRequired::commence);
         return http.securityMatcher("/api/rest/**", "/api/graphql/**")
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-                .authenticationManager(authenticationManager)
-                .httpBasic(Customizer.withDefaults())
+                .addFilterBefore(keyFilter, AnonymousAuthenticationFilter.class)
+                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(keyRequired))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(CsrfConfigurer::disable)
                 .build();
+    }
+
+    private static Authentication sentKey(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)
+                ? new PreAuthenticatedAuthenticationToken("api-key", header.substring(7).trim()) : null;
     }
 
     @Bean
