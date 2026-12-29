@@ -12,6 +12,7 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Context object provided to route actions when they are executed.
@@ -74,6 +75,23 @@ public class RouteActionContext<FieldType, ModelClass> implements Serializable {
         return selectedEntities != null && !selectedEntities.isEmpty()
             ? selectedEntities.get(0)
             : null;
+    }
+
+    /**
+     * The first selected entity as its actual type. With JPA this is the only way to read it, because the configuration
+     * describes entities by their repository.
+     */
+    public <T> T selected(Class<T> type) {
+        return type.cast(getFirstSelectedEntity());
+    }
+
+    /**
+     * Changes the selected entity, saves it and refreshes the view.
+     */
+    public <T> void updateSelected(Class<T> type, Consumer<T> change) {
+        change.accept(selected(type));
+        dataStore.updateRecord(getFirstSelectedEntity());
+        refreshCallback.run();
     }
 
     /**

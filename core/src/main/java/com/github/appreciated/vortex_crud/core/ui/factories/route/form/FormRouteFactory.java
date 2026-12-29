@@ -167,6 +167,9 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 onBack,
                 titleComponent
         );
+        if (!creationMode) {
+            headerBar.renderRecordActions(routeRenderer, entity, context, () -> UI.getCurrent().getPage().reload());
+        }
         if (!isHeaderHidden) {
             layout.add(headerBar);
         }

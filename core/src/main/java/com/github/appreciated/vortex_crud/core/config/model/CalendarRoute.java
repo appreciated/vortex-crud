@@ -9,7 +9,6 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.item.CardFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.item.VortexCrudItemFactory;
-import com.github.appreciated.vortex_crud.core.ui.factories.menu.MenuActionComponentFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.calendar.CalendarFactory;
 import com.vaadin.flow.component.Component;
@@ -84,8 +83,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private FormRouteProvider<ModelClass, FieldType, RepositoryType> form;
 
-    private List<MenuActionComponentFactory<ModelClass, FieldType, RepositoryType>> menuActionFactories;
-
     private List<RouteAction<FieldType, ModelClass>> actions;
 
     private List<RouteFilter<FieldType>> filters;
@@ -113,7 +110,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
             List<String> writeRoles,
             List<String> readOnlyRoles,
             FormRoute<ModelClass, FieldType, RepositoryType> form,
-            List<MenuActionComponentFactory<ModelClass, FieldType, RepositoryType>> menuActionFactories,
             List<RouteAction<FieldType, ModelClass>> actions,
             @lombok.Singular List<RouteFilter<FieldType>> filters
     ) {
@@ -137,7 +133,6 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.iconFactory = iconFactory;
         this.writeRoles = writeRoles;
         this.readOnlyRoles = readOnlyRoles;
-        this.menuActionFactories = menuActionFactories;
         this.actions = actions;
         this.filters = filters;
 

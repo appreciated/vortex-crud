@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
@@ -70,6 +73,30 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         setAlignItems(CENTER);
         setMinHeight("53px");
         getStyle().set("box-sizing", "content-box");
+    }
+
+    /**
+     * Shows the actions of a form for the record that is open in it. They change data, so users without write access
+     * don't get them. Changes that aren't saved yet are not part of the record an action receives.
+     *
+     * @param refresh called by an action after it changed the record
+     */
+    public <FieldType, ModelClass, RepositoryType> void renderRecordActions(
+            RouteRenderer<ModelClass, FieldType, RepositoryType> form,
+            ModelClass entity,
+            VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+            Runnable refresh) {
+        if (!context.canWrite(form, entity)) {
+            return;
+        }
+        VortexCrudDataStore<FieldType, ModelClass> dataStore = form.dataStoreInstance();
+        renderActions(form.actions(), consumer -> consumer.accept(RouteActionContext.<FieldType, ModelClass>builder()
+                .dataStore(dataStore)
+                // The form writes its input into the entity right away, so an action has to load the stored record
+                .selectedEntities(List.of(isAttached() ? dataStore.getRecordById(context.reflectionService().getId(entity)) : entity))
+                .refreshCallback(refresh)
+                .viewComponent(this)
+                .build()));
     }
 
     /**

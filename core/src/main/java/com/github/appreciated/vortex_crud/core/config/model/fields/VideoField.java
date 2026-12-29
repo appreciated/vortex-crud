@@ -43,5 +43,4 @@ public class VideoField<ModelClass, FieldType, RepositoryType> implements Field<
 
     private boolean inlineEdit;
 
-    private FieldType filterField;
 }

@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.test.jooq.ui.one_to_many;
 
+import com.github.appreciated.vortex_crud.jooq.models.tables.records.OneToManyChildRecord;
+import com.vaadin.flow.component.button.Button;
+import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
@@ -59,6 +62,10 @@ public class JooqOneToManyVortexCrudConfiguration implements VortexCrudConfigura
 
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> childForm = JooqFormRoute.builder()
                 .titleField(ONE_TO_MANY_CHILD.NAME)
+                .actions(List.of(SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                        .componentFactory(() -> new Button("Rename"))
+                        .handler(context -> context.updateSelected(OneToManyChildRecord.class, child -> child.setName(child.getName() + " renamed")))
+                        .build()))
                 .fields(List.of(
                         JooqFormElement.of(ONE_TO_MANY_CHILD.NAME, "relations.labels.name").build()
                 ))

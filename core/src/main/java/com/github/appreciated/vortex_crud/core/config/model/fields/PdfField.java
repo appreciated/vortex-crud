@@ -43,5 +43,4 @@ public class PdfField<ModelClass, FieldType, RepositoryType> implements Field<Mo
 
     private boolean inlineEdit;
 
-    private FieldType filterField;
 }

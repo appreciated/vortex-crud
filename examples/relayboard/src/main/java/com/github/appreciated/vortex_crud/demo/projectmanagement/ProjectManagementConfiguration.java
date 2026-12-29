@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
+import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -7,7 +8,6 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationE
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
-import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
@@ -58,12 +58,16 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         this.transactions = transactions;
     }
 
-    private static void transitionTask(RouteActionContext<TableField<?, ?>, TableRecord<?>> context, String status) {
-        var selected = (TaskRecord) context.getFirstSelectedEntity();
-        var task = (TaskRecord) context.dataStore().getRecordById(selected.getId());
-        task.setStatus(status);
-        context.dataStore().updateRecord(task);
-        context.refreshCallback().run();
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, ButtonVariant variant) {
+        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .componentFactory(() -> {
+                    Button button = new Button();
+                    button.setText(button.getTranslation(label));
+                    button.addThemeVariants(variant);
+                    return button;
+                })
+                .handler(context -> context.updateSelected(TaskRecord.class, task -> task.setStatus(status)))
+                .build();
     }
 
     @Override
@@ -392,39 +396,9 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> taskForm = JooqFormRoute.builder()
                 .titleField(TASK.TITLE)
                 .actions(List.of(
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button button = new Button("Start Progress");
-                                    button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                                    return button;
-                                })
-                                .handler(context -> transitionTask(context, "in_progress"))
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> new Button("Review"))
-                                .handler(context -> transitionTask(context, "in_review"))
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button button = new Button("Done");
-                                    button.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
-                                    return button;
-                                })
-                                .handler(context -> transitionTask(context, "done"))
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> new Button("Go to Parent", LucideIcon.ARROW_UP.create()))
-                                .visible(false)
-                                .handler(context -> {
-                                    TableRecord<?> record = context.getFirstSelectedEntity();
-                                    Integer parentId = record.get(TASK.PARENT_TASK_ID);
-                                    if (parentId != null) {
-                                        context.viewComponent().getUI().ifPresent(ui ->
-                                                ui.navigate("tasks/" + parentId));
-                                    }
-                                })
-                                .build()
-                ))
+                        statusAction("in_progress", "route.tasks.actions.start", ButtonVariant.LUMO_PRIMARY),
+                        statusAction("in_review", "route.tasks.actions.review", ButtonVariant.LUMO_CONTRAST),
+                        statusAction("done", "route.tasks.actions.done", ButtonVariant.LUMO_SUCCESS)))
                 .fields(List.of(
                         JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
                         JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build(),

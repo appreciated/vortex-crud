@@ -43,5 +43,4 @@ public class ImageField<ModelClass, FieldType, RepositoryType> implements Field<
 
     private boolean inlineEdit;
 
-    private FieldType filterField;
 }

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import org.jooq.impl.DSL;
 import org.jooq.Condition;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -245,46 +246,9 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         var appointmentForm = JooqFormRoute.builder()
                 .titleField(APPOINTMENT.START_TIME)
                 .actions(List.of(
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button btn = new Button("Confirm", LucideIcon.CHECK.create());
-                                    btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                                    return btn;
-                                })
-                                .handler(ctx -> {
-                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
-                                    record.set((TableField) APPOINTMENT.STATUS, "CONFIRMED");
-                                    ctx.dataStore().updateRecord(record);
-                                    ctx.refreshCallback().run();
-                                })
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button btn = new Button("Complete", LucideIcon.CIRCLE_CHECK.create());
-                                    btn.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
-                                    return btn;
-                                })
-                                .handler(ctx -> {
-                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
-                                    record.set((TableField) APPOINTMENT.STATUS, "COMPLETED");
-                                    ctx.dataStore().updateRecord(record);
-                                    ctx.refreshCallback().run();
-                                })
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button btn = new Button("Cancel", LucideIcon.CIRCLE_X.create());
-                                    btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-                                    return btn;
-                                })
-                                .handler(ctx -> {
-                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
-                                    record.set((TableField) APPOINTMENT.STATUS, "CANCELLED");
-                                    ctx.dataStore().updateRecord(record);
-                                    ctx.refreshCallback().run();
-                                })
-                                .build()
-                ))
+                        statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK, ButtonVariant.LUMO_PRIMARY),
+                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
+                        statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X, ButtonVariant.LUMO_ERROR)))
                 .fields(List.of(
                         JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
                         JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
@@ -624,5 +588,17 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);
+    }
+
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, LucideIcon icon, ButtonVariant variant) {
+        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .componentFactory(() -> {
+                    Button button = new Button(icon.create());
+                    button.setText(button.getTranslation(label));
+                    button.addThemeVariants(variant);
+                    return button;
+                })
+                .handler(context -> context.updateSelected(AppointmentRecord.class, appointment -> appointment.setStatus(status)))
+                .build();
     }
 }

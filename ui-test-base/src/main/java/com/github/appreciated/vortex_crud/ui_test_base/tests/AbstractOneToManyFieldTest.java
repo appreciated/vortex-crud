@@ -74,6 +74,7 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         page.getByText("Child A1").click();
         page.locator("vaadin-dialog").getByText("Cancel").waitFor();
         assertEquals(true, page.locator("vaadin-dialog vaadin-text-field").evaluate("field => field.readonly"));
+        assertEquals(0, button("Rename").count());
         assertEquals(0, button("Save").count());
     }
 
@@ -89,6 +90,20 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         navigateTo("read-only-element-test/1");
         button("Save").waitFor();
         assertEquals(true, page.locator("vaadin-text-field").evaluate("field => field.readonly"));
+    }
+
+    @Test
+    void actionsOfAFormChangeTheOpenRecord() {
+        navigateTo("many-to-one-test/1");
+        page.locator("vaadin-text-field input").fill("Not saved");
+        button("Rename").click();
+        page.getByText("Child A1 renamed").first().waitFor();
+
+        navigateTo(getPath() + "/1");
+        page.getByText("Child A2").click();
+        page.locator("vaadin-dialog").getByText("Rename").click();
+        page.locator("vaadin-virtual-list").getByText("Child A2 renamed").waitFor();
+        assertEquals(0, page.locator("vaadin-dialog[opened]").count());
     }
 
     private Locator button(String text) {

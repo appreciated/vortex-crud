@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.one_to_many;
 
+import com.vaadin.flow.component.button.Button;
+import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
@@ -62,6 +64,10 @@ public class JpaOneToManyVortexCrudConfiguration implements VortexCrudConfigurat
 
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> childForm = JpaFormRoute.builder()
                 .titleField("name")
+                .actions(List.of(SingleEntityRouteAction.<String, JpaRepository<?, ?>>builder()
+                        .componentFactory(() -> new Button("Rename"))
+                        .handler(context -> context.updateSelected(JpaOneToManyChildEntity.class, child -> child.setName(child.getName() + " renamed")))
+                        .build()))
                 .fields(List.of(JpaFormElement.builder("name", "relations.labels.name").build()))
                 .build();
 

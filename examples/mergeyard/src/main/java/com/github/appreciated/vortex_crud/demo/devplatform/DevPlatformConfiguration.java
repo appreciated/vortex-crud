@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import java.util.function.Consumer;
+import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import org.jooq.UpdatableRecord;
@@ -853,37 +855,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         var pipelineForm = JooqFormRoute.builder()
                 .titleField(PIPELINE.NAME)
                 .actions(List.of(
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button btn = new Button("Run Pipeline", LucideIcon.PLAY.create());
-                                    btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                                    return btn;
-                                })
-                                .handler(ctx -> {
-                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
-                                    Integer id = record.get(PIPELINE.ID);
-                                    if (id != null) {
-                                        pipelineExecutionService.executePipeline(id);
-                                        ctx.refreshCallback().run();
-                                    }
-                                })
-                                .build(),
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> {
-                                    Button btn = new Button("Cancel", LucideIcon.SQUARE.create());
-                                    btn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-                                    return btn;
-                                })
-                                .handler(ctx -> {
-                                    TableRecord<?> record = ctx.getFirstSelectedEntity();
-                                    Integer id = record.get(PIPELINE.ID);
-                                    if (id != null) {
-                                        pipelineExecutionService.cancelPipeline(id);
-                                        ctx.refreshCallback().run();
-                                    }
-                                })
-                                .build()
-                ))
+                        pipelineAction("route.pipelines.actions.run", LucideIcon.PLAY, ButtonVariant.LUMO_PRIMARY, pipelineExecutionService::executePipeline),
+                        pipelineAction("route.pipelines.actions.cancel", LucideIcon.SQUARE, ButtonVariant.LUMO_ERROR, pipelineExecutionService::cancelPipeline)))
                 .fields(List.of(
                         JooqFormElement.of(PIPELINE.REPOSITORY_ID, "route.pipelines.labels.repository").build(),
                         JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
@@ -1588,5 +1561,20 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         if (record.getCreatedAt() == null) {
             record.setCreatedAt(java.time.LocalDateTime.now());
         }
+    }
+
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> pipelineAction(String label, LucideIcon icon, ButtonVariant variant, Consumer<Integer> action) {
+        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .componentFactory(() -> {
+                    Button button = new Button(icon.create());
+                    button.setText(button.getTranslation(label));
+                    button.addThemeVariants(variant);
+                    return button;
+                })
+                .handler(context -> {
+                    action.accept(context.getFirstSelectedEntity().get(PIPELINE.ID));
+                    context.refreshCallback().run();
+                })
+                .build();
     }
 }

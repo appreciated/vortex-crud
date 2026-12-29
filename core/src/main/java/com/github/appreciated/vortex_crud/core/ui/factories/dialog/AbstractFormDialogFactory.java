@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
+import com.vaadin.flow.component.html.Span;
+import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -97,6 +99,14 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
                 context.canWrite(formRouteRenderer, recordById));
 
+        if (!dataStoreUtil.isNew(recordById) && formRouteRenderer.actions() != null) {
+            var actions = new RouteHeaderBarWithSaveDeleteBack(false, false, null, null, null, null, new Span());
+            actions.renderRecordActions(formRouteRenderer, recordById, context, () -> {
+                dialog.close();
+                storeListener.onStore();
+            });
+            dialog.add(actions);
+        }
         dialog.add(formContent);
         return dialog;
     }

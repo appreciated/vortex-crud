@@ -43,5 +43,4 @@ public class FileField<ModelClass, FieldType, RepositoryType> implements Field<M
 
     private boolean inlineEdit;
 
-    private FieldType filterField;
 }

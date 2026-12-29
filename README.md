@@ -150,7 +150,7 @@ Standard form view for creating and editing entities.
 A flexible action system to add interactivity to views:
 
 - **GlobalRouteAction**: Buttons placed at the top of a view (e.g., "Add New", "Export").
-- **SingleEntityRouteAction**: Actions for the entity that is open in a form (e.g., "Start Progress").
+- **SingleEntityRouteAction**: Actions for the record that is open in a form, on its page or in a dialog (e.g., "Start Progress"). Only users who may change the record see them. An action receives the stored record, without changes that aren't saved yet. `context.updateSelected(TaskRecord.class, task -> task.setStatus("done"))` changes it, saves it and refreshes the view.
 - **MultiEntityRouteAction**: Bulk actions for selected groups of items. The built-in list routes don't support selection yet, so these actions stay disabled there (see [Bulk Operations](#bulk-operations--multi-select-actions)).
 
 ## <a name="ui-components">UI Components & Factories</a>
