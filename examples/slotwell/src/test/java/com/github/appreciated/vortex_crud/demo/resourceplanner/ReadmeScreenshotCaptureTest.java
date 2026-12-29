@@ -27,6 +27,13 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureStaffPages() {
+        capture("booking-links", "screenshot-slotwell-booking-links.png", "vaadin-button:has-text('Copy link')", true);
+        capture("persons/1", "screenshot-slotwell-person.png", "h4:has-text('Services')", true);
+        capture("email-templates/1", "screenshot-slotwell-email-template.png", "vaadin-button:has-text('Save')", true, page -> page.waitForTimeout(1500));
+    }
+
+    @Test
     void captureLoadDashboard() {
         capture("load", "screenshot-slotwell-dashboard.png", "demo-vega-chart svg.marks", true);
     }

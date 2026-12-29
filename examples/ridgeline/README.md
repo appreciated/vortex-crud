@@ -22,7 +22,19 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup**, which also tells the shopper by email, and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
 7. Under **Products**, staff create products, change prices and keep the options with their stock. A product appears in the shop once **Show in the shop** is set and it has an option. **Low stock** lists the options of which three or fewer are left; open one to enter a delivery. Products and options that were ordered can't be deleted, but products can be taken out of the shop.
 
+![Product page with its options, price and stock](../../img/screenshot-ridgeline-product.png)
+
 ![Checkout review with its steps and the order summary](../../img/screenshot-ridgeline-checkout.png)
+
+Staff drag orders through the statuses on a Kanban board:
+
+![Staff board with an order to prepare](../../img/screenshot-ridgeline-staff.png)
+
+They edit a product with its photo, options and stock in one form:
+
+![Product form with photos, options and stock](../../img/screenshot-ridgeline-products.png)
+
+![Options of which three or fewer are left](../../img/screenshot-ridgeline-low-stock.png)
 
 ## Emails
 

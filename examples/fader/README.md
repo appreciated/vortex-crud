@@ -20,6 +20,8 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 
 ![Artist page with release and track actions](../../img/screenshot-fader-artist.png)
 
+![Playlist with buttons to play, shuffle, rename and reorder](../../img/screenshot-fader-playlist.png)
+
 ## How it works
 
 - `PageRoute` composes the discover sections. The library uses query parameters for shareable catalog views.

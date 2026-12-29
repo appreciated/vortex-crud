@@ -21,6 +21,16 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureCollaboration() {
+        capture("repositories/1/pull-requests", "screenshot-mergeyard-pull-request.png", "vaadin-grid-cell-content:has-text('Greet people by name')", true, page -> {
+            page.locator("vaadin-grid-cell-content:has-text('Greet people by name')").click();
+            page.waitForSelector("vaadin-button:has-text('Merge pull request')");
+        });
+        capture("repositories/1/issues/2", "screenshot-mergeyard-issue.png", "h4:has-text('Comments')", true);
+        capture("pipelines/1", "screenshot-mergeyard-pipeline.png", "vaadin-button:has-text('Run pipeline')", true);
+    }
+
+    @Test
     void captureDashboard() {
         capture("dashboard", "screenshot-mergeyard-dashboard.png", "demo-vega-chart svg.marks", true);
     }

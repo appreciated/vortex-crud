@@ -14,6 +14,14 @@ The main menu contains Dashboard, Repositories, My Issues, My Pull Requests, Org
 
 ![Repository overview and repository tools](../../img/screenshot-dev-repository.png)
 
+An issue keeps its comments, labels and custom fields in one form.
+
+![Issue with comments, labels and a custom field](../../img/screenshot-mergeyard-issue.png)
+
+A pipeline runs the steps of its YAML definition and lists the jobs.
+
+![Pipeline with its definition and jobs](../../img/screenshot-mergeyard-pipeline.png)
+
 ## Features
 
 - **Repositories**: Code repository management with visibility controls. A new repository gets an empty Git repository. With `devplatform.ssh.enabled=true` its page shows the address to clone from
@@ -88,6 +96,8 @@ If you started an older version of this Keycloak before, recreate its container 
 ## Review and merge a pull request
 
 Open [the pull requests of repository 1](http://localhost:8082/repositories/1/pull-requests) and choose **Greet people by name**. The page compares the branches, and you can comment, approve or request changes.
+
+![Pull request with changed lines, review buttons and merge button](../../img/screenshot-mergeyard-pull-request.png)
 
 - Only people who can push to the repository can review and merge, and nobody can review their own pull request.
 - Drafts, conflicts and requested changes block the merge. The same reviewer has to approve before a merge is possible again.

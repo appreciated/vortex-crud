@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import java.util.Map;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.microsoft.playwright.*;
@@ -20,6 +21,11 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 @EnabledIfSystemProperty(named = "captureScreenshots", matches = "true")
 class ReadmeScreenshotCaptureTest {
     @LocalServerPort int port;
+
+    private static void capture(Page page, String name) {
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("../../img/screenshot-ridgeline-" + name + ".png")));
+    }
 
     @Test
     void captureAndPlaceAnOrder() {
@@ -55,6 +61,20 @@ class ReadmeScreenshotCaptureTest {
             page.screenshot(new Page.ScreenshotOptions().setPath(images.resolve("screenshot-ridgeline-checkout.png")));
             page.getByText("Place demo order", new Page.GetByTextOptions().setExact(true)).click();
             assertThat(page.locator(".receipt h2")).hasText("Order placed");
+
+            page.navigate("http://localhost:" + port + "/product?id=3");
+            page.waitForSelector("vaadin-button:has-text('Add to cart')");
+            capture(page, "product");
+            page.navigate("http://localhost:" + port + "/login");
+            page.locator("input[name=username]").fill("max@mustermann.de");
+            page.locator("input[name=password]").fill("password");
+            page.locator("input[name=password]").press("Enter");
+            page.waitForURL(address -> !address.contains("login"));
+            for (var staffPage : Map.of("staff", "Robin Hill", "products/1", "Options and stock", "low-stock", "Meadow 2P Tent").entrySet()) {
+                page.navigate("http://localhost:" + port + "/" + staffPage.getKey());
+                page.getByText(staffPage.getValue()).first().waitFor();
+                capture(page, staffPage.getKey().replace("/1", ""));
+            }
         }
     }
 }

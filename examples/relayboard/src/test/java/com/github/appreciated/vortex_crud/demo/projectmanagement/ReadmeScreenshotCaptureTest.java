@@ -36,6 +36,11 @@ class ReadmeScreenshotCaptureTest {
         Map<String, String> routesToFiles = new LinkedHashMap<>();
         routesToFiles.put("shopper-journey", "screenshot-story-map-view.png");
         routesToFiles.put("task-tree", "screenshot-tree-grid-view.png");
+        routesToFiles.put("my-tasks", "screenshot-relayboard-tasks.png");
+        routesToFiles.put("my-tasks/3", "screenshot-relayboard-task.png");
+        routesToFiles.put("projects/2", "screenshot-relayboard-project.png");
+        routesToFiles.put("workflow", "screenshot-relayboard-workflow.png");
+        routesToFiles.put("custom-fields", "screenshot-relayboard-custom-fields.png");
 
         try (Playwright playwright = Playwright.create();
              Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {

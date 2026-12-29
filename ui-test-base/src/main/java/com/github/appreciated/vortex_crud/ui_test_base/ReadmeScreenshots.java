@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.ui_test_base;
 
+import java.util.function.Consumer;
 import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.LoadState;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -12,6 +13,11 @@ public abstract class ReadmeScreenshots {
     private int port;
 
     protected void capture(String route, String file, String readySelector, boolean staff) {
+        capture(route, file, readySelector, staff, page -> {});
+    }
+
+    /** @param prepare what to do on the page before the picture is taken */
+    protected void capture(String route, String file, String readySelector, boolean staff, Consumer<Page> prepare) {
         Path imgDir = Path.of("").toAbsolutePath().getParent().getParent().resolve("img");
         try (Playwright playwright = Playwright.create();
              Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {
@@ -33,6 +39,7 @@ public abstract class ReadmeScreenshots {
             }
             page.navigate(base + route);
             page.waitForSelector(readySelector);
+            prepare.accept(page);
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve(file)));
         }

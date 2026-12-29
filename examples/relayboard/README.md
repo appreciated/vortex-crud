@@ -10,7 +10,19 @@ Open [Story Map](http://localhost:8081/shopper-journey) to follow a shopper from
 
 ![Task hierarchy in the project management demo](../../img/screenshot-tree-grid-view.png)
 
+**My Tasks** shows your tasks as a Kanban board. A task holds its subtasks, times and comments, and has buttons to start it, send it to review and finish it.
+
+![Kanban board with the tasks of the signed-in user](../../img/screenshot-relayboard-tasks.png)
+
+![Task form with subtasks and time tracking](../../img/screenshot-relayboard-task.png)
+
+A project leads to its own tasks, story map, task hierarchy, sprints and milestones.
+
+![Project page with links to everything that belongs to it](../../img/screenshot-relayboard-project.png)
+
 Use **Workflow** to edit the allowed task transitions while the app runs. Each row has a source and target status, an optional **Require an assignee** check, and an optional **Notify the assignee** action. Task forms, action buttons, and Kanban moves use the same policy on save. A successful transition and its notification commit together.
+
+![Editable list of the allowed task transitions](../../img/screenshot-relayboard-workflow.png)
 
 ## Features
 
@@ -36,6 +48,8 @@ Uses the core `DynamicFieldsConfiguration` feature (see `core/.../config/model/D
   and bound with its actual Java value type (`String`, `Double`, `LocalDate`, `Boolean`, `Set<String>`)
 - Supported types: text, textarea, number, date, select, multiselect, checkbox
 - Definitions are manageable at runtime via the `custom-fields` route — no migration or redeploy needed
+
+![List of custom fields for projects, tasks and milestones](../../img/screenshot-relayboard-custom-fields.png)
 
 Configured in `ProjectManagementConfiguration` via `JooqFormRoute.builder()...dynamicFields(...)`.
 

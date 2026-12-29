@@ -733,7 +733,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .writeRoles(List.of("admin", "owner"))
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(projectConfig)
-                        .viewFactory(record -> new com.vaadin.flow.component.html.Div())
+                        .viewFactory(record -> new ProjectView((ProjectRecord) record))
                         .title("route.projects.title")
                         .routes(Map.of(
                                 "tasks", projectTasksRoute,
