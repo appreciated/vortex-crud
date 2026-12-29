@@ -21,17 +21,21 @@ public class OwnDatabase implements ApplicationContextInitializer<ConfigurableAp
     public void initialize(ConfigurableApplicationContext context) {
         ConfigurableEnvironment environment = context.getEnvironment();
         String url = environment.getRequiredProperty("spring.datasource.url");
-        JdbcTemplate server = new JdbcTemplate(new DriverManagerDataSource(url.substring(0, url.lastIndexOf('/')) + "/postgres",
+        JdbcTemplate server = new JdbcTemplate(new DriverManagerDataSource(urlOf(url, "postgres"),
                 environment.getProperty("spring.datasource.username"), environment.getProperty("spring.datasource.password")));
 
         String name = "test_" + UUID.randomUUID().toString().replace("-", "");
         server.execute("CREATE DATABASE " + name);
         environment.getPropertySources().addFirst(new MapPropertySource("ownDatabase",
-                Map.of("spring.datasource.url", url.substring(0, url.lastIndexOf('/') + 1) + name)));
+                Map.of("spring.datasource.url", urlOf(url, name))));
         // Many tests run at the same time, and the server has 100 connections
         environment.getPropertySources().addLast(new MapPropertySource("ownDatabaseDefaults",
                 Map.of("spring.datasource.hikari.maximum-pool-size", 3)));
         context.addApplicationListener((ApplicationListener<ContextClosedEvent>) event ->
                 server.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)"));
+    }
+
+    private static String urlOf(String url, String database) {
+        return url.replaceFirst("/[^/?]*(\\?.*)?$", "/" + database + "$1");
     }
 }
