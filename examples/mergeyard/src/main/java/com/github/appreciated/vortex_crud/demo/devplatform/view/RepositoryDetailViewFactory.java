@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.demo.devplatform.view;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewFactory;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryStarRecord;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import com.vaadin.flow.component.Component;
 import org.jooq.DSLContext;
@@ -13,8 +15,15 @@ public class RepositoryDetailViewFactory implements CustomViewFactory<TableRecor
     private final DSLContext dsl;
     private final GitService gitService;
     private final CurrentUser currentUser;
+    private final JooqDataStore<RepositoryRecord> repositories;
+    private final JooqDataStore<RepositoryStarRecord> stars;
+    private final String cloneAddress;
 
-    public RepositoryDetailViewFactory(DSLContext dsl, GitService gitService, CurrentUser currentUser) {
+    public RepositoryDetailViewFactory(DSLContext dsl, GitService gitService, CurrentUser currentUser,
+                                       JooqDataStore<RepositoryRecord> repositories, JooqDataStore<RepositoryStarRecord> stars, String cloneAddress) {
+        this.repositories = repositories;
+        this.stars = stars;
+        this.cloneAddress = cloneAddress;
         this.currentUser = currentUser;
         this.dsl = dsl;
         this.gitService = gitService;
@@ -22,6 +31,6 @@ public class RepositoryDetailViewFactory implements CustomViewFactory<TableRecor
 
     @Override
     public Component create(TableRecord<?> record) {
-        return new RepositoryDetailView((RepositoryRecord) record, dsl, gitService, currentUser.id());
+        return new RepositoryDetailView((RepositoryRecord) record, dsl, gitService, currentUser.id(), repositories, stars, cloneAddress);
     }
 }

@@ -39,6 +39,27 @@ final class CheckoutService {
         }
     }
 
+    /** Payments are mocked. The demo never asks for real card data. */
+    enum Payment {
+        TEST_CARD("Test card ending in 4242"),
+        DECLINED_TEST_CARD("Test card that is declined"),
+        AT_PICKUP("Pay at pickup");
+
+        private final String label;
+
+        Payment(String label) { this.label = label; }
+
+        String label() { return label; }
+    }
+
+    record Contact(String name, String email) {
+        boolean valid() {
+            return !name.isBlank() && email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+        }
+    }
+
+    record OrderDetails(PickupLocation pickup, String window, Contact contact, Payment payment) {}
+
     record ReviewedItem(int cartLineId, int skuId, int productId, String name, String color,
                         String variant, int priceCents, int quantity) {
         int subtotal() { return Math.multiplyExact(priceCents, quantity); }
@@ -57,10 +78,15 @@ final class CheckoutService {
 
     record ReceiptItem(int skuId, String name, String option, int priceCents, int quantity) {}
 
-    record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, List<ReceiptItem> items) {}
+    record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, String customer, Payment payment,
+                   boolean cancelled, List<ReceiptItem> items) {}
 
     static final class CartChanged extends RuntimeException {
         CartChanged(String message) { super(message); }
+    }
+
+    static final class PaymentDeclined extends RuntimeException {
+        PaymentDeclined() { super("The payment was declined. Go back and choose another payment method."); }
     }
 
     private record LoadedCart(List<CartItem> items, Map<Integer, SkuRecord> variants) {}
@@ -112,9 +138,14 @@ final class CheckoutService {
         });
     }
 
-    int placeOrder(String shopperId, Review review, PickupLocation pickup, String window) {
+    int placeOrder(String shopperId, Review review, OrderDetails details) {
+        var pickup = details.pickup();
+        var window = details.window();
         if (pickup.requiresWindow() && (window == null || !PICKUP_WINDOWS.contains(window))) {
             throw new IllegalArgumentException("Choose a pickup window.");
+        }
+        if (!details.contact().valid()) {
+            throw new IllegalArgumentException("Enter a name and a valid email address.");
         }
         return transactions.execute(() -> {
             var purchases = db.purchases.dataStoreInstance();
@@ -134,14 +165,45 @@ final class CheckoutService {
             order.setPlacedAt(LocalDate.now());
             order.setPickup(pickup.description(window));
             order.setTotalCents(review.total());
+            order.setCustomerName(details.contact().name().strip());
+            order.setCustomerEmail(details.contact().email().strip());
+            order.setPayment(details.payment().name());
+            order.setCancelled(false);
             purchases.insertRecord(order);
             for (var line : review.items()) {
                 reserve(current.variants().get(line.skuId()), line);
                 insertReceiptLine(order.getId(), line);
                 db.cart.dataStoreInstance().deleteRecordById(line.cartLineId());
             }
+            // Last, so that nothing is charged for an order that fails, and a declined payment releases the stock
+            charge(details.payment());
             return order.getId();
         });
+    }
+
+    void cancelOrder(String shopperId, int orderId) {
+        transactions.executeWithoutResult(() -> {
+            var purchases = db.purchases.dataStoreInstance();
+            var order = purchases.getRecordById(orderId);
+            if (order == null || !shopperId.equals(order.getShopper())) return;
+            order.setCancelled(true);
+            if (!purchases.updateRecordByIdIfUnchanged(order, PURCHASE.CANCELLED, false)) return;
+
+            var variants = db.variants.dataStoreInstance();
+            for (var line : db.lines.dataStoreInstance().getRecordsFromTableWhereColumnEquals(
+                    PURCHASE_LINE.PURCHASE_ID, orderId, 0, Integer.MAX_VALUE)) {
+                var sku = variants.getRecordById(line.getSkuId());
+                int stock = sku.getStock();
+                sku.setStock(stock + line.getQuantity());
+                if (!variants.updateRecordByIdIfUnchanged(sku, SKU.STOCK, stock)) {
+                    throw new CartChanged("The order could not be cancelled. Try again.");
+                }
+            }
+        });
+    }
+
+    private static void charge(Payment payment) {
+        if (payment == Payment.DECLINED_TEST_CARD) throw new PaymentDeclined();
     }
 
     List<Receipt> receipts(String shopperId) {
@@ -156,7 +218,8 @@ final class CheckoutService {
                         item -> new ReceiptItem(item.getSkuId(), item.getName(), item.getVariant(),
                                 item.getPriceCents(), item.getQuantity()), Collectors.toUnmodifiableList())));
         return orders.stream().map(order -> new Receipt(order.getId(), order.getPlacedAt(), order.getPickup(),
-                order.getTotalCents(), items.getOrDefault(order.getId(), List.of()))).toList();
+                order.getTotalCents(), order.getCustomerName(), Payment.valueOf(order.getPayment()),
+                order.getCancelled(), items.getOrDefault(order.getId(), List.of()))).toList();
     }
 
     static int totalOf(List<ReviewedItem> items) {

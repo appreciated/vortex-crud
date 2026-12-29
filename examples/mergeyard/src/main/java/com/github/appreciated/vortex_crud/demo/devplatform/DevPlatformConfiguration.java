@@ -45,6 +45,7 @@ import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.data.validator.RegexpValidator;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
@@ -72,6 +73,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     private final VortexCrudTransactions transactions;
     private final CurrentUser currentUser;
     private final boolean keycloakLogin;
+    private final String cloneAddress;
     private final boolean s3Enabled;
     private final String s3Endpoint;
     private final String s3Region;
@@ -98,6 +100,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         this.transactions = transactions;
         this.currentUser = currentUser;
         this.keycloakLogin = environment.matchesProfiles("keycloak");
+        this.cloneAddress = environment.getProperty("devplatform.ssh.enabled", Boolean.class, false)
+                ? "ssh://git@localhost:" + environment.getProperty("devplatform.ssh.port", "2222") + "/" : null;
         this.s3Enabled = s3Enabled;
         this.s3Endpoint = s3Endpoint;
         this.s3Region = s3Region;
@@ -128,7 +132,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         JooqDataStore<RepositoryRecord> repositoryStore = new JooqDataStore<>(REPOSITORY.getRecordType(), dsl,
-                DataStoreHooks.<RepositoryRecord>builder().beforeCreate(this::completeNewRepository).build(), RepositoryAccess::visibleRepositories);
+                DataStoreHooks.<RepositoryRecord>builder().beforeCreate(this::completeNewRepository)
+                .afterCreate(repository -> gitService.initBareRepository(repository.getSlug(), repository.getDefaultBranch())).build(), RepositoryAccess::visibleRepositories);
         JooqDataStore<RepositoryStarRecord> repositoryStarStore = new JooqDataStore<>(REPOSITORY_STAR.getRecordType(), dsl);
         JooqDataStore<WikiPageRecord> wikiPageStore = visible(WIKI_PAGE.getRecordType(), () -> inVisibleRepository(WIKI_PAGE.REPOSITORY_ID));
         JooqDataStore<GitCommitRecord> gitCommitStore = visible(GIT_COMMIT.getRecordType(), () -> inVisibleRepository(GIT_COMMIT.REPOSITORY_ID));
@@ -171,6 +176,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         DataStoreHooks<PullRequestRecord> prHooks = DataStoreHooks.<PullRequestRecord>builder()
+                .beforeCreate(this::completeNewPullRequest)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(PULL_REQUEST.TITLE);
@@ -212,11 +218,15 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .transition(IssueState.IN_PROGRESS, IssueState.CLOSED)
                         .transition(IssueState.CLOSED, IssueState.OPEN)
                         .build(), transactions);
-        JooqDataStore<PullRequestRecord> pullRequestStore = new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks, () -> inVisibleRepository(PULL_REQUEST.REPOSITORY_ID));
+        var pullRequestStore = JooqWorkflowDataStore.of(new JooqDataStore<>(PULL_REQUEST.getRecordType(), dsl, prHooks, () -> inVisibleRepository(PULL_REQUEST.REPOSITORY_ID)), PULL_REQUEST.STATE,
+                StateWorkflow.<PullRequestState, PullRequestRecord>builder()
+                        .transition(PullRequestState.OPEN, PullRequestState.MERGED)
+                        .transition(PullRequestState.OPEN, PullRequestState.CLOSED)
+                        .transition(PullRequestState.CLOSED, PullRequestState.OPEN)
+                        .build(), transactions);
         JooqDataStore<OrganizationRecord> organizationStore = new JooqDataStore<>(ORGANIZATION.getRecordType(), dsl);
         JooqDataStore<MilestoneRecord> milestoneStore = visible(MILESTONE.getRecordType(), () -> inVisibleRepository(MILESTONE.REPOSITORY_ID));
         JooqDataStore<LabelRecord> labelStore = visible(LABEL.getRecordType(), () -> inVisibleRepository(LABEL.REPOSITORY_ID));
-        JooqDataStore<CommentRecord> commentStore = visible(COMMENT.getRecordType(), RepositoryAccess::visibleComments);
         JooqDataStore<IssueLabelRecord> issueLabelStore = visible(ISSUE_LABEL.getRecordType(), () -> inVisibleRepository(ISSUE_LABEL.ISSUE_ID, ISSUE.ID, ISSUE.REPOSITORY_ID));
         JooqDataStore<PullRequestLabelRecord> pullRequestLabelStore = visible(PULL_REQUEST_LABEL.getRecordType(), () -> inVisibleRepository(PULL_REQUEST_LABEL.PULL_REQUEST_ID, PULL_REQUEST.ID, PULL_REQUEST.REPOSITORY_ID));
         JooqDataStore<OrganizationMemberRecord> organizationMemberStore = new JooqDataStore<>(ORGANIZATION_MEMBER.getRecordType(), dsl);
@@ -415,7 +425,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.ofEntries(
                         Map.entry(REPOSITORY.ID, JooqNumericIdField.builder().build()),
                         Map.entry(REPOSITORY.NAME, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
-                        Map.entry(REPOSITORY.SLUG, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100))).build()),
+                        Map.entry(REPOSITORY.SLUG, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 100 characters", 0, 100),
+                                new RegexpValidator("Only lower case letters, digits, dots, dashes and underscores", "[a-z0-9][a-z0-9._-]*"))).build()),
                         Map.entry(REPOSITORY.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(new StringLengthValidator("Maximum 2000 characters", 0, 2000))).build()),
                         Map.entry(REPOSITORY.OWNER_ID, JooqReferenceField.builder().dataStore(usersStore).field(REPOSITORY.OWNER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(REPOSITORY.ORGANIZATION_ID, JooqReferenceField.builder().dataStore(organizationStore).field(REPOSITORY.ORGANIZATION_ID).searchField(ORGANIZATION.NAME).children(List.of(ORGANIZATION.NAME)).build()),
@@ -541,17 +552,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(RELEASE.CREATED_AT, JooqDateTimePickerField.builder().build())))
                 .build();
 
-        var commentConfig = JooqDataStoreConfig.of(COMMENT)
-                .dataStoreInstance(commentStore)
-                .fields(Map.of(
-                        COMMENT.ID, JooqNumericIdField.builder().build(),
-                        COMMENT.ENTITY_TYPE, JooqTextField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 20 characters", 0, 20))).build(),
-                        COMMENT.ENTITY_ID, JooqIntegerField.builder().required(true).build(),
-                        COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
-                        COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 5000 characters", 0, 5000))).build(),
-                        COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        COMMENT.UPDATED_AT, JooqDateTimePickerField.builder().build()))
-                .build();
+        var issueCommentConfig = commentConfig("issue", usersStore);
+        var pullRequestCommentConfig = commentConfig("pull_request", usersStore);
 
         var issueLabelConfig = JooqDataStoreConfig.of(ISSUE_LABEL)
                 .dataStoreInstance(issueLabelStore)
@@ -583,12 +585,27 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .titleField(ISSUE.TITLE)
                 .fields(List.of(
                         JooqFormElement.of(ISSUE.TITLE, "route.issues.labels.title").build(),
+                        JooqFormElement.of(ISSUE.REPOSITORY_ID, "route.issues.labels.repository").build(),
                         JooqFormElement.of(ISSUE.DESCRIPTION, "route.issues.labels.description").build(),
                         JooqFormElement.of(ISSUE.STATE, "route.issues.labels.state").build(),
                         JooqFormElement.of(ISSUE.ISSUE_TYPE, "route.issues.labels.type").build(),
                         JooqFormElement.of(ISSUE.PRIORITY, "route.issues.labels.priority").build(),
                         JooqFormElement.of(ISSUE.ASSIGNEE_ID, "route.issues.labels.assignee").build(),
                         JooqFormElement.of(ISSUE.MILESTONE_ID, "route.issues.labels.milestone").build(),
+                        JooqCollection.builder()
+                                .label("route.issues.labels.comments")
+                                .field(COMMENT.CONTENT)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(issueCommentConfig)
+                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
+                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
+                                .emptyMessage("comments.empty-message")
+                                .form(JooqFormRoute.builder()
+                                        .titleField(COMMENT.CONTENT)
+                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
+                                        .build())
+                                .build(),
                         JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.issues.labels.labels")
@@ -612,12 +629,27 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .titleField(PULL_REQUEST.TITLE)
                 .fields(List.of(
                         JooqFormElement.of(PULL_REQUEST.TITLE, "route.pull-requests.labels.title").build(),
+                        JooqFormElement.of(PULL_REQUEST.REPOSITORY_ID, "route.pull-requests.labels.repository").build(),
                         JooqFormElement.of(PULL_REQUEST.DESCRIPTION, "route.pull-requests.labels.description").build(),
                         JooqFormElement.of(PULL_REQUEST.STATE, "route.pull-requests.labels.state").build(),
                         JooqFormElement.of(PULL_REQUEST.SOURCE_BRANCH, "route.pull-requests.labels.source_branch").build(),
                         JooqFormElement.of(PULL_REQUEST.TARGET_BRANCH, "route.pull-requests.labels.target_branch").build(),
                         JooqFormElement.of(PULL_REQUEST.ASSIGNEE_ID, "route.pull-requests.labels.assignee").build(),
                         JooqFormElement.of(PULL_REQUEST.IS_DRAFT, "route.pull-requests.labels.is_draft").build(),
+                        JooqCollection.builder()
+                                .label("route.pull-requests.labels.comments")
+                                .field(COMMENT.CONTENT)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(pullRequestCommentConfig)
+                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
+                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
+                                .emptyMessage("comments.empty-message")
+                                .form(JooqFormRoute.builder()
+                                        .titleField(COMMENT.CONTENT)
+                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
+                                        .build())
+                                .build(),
                         JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.pull-requests.labels.labels")
@@ -1071,7 +1103,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .writeRoles(List.of("admin", "write")) // Repo permission values
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(repositoryConfig)
-                        .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser))
+                        .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser, repositoryStore, repositoryStarStore, cloneAddress))
                         .title("route.repositories.title")
                         .routes(Map.of(
                                 "issues", repositoryIssuesRoute,
@@ -1082,38 +1114,8 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 "secrets", repositorySecretsRoute,
                                 "labels", repositoryLabelsRoute,
                                 "edit", repositoryForm))
+                        .form(repositoryForm.withWriteRoles(List.of("admin", "developer")))
                         .build())
-                .actions(Collections.singletonList(
-                        SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                                .componentFactory(() -> new Button(LucideIcon.STAR.create()))
-                                .handler(context -> {
-                                    TableRecord<?> repo = context.getFirstSelectedEntity();
-                                    Integer userId = currentUser.id();
-                                    if (userId != null) {
-                                        Integer repoId = repo.get(REPOSITORY.ID);
-
-                                        var existingStar = dsl.selectFrom(REPOSITORY_STAR)
-                                                .where(REPOSITORY_STAR.USER_ID.eq(userId))
-                                                .and(REPOSITORY_STAR.REPOSITORY_ID.eq(repoId))
-                                                .fetchOne();
-
-                                        if (existingStar != null) {
-                                            existingStar.delete();
-                                            Integer count = repo.get(REPOSITORY.STAR_COUNT);
-                                            repo.set(REPOSITORY.STAR_COUNT, count != null ? count - 1 : 0);
-                                        } else {
-                                            var newStar = dsl.newRecord(REPOSITORY_STAR);
-                                            newStar.set(REPOSITORY_STAR.USER_ID, userId);
-                                            newStar.set(REPOSITORY_STAR.REPOSITORY_ID, repoId);
-                                            newStar.store();
-                                            Integer count = repo.get(REPOSITORY.STAR_COUNT);
-                                            repo.set(REPOSITORY.STAR_COUNT, count != null ? count + 1 : 1);
-                                        }
-                                        repositoryStore.updateRecordById((RepositoryRecord) repo);
-                                    }
-                                })
-                                .build()
-                ))
                 .build());
 
         routes.put("my-issues", JooqKanbanRoute.builder()
@@ -1477,6 +1479,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         if (repository.getOwnerId() == null) {
             repository.setOwnerId(currentUser.id());
         }
+        if (repository.getDefaultBranch() == null || repository.getDefaultBranch().isBlank()) {
+            repository.setDefaultBranch("main");
+        }
     }
 
     private void enableUser(JooqDataStore<UsersRecord> usersStore, Integer userId, boolean discardCredentials) {
@@ -1496,11 +1501,11 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
     }
 
     private void completeNewIssue(IssueRecord issue) {
+        if (issue.getRepositoryId() == null) {
+            throw HookValidationException.forFieldKey(ISSUE.REPOSITORY_ID, "route.issues.errors.repository-required");
+        }
         if (issue.getIssueNumber() == null) {
-            // Issues created at the same time wait here, so that they don't get the same number
-            dsl.select(REPOSITORY.ID).from(REPOSITORY).where(REPOSITORY.ID.eq(issue.getRepositoryId())).forNoKeyUpdate().fetch();
-            issue.setIssueNumber(dsl.select(coalesce(max(ISSUE.ISSUE_NUMBER), 0).plus(1)).from(ISSUE)
-                    .where(ISSUE.REPOSITORY_ID.eq(issue.getRepositoryId())).fetchSingle().value1());
+            issue.setIssueNumber(nextNumber(ISSUE.ISSUE_NUMBER, ISSUE.REPOSITORY_ID, issue.getRepositoryId()));
         }
         if (issue.getAuthorId() == null) {
             issue.setAuthorId(currentUser.id());
@@ -1508,6 +1513,48 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         if (issue.getState() == null) {
             issue.setState(IssueState.OPEN);
         }
+    }
+
+    private void completeNewPullRequest(PullRequestRecord pullRequest) {
+        if (pullRequest.getRepositoryId() == null) {
+            throw HookValidationException.forFieldKey(PULL_REQUEST.REPOSITORY_ID, "route.issues.errors.repository-required");
+        }
+        if (pullRequest.getPrNumber() == null) {
+            pullRequest.setPrNumber(nextNumber(PULL_REQUEST.PR_NUMBER, PULL_REQUEST.REPOSITORY_ID, pullRequest.getRepositoryId()));
+        }
+        if (pullRequest.getAuthorId() == null) {
+            pullRequest.setAuthorId(currentUser.id());
+        }
+        if (pullRequest.getState() == null) {
+            pullRequest.setState(PullRequestState.OPEN);
+        }
+    }
+
+    private Integer nextNumber(TableField<?, Integer> number, TableField<?, Integer> repositoryId, Integer repository) {
+        // Records created at the same time wait here, so that they don't get the same number
+        dsl.select(REPOSITORY.ID).from(REPOSITORY).where(REPOSITORY.ID.eq(repository)).forNoKeyUpdate().fetch();
+        return dsl.select(coalesce(max(number), 0).plus(1)).from(number.getTable())
+                .where(repositoryId.eq(repository)).fetchSingle().value1();
+    }
+
+    /** Issues and pull requests keep their comments in one table and can have the same ids. */
+    private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> commentConfig(String entityType, JooqDataStore<UsersRecord> usersStore) {
+        var store = new JooqDataStore<>(COMMENT.getRecordType(), dsl, DataStoreHooks.<CommentRecord>builder()
+                .beforeCreate(comment -> {
+                    comment.setEntityType(entityType);
+                    comment.setAuthorId(currentUser.id());
+                    comment.setCreatedAt(LocalDateTime.now());
+                })
+                .build(), () -> RepositoryAccess.visibleComments().and(COMMENT.ENTITY_TYPE.eq(entityType)));
+        return JooqDataStoreConfig.of(COMMENT)
+                .dataStoreInstance(store)
+                .fields(Map.of(
+                        COMMENT.ID, JooqNumericIdField.builder().build(),
+                        COMMENT.ENTITY_ID, JooqIntegerField.builder().required(true).build(),
+                        COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
+                        COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(new StringLengthValidator("Maximum 5000 characters", 0, 5000))).build(),
+                        COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
     }
 
     private void validateAndFingerprintSshKey(UserSshKeyRecord record) {
@@ -1521,8 +1568,10 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         record.setPublicKey(key);
         try {
             java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            byte[] hash = digest.digest(Base64.getDecoder().decode(key.split("\\s+")[1]));
             record.setFingerprint("SHA256:" + java.util.Base64.getEncoder().withoutPadding().encodeToString(hash));
+        } catch (IllegalArgumentException e) {
+            throw HookValidationException.forFieldKey(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.errors.invalid-key");
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }

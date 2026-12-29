@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.time.LocalDateTime;
@@ -146,6 +147,29 @@ class GitSshAccessTest {
         key.setPublicKey(publicKey);
         keys.insertRecord(key);
         assertEquals(ERIKA, key.getUserId());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void acceptsEd25519KeysAndShowsTheirUsualFingerprint() throws Exception {
+        Path file = directory.resolve("id_ed25519");
+        assertEquals(0, new ProcessBuilder("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", file.toString()).start().waitFor());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("erika@musterfrau.de", null, List.of()));
+        var keys = (VortexCrudDataStore<TableField<?, ?>, UserSshKeyRecord>) (VortexCrudDataStore<?, ?>)
+                configService.configuration().routes().get("ssh-keys").dataStoreInstance();
+        UserSshKeyRecord key = keys.newInstance();
+        key.setTitle("Laptop");
+        key.setPublicKey(Files.readString(directory.resolve("id_ed25519.pub")));
+        keys.insertRecord(key);
+
+        ssh = buildGitSshCommand(file);
+        assertTrue(canClone());
+        String usual = new String(new ProcessBuilder("ssh-keygen", "-lf", file.toString()).start().getInputStream().readAllBytes());
+        assertTrue(usual.contains(key.getFingerprint()), usual);
+
+        key.setPublicKey("ssh-ed25519 not-a-key");
+        assertThrows(HookValidationException.class, () -> keys.updateRecordById(key));
+        keys.deleteRecordById(key.getId());
     }
 
     private boolean canClone() throws Exception {

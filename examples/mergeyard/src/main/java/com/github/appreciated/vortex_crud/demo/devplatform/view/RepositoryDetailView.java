@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.view;
 
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryStarRecord;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.IssueRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
@@ -20,6 +22,7 @@ import org.jooq.TableRecord;
 
 import java.io.File;
 import java.util.List;
+import java.util.Objects;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
@@ -32,10 +35,18 @@ public class RepositoryDetailView extends VerticalLayout {
     private final DSLContext dsl;
     private final GitService gitService;
     private final Integer userId;
+    private final JooqDataStore<RepositoryRecord> repositories;
+    private final JooqDataStore<RepositoryStarRecord> stars;
+    /** Null while the SSH server is turned off. */
+    private final String cloneAddress;
     private Span starCount;
     private Button starButton;
 
-    public RepositoryDetailView(RepositoryRecord repository, DSLContext dsl, GitService gitService, Integer userId) {
+    public RepositoryDetailView(RepositoryRecord repository, DSLContext dsl, GitService gitService, Integer userId,
+                                JooqDataStore<RepositoryRecord> repositories, JooqDataStore<RepositoryStarRecord> stars, String cloneAddress) {
+        this.repositories = repositories;
+        this.stars = stars;
+        this.cloneAddress = cloneAddress;
         this.userId = userId;
         this.repository = repository;
         this.dsl = dsl;
@@ -150,37 +161,25 @@ public class RepositoryDetailView extends VerticalLayout {
     }
 
     private void toggleStar() {
-        if (userId != null) {
-            Integer repoId = repository.getId();
-
-            var existingStar = dsl.selectFrom(REPOSITORY_STAR)
-                    .where(REPOSITORY_STAR.USER_ID.eq(userId))
-                    .and(REPOSITORY_STAR.REPOSITORY_ID.eq(repoId))
-                    .fetchOne();
-
-            int count = repository.getStarCount() != null ? repository.getStarCount() : 0;
-
-            if (existingStar != null) {
-                existingStar.delete();
-                count = Math.max(0, count - 1);
-            } else {
-                var newStar = dsl.newRecord(REPOSITORY_STAR);
-                newStar.set(REPOSITORY_STAR.USER_ID, userId);
-                newStar.set(REPOSITORY_STAR.REPOSITORY_ID, repoId);
-                newStar.store();
-                count++;
-            }
-
-            repository.setStarCount(count);
-            // We should ideally update the database record too, though it might be handled by the route action logic in real app
-            dsl.update(REPOSITORY).set(REPOSITORY.STAR_COUNT, count).where(REPOSITORY.ID.eq(repoId)).execute();
-
-            // Update UI
-            if (starCount != null) {
-                starCount.setText(String.valueOf(count));
-            }
-            updateStarButtonState();
+        if (userId == null) return;
+        var existingStar = dsl.selectFrom(REPOSITORY_STAR)
+                .where(REPOSITORY_STAR.USER_ID.eq(userId))
+                .and(REPOSITORY_STAR.REPOSITORY_ID.eq(repository.getId()))
+                .fetchOne();
+        if (existingStar != null) {
+            stars.deleteRecord(existingStar);
+        } else {
+            var star = stars.newInstance();
+            star.setUserId(userId);
+            star.setRepositoryId(repository.getId());
+            stars.insertRecord(star);
         }
+        var stored = repositories.getRecordById(repository.getId());
+        int count = Objects.requireNonNullElse(stored.getStarCount(), 0) + (existingStar != null ? -1 : 1);
+        stored.setStarCount(Math.max(0, count));
+        repositories.updateRecordById(stored);
+        starCount.setText(String.valueOf(stored.getStarCount()));
+        updateStarButtonState();
     }
 
     private HorizontalLayout createStatsLayout() {
@@ -273,6 +272,9 @@ public class RepositoryDetailView extends VerticalLayout {
             container.add(backButton);
         }
 
+        if (cloneAddress != null) {
+            container.add(new Pre("git clone " + cloneAddress + repository.getSlug()));
+        }
         List<GitService.FileEntry> files = gitService.listFiles(repository.getSlug(), path);
         if (files.isEmpty()) {
             container.add(new Paragraph("No files found."));

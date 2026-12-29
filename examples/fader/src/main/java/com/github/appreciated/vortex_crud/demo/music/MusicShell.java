@@ -10,6 +10,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropTarget;
@@ -26,10 +27,13 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import org.jooq.Condition;
 import org.jooq.impl.DSL;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static com.github.appreciated.vortex_crud.demo.music.jooq.Tables.*;
 import static io.github.dr0idbot.vlucide.LucideIcon.ARROW_DOWN;
@@ -39,9 +43,12 @@ import static io.github.dr0idbot.vlucide.LucideIcon.HEADPHONES;
 import static io.github.dr0idbot.vlucide.LucideIcon.HEART;
 import static io.github.dr0idbot.vlucide.LucideIcon.LIST;
 import static io.github.dr0idbot.vlucide.LucideIcon.MUSIC;
+import static io.github.dr0idbot.vlucide.LucideIcon.PENCIL;
 import static io.github.dr0idbot.vlucide.LucideIcon.PLAY;
 import static io.github.dr0idbot.vlucide.LucideIcon.PLUS;
 import static io.github.dr0idbot.vlucide.LucideIcon.SEARCH;
+import static io.github.dr0idbot.vlucide.LucideIcon.SHUFFLE;
+import static io.github.dr0idbot.vlucide.LucideIcon.TRASH_2;
 import static io.github.dr0idbot.vlucide.LucideIcon.UPLOAD;
 import static io.github.dr0idbot.vlucide.LucideIcon.USER;
 import static io.github.dr0idbot.vlucide.LucideIcon.X;
@@ -336,23 +343,28 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     private void newPlaylist(Song initial) {
+        nameDialog("New playlist", "", "Create",
+                name -> go("playlist", playlists.create(listener, name, initial == null ? null : initial.id())));
+    }
+
+    private void nameDialog(String title, String current, String confirm, Consumer<String> onConfirm) {
         Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("New playlist");
+        dialog.setHeaderTitle(title);
         TextField name = new TextField("Playlist name");
+        name.setValue(current);
         name.setMaxLength(60);
         name.setAutofocus(true);
         dialog.add(name);
-        var create = new Button("Create", e -> {
+        var save = new Button(confirm, e -> {
             if (name.getValue().isBlank()) {
                 name.setInvalid(true);
                 return;
             }
-            int playlist = playlists.create(listener, name.getValue().strip(), initial == null ? null : initial.id());
             dialog.close();
-            go("playlist", playlist);
+            onConfirm.accept(name.getValue().strip());
         });
-        create.addClickShortcut(Key.ENTER);
-        dialog.getFooter().add(create);
+        save.addClickShortcut(Key.ENTER);
+        dialog.getFooter().add(save);
         dialog.open();
     }
 
@@ -393,12 +405,22 @@ public class MusicShell extends Div implements RouterLayout {
         panel.removeAll();
         var rows = playlists.entries(listener, playlist);
         var items = db.songs(rows.stream().map(PlaylistEntryRecord::getTrackId).toList());
-        panel.add(new H1(name));
+        var controls = box("controls", action("Rename", PENCIL, () -> nameDialog("Rename playlist", name, "Rename", renamed -> {
+            playlists.rename(listener, playlist, renamed);
+            refreshPlaylists();
+            fillPlaylist(panel, playlist, renamed);
+        })), action("Delete", TRASH_2, () -> confirmDelete(playlist, name)));
+        panel.add(new H1(name), controls);
         if (rows.isEmpty()) {
             panel.add(new Paragraph("Use + beside a track to add it here."), new Anchor("library", "Browse library"));
             return;
         }
-        panel.add(action("Play playlist", PLAY, () -> player.play(items, 0)));
+        controls.addComponentAsFirst(action("Shuffle", SHUFFLE, () -> {
+            var shuffled = new ArrayList<>(items);
+            Collections.shuffle(shuffled);
+            player.play(shuffled, 0);
+        }));
+        controls.addComponentAsFirst(action("Play playlist", PLAY, () -> player.play(items, 0)));
         Runnable refresh = () -> fillPlaylist(panel, playlist, name);
         for (int i = 0; i < rows.size(); i++) {
             int target = i;
@@ -419,6 +441,15 @@ public class MusicShell extends Div implements RouterLayout {
             }));
             panel.add(row);
         }
+    }
+
+    private void confirmDelete(int playlist, String name) {
+        var dialog = new ConfirmDialog("Delete “" + name + "”?", "The tracks stay in the library.", "Delete", e -> {
+            playlists.delete(listener, playlist);
+            UI.getCurrent().navigate("library");
+        });
+        dialog.setCancelable(true);
+        dialog.open();
     }
 
     private void move(int playlistId, int entryId, int targetId, Runnable refresh) {

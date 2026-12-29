@@ -3,6 +3,10 @@ package com.github.appreciated.vortex_crud.demo.shopping;
 import com.github.appreciated.vortex_crud.core.ui.components.StepperForm;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.CartChanged;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.CartItem;
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Contact;
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.OrderDetails;
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
+import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PaymentDeclined;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Review;
 import com.vaadin.flow.component.Component;
@@ -10,7 +14,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.QueryParameters;
 
 import java.util.List;
@@ -93,54 +100,85 @@ final class CheckoutView {
         var window = new Select<String>();
         window.setLabel("Pickup window");
         window.setItems(CheckoutService.PICKUP_WINDOWS);
+        var name = new TextField("Name");
+        var email = new EmailField("Email");
+        var payment = new RadioButtonGroup<Payment>("Payment method");
+        payment.setItems(Payment.values());
+        payment.setItemLabelGenerator(Payment::label);
+        payment.setValue(Payment.TEST_CARD);
         var reviewPickup = new Paragraph(pickup.getValue().label());
-        var reviewStep = box("summary", new H2("Review your order"), reviewPickup,
-                new Paragraph("Demo order for pickup. No payment is collected."), feedback);
+        var reviewPayment = new Paragraph(payment.getValue().label());
+        var reviewStep = box("summary", new H2("Review your order"), reviewPickup, reviewPayment,
+                new Paragraph("Demo order for pickup. The payment is simulated."), feedback);
         var locationStep = new StepperForm.Step("pickup", "Pickup", pickupStep);
         var windowStep = new StepperForm.Step("window", "Time window", box("summary", window), () ->
                 window.isEmpty() ? StepperForm.Validation.invalid("Choose a pickup window.") : StepperForm.Validation.valid());
+        var contactStep = new StepperForm.Step("contact", "Contact", box("summary", name, email), () ->
+                new Contact(name.getValue(), email.getValue()).valid() ? StepperForm.Validation.valid()
+                        : StepperForm.Validation.invalid("Enter a name and a valid email address."));
+        var paymentStep = new StepperForm.Step("payment", "Payment", box("summary", payment,
+                new Paragraph("Payments are simulated. The demo never asks for card details.")));
         var confirmation = new StepperForm.Step("review", "Review", reviewStep);
-        var stepper = new StepperForm(List.of(locationStep, confirmation), "Back", "Continue", "Place demo order",
-                StepperForm.Validation::valid, () -> submit(review, pickup.getValue(), window.getValue(), feedback));
+        var stepper = new StepperForm(List.of(locationStep, contactStep, paymentStep, confirmation), "Back", "Continue", "Place demo order",
+                StepperForm.Validation::valid, () -> submit(review, new OrderDetails(pickup.getValue(), window.getValue(),
+                        new Contact(name.getValue(), email.getValue()), payment.getValue()), feedback));
         Runnable updatePickup = () -> reviewPickup.setText(pickup.getValue().description(window.getValue()));
         pickup.addValueChangeListener(event -> {
-            stepper.setSteps(event.getValue().requiresWindow() ? List.of(locationStep, windowStep, confirmation)
-                    : List.of(locationStep, confirmation));
+            stepper.setSteps(event.getValue().requiresWindow() ? List.of(locationStep, windowStep, contactStep, paymentStep, confirmation)
+                    : List.of(locationStep, contactStep, paymentStep, confirmation));
             updatePickup.run();
         });
         window.addValueChangeListener(event -> updatePickup.run());
+        payment.addValueChangeListener(event -> reviewPayment.setText(event.getValue().label()));
         return box("section", link("cart", "← Back to cart", "back"), new H1("Checkout"),
                 box("split", box("paper", stepper), summary));
     }
 
-    private void submit(Review review, PickupLocation pickup, String window, Span feedback) {
+    private void submit(Review review, OrderDetails details, Span feedback) {
         try {
-            int id = service.placeOrder(shopperId, review, pickup, window);
+            int id = service.placeOrder(shopperId, review, details);
             UI.getCurrent().navigate("orders", QueryParameters.simple(Map.of("id", String.valueOf(id))));
-        } catch (CartChanged ex) {
+        } catch (CartChanged | PaymentDeclined ex) {
             feedback.setText(ex.getMessage());
         }
     }
 
     Component orders(String selected) {
-        var panel = box("section", new H1("Your orders"));
+        var panel = box("section");
+        fillOrders(panel, selected);
+        return panel;
+    }
+
+    private void fillOrders(Div panel, String selected) {
+        panel.removeAll();
+        panel.add(new H1("Your orders"));
         var orders = service.receipts(shopperId);
         if (orders.isEmpty()) {
             panel.add(box("empty", new Paragraph("No orders yet."), link("shop", "Browse gear", "primary")));
-            return panel;
+            return;
         }
         for (var receipt : orders) {
-            var heading = String.valueOf(receipt.id()).equals(selected) ? "Order placed" : "Order #" + receipt.id();
+            var heading = receipt.cancelled() ? "Order #" + receipt.id() + " · Cancelled" : String.valueOf(receipt.id()).equals(selected) ? "Order placed" : "Order #" + receipt.id();
             var list = box("paper receipt", new H2(heading),
-                    new Span(receipt.placedAt() + " · " + receipt.pickup()));
+                    new Span(receipt.placedAt() + " · " + receipt.pickup()),
+                    new Span(receipt.customer() + " · " + receipt.payment().label()));
             for (var item : receipt.items()) {
                 list.add(box("summary-line",
                         new Span(item.quantity() + " × " + item.name() + " · " + item.option()),
                         new Strong(money(item.priceCents()))));
             }
             list.add(new Strong(money(receipt.totalCents())));
+            if (!receipt.cancelled()) list.add(new Button("Cancel order", e -> cancel(panel, receipt.id())));
             panel.add(list);
         }
-        return panel;
+    }
+
+    private void cancel(Div panel, int orderId) {
+        try {
+            service.cancelOrder(shopperId, orderId);
+        } catch (CartChanged ex) {
+            Notification.show(ex.getMessage());
+        }
+        fillOrders(panel, "");
     }
 }

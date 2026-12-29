@@ -26,6 +26,8 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.jgit)
     implementation(libs.sshd.git)
+    // Needed by the SSH server for Ed25519 keys
+    runtimeOnly(libs.bouncycastle)
     implementation(libs.aws.sdk.s3)
     developmentOnly(libs.spring.boot.devtools)
 

@@ -78,3 +78,9 @@ BEGIN
         EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, ''id''), (SELECT coalesce(max(id), 0) + 1 FROM %I), false)', name, name);
     END LOOP;
 END $$;
+
+-- changeset store:payment
+ALTER TABLE purchase ADD COLUMN customer_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE purchase ADD COLUMN customer_email TEXT NOT NULL DEFAULT '';
+ALTER TABLE purchase ADD COLUMN payment TEXT NOT NULL DEFAULT 'AT_PICKUP';
+ALTER TABLE purchase ADD COLUMN cancelled BOOLEAN NOT NULL DEFAULT FALSE;

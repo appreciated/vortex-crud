@@ -15,7 +15,8 @@ opentelemetryAgent = "2.34.0"
 opentelemetryProto = "1.9.0-alpha"
 gson = "2.15.0"
 jgit = "6.9.0.202403050737-r"
-sshd = "2.14.0"
+sshd = "2.21.0"
+bouncycastle = "1.87"
 lucideIcons = "1.94.0"
 awsSdkS3 = "2.31.18"
 
@@ -65,6 +66,7 @@ lombok = { module = "org.projectlombok:lombok" }
 graphql-java = { module = "com.graphql-java:graphql-java" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 sshd-git = { module = "org.apache.sshd:sshd-git", version.ref = "sshd" }
 aws-sdk-s3 = { module = "software.amazon.awssdk:s3", version.ref = "awsSdkS3" }
 

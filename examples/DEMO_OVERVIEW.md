@@ -18,14 +18,15 @@ Start a demo from the repository root with Java 21 and the Gradle wrapper. Each 
 - **Multi-step forms.** `StepperForm` validates individual steps and the full form. Ridgeline inserts a pickup window when the shopper chooses Central station.
 - **Table filters.** Opt in to per-column substring filters on text fields in a `ListRoute`. Both SQLite examples demonstrate filtering project names and descriptions.
 
-### Next use cases to test
+### Typical paths and what is still missing
 
-| Scenario | What to verify | Current limitation |
+| Demo | Covered | Not covered |
 | --- | --- | --- |
-| A guest and staff member choose the same time | Only one reservation succeeds in one running app | Slotwell uses shared availability rules and database overlap checks for both write paths. |
-| A playlist contains the same song twice | Reorder or remove exactly one occurrence | Fader's playlist service moves entries by occurrence ID and saves rank changes in one transaction. |
-| A large catalog spans artists, albums and tracks | Group and page results without loading every row | Fader filters the small catalog in memory. |
-| Two shoppers check out the last item | Reserve stock once, retry checkout safely and retain the price paid | Ridgeline tests two competing shoppers in one app instance using `VortexCrudTransactions` and a conditional jOOQ stock update. |
+| Ridgeline | Browse, choose options, cart, pickup or station with a time window, simulated payment including a declined card, order history, cancel an order | Confirmation email, a page for the shop's staff, orders after the browser session ends |
+| Fader | Search, play, queue, like, history, upload, create, reorder, rename, delete and shuffle playlists | Accounts, repeat |
+| Slotwell | Guests book, get an email and cancel with its link, staff plan series, rooms and services | Rescheduling, notifying staff, absences and holidays, reminders |
+| Relayboard | Create projects, tasks and subtasks, move them through the workflow, comment, book time, attach files | Burn-down and velocity charts, timeline of comments with their authors |
+| Mergeyard | Create repositories and clone them over SSH, report issues, open and merge pull requests, comment, star, run pipelines | Comparing branches, code review, merging the branches in Git |
 
 ## Custom Fields System
 

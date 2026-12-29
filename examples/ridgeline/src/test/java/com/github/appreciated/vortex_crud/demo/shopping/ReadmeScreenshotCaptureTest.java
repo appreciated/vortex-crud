@@ -46,6 +46,10 @@ class ReadmeScreenshotCaptureTest {
             page.locator("vaadin-select:visible").click();
             page.getByText("Morning · 09:00–12:00", new Page.GetByTextOptions().setExact(true)).click();
             page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByLabel("Name").fill("Robin Hill");
+            page.getByLabel("Email").fill("robin@example.org");
+            page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
             assertThat(page.locator("[aria-current=step]")).containsText("Review");
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(images.resolve("screenshot-ridgeline-checkout.png")));

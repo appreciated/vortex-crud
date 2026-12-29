@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.demo.projectmanagement;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
 import com.github.appreciated.vortex_crud.core.file_provider.LocalFileResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
@@ -32,9 +33,11 @@ import com.vaadin.flow.data.validator.StringLengthValidator;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
+import org.jooq.impl.DSL;
 import org.jooq.impl.TableImpl;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,16 +69,20 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
         // Data Stores
-        JooqDataStore<ProjectRecord> projectStore = new JooqDataStore<>(PROJECT.getRecordType(), dsl);
+        JooqDataStore<ProjectMemberRecord> projectMemberStore = new JooqDataStore<>(PROJECT_MEMBER.getRecordType(), dsl);
+        JooqDataStore<ProjectRecord> projectStore = new JooqDataStore<>(PROJECT.getRecordType(), dsl, DataStoreHooks.<ProjectRecord>builder()
+                .beforeCreate(project -> {
+                    if (project.getOwnerId() == null) project.setOwnerId(currentUser.id());
+                })
+                .afterCreate(project -> addOwnerAsMember(project, projectMemberStore))
+                .build());
         JooqDataStore<SprintRecord> sprintStore = new JooqDataStore<>(SPRINT.getRecordType(), dsl);
         JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
 
         // Notification Hooks
         DataStoreHooks<TaskRecord> taskHooks = DataStoreHooks.<TaskRecord>builder()
-                .beforeCreate(record -> {
-                    if (record.getStatus() == null) record.setStatus("todo");
-                })
+                .beforeCreate(this::completeNewTask)
                 .afterCreate(record -> {
                     try {
                         String title = record.get(TASK.TITLE);
@@ -102,13 +109,26 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 TASK.STATUS, TaskWorkflow.define(workflowTransitionStore, notificationStore), transactions);
         JooqDataStore<MilestoneRecord> milestoneStore = new JooqDataStore<>(MILESTONE.getRecordType(), dsl);
         JooqDataStore<LabelRecord> labelStore = new JooqDataStore<>(LABEL.getRecordType(), dsl);
-        JooqDataStore<TaskCommentRecord> taskCommentStore = new JooqDataStore<>(TASK_COMMENT.getRecordType(), dsl);
+        JooqDataStore<TaskCommentRecord> taskCommentStore = new JooqDataStore<>(TASK_COMMENT.getRecordType(), dsl, DataStoreHooks.<TaskCommentRecord>builder()
+                .beforeCreate(comment -> {
+                    comment.setAuthorId(currentUser.id());
+                    comment.setCreatedAt(LocalDateTime.now());
+                })
+                .build());
         JooqDataStore<TaskLabelRecord> taskLabelStore = new JooqDataStore<>(TASK_LABEL.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
-        JooqDataStore<ProjectMemberRecord> projectMemberStore = new JooqDataStore<>(PROJECT_MEMBER.getRecordType(), dsl);
-        JooqDataStore<TimeEntryRecord> timeEntryStore = new JooqDataStore<>(TIME_ENTRY.getRecordType(), dsl);
-        JooqDataStore<AttachmentRecord> attachmentStore = new JooqDataStore<>(ATTACHMENT.getRecordType(), dsl);
+        JooqDataStore<TimeEntryRecord> timeEntryStore = new JooqDataStore<>(TIME_ENTRY.getRecordType(), dsl, DataStoreHooks.<TimeEntryRecord>builder()
+                .beforeCreate(entry -> {
+                    if (entry.getUserId() == null) entry.setUserId(currentUser.id());
+                })
+                .build());
+        JooqDataStore<AttachmentRecord> attachmentStore = new JooqDataStore<>(ATTACHMENT.getRecordType(), dsl, DataStoreHooks.<AttachmentRecord>builder()
+                .beforeCreate(attachment -> {
+                    if (attachment.getUploaderId() == null) attachment.setUploaderId(currentUser.id());
+                    attachment.setUploadedAt(LocalDateTime.now());
+                })
+                .build());
         JooqDataStore<CustomFieldDefinitionRecord> customFieldDefinitionStore = new JooqDataStore<>(CUSTOM_FIELD_DEFINITION.getRecordType(), dsl);
 
         // Configs
@@ -407,6 +427,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 ))
                 .fields(List.of(
                         JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build(),
                         JooqFormElement.of(TASK.DESCRIPTION, "route.tasks.labels.description").build(),
                         JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
                         JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
@@ -477,7 +498,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(taskCommentConfig)
                                 .oneToMany(new JooqOneToMany(TASK_COMMENT.TASK_ID))
-                                .children(List.of(TASK_COMMENT.CONTENT, TASK_COMMENT.CREATED_AT))
+                                .children(List.of(TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CONTENT))
                                 .emptyMessage("route.tasks.labels.comments-empty-message")
                                 .form(JooqFormRoute.builder()
                                         .titleField(TASK_COMMENT.CONTENT)
@@ -739,6 +760,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 "sprints", projectSprintsRoute,
                                 "milestones", projectMilestonesRoute,
                                 "edit", projectForm))
+                        .form(projectForm.withWriteRoles(List.of("admin", "manager")))
                         .build())
                 .build());
 
@@ -918,6 +940,34 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .readStatusValueForUnread(0)
                         .build())
                 .build();
+    }
+
+    private void completeNewTask(TaskRecord task) {
+        if (task.getProjectId() == null && task.getParentTaskId() != null) {
+            task.setProjectId(dsl.select(TASK.PROJECT_ID).from(TASK).where(TASK.ID.eq(task.getParentTaskId())).fetchSingle().value1());
+        }
+        if (task.getProjectId() == null) {
+            throw HookValidationException.forFieldKey(TASK.PROJECT_ID, "route.tasks.errors.project-required");
+        }
+        if (task.getTaskNumber() == null) {
+            // Tasks created at the same time wait here, so that they don't get the same number
+            dsl.select(PROJECT.ID).from(PROJECT).where(PROJECT.ID.eq(task.getProjectId())).forNoKeyUpdate().fetch();
+            task.setTaskNumber(dsl.select(DSL.coalesce(DSL.max(TASK.TASK_NUMBER), 0).plus(1)).from(TASK)
+                    .where(TASK.PROJECT_ID.eq(task.getProjectId())).fetchSingle().value1());
+        }
+        if (task.getReporterId() == null) task.setReporterId(currentUser.id());
+        if (task.getStatus() == null) task.setStatus("todo");
+    }
+
+    /** Only members with this role can change a project. */
+    private static void addOwnerAsMember(ProjectRecord project, JooqDataStore<ProjectMemberRecord> members) {
+        if (project.getOwnerId() == null) return;
+        var owner = members.newInstance();
+        owner.setProjectId(project.getId());
+        owner.setUserId(project.getOwnerId());
+        owner.setRole("owner");
+        owner.setJoinedAt(LocalDateTime.now());
+        members.insertRecord(owner);
     }
 
     /**

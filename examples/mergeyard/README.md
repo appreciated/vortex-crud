@@ -16,16 +16,16 @@ The main menu contains Dashboard, Repositories, My Issues, My Pull Requests, Org
 
 ## Features
 
-- **Repositories**: Code repository management with visibility controls
+- **Repositories**: Code repository management with visibility controls. A new repository gets an empty Git repository. With `devplatform.ssh.enabled=true` its page shows the address to clone from
 - **Organizations**: Team structure
 - **Issues**: Bug tracking and feature requests
-- **Pull Requests**: Code review workflow
+- **Pull Requests**: Open, merged and closed. Merging only changes the state and doesn't merge the branches in Git
 - **Milestones**: Release planning
 - **Labels**: Flexible categorization
 - **Comments**: Collaboration on issues and PRs
 - **Custom Fields**: User-defined fields with JSON storage
 
-## Database Schema (12 tables)
+## Database Schema (28 tables)
 
 Core tables: `custom_field_definition`, `organization`, `organization_member`, `repository`, `repository_collaborator`, `label`, `milestone`, `issue`, `issue_label`, `pull_request`, `pull_request_label`, `comment`
 

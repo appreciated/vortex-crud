@@ -46,43 +46,64 @@ tasks.named<JacocoReport>("testCodeCoverageReport") {
     }
 }
 
-/** The server of the demos. Set POSTGRES_HOST, for example to localhost:5432, to use another one than the container. */
-val postgresHost: String? = System.getenv("POSTGRES_HOST")
-val demoDatabases = listOf("mergeyard", "relayboard", "slotwell", "fader", "ridgeline")
-extra["postgresUrl"] = "jdbc:postgresql://${postgresHost ?: "127.0.0.1:54320"}"
+/** Starts a container with Podman or Docker, unless it runs already. */
+abstract class StartContainer : DefaultTask() {
+    @get:Input abstract val container: Property<String>
+    /** Ports, environment and image */
+    @get:Input abstract val options: ListProperty<String>
+    /** Succeeds in the container as soon as it can be used */
+    @get:Input abstract val readyCommand: ListProperty<String>
+    @get:Input abstract val databases: ListProperty<String>
 
-val postgres by tasks.registering {
-    group = "application"
-    description = "Starts the PostgreSQL server of the demos in Podman or Docker"
-    onlyIf("POSTGRES_HOST isn't set") { postgresHost == null }
-    doLast {
-        fun succeeds(vararg command: String) = try {
-            ProcessBuilder(*command).redirectErrorStream(true).start().run {
-                inputStream.readAllBytes()
-                waitFor() == 0
-            }
-        } catch (_: java.io.IOException) {
-            false
-        }
-
-        val container = "vortex-crud-postgres"
+    @TaskAction
+    fun start() {
+        val name = container.get()
         val tool = listOf("podman", "docker").firstOrNull { succeeds(it, "info") }
-            ?: throw GradleException("The demos need PostgreSQL. Start Podman (podman machine start) or Docker, or set POSTGRES_HOST")
-        if (!succeeds(tool, "start", container) && !succeeds(
-                tool, "run", "-d", "--name", container, "-e", "POSTGRES_PASSWORD=postgres",
-                "-p", "127.0.0.1:54320:5432", "docker.io/library/postgres:18"
-            )
-        ) {
-            throw GradleException("$tool couldn't start the container $container")
+            ?: throw GradleException("The demos need the container $name. Start Podman (podman machine start) or Docker")
+        if (!succeeds(tool, "start", name) && !succeeds(tool, "run", "-d", "--name", name, *options.get().toTypedArray())) {
+            throw GradleException("$tool couldn't start the container $name")
         }
-        // During its setup the server only listens on a socket, so ask over the network
         var attempts = 0
-        while (!succeeds(tool, "exec", container, "pg_isready", "-h", "127.0.0.1")) {
-            if (++attempts == 60) throw GradleException("The container $container doesn't get ready")
+        while (!succeeds(tool, "exec", name, *readyCommand.get().toTypedArray())) {
+            if (++attempts == 60) throw GradleException("The container $name doesn't get ready")
             Thread.sleep(500)
         }
-        demoDatabases.forEach { succeeds(tool, "exec", container, "createdb", "-U", "postgres", it) }
+        databases.get().forEach { succeeds(tool, "exec", name, "createdb", "-U", "postgres", it) }
     }
+
+    private fun succeeds(vararg command: String) = try {
+        ProcessBuilder(*command).redirectErrorStream(true).start().run {
+            inputStream.readAllBytes()
+            waitFor() == 0
+        }
+    } catch (_: java.io.IOException) {
+        false
+    }
+}
+
+/** The server of the demos. Set POSTGRES_HOST, for example to localhost:5432, to use another one than the container. */
+val postgresHost: String? = System.getenv("POSTGRES_HOST")
+extra["postgresUrl"] = "jdbc:postgresql://${postgresHost ?: "127.0.0.1:54320"}"
+
+val postgres by tasks.registering(StartContainer::class) {
+    group = "application"
+    description = "Starts the PostgreSQL server of the demos in Podman or Docker"
+    onlyIf("POSTGRES_HOST isn't set") { System.getenv("POSTGRES_HOST") == null }
+    container = "vortex-crud-postgres"
+    options = listOf("-e", "POSTGRES_PASSWORD=postgres", "-p", "127.0.0.1:54320:5432", "docker.io/library/postgres:18")
+    // During its setup the server only listens on a socket, so ask over the network
+    readyCommand = listOf("pg_isready", "-h", "127.0.0.1")
+    databases = listOf("mergeyard", "relayboard", "slotwell", "fader", "ridgeline")
+}
+
+val mailpit by tasks.registering(StartContainer::class) {
+    group = "application"
+    description = "Starts Mailpit in Podman or Docker, which receives the emails of tests and shows them on http://localhost:54326"
+    onlyIf("MAILPIT_HOST isn't set") { System.getenv("MAILPIT_HOST") == null }
+    container = "vortex-crud-mailpit"
+    options = listOf("-p", "127.0.0.1:54325:1025", "-p", "127.0.0.1:54326:8025", "docker.io/axllent/mailpit:v1.35.1")
+    readyCommand = listOf("/mailpit", "readyz")
+    databases = listOf()
 }
 
 val libsCatalog = libs

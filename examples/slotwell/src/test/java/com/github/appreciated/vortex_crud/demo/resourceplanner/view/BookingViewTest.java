@@ -63,6 +63,20 @@ class BookingViewTest {
     }
 
     @Test
+    void guestsCancelWithTheirLinkAndFreeTheSlot() {
+        var date = LocalDate.now().plusDays(30);
+        var person = bookings.specialists(1).getFirst();
+        var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
+        String token = bookings.bookGuest(1, person.getId(), slot, "Guest", "guest-cancel@example.org").getCancellationToken();
+        assertFalse(bookings.availableSlots(1, person.getId(), date).contains(slot));
+
+        assertFalse(bookings.cancel("another-token"));
+        assertTrue(bookings.cancel(token));
+        assertTrue(bookings.availableSlots(1, person.getId(), date).contains(slot));
+        assertFalse(bookings.cancel(token));
+    }
+
+    @Test
     void unknownServiceDoesNotOfferSlots() {
         assertFalse(children(visitor("9999")).anyMatch(Button.class::isInstance));
     }

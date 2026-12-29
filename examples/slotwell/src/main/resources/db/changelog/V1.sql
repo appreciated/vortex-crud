@@ -361,3 +361,11 @@ BEGIN
         EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, ''id''), (SELECT coalesce(max(id), 0) + 1 FROM %I), false)', name, name);
     END LOOP;
 END $$;
+
+-- changeset slotwell:guest-cancellation
+ALTER TABLE appointment ADD COLUMN cancellation_token VARCHAR(36) UNIQUE;
+ALTER TABLE settings ADD COLUMN cancellation_email_template_id INTEGER REFERENCES email_templates(id);
+UPDATE settings SET cancellation_email_template_id = (SELECT min(id) FROM email_templates WHERE name = 'Appointment Cancellation');
+UPDATE email_templates SET body = replace(body, 'please contact us at least 24 hours in advance.', 'use this link: {{cancel_url}}')
+WHERE name = 'Appointment Confirmation';
+CREATE INDEX idx_settings_cancellation_template ON settings(cancellation_email_template_id);

@@ -10,9 +10,20 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 
 ![Guest booking with a preselected service and available times](../../img/screenshot-booking.png)
 
-Staff can open **Booking links** and choose **Copy link** beside a service. Guests choose a qualified specialist, a date and a time. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen.
+Staff can open **Booking links** and choose **Copy link** beside a service. Guests choose a qualified specialist, a date and a time. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen and is sent by email. Both contain a private link with which guests cancel their appointment and free the slot.
 
-The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. Guest and staff bookings share availability rules, and SQLite checks for room and specialist overlaps on insert and update. A conflict in a recurring series rolls back the entire series.
+The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. Guest and staff bookings share availability rules, and the database checks for room and specialist overlaps on insert and update. A conflict in a recurring series rolls back the entire series.
+
+## Emails
+
+Without a mail server Slotwell only logs the subjects of emails. To read them, start [Mailpit](https://mailpit.axllent.org) and connect Slotwell to it. All emails then appear at [localhost:54326](http://localhost:54326), and none leaves your computer:
+
+```bash
+./gradlew mailpit
+./gradlew :examples:slotwell:bootRun --args='--spring.mail.host=localhost --spring.mail.port=54325'
+```
+
+`AppointmentMailTest` books as a guest, reads the confirmation from Mailpit and cancels with the link in it. Staff edit the texts under **Settings**. Set `slotwell.public-url` to the address guests can reach.
 
 ## Staff access
 
@@ -46,8 +57,8 @@ The following features are currently missing in the Vortex CRUD core but would g
 
 Features that would be expected in a full implementation:
 
-- **Recurring Appointments**: Logic to handle repeating events (daily, weekly).
-- **Email Notifications**: Confirmation and reminder emails for appointments.
+- **Rescheduling by guests**: So far they cancel and book again.
+- **Notification of staff** when a guest books or cancels.
 - **Drag-and-Drop Rescheduling**: Full interaction support on the calendar.
 - **Availability exceptions** for holidays, absences and irregular hours.
 

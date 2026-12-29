@@ -55,6 +55,21 @@ class MusicShellTest {
     }
 
     @Test
+    void onlyTheOwnerCanRenameAndDeleteAPlaylist() {
+        int id = playlists.create("kim", "Draft", 1);
+        playlists.rename("sam", id, "Taken over");
+        playlists.delete("sam", id);
+        assertEquals("Draft", playlists.playlists("kim").getFirst().getName());
+
+        playlists.rename("kim", id, "Morning run");
+        assertEquals("Morning run", playlists.playlists("kim").getFirst().getName());
+        playlists.delete("kim", id);
+        assertTrue(playlists.playlists("kim").isEmpty());
+        assertTrue(order(id).isEmpty());
+        assertNotNull(db.tracks.dataStoreInstance().getRecordById(1));
+    }
+
+    @Test
     void creatingAPlaylistRollsBackWhenItsFirstTrackCannotBeAdded() {
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> playlists.create("rollback-listener", "Failed playlist", Integer.MAX_VALUE));

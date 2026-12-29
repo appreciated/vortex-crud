@@ -150,6 +150,7 @@ sh ./gradlew :jooq:test --tests '*JooqGridTest'          # One test class
 sh ./gradlew :examples:mergeyard:bootRun                  # Run an example
 sh ./gradlew :examples:mergeyard:bootJar                  # Package it as build/libs/*.jar in production mode
 sh ./gradlew postgres                                    # Start PostgreSQL for the demos, happens automatically
+sh ./gradlew mailpit                                     # Start Mailpit, which receives emails, on http://localhost:54326
 sh ./gradlew :performance-test:fader                     # Measure an example, report in performance-test/build/reports
 ```
 
@@ -168,6 +169,7 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
   sh ./gradlew :jooq:test --tests '*DataStorePostgresTest' :jpa:test --tests '*DataStorePostgresTest'
   ```
 - Spring tests of the demos use `@ContextConfiguration(initializers = OwnDatabase.class)`, which gives them an empty database that is dropped afterwards.
+- Tests of emails send them to Mailpit and read them through its API, see `AppointmentMailTest`. Don't mock the mail sender.
 - Custom pages must not load whole tables. Check them with the performance test of the example after changing how they read data.
 - The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 

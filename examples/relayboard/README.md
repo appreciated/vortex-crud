@@ -15,14 +15,14 @@ Use **Workflow** to edit the allowed task transitions while the app runs. Each r
 ## Features
 
 - **Projects**: Project tracking with progress, budget, timelines
-- **Tasks**: Task management with types (task, bug, story, epic, subtask)
+- **Tasks**: Task management with types (task, bug, story, epic, subtask), numbered per project
 - **Milestones**: Delivery tracking
 - **Labels**: Flexible categorization, manageable via the `labels` route
-- **Comments**: Basic collaboration
+- **Comments, time entries and attachments** on tasks, saved for the signed-in user
 - **Dynamic (Custom) Fields**: User-defined fields with JSON storage, rendered as real typed form fields
 - **Kanban Workflow**: Jira-like status transition rules, defined in the database
 
-## Database Schema (11 tables)
+## Database Schema (20 tables)
 
 Core tables: `custom_field_definition`, `workflow_transition`, `project`, `project_member`, `milestone`, `label`, `task`, `task_label`, `task_comment`, `time_entry`, `attachment`
 
@@ -68,7 +68,6 @@ Access: http://localhost:8081
 
 The following features are currently missing in the Vortex CRUD core but would greatly benefit this demo:
 
-- **Hierarchical/Tree View**: Support for TreeGrid or recursive views to visualize Tasks and Subtasks nested structure.
 - **Gantt Chart**: A dedicated Gantt chart component for visualizing project timelines and dependencies.
 - **Rich Comment Component**: A specialized timeline/chat UI component for comments, replacing the basic list view.
 
@@ -77,7 +76,5 @@ The following features are currently missing in the Vortex CRUD core but would g
 Features that would be expected in a full implementation:
 
 - **Project Dashboard**: Visualizations like Burn-down charts and velocity tracking.
-- **Subtasks UI**: Support for parent/child task selection and visualization.
-- **Rich Text Descriptions**: Markdown support for task descriptions.
 
 See [DEMO_OVERVIEW.md](../DEMO_OVERVIEW.md) for architecture details.

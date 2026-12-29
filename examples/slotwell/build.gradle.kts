@@ -88,3 +88,7 @@ tasks.named("jooqCodegen") {
 tasks.named("compileJava") {
     dependsOn("jooqCodegen")
 }
+
+tasks.named("test") {
+    dependsOn(rootProject.tasks.named("mailpit"))
+}

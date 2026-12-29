@@ -12,6 +12,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment.DECLINED_TEST_CARD;
+import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment.TEST_CARD;
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.CENTRAL;
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.RIVERFRONT;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
@@ -49,7 +51,7 @@ class CheckoutTest {
             var winningReview = firstId > 0 ? firstReview : secondReview;
             var loser = firstId > 0 ? second : first;
             int order = Math.max(firstId, secondId);
-            assertEquals(order, checkout.placeOrder(winner, winningReview, RIVERFRONT, null));
+            assertEquals(order, checkout.placeOrder(winner, winningReview, order(RIVERFRONT, null, TEST_CARD)));
             assertEquals(1, tables.purchases.dataStoreInstance().count());
             assertEquals(2, tables.lines.dataStoreInstance().count());
             assertTrue(checkout.cart(winner).isEmpty());
@@ -75,7 +77,7 @@ class CheckoutTest {
         var shell = products.getRecordById(3);
         shell.setPriceCents(12900);
         products.updateRecordById(shell);
-        assertThrows(CheckoutService.CartChanged.class, () -> checkout.placeOrder(shopperId, review, RIVERFRONT, null));
+        assertThrows(CheckoutService.CartChanged.class, () -> checkout.placeOrder(shopperId, review, order(RIVERFRONT, null, TEST_CARD)));
         assertEquals(12900, checkout.review(shopperId).total());
         assertEquals(6, stock(4));
     }
@@ -99,11 +101,47 @@ class CheckoutTest {
         var shopperId = UUID.randomUUID().toString();
         checkout.changeQuantity(shopperId, 7, 1);
         var review = checkout.review(shopperId);
-        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, CENTRAL, null));
-        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, CENTRAL, "Midnight"));
+        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, order(CENTRAL, null, TEST_CARD)));
+        assertThrows(IllegalArgumentException.class, () -> checkout.placeOrder(shopperId, review, order(CENTRAL, "Midnight", TEST_CARD)));
         assertTrue(checkout.receipts(shopperId).isEmpty());
         assertEquals(1, checkout.itemCount(shopperId));
         assertEquals(15, stock(7));
+    }
+
+    @Test
+    void declinedPaymentKeepsCartAndStockAndCanBeRetried() {
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 8, 2);
+        var review = checkout.review(shopperId);
+        assertThrows(CheckoutService.PaymentDeclined.class,
+                () -> checkout.placeOrder(shopperId, review, order(RIVERFRONT, null, DECLINED_TEST_CARD)));
+        assertEquals(2, checkout.itemCount(shopperId));
+        assertTrue(checkout.receipts(shopperId).isEmpty());
+        assertEquals(7, stock(8));
+
+        checkout.placeOrder(shopperId, review, order(RIVERFRONT, null, TEST_CARD));
+        assertEquals(TEST_CARD, checkout.receipts(shopperId).getFirst().payment());
+        assertEquals(5, stock(8));
+    }
+
+    @Test
+    void onlyTheShopperCanCancelAnOrderAndItsStockReturnsOnce() {
+        var shopperId = UUID.randomUUID().toString();
+        checkout.changeQuantity(shopperId, 9, 3);
+        int id = checkout.placeOrder(shopperId, checkout.review(shopperId), order(RIVERFRONT, null, TEST_CARD));
+        assertEquals(7, stock(9));
+        checkout.cancelOrder("somebody else", id);
+        assertEquals(7, stock(9));
+        checkout.cancelOrder(shopperId, id);
+        checkout.cancelOrder(shopperId, id);
+        assertEquals(10, stock(9));
+        assertTrue(checkout.receipts(shopperId).getFirst().cancelled());
+    }
+
+    private static CheckoutService.OrderDetails order(CheckoutService.PickupLocation pickup, String window,
+                                                      CheckoutService.Payment payment) {
+        return new CheckoutService.OrderDetails(pickup, window,
+                new CheckoutService.Contact("Robin Hill", "robin@example.org"), payment);
     }
 
     private int tryOrder(String shopperId, CheckoutService.Review review, CountDownLatch ready, CountDownLatch start)
@@ -111,7 +149,7 @@ class CheckoutTest {
         ready.countDown();
         assertTrue(start.await(5, TimeUnit.SECONDS));
         try {
-            return checkout.placeOrder(shopperId, review, RIVERFRONT, null);
+            return checkout.placeOrder(shopperId, review, order(RIVERFRONT, null, TEST_CARD));
         } catch (CheckoutService.CartChanged expected) {
             assertTrue(expected.getMessage().toLowerCase().contains("stock"));
             return 0;

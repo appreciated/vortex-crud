@@ -40,6 +40,25 @@ final class PlaylistService {
         });
     }
 
+    void rename(String listener, int playlistId, String name) {
+        transactions.executeWithoutResult(() -> {
+            if (owns(listener, playlistId)) {
+                var store = catalog.playlists.dataStoreInstance();
+                var playlist = (PlaylistRecord) store.getRecordById(playlistId);
+                playlist.setName(name);
+                store.updateRecordById(playlist);
+            }
+        });
+    }
+
+    void delete(String listener, int playlistId) {
+        transactions.executeWithoutResult(() -> {
+            if (owns(listener, playlistId)) {
+                catalog.playlists.dataStoreInstance().deleteRecordById(playlistId);
+            }
+        });
+    }
+
     List<PlaylistEntryRecord> entries(String listener, int playlistId) {
         return owns(listener, playlistId) ? loadEntries(playlistId) : List.of();
     }

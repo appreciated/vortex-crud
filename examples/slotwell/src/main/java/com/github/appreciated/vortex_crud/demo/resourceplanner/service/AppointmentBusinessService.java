@@ -17,19 +17,24 @@ import org.jooq.impl.TableImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
@@ -41,11 +46,16 @@ public class AppointmentBusinessService {
     private final ObjectProvider<ResourcePlannerConfig> planner;
     private final ObjectProvider<JavaMailSender> emailSender;
     private final VortexCrudTransactions transactions;
+    private final String publicUrl;
+    private final String sender;
 
     public AppointmentBusinessService(
             ObjectProvider<VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
             ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
-            VortexCrudTransactions transactions) {
+            VortexCrudTransactions transactions, @Value("${slotwell.public-url}") String publicUrl,
+            @Value("${slotwell.mail-sender}") String sender) {
+        this.sender = sender;
+        this.publicUrl = publicUrl;
         this.config = config;
         this.planner = planner;
         this.emailSender = emailSender;
@@ -116,8 +126,8 @@ public class AppointmentBusinessService {
         return List.copyOf(result.values());
     }
 
-    public void bookGuest(int typeId, int personId, Slot slot, String name, String email) {
-        transactions.executeWithoutResult(() -> {
+    public AppointmentRecord bookGuest(int typeId, int personId, Slot slot, String name, String email) {
+        return transactions.execute(() -> {
             if (!availableSlots(typeId, personId, slot.start().toLocalDate()).contains(slot)) {
                 throw HookValidationException.of("This time is no longer available. Please choose another.");
             }
@@ -134,6 +144,30 @@ public class AppointmentBusinessService {
             record.setStatus("CONFIRMED");
             record.setCreatedAt(LocalDateTime.now());
             appointments.insertRecord(record);
+            return record;
+        });
+    }
+
+    public void addCancellationToken(AppointmentRecord record) {
+        record.setCancellationToken(UUID.randomUUID().toString());
+    }
+
+    /** The appointment of a cancellation link, unless it is over or already cancelled. */
+    public Optional<AppointmentRecord> cancellable(String token) {
+        return store("appointments").getRecordsFromTableWhereColumnEquals(APPOINTMENT.CANCELLATION_TOKEN, token, 0, 1).stream()
+                .map(AppointmentRecord.class::cast)
+                .filter(row -> !"CANCELLED".equals(row.getStatus()) && row.getStartTime().isAfter(LocalDateTime.now()))
+                .findFirst();
+    }
+
+    public boolean cancel(String token) {
+        return transactions.execute(() -> {
+            var appointment = cancellable(token);
+            appointment.ifPresent(record -> {
+                record.setStatus("CANCELLED");
+                store("appointments").updateRecordById(record);
+            });
+            return appointment.isPresent();
         });
     }
 
@@ -246,21 +280,22 @@ public class AppointmentBusinessService {
     }
 
     public void sendEmailNotification(AppointmentRecord record) {
-        if (record.getCustomerId() == null) return;
-        var customer = (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
-        if (customer == null || customer.getEmail() == null || customer.getEmail().isBlank()) return;
+        if ("COMPLETED".equals(record.getStatus())) return;
+        var customer = record.getCustomerId() == null ? null
+                : (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
+        String recipient = customer == null ? record.getCustomerEmail() : customer.getEmail();
+        if (recipient == null || recipient.isBlank()) return;
 
         var message = new SimpleMailMessage();
-        message.setTo(customer.getEmail());
+        message.setFrom(sender);
+        message.setTo(recipient);
         message.setSubject("Appointment Update");
         message.setText("Your appointment on " + record.getStartTime() + " is " + record.getStatus() + ".");
-        var settings = (SettingsRecord) store("settings").getRecordById(1);
-        if (settings != null && settings.getDefaultEmailTemplateId() != null) {
-            var template = (EmailTemplatesRecord) store("email-templates").getRecordById(settings.getDefaultEmailTemplateId());
-            if (template != null) {
-                if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), record, customer));
-                if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), record, customer));
-            }
+        var template = template(record);
+        if (template != null) {
+            var values = placeholders(record, customer);
+            if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), values));
+            if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), values));
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -274,9 +309,9 @@ public class AppointmentBusinessService {
 
     private void send(SimpleMailMessage message) {
         try {
-            var sender = emailSender.getIfAvailable();
-            if (sender != null) {
-                sender.send(message);
+            var mailServer = emailSender.getIfAvailable();
+            if (mailServer != null) {
+                mailServer.send(message);
             } else {
                 log.info("Mock appointment email: {}", message.getSubject());
             }
@@ -285,10 +320,35 @@ public class AppointmentBusinessService {
         }
     }
 
-    private String replacePlaceholders(String text, AppointmentRecord record, CustomerRecord customer) {
-        return text.replace("{{startTime}}", String.valueOf(record.getStartTime()))
-                .replace("{{status}}", String.valueOf(record.getStatus()))
-                .replace("{{customerName}}", Objects.requireNonNullElse(customer.getName(), ""));
+    private EmailTemplatesRecord template(AppointmentRecord record) {
+        var settings = (SettingsRecord) store("settings").getRecordById(1);
+        if (settings == null) return null;
+        Integer id = "CANCELLED".equals(record.getStatus()) ? settings.getCancellationEmailTemplateId() : settings.getDefaultEmailTemplateId();
+        return id == null ? null : (EmailTemplatesRecord) store("email-templates").getRecordById(id);
+    }
+
+    private Map<String, Object> placeholders(AppointmentRecord record, CustomerRecord customer) {
+        var type = (AppointmentTypeRecord) store("types").getRecordById(record.getAppointmentTypeId());
+        var person = record.getPersonId() == null ? null : (PersonRecord) store("persons").getRecordById(record.getPersonId());
+        var room = record.getRoomId() == null ? null : (RoomRecord) store("rooms").getRecordById(record.getRoomId());
+        var values = new HashMap<String, Object>();
+        values.put("customer_name", customer == null ? record.getCustomerName() : customer.getName());
+        values.put("date", record.getStartTime().toLocalDate());
+        values.put("time", record.getStartTime().toLocalTime());
+        values.put("duration", Duration.between(record.getStartTime(), record.getEndTime()).toMinutes());
+        values.put("status", record.getStatus());
+        values.put("appointment_type", type.getName());
+        values.put("person_name", person == null ? null : person.getName());
+        values.put("room_name", room == null ? null : room.getName());
+        values.put("cancel_url", publicUrl + "/cancel?token=" + record.getCancellationToken());
+        return values;
+    }
+
+    private static String replacePlaceholders(String text, Map<String, Object> values) {
+        for (var value : values.entrySet()) {
+            text = text.replace("{{" + value.getKey() + "}}", Objects.toString(value.getValue(), "–"));
+        }
+        return text;
     }
 
     @SuppressWarnings("unchecked")

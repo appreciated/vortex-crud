@@ -52,9 +52,13 @@ public class GitService {
     }
 
     public Path initBareRepository(String slug) {
+        return initBareRepository(slug, "master");
+    }
+
+    public Path initBareRepository(String slug, String defaultBranch) {
         File repoDir = getRepositoryDir(slug).toFile();
         if (!repoDir.exists()) {
-            try (Git ignored = Git.init().setDirectory(repoDir).setBare(true).call()) {
+            try (Git ignored = Git.init().setDirectory(repoDir).setBare(true).setInitialBranch(defaultBranch).call()) {
                 // initialized bare repository for remote clone/push
             } catch (Exception e) {
                 throw new RuntimeException("Failed to init bare repository", e);

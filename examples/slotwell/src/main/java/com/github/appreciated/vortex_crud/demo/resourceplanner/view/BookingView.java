@@ -79,7 +79,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
                 consent, feedback, submit);
     }
 
-    private static Div brand() {
+    static Div brand() {
         var brand = new Div(new Image("VAADIN/branding/logo.png", ""), new Span("Slotwell"));
         brand.addClassName("slotwell-brand");
         return brand;
@@ -187,13 +187,16 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
             return;
         }
         try {
-            bookings.bookGuest(service.getValue().getId(), person.getValue().getId(), selected,
+            var appointment = bookings.bookGuest(service.getValue().getId(), person.getValue().getId(), selected,
                     name.getValue(), email.getValue());
             booked = true;
             removeAll();
             add(brand(), new H1("Appointment confirmed"), new H3(label(service.getValue())),
                     new Paragraph(person.getValue().getName() + " · " + date.getValue() + " · "
-                            + selected.start().toLocalTime() + " – " + selected.end().toLocalTime() + " " + ZoneId.systemDefault()));
+                            + selected.start().toLocalTime() + " – " + selected.end().toLocalTime() + " " + ZoneId.systemDefault()),
+                    new Paragraph("Keep the link below in case you need to cancel."),
+                    new Anchor("cancel?token=" + appointment.getCancellationToken(), "Cancel this appointment"),
+                    new Anchor("booking", "Book another appointment"));
         } catch (HookValidationException e) {
             conflict();
         }

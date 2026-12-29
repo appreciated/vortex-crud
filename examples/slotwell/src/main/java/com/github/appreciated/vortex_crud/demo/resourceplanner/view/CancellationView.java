@@ -1,65 +1,57 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
-import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import org.jooq.DSLContext;
 
-import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.APPOINTMENT;
-
+/** Opened with the personal link that guests get when they book. */
 @Route("cancel")
+@PageTitle("Cancel your appointment")
 @AnonymousAllowed
-public class CancellationView extends VerticalLayout {
+public class CancellationView extends VerticalLayout implements BeforeEnterObserver {
+    private final AppointmentBusinessService bookings;
 
-    public CancellationView(DSLContext dsl) {
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
+    public CancellationView(AppointmentBusinessService bookings) {
+        this.bookings = bookings;
+        setMaxWidth("760px");
+        addClassName("slotwell-booking");
+        getStyle().set("margin", "4vh auto").set("padding", "clamp(18px, 4vw, 48px)").set("border-radius", "24px");
+    }
 
-        add(new H1("Cancel Appointment"));
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        String token = event.getLocation().getQueryParameters().getSingleParameter("token").orElse("");
+        bookings.cancellable(token).ifPresentOrElse(
+                appointment -> show("Cancel your appointment?", appointment.getStartTime().toLocalDate() + " · "
+                                + appointment.getStartTime().toLocalTime() + " – " + appointment.getEndTime().toLocalTime(),
+                        new Button("Cancel appointment", e -> cancel(token))),
+                this::showUnavailable);
+    }
 
-        FormLayout form = new FormLayout();
-        form.setMaxWidth("500px");
+    private void cancel(String token) {
+        if (bookings.cancel(token)) {
+            show("Appointment cancelled", "The time is available to others again.");
+        } else {
+            showUnavailable();
+        }
+    }
 
-        IntegerField idField = new IntegerField("Appointment ID");
-        TextField emailField = new TextField("Email Address");
+    private void showUnavailable() {
+        show("Nothing to cancel", "This link is invalid, or the appointment is over or already cancelled.");
+    }
 
-        form.add(idField, emailField);
-
-        Button cancelButton = new Button("Cancel Appointment", e -> {
-            Integer id = idField.getValue();
-            String email = emailField.getValue();
-
-            if (id == null || email == null || email.isBlank()) {
-                Notification.show("Please provide ID and Email");
-                return;
-            }
-
-            AppointmentRecord record = dsl.selectFrom(APPOINTMENT)
-                    .where(APPOINTMENT.ID.eq(id))
-                    .and(APPOINTMENT.CUSTOMER_EMAIL.eq(email))
-                    .fetchOne();
-
-            if (record != null) {
-                if ("CANCELLED".equals(record.getStatus())) {
-                    Notification.show("Appointment is already cancelled.");
-                } else {
-                    record.setStatus("CANCELLED");
-                    record.store();
-                    Notification.show("Appointment cancelled successfully.");
-                }
-            } else {
-                Notification.show("Appointment not found or email mismatch.");
-            }
-        });
-
-        add(form, cancelButton);
+    private void show(String title, String text, Button... actions) {
+        removeAll();
+        add(BookingView.brand(), new H1(title), new Paragraph(text));
+        add(actions);
+        add(new Anchor("booking", "Book an appointment"));
     }
 }
