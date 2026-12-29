@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection;
 
+import java.util.function.Consumer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
@@ -48,14 +49,15 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         items.getStyle().setHeight("auto").setMinHeight("1px").setMaxHeight("400px");
         Span empty = new Span(items.getTranslation(collection.emptyMessage()));
 
+        var labels = new ReferenceLabels<>(context.reflectionService(), context.referenceFieldValueStrategy(), context.dataStoreUtil());
         Runnable reload = () -> {
-            DataProvider<Object, ?> records = records(foreignKey, collection, context);
+            DataProvider<Object, ?> records = records(foreignKey, collection, context, page -> shownFields(collection)
+                    .forEach(field -> labels.load(page, field, collection.dataStoreConfig().fields().get(field))));
             boolean isEmpty = records.size(new Query<>()) == 0;
             items.setDataProvider(records);
             items.setVisible(!isEmpty);
             empty.setVisible(isEmpty);
         };
-        var labels = new ReferenceLabels<>(context.reflectionService(), context.referenceFieldValueStrategy(), context.dataStoreUtil());
         items.setRenderer(new ComponentRenderer<>(record -> createItem(record, foreignKey, routeRenderer, collection, context, labels, reload)));
         reload.run();
 
@@ -78,17 +80,25 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         return list;
     }
 
-    private DataProvider<Object, ?> records(Object foreignKey, Collection<ModelClass, FieldType, RepositoryType> collection, VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+    private DataProvider<Object, ?> records(Object foreignKey, Collection<ModelClass, FieldType, RepositoryType> collection, VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                            Consumer<List<Object>> onPage) {
         VortexCrudDataStore<FieldType, ModelClass> dataStore = collection.dataStoreInstance();
         if (foreignKey == null) {
             return new ListDataProvider<>(List.of());
         }
         if (collection.oneToMany() == null) {
-            return new ListDataProvider<>((java.util.Collection<Object>) context.manyToManyPersistenceStrategy()
+            List<Object> records = List.copyOf((java.util.Collection<Object>) context.manyToManyPersistenceStrategy()
                     .resolveManyToMany(dataStore, collection.manyToMany(), foreignKey));
+            onPage.accept(records);
+            return new ListDataProvider<>(records);
         }
         FieldType referenceField = collection.oneToMany().getReferenceField(collection);
-        return new GenericFilterableDataProvider<>(dataStore, null, List.of(new StaticRouteFilter<>(referenceField, foreignKey)));
+        return new GenericFilterableDataProvider<>(dataStore, null, List.of(new StaticRouteFilter<>(referenceField, foreignKey))).onPage(onPage);
+    }
+
+    private List<FieldType> shownFields(Collection<ModelClass, FieldType, RepositoryType> collection) {
+        return collection.children() != null && !collection.children().isEmpty() ? collection.children()
+                : collection.form().fields().stream().map(InternalFormElement::field).toList();
     }
 
     private Component createItem(Object record,
@@ -107,9 +117,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
             Object entityId = isOneToMany ? reflectionService.getId(record) : foreignKey;
             item.getContent().addClickListener(event -> openDialog(entityId, foreignKey, parentRoute, collection, context, reload));
         }
-        List<FieldType> fields = collection.children() != null && !collection.children().isEmpty() ? collection.children()
-                : collection.form().fields().stream().map(InternalFormElement::field).toList();
-        fields.forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
+        shownFields(collection).forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
 
         if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
             Button remove = new Button(VaadinIcon.TRASH.create());

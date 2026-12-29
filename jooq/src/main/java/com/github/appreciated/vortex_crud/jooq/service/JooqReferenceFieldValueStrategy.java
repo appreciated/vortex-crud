@@ -19,6 +19,11 @@ public class JooqReferenceFieldValueStrategy implements ReferenceFieldValueStrat
     }
 
     @Override
+    public Object getReferencedId(Object value, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
+        return value;
+    }
+
+    @Override
     public ValueHolder processIncomingValue(Object value, VortexCrudDataStore<?, ?> dataStore, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
         if (value == null) {
             return new ValueHolder(null, null);

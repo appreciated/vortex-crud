@@ -43,6 +43,9 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
                     .setAutoWidth(true);
         } else {
             var labels = new ReferenceLabels<>(reflectionService, references, dataStoreUtil);
+            if (grid instanceof GenericEntityGrid<?, ?, ?> pagedGrid) {
+                pagedGrid.addPageListener(page -> labels.load(page, field.field(), dataStoreField));
+            }
             grid.addColumn(entity -> labels.of(entity, field.field(), dataStoreField))
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)

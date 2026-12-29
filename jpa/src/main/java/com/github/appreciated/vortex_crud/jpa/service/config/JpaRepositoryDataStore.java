@@ -358,6 +358,14 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         return filtered().findOne(visibleRecords.and((record, query, builder) -> builder.equal(record.get(idField.getName()), id))).orElse(null);
     }
 
+    @Override
+    public Map<Object, ModelClass> getRecordsByIds(Collection<?> ids) {
+        List<Object> parsed = ids.stream().map(id -> parseId(id.toString())).toList();
+        List<ModelClass> records = visibleRecords == null ? repository.findAllById(parsed)
+                : filtered().findAll(visibleRecords.and((record, query, builder) -> record.get(idField.getName()).in(parsed)));
+        return records.stream().collect(Collectors.toMap(this::getId, record -> record));
+    }
+
     /**
      * Update a record in the given table by ID.
      *

@@ -139,6 +139,8 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
     public void refreshTree() {
         labels = new ReferenceLabels<>(reflectionService, context.referenceFieldValueStrategy(), dataStoreUtil);
         List<Object> records = loadRecords();
+        var fields = treeGridRoute.dataStoreConfig().fields();
+        treeGridRoute.columns().forEach(column -> labels.load(records, column.field(), fields.get(column.field())));
         TreeData<Object> treeData = buildTreeData(records, dataStoreUtil::getId,
                 item -> reflectionService.getValue(item, treeGridRoute.parentField()));
         treeGrid.setTreeData(treeData);

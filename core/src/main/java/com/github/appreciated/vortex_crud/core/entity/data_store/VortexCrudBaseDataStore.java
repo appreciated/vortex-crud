@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.core.entity.data_store;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 /**
@@ -33,6 +36,22 @@ public interface VortexCrudBaseDataStore<ModelClass> {
      * @return The record with the specified ID, or null if not found
      */
     ModelClass getRecordById(Object id);
+
+    /**
+     * Gets several records at once. Datastores with a database should override it to use a single query.
+     *
+     * @return The found records by their ID
+     */
+    default Map<Object, ModelClass> getRecordsByIds(Collection<?> ids) {
+        Map<Object, ModelClass> records = new HashMap<>();
+        for (Object id : ids) {
+            ModelClass record = getRecordById(id);
+            if (record != null) {
+                records.put(id, record);
+            }
+        }
+        return records;
+    }
 
     /**
      * Gets all records from the data store with pagination.

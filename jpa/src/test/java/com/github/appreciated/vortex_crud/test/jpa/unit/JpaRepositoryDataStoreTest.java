@@ -271,6 +271,8 @@ class JpaRepositoryDataStoreTest {
         List<RouteFilter<String>> noFilters = List.of();
 
         assertNull(filtered.getRecordById(2));
+        assertEquals(List.of("Visible", "Hidden"), dataStore.getRecordsByIds(List.of(1, 2, 3)).values().stream().map(TestEntity::getName).sorted(java.util.Comparator.reverseOrder()).toList());
+        assertEquals(List.of("Visible"), filtered.getRecordsByIds(List.of(1, 2)).values().stream().map(TestEntity::getName).toList());
         assertEquals("Visible", filtered.getRecordById(1).getName());
         assertEquals(1, filtered.count());
         assertEquals(1, filtered.countWhereFiltersEqual(noFilters));

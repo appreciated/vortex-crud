@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_crud.jooq.service;
 
+import java.util.stream.Collectors;
+import java.util.Collection;
+import java.util.Map;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.function.Supplier;
@@ -134,6 +137,12 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
                 .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
                 .fetchOptionalInto(record)
                 .orElse(null);
+    }
+
+    @Override
+    public Map<Object, ModelClass> getRecordsByIds(Collection<?> ids) {
+        return fetch(getPrimaryKeyField().in(ids), List.of(), 0, ids.size()).stream()
+                .collect(Collectors.toMap(entity -> entity.get(getPrimaryKeyField()), entity -> entity));
     }
 
     @Override

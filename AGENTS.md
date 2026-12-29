@@ -13,6 +13,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 ## DO:
 - **Write through `VortexCrudDataStore`, always.** Hooks and workflows are enforced there.
 - Read through `VortexCrudDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules. Never load a whole table to filter or sort it in Java.
+- Never read a related record per row. Load those of a whole page with `getRecordsByIds`; `ReferenceLabels.load` does it for references.
 - Do not add a general query API to core. Extend the datastore only when a core route needs it.
 - Look at existing implementations: `FormRouteFactory`, `FormDialogFactory`, `SignUpView`
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**

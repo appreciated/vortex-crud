@@ -19,6 +19,12 @@ public class JpaReferenceFieldValueStrategy implements ReferenceFieldValueStrate
     }
 
     @Override
+    public Object getReferencedId(Object value, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
+        String id = dataStoreUtil.getId(value);
+        return id == null ? null : parseId(id);
+    }
+
+    @Override
     public ValueHolder processIncomingValue(Object value, VortexCrudDataStore<?, ?> dataStore, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
         if (value == null) {
             return new ValueHolder(null, null);
@@ -26,9 +32,8 @@ public class JpaReferenceFieldValueStrategy implements ReferenceFieldValueStrate
 
         // In JPA, incoming value is an entity object
         // Extract the ID and reload the entity to ensure consistency with data provider
-        String idString = dataStoreUtil.getId(value);
-        if (idString != null) {
-            Object idValue = parseId(idString);
+        Object idValue = getReferencedId(value, dataStoreUtil);
+        if (idValue != null) {
             // Reload entity from datastore to ensure it's fresh and compatible with data provider
             Object reloadedEntity = dataStore.getRecordById(idValue);
             return new ValueHolder(reloadedEntity, idValue);

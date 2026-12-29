@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jooq.unit;
 
+import java.util.Map;
+import java.util.Set;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
@@ -194,6 +196,8 @@ class JooqDataStoreTest {
         List<RouteFilter<TableField<TestTableRecord, ?>>> noFilters = List.of();
 
         assertNull(limited.getRecordById(hidden));
+        assertEquals(Set.of(hiddenRecord.getId()), dataStore.getRecordsByIds(List.of(hidden, -1)).keySet());
+        assertEquals(Map.of(), limited.getRecordsByIds(List.of(hidden)));
         assertEquals(1, limited.count());
         assertEquals(1, limited.countWhereFiltersEqual(noFilters));
         assertEquals(0, limited.countWhereColumnLike(TestTable.TEST_TABLE.NAME, "Hid"));

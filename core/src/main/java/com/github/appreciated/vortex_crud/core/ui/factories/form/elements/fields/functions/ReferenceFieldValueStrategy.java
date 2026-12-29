@@ -21,6 +21,9 @@ public interface ReferenceFieldValueStrategy {
      */
     Object prepareValueForEntity(Object entityValue, Object idValue, VortexCrudDataStoreUtilStrategy dataStoreUtil);
 
+    /** The ID of the record that the value of a reference field refers to. */
+    Object getReferencedId(Object value, VortexCrudDataStoreUtilStrategy dataStoreUtil);
+
     /**
      * Processes an incoming value for the setValue() method.
      * Extracts the ID, loads/reloads the entity as needed, and returns both values.

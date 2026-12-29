@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.list;
 
+import java.util.function.Consumer;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
@@ -29,6 +30,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
 
     private final  VortexCrudPathToRouteResolver routeResolver;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
+    private final java.util.List<Consumer<java.util.List<Object>>> pageListeners = new ArrayList<>();
 
     public GenericEntityGrid( VortexCrudPathToRouteResolver routeResolver,
                              ListRoute<?, ?, ?> routeRenderer,
@@ -56,6 +58,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         var columnFilters = typedRouteRenderer.filterableColumns();
         var dataProvider = new GenericFilterableDataProvider<>(dataStore,
                 columnFilters.isEmpty() ? typedRouteRenderer.searchField() : null, activeFilters)
+                .onPage(page -> pageListeners.forEach(listener -> listener.accept(page)))
                 .withConfigurableFilter();
 
         Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
@@ -102,6 +105,11 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         // In a layout without a fixed height, the list would otherwise grow and render every record
         setMaxHeight("100dvh");
         addItemClickListener(event -> onItemClick(event.getItem()));
+    }
+
+    /** Columns use it to load what they show for all records of a page at once. */
+    public void addPageListener(Consumer<java.util.List<Object>> listener) {
+        pageListeners.add(listener);
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.data_provider;
 
+import java.util.function.Consumer;
+import java.util.List;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.vaadin.flow.data.provider.CallbackDataProvider;
@@ -14,6 +16,8 @@ import java.util.stream.Stream;
  * @param <FieldType> The type of the field identifier (e.g., String for JPA, TableField for jOOQ).
  */
 public class GenericFilterableDataProvider<FieldType> extends CallbackDataProvider<Object, String> {
+
+    private Consumer<List<Object>> pageListener = page -> {};
 
     /**
      * Creates a new instance of {@code GenericFilterableDataProvider}.
@@ -32,6 +36,19 @@ public class GenericFilterableDataProvider<FieldType> extends CallbackDataProvid
                 query -> fetchFromDataStore(dataStore, filterField, filters, orderField, query),
                 query -> countFromDataStore(dataStore, filterField, filters, query)
         );
+    }
+
+    /** Gets the records of every page before they are shown, for example to load what belongs to them with one query. */
+    public GenericFilterableDataProvider<FieldType> onPage(Consumer<List<Object>> listener) {
+        pageListener = listener;
+        return this;
+    }
+
+    @Override
+    public Stream<Object> fetchFromBackEnd(Query<Object, String> query) {
+        List<Object> page = super.fetchFromBackEnd(query).toList();
+        pageListener.accept(page);
+        return page.stream();
     }
 
     private static <FieldType> Stream<Object> fetchFromDataStore(VortexCrudDataStore<FieldType, ?> dataStore, FieldType filterField, java.util.List<RouteFilter<FieldType>> filters, FieldType orderField, Query<Object, String> query) {
