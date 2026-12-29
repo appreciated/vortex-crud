@@ -24,6 +24,9 @@ import java.util.List;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
 public class RepositoryDetailView extends VerticalLayout {
+    /** The complete lists are in the routes of the repository. */
+    private static final int RECENT = 50;
+
 
     private final RepositoryRecord repository;
     private final DSLContext dsl;
@@ -354,6 +357,7 @@ public class RepositoryDetailView extends VerticalLayout {
     private void showIssues(VerticalLayout container) {
         List<IssueRecord> issues = dsl.selectFrom(ISSUE)
                 .where(ISSUE.REPOSITORY_ID.eq(repository.getId()))
+                .orderBy(ISSUE.ID.desc()).limit(RECENT)
                 .fetch();
 
         if (issues.isEmpty()) {
@@ -379,6 +383,7 @@ public class RepositoryDetailView extends VerticalLayout {
     private void showPullRequests(VerticalLayout container) {
         List<PullRequestRecord> prs = dsl.selectFrom(PULL_REQUEST)
                 .where(PULL_REQUEST.REPOSITORY_ID.eq(repository.getId()))
+                .orderBy(PULL_REQUEST.ID.desc()).limit(RECENT)
                 .fetch();
 
         if (prs.isEmpty()) {
@@ -405,6 +410,7 @@ public class RepositoryDetailView extends VerticalLayout {
     private void showWiki(VerticalLayout container) {
          var wikiPages = dsl.selectFrom(WIKI_PAGE)
                 .where(WIKI_PAGE.REPOSITORY_ID.eq(repository.getId()))
+                .orderBy(WIKI_PAGE.ID).limit(RECENT)
                 .fetch();
 
         if (wikiPages.isEmpty()) {

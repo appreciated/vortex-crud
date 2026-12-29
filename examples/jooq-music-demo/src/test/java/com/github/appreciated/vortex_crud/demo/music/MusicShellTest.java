@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -16,7 +18,8 @@ import java.util.stream.Stream;
 import static com.github.appreciated.vortex_crud.demo.music.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite:file:music_test?mode=memory&cache=shared")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class MusicShellTest {
     @Autowired MusicCatalog db;
     @Autowired ReflectionService<TableField<?, ?>> fields;
@@ -53,7 +56,7 @@ class MusicShellTest {
 
     @Test
     void creatingAPlaylistRollsBackWhenItsFirstTrackCannotBeAdded() {
-        assertThrows(org.jooq.exception.DataAccessException.class,
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> playlists.create("rollback-listener", "Failed playlist", Integer.MAX_VALUE));
         assertTrue(playlists.playlists("rollback-listener").isEmpty());
     }

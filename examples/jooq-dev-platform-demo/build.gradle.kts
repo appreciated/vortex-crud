@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":api:rest"))
     implementation(project(":api:graphql"))
     implementation(libs.spring.boot.liquibase)
-    implementation(libs.sqlite.jdbc)
+    implementation(libs.postgresql)
     implementation(libs.gson)
     implementation(libs.jgit)
     implementation(libs.sshd.git)
@@ -32,38 +32,46 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(project(":ui-test-base"))
 
-    jooqCodegen(libs.sqlite.jdbc)
+    jooqCodegen(libs.postgresql)
     liquibaseRuntime(libs.liquibase.core)
     liquibaseRuntime(libs.picocli)
-    liquibaseRuntime(libs.sqlite.jdbc)
+    liquibaseRuntime(libs.postgresql)
 }
 
-val dbFile = layout.projectDirectory.file("dev-platform-demo.db")
+val databaseUrl = "${rootProject.extra["postgresUrl"]}/mergeyard"
 val generatedSourcesDir = layout.buildDirectory.dir("generated-sources/jooq")
 
 val liquibaseUpdate by tasks.registering(JavaExec::class) {
     group = "jooq"
-    description = "Runs Liquibase migrations on the SQLite database"
+    description = "Runs Liquibase migrations on the PostgreSQL database"
+    dependsOn(rootProject.tasks.named("postgres"))
     classpath = liquibaseRuntime
     mainClass.set("liquibase.integration.commandline.LiquibaseCommandLine")
     args(
         "--search-path=${projectDir.resolve("src/main/resources").absolutePath}",
         "update",
         "--changelog-file=db/changelog/db.changelog-master.yaml",
-        "--driver=org.sqlite.JDBC",
-        "--url=jdbc:sqlite:${dbFile.asFile.absolutePath}"
+        "--url=$databaseUrl",
+        "--username=postgres",
+        "--password=postgres"
     )
 }
 
 jooq {
     configuration {
         jdbc {
-            driver = "org.sqlite.JDBC"
-            url = "jdbc:sqlite:${dbFile.asFile.absolutePath}"
+            driver = "org.postgresql.Driver"
+            url = databaseUrl
+            user = "postgres"
+            password = "postgres"
         }
         generator {
             database {
-                name = "org.jooq.meta.sqlite.SQLiteDatabase"
+                name = "org.jooq.meta.postgres.PostgresDatabase"
+                inputSchema = "public"
+                isOutputSchemaToDefault = true
+                isIncludeRoutines = false
+                excludes = "databasechangelog.*"
                 forcedTypes {
                     forcedType {
                         userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility"
@@ -94,14 +102,6 @@ jooq {
                         converter = "org.jooq.impl.EnumConverter"
                         includeExpression = "(pipeline|pipeline_job)\\.status"
                         includeTypes = "VARCHAR"
-                    }
-                    forcedType {
-                        userType = "java.time.LocalDate"
-                        includeExpression = ".*\\.(due_date)"
-                    }
-                    forcedType {
-                        userType = "java.time.LocalDateTime"
-                        includeExpression = ".*\\.(created_at|updated_at|closed_at|merged_at|joined_at|invited_at|published_at|uploaded_at|started_at|finished_at|last_sign_in_at)"
                     }
                 }
             }

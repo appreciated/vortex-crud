@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.io.CleanupMode;
@@ -32,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class SmokeTest {
 
     @Autowired

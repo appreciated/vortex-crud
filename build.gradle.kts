@@ -46,6 +46,45 @@ tasks.named<JacocoReport>("testCodeCoverageReport") {
     }
 }
 
+/** The server of the demos. Set POSTGRES_HOST, for example to localhost:5432, to use another one than the container. */
+val postgresHost: String? = System.getenv("POSTGRES_HOST")
+val demoDatabases = listOf("mergeyard", "relayboard", "slotwell", "fader", "ridgeline")
+extra["postgresUrl"] = "jdbc:postgresql://${postgresHost ?: "127.0.0.1:54320"}"
+
+val postgres by tasks.registering {
+    group = "application"
+    description = "Starts the PostgreSQL server of the demos in Podman or Docker"
+    onlyIf("POSTGRES_HOST isn't set") { postgresHost == null }
+    doLast {
+        fun succeeds(vararg command: String) = try {
+            ProcessBuilder(*command).redirectErrorStream(true).start().run {
+                inputStream.readAllBytes()
+                waitFor() == 0
+            }
+        } catch (_: java.io.IOException) {
+            false
+        }
+
+        val container = "vortex-crud-postgres"
+        val tool = listOf("podman", "docker").firstOrNull { succeeds(it, "info") }
+            ?: throw GradleException("The demos need PostgreSQL. Start Podman (podman machine start) or Docker, or set POSTGRES_HOST")
+        if (!succeeds(tool, "start", container) && !succeeds(
+                tool, "run", "-d", "--name", container, "-e", "POSTGRES_PASSWORD=postgres",
+                "-p", "127.0.0.1:54320:5432", "docker.io/library/postgres:18"
+            )
+        ) {
+            throw GradleException("$tool couldn't start the container $container")
+        }
+        // During its setup the server only listens on a socket, so ask over the network
+        var attempts = 0
+        while (!succeeds(tool, "exec", container, "pg_isready", "-h", "127.0.0.1")) {
+            if (++attempts == 60) throw GradleException("The container $container doesn't get ready")
+            Thread.sleep(500)
+        }
+        demoDatabases.forEach { succeeds(tool, "exec", container, "createdb", "-U", "postgres", it) }
+    }
+}
+
 val libsCatalog = libs
 
 subprojects {

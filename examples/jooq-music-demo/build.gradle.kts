@@ -17,44 +17,51 @@ dependencies {
     implementation(libs.vaadin.dev.server)
     implementation(libs.lucide.icons)
     implementation(libs.spring.boot.liquibase)
-    implementation(libs.sqlite.jdbc)
+    implementation(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(project(":ui-test-base"))
-    testImplementation(libs.playwright)
 
-    jooqCodegen(libs.sqlite.jdbc)
+    jooqCodegen(libs.postgresql)
     liquibaseRuntime(libs.liquibase.core)
     liquibaseRuntime(libs.picocli)
-    liquibaseRuntime(libs.sqlite.jdbc)
+    liquibaseRuntime(libs.postgresql)
 }
 
-val dbFile = layout.projectDirectory.file("music-demo.db")
+val databaseUrl = "${rootProject.extra["postgresUrl"]}/fader"
 val generatedSourcesDir = layout.buildDirectory.dir("generated-sources/jooq")
 
 val liquibaseUpdate by tasks.registering(JavaExec::class) {
     group = "jooq"
-    description = "Runs Liquibase migrations on the SQLite database"
+    description = "Runs Liquibase migrations on the PostgreSQL database"
+    dependsOn(rootProject.tasks.named("postgres"))
     classpath = liquibaseRuntime
     mainClass.set("liquibase.integration.commandline.LiquibaseCommandLine")
     args(
         "--search-path=${projectDir.resolve("src/main/resources").absolutePath}",
         "update",
         "--changelog-file=db/changelog/db.changelog-master.yaml",
-        "--driver=org.sqlite.JDBC",
-        "--url=jdbc:sqlite:${dbFile.asFile.absolutePath}"
+        "--url=$databaseUrl",
+        "--username=postgres",
+        "--password=postgres"
     )
 }
 
 jooq {
     configuration {
         jdbc {
-            driver = "org.sqlite.JDBC"
-            url = "jdbc:sqlite:${dbFile.asFile.absolutePath}"
+            driver = "org.postgresql.Driver"
+            url = databaseUrl
+            user = "postgres"
+            password = "postgres"
         }
         generator {
             database {
-                name = "org.jooq.meta.sqlite.SQLiteDatabase"
+                name = "org.jooq.meta.postgres.PostgresDatabase"
+                inputSchema = "public"
+                isOutputSchemaToDefault = true
+                isIncludeRoutines = false
+                excludes = "databasechangelog.*"
             }
             target {
                 packageName = "com.github.appreciated.vortex_crud.demo.music.jooq"

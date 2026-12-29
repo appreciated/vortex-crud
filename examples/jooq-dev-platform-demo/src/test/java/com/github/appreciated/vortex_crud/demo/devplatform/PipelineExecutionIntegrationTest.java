@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.NotificationRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineJobRecord;
@@ -26,8 +28,8 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:sqlite::memory:",
         "devplatform.pipeline.runner=local"
 })
 class PipelineExecutionIntegrationTest {

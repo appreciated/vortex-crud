@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
@@ -13,7 +15,8 @@ import java.time.LocalDateTime;
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class AppointmentBusinessServiceTest {
 
     @Autowired
@@ -93,7 +96,7 @@ class AppointmentBusinessServiceTest {
         assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
 
         overlapping.setAppointmentTypeId(type.getId());
-        var databaseRejection = assertThrows(org.jooq.exception.DataAccessException.class, overlapping::store);
+        var databaseRejection = assertThrows(org.springframework.dao.DataIntegrityViolationException.class, overlapping::store);
         assertTrue(databaseRejection.getMessage().contains("slotwell_room_overlap"));
     }
 }

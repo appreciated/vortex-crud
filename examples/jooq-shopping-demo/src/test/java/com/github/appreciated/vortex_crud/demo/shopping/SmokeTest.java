@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationI18nValidator;
 import org.junit.jupiter.api.Test;
@@ -10,7 +12,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite:file:shop_smoke?mode=memory&cache=shared")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class SmokeTest {
     @Autowired VortexCrudConfigService<?, ?, ?> configService;
     @Autowired ConfigurationI18nValidator i18nValidator;

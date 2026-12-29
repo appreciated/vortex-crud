@@ -99,10 +99,10 @@ SET custom_fields = '{"client_name": "ACME Corporation"}'
 WHERE id = 1;
 ```
 
-**Query by custom field (SQLite):**
+**Query by custom field (PostgreSQL):**
 ```sql
 SELECT * FROM project
-WHERE json_extract(custom_fields, '$.client_name') = 'ACME Corporation';
+WHERE custom_fields::json ->> 'client_name' = 'ACME Corporation';
 ```
 
 ### Benefits
@@ -115,7 +115,7 @@ WHERE json_extract(custom_fields, '$.client_name') = 'ACME Corporation';
 
 ## Regenerating screenshots
 
-With Playwright Chromium installed, run the opt-in capture tests from the repository root. They use isolated SQLite databases.
+With Playwright Chromium installed, run the opt-in capture tests from the repository root. They use their own databases.
 
 ```bash
 ./gradlew -DcaptureScreenshots=true :examples:jooq-music-demo:test :examples:jooq-dev-platform-demo:test :examples:jooq-ressource-planner-demo:test :examples:jooq-project-management-demo:test :examples:jooq-shopping-demo:test :examples:jooq-sqlite-example:test

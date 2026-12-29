@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import org.jooq.impl.DSL;
+import org.jooq.Condition;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
@@ -305,22 +307,20 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                             java.time.LocalDateTime start = startDatePicker.getValue();
                             java.time.LocalDateTime end = endDatePicker.getValue();
 
+                            Condition available = PERSON.IS_ACTIVE.eq(true);
                             if (roomId != null && start != null && end != null) {
-                                var busyPersons = dsl.select(APPOINTMENT.PERSON_ID)
+                                available = available.andNotExists(DSL.selectOne()
                                         .from(APPOINTMENT)
-                                        .where(APPOINTMENT.START_TIME.lessThan(end))
+                                        .where(APPOINTMENT.PERSON_ID.eq(PERSON.ID))
+                                        .and(APPOINTMENT.START_TIME.lessThan(end))
                                         .and(APPOINTMENT.END_TIME.greaterThan(start))
-                                        .and(APPOINTMENT.STATUS.ne("CANCELLED"));
-
-                                var availablePersons = dsl.selectFrom(PERSON)
-                                        .where(PERSON.IS_ACTIVE.eq(true))
-                                        .and(PERSON.ID.notIn(busyPersons))
-                                        .fetch().stream();
-                                personComboBox.setItems(availablePersons);
-                            } else {
-                                java.util.stream.Stream<PersonRecord> personStream = dsl.selectFrom(PERSON).where(PERSON.IS_ACTIVE.eq(true)).fetch().stream();
-                                personComboBox.setItems(personStream);
+                                        .and(APPOINTMENT.STATUS.ne("CANCELLED")));
                             }
+                            Condition condition = available;
+                            personComboBox.setItems(query -> dsl.selectFrom(PERSON).where(condition)
+                                    .and(PERSON.NAME.containsIgnoreCase(query.getFilter().orElse("")))
+                                    .orderBy(PERSON.ID).offset(query.getOffset()).limit(query.getLimit())
+                                    .fetch().stream().map(Object.class::cast));
                         };
 
                         roomWrapper.addValueChangeListener(e -> updatePersons.run());
@@ -454,7 +454,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.load.title")
                 .iconFactory(LucideIcon.CHART_COLUMN::create)
-                .section((context, query) -> new LoadDashboard(appointmentConfig.dataStoreInstance()))
+                .section((context, query) -> new LoadDashboard(dsl))
                 .build());
         routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.booking-links.title")

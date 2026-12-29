@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UsersRecord;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -21,11 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.time.LocalDateTime;
@@ -36,6 +34,7 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The sample repository is public and belongs to Max. Erika is a developer without a role in it. */
+@ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GitSshAccessTest {
 
@@ -57,12 +56,6 @@ class GitSshAccessTest {
     private String url;
     private String publicKey;
     private int pushes;
-
-    @DynamicPropertySource
-    static void useOwnDatabase(DynamicPropertyRegistry registry) throws IOException {
-        Path database = Files.createTempDirectory("git-access-test").resolve("test.db");
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + database);
-    }
 
     @BeforeEach
     void startServerWithKeyOfErika() throws Exception {

@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.LoadState;
 import org.junit.jupiter.api.Test;
@@ -11,8 +13,8 @@ import java.nio.file.Path;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+@ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:sqlite:file:shop_capture?mode=memory&cache=shared",
         "vaadin.productionMode=true"
 })
 @EnabledIfSystemProperty(named = "captureScreenshots", matches = "true")

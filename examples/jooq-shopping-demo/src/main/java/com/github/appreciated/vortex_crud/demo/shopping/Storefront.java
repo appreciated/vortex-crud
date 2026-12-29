@@ -16,6 +16,7 @@ import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
 import io.github.dr0idbot.vlucide.LucideIcon;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ import static io.github.dr0idbot.vlucide.LucideIcon.*;
 @UIScope
 public class Storefront extends Div implements RouterLayout {
     private static final List<String> CATEGORIES = List.of("All gear", "Packs", "Apparel", "Camp");
+    private static final int PAGE_SIZE = 24;
     private static final List<String> SORT = List.of("Featured", "Price low to high", "Price high to low");
     private final ShopTables db;
     private final DSLContext dsl;
@@ -93,13 +95,18 @@ public class Storefront extends Div implements RouterLayout {
         });
     }
 
-    static List<ProductRecord> findProducts(DSLContext dsl, String category, String term, String order) {
+    static Condition matching(String category, String term) {
         var searchText = DSL.concat(PRODUCT.NAME, DSL.inline(" "), PRODUCT.CATEGORY, DSL.inline(" "), PRODUCT.COLOR);
+        return (category.equals(CATEGORIES.getFirst()) ? DSL.noCondition() : PRODUCT.CATEGORY.eq(category))
+                .and(term.isBlank() ? DSL.noCondition() : searchText.containsIgnoreCase(term));
+    }
+
+    static List<ProductRecord> findProducts(DSLContext dsl, String category, String term, String order, int page) {
         return dsl.selectFrom(PRODUCT)
-                .where(category.equals(CATEGORIES.getFirst()) ? DSL.noCondition() : PRODUCT.CATEGORY.eq(category))
-                .and(searchText.containsIgnoreCase(term))
+                .where(matching(category, term))
                 .orderBy(order.equals(SORT.get(1)) ? PRODUCT.PRICE_CENTS.asc()
                         : order.equals(SORT.get(2)) ? PRODUCT.PRICE_CENTS.desc() : PRODUCT.ID.asc(), PRODUCT.ID.asc())
+                .limit(PAGE_SIZE).offset(page * PAGE_SIZE)
                 .fetch();
     }
 
@@ -117,10 +124,16 @@ public class Storefront extends Div implements RouterLayout {
         sort.setItems(SORT);
         sort.setValue(order);
         sort.addValueChangeListener(e -> UI.getCurrent().navigate(shopUrl(category, term, e.getValue())));
-        var products = findProducts(dsl, category, term, order);
+        int page = query.getSingleParameter("page").filter(number -> number.matches("[0-9]{1,6}")).map(Integer::parseInt).orElse(0);
+        int total = dsl.fetchCount(PRODUCT, matching(category, term));
+        var products = findProducts(dsl, category, term, order, page);
         var shelf = box("section", box("shelf-title", new H2(term.isBlank() ? "Shop gear" : "Results for “" + term + "”"),
-                new Span(products.size() + " items"), sort), chips, catalog(products, "No gear matches this search."));
-        if (!term.isBlank() || !category.equals(CATEGORIES.getFirst())) return shelf;
+                new Span(total + " items"), sort), chips, catalog(products, "No gear matches this search."));
+        var pages = box("links");
+        if (page > 0) pages.add(link(shopUrl(category, term, order) + "&page=" + (page - 1), "← Previous", "back"));
+        if ((page + 1) * PAGE_SIZE < total) pages.add(link(shopUrl(category, term, order) + "&page=" + (page + 1), "Next →", "back"));
+        shelf.add(pages);
+        if (page > 0 || !term.isBlank() || !category.equals(CATEGORIES.getFirst())) return shelf;
         var hero = box("hero", box("hero-copy", new H1("Out there is better."), new Paragraph("Trail-tested gear for camp, summit and everywhere between."),
                 link("shop?category=Packs", "Shop packs", "primary")));
         return box("home", hero, shelf);

@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.jooq.DSLContext;
 import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
@@ -7,15 +9,11 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 
@@ -24,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApiTest {
 
@@ -35,12 +34,6 @@ class ApiTest {
 
     @LocalServerPort
     private int port;
-
-    @DynamicPropertySource
-    static void useOwnDatabase(DynamicPropertyRegistry registry) throws IOException {
-        Path database = Files.createTempDirectory("api-test").resolve("test.db");
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + database);
-    }
 
     @Test
     void keysOnlyWorkForTheirOwner() throws Exception {

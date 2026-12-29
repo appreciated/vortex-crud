@@ -1,14 +1,13 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
+import org.jooq.impl.DSL;
+import org.jooq.Records;
+import org.jooq.DSLContext;
 import com.github.appreciated.vortex_crud.charts.vegalite.Dashboard;
-import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
-import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
-import org.jooq.TableField;
-import org.jooq.TableRecord;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -22,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.APPOINTMENT;
 import static com.github.appreciated.vortex_crud.charts.vegalite.Dashboard.*;
 
 public class LoadDashboard extends Div {
@@ -30,36 +30,35 @@ public class LoadDashboard extends Div {
     }
 
     private final Div report = new Div();
-    private final VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> appointments;
+    private final DSLContext dsl;
 
-    public LoadDashboard(VortexCrudDataStore<TableField<?, ?>, TableRecord<?>> appointments) {
-        this.appointments = appointments;
+    public LoadDashboard(DSLContext dsl) {
+        this.dsl = dsl;
         addClassName("demo-dashboard");
         addClassName("planner");
         var picker = new DatePicker("Week of");
         var today = monday(LocalDate.now());
-        var data = load();
-        LocalDate initial = data.stream().anyMatch(a -> inWeek(a, today)) ? today :
-                data.stream().map(a -> a.start().toLocalDate()).max(LocalDate::compareTo).map(LoadDashboard::monday).orElse(today);
+        var latest = load(today).isEmpty() ? dsl.select(DSL.max(APPOINTMENT.START_TIME)).from(APPOINTMENT).fetchOne().value1() : null;
+        LocalDate initial = latest == null ? today : monday(latest.toLocalDate());
         picker.setValue(initial);
         picker.addValueChangeListener(event -> {
-            if (event.getValue() != null) display(monday(event.getValue()), load());
+            if (event.getValue() != null) display(monday(event.getValue()));
         });
         add(row("dashboard-header",
                 new Div(new H1("Appointment load"), new Paragraph("Weekly bookings and scheduled hours across all specialists.")),
                 picker), report);
         report.getStyle().set("display", "grid").set("gap", "14px");
-        display(initial, data);
+        display(initial);
     }
 
-    private List<Appointment> load() {
-        return appointments.getRecordsFromTable(0, Integer.MAX_VALUE).stream().map(AppointmentRecord.class::cast)
-                .map(record -> new Appointment(record.getStartTime(), record.getEndTime(), record.getStatus()))
-                .filter(a -> a.start() != null).toList();
+    private List<Appointment> load(LocalDate first) {
+        return dsl.select(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, APPOINTMENT.STATUS).from(APPOINTMENT)
+                .where(APPOINTMENT.START_TIME.ge(first.atStartOfDay()), APPOINTMENT.START_TIME.lt(first.plusWeeks(1).atStartOfDay()))
+                .fetch(Records.mapping(Appointment::new));
     }
 
-    private void display(LocalDate first, List<Appointment> data) {
-        var week = data.stream().filter(a -> inWeek(a, first)).toList();
+    private void display(LocalDate first) {
+        var week = load(first);
         var counts = new ArrayList<Map<String, Object>>();
         var hours = new ArrayList<Map<String, Object>>();
         long bookedMinutes = 0;
@@ -93,8 +92,4 @@ public class LoadDashboard extends Div {
         return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
-    private static boolean inWeek(Appointment appointment, LocalDate first) {
-        var day = appointment.start().toLocalDate();
-        return !day.isBefore(first) && day.isBefore(first.plusDays(7));
-    }
 }

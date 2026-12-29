@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.security.core.service.ApiKey;
 import java.util.Base64;
 import com.github.appreciated.vortex_crud.security.core.service.LocalStorageUserContextService;
@@ -37,8 +39,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -52,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Signs in through a minimal identity provider that answers like Keycloak. */
+@ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("keycloak")
 class KeycloakLoginTest {
@@ -70,9 +71,7 @@ class KeycloakLoginTest {
     private DSLContext dsl;
 
     @DynamicPropertySource
-    static void useOwnDatabaseAndProvider(DynamicPropertyRegistry registry) throws Exception {
-        Path database = Files.createTempDirectory("keycloak-test").resolve("test.db");
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + database);
+    static void useProvider(DynamicPropertyRegistry registry) throws Exception {
         key = new RSAKeyGenerator(2048).keyID("test").generate();
         provider = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         issuer = "http://localhost:" + provider.getAddress().getPort();

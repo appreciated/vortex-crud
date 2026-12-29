@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -22,7 +24,8 @@ import java.util.List;
 import static com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite::memory:")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class SmokeTest {
 
     @Autowired

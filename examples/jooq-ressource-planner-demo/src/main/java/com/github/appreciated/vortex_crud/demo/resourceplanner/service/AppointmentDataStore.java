@@ -6,7 +6,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTrans
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import org.jooq.DSLContext;
-import org.jooq.exception.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.function.Supplier;
 
@@ -42,7 +42,7 @@ public final class AppointmentDataStore extends JooqDataStore<AppointmentRecord>
         return transactions.execute(() -> {
             try {
                 return operation.get();
-            } catch (DataAccessException failure) {
+            } catch (DataIntegrityViolationException failure) {
                 if (failure.getMessage().contains("slotwell_room_overlap")) {
                     throw HookValidationException.forField(APPOINTMENT.ROOM_ID, "Room is not available for the selected time.");
                 }

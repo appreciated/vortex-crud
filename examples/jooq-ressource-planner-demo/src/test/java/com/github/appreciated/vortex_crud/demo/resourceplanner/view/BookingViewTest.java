@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
@@ -32,10 +34,8 @@ import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Table
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:sqlite:file:guest_test?mode=memory&cache=shared",
-        "spring.datasource.hikari.maximum-pool-size=1"
-})
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class BookingViewTest {
     @Autowired VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config;
     @Autowired AppointmentBusinessService bookings;

@@ -9,6 +9,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.apache.sshd.common.config.keys.AuthorizedKeyEntry;
 import org.apache.sshd.common.config.keys.KeyUtils;
+import org.apache.sshd.common.config.keys.PublicKeyEntry;
 import org.apache.sshd.git.GitLocationResolver;
 import org.apache.sshd.git.pack.GitPackCommandFactory;
 import org.apache.sshd.server.SshServer;
@@ -104,8 +105,10 @@ public class GitSshServerService {
         if (incomingKey == null) {
             return Optional.empty();
         }
+        String encoded = PublicKeyEntry.toString(incomingKey).split(" ")[1];
         List<UserSshKeyRecord> storedKeys = dsl.selectFrom(USER_SSH_KEY)
-                .where(USER_SSH_KEY.USER_ID.in(DSL.select(USERS.ID).from(USERS).where(RepositoryAccess.mayUseKeys()))).fetch();
+                .where(USER_SSH_KEY.USER_ID.in(DSL.select(USERS.ID).from(USERS).where(RepositoryAccess.mayUseKeys())))
+                .and(USER_SSH_KEY.PUBLIC_KEY.contains(encoded)).fetch();
         for (UserSshKeyRecord record : storedKeys) {
             String raw = record.getPublicKey();
             if (raw == null || raw.isBlank()) {

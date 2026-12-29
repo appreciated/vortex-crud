@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.service;
 
+import java.util.Optional;
+import java.util.TreeMap;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudTransactions;
@@ -47,56 +52,68 @@ public class AppointmentBusinessService {
         this.transactions = transactions;
     }
 
+    private static final int ROOMS_PER_QUERY = 100;
+
     public record Slot(LocalDateTime start, LocalDateTime end, Integer room) {}
 
-    public List<AppointmentTypeRecord> activeTypes() {
-        return store("types").getRecordsFromTableWhereColumnEquals(APPOINTMENT_TYPE.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
+    public List<AppointmentTypeRecord> activeTypes(String name, int offset, int limit) {
+        return store("types").getRecordsFromTableWhereColumnLikeAndFiltersEqual(APPOINTMENT_TYPE.NAME, name,
+                        List.of(new StaticRouteFilter<>(APPOINTMENT_TYPE.IS_ACTIVE, true)), offset, limit)
                 .stream().map(AppointmentTypeRecord.class::cast).toList();
+    }
+
+    public Optional<AppointmentTypeRecord> activeType(int typeId) {
+        return Optional.ofNullable((AppointmentTypeRecord) store("types").getRecordById(typeId))
+                .filter(type -> Boolean.TRUE.equals(type.getIsActive()));
     }
 
     public List<PersonRecord> specialists(int typeId) {
         var ids = planner.getObject().qualifications().dataStoreInstance().getRecordsFromTableWhereColumnEquals(
                         PERSON_APPOINTMENT_TYPE.APPOINTMENT_TYPE_ID, typeId, 0, Integer.MAX_VALUE).stream()
-                .map(PersonAppointmentTypeRecord.class::cast).map(PersonAppointmentTypeRecord::getPersonId)
-                .collect(Collectors.toSet());
-        return store("persons").getRecordsFromTableWhereColumnEquals(PERSON.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
-                .stream().map(PersonRecord.class::cast).filter(person -> ids.contains(person.getId())).toList();
+                .map(PersonAppointmentTypeRecord.class::cast).map(row -> row.getPersonId().toString()).distinct().toList();
+        return ids.isEmpty() ? List.of() : store("persons").getRecordsFromTableWhereColumnIn(PERSON.ID, ids, 0, ids.size())
+                .stream().map(PersonRecord.class::cast).filter(person -> Boolean.TRUE.equals(person.getIsActive())).toList();
     }
 
     public List<Slot> availableSlots(int typeId, int personId, LocalDate date) {
-        var type = (AppointmentTypeRecord) store("types").getRecordById(typeId);
+        var type = activeType(typeId).orElse(null);
         var person = specialists(typeId).stream().filter(p -> p.getId() == personId).findFirst().orElse(null);
-        if (type == null || person == null || !Boolean.TRUE.equals(type.getIsActive())) return List.of();
+        if (type == null || person == null) return List.of();
         Integer minutes = type.getDurationMinutes();
         if (minutes == null || minutes <= 0 || minutes > 1440) return List.of();
 
         var open = date.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
         var close = date.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
-        var busy = appointmentsFor(APPOINTMENT.PERSON_ID, personId);
-        var rooms = Boolean.TRUE.equals(type.getRequiresRoom())
-                ? store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
-                        .stream().map(RoomRecord.class::cast).toList()
-                : List.<RoomRecord>of();
-        var roomBookings = rooms.stream().collect(Collectors.toMap(RoomRecord::getId,
-                room -> appointmentsFor(APPOINTMENT.ROOM_ID, room.getId())));
-        var result = new ArrayList<Slot>();
+        var booked = appointmentsWithin(open, close);
+        var busy = booked.stream().filter(row -> Objects.equals(row.getPersonId(), personId)).toList();
+        var free = new ArrayList<Slot>();
         var now = LocalDateTime.now();
         for (var start = open; !start.plusMinutes(minutes).isAfter(close); start = start.plusMinutes(30)) {
             var end = start.plusMinutes(minutes);
-            if (!start.isAfter(now) || overlaps(busy, null, start, end)) continue;
-            if (!Boolean.TRUE.equals(type.getRequiresRoom())) {
-                result.add(new Slot(start, end, null));
-                continue;
-            }
-            for (var room : rooms) {
-                if (withinHours(start, end, room.getWorkingHoursStart(), room.getWorkingHoursEnd()) &&
-                        !overlaps(roomBookings.get(room.getId()), null, start, end)) {
-                    result.add(new Slot(start, end, room.getId()));
-                    break;
-                }
-            }
+            if (start.isAfter(now) && !overlaps(busy, null, start, end)) free.add(new Slot(start, end, null));
         }
-        return result;
+        return Boolean.TRUE.equals(type.getRequiresRoom()) ? withRooms(free, booked) : free;
+    }
+
+    /** The first available room for each slot. Slots without one are left out. */
+    private List<Slot> withRooms(List<Slot> slots, List<AppointmentRecord> booked) {
+        var roomBookings = booked.stream().filter(row -> row.getRoomId() != null)
+                .collect(Collectors.groupingBy(AppointmentRecord::getRoomId));
+        var result = new TreeMap<LocalDateTime, Slot>();
+        List<TableRecord<?>> rooms;
+        int offset = 0;
+        do {
+            rooms = store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, offset, ROOMS_PER_QUERY);
+            for (var slot : slots) {
+                if (result.containsKey(slot.start())) continue;
+                rooms.stream().map(RoomRecord.class::cast)
+                        .filter(room -> withinHours(slot.start(), slot.end(), room.getWorkingHoursStart(), room.getWorkingHoursEnd())
+                                && !overlaps(roomBookings.getOrDefault(room.getId(), List.of()), null, slot.start(), slot.end()))
+                        .findFirst().ifPresent(room -> result.put(slot.start(), new Slot(slot.start(), slot.end(), room.getId())));
+            }
+            offset += ROOMS_PER_QUERY;
+        } while (rooms.size() == ROOMS_PER_QUERY && result.size() < slots.size());
+        return List.copyOf(result.values());
     }
 
     public void bookGuest(int typeId, int personId, Slot slot, String name, String email) {
@@ -151,13 +168,16 @@ public class AppointmentBusinessService {
                                int id, String label, String open, String close, HookValidationException.Builder errors) {
         if (!withinHours(record.getStartTime(), record.getEndTime(), open, close)) {
             errors.fieldError(field, label + " is not available during these hours (" + open + " - " + close + ").");
-        } else if (overlaps(appointmentsFor(field, id), record.getId(), record.getStartTime(), record.getEndTime())) {
+        } else if (overlaps(appointmentsWithin(record.getStartTime(), record.getEndTime(), new StaticRouteFilter<>(field, id)), record.getId(), record.getStartTime(), record.getEndTime())) {
             errors.fieldError(field, label + " is not available for the selected time.");
         }
     }
 
-    private List<AppointmentRecord> appointmentsFor(TableField<AppointmentRecord, Integer> field, int id) {
-        return store("appointments").getRecordsFromTableWhereColumnEquals(field, id, 0, Integer.MAX_VALUE)
+    @SafeVarargs
+    private List<AppointmentRecord> appointmentsWithin(LocalDateTime from, LocalDateTime to, RouteFilter<TableField<?, ?>>... others) {
+        var filters = new ArrayList<RouteFilter<TableField<?, ?>>>(List.of(others));
+        filters.add(new PeriodRouteFilter<>(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, from, to));
+        return store("appointments").getRecordsFromTableWhereFiltersEqual(filters, 0, Integer.MAX_VALUE)
                 .stream().map(AppointmentRecord.class::cast).filter(row -> !"CANCELLED".equals(row.getStatus())).toList();
     }
 

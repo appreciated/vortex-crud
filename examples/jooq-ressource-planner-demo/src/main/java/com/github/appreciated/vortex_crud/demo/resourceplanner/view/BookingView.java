@@ -13,6 +13,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -54,7 +55,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         getStyle().set("margin", "4vh auto").set("padding", "clamp(18px, 4vw, 48px)")
                 .set("border-radius", "24px");
         service.setItemLabelGenerator(BookingView::label);
-        service.setItems(bookings.activeTypes());
+        service.setItems(query -> bookings.activeTypes(query.getFilter().orElse(""), query.getOffset(), query.getLimit()).stream());
         service.setRequired(true);
         person.setItemLabelGenerator(PersonRecord::getName);
         person.setRequired(true);
@@ -100,9 +101,12 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         var list = new VerticalLayout(new H2("Booking links"),
                 new Paragraph("Share a link with a guest. No account is required."),
                 shareLink("booking", "All services"));
-        for (var type : bookings.activeTypes()) {
-            list.add(shareLink("booking?service=" + type.getId(), label(type)));
-        }
+        var links = new Grid<AppointmentTypeRecord>();
+        links.addComponentColumn(type -> shareLink("booking?service=" + type.getId(), label(type)));
+        links.setItems(query -> bookings.activeTypes("", query.getOffset(), query.getLimit()).stream());
+        links.setSelectionMode(Grid.SelectionMode.NONE);
+        links.setHeight("60vh");
+        list.add(links);
         return list;
     }
 
@@ -131,8 +135,8 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
     public void beforeEnter(BeforeEnterEvent event) {
         var query = event.getLocation().getQueryParameters();
         var key = query.getSingleParameter("service");
-        var choices = bookings.activeTypes();
-        var chosen = choices.stream().filter(t -> key.isEmpty() || t.getId().toString().equals(key.get())).findFirst();
+        var chosen = key.isEmpty() ? bookings.activeTypes("", 0, 1).stream().findFirst()
+                : key.filter(id -> id.matches("[0-9]{1,9}")).map(Integer::valueOf).flatMap(bookings::activeType);
         if (chosen.isEmpty()) {
             removeAll();
             add(brand(), new H2("Service unavailable"), new Anchor("booking", "Browse services"));

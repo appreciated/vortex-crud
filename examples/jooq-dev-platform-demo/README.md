@@ -38,13 +38,15 @@ Uses a meta table approach:
 
 ## Technology
 
-- jOOQ 3.19.22 (type-safe SQL with enum support)
-- SQLite 3.47.1.0
-- Liquibase 4.29.0
+- jOOQ (type-safe SQL with enum support)
+- PostgreSQL
+- Liquibase
 - Spring Boot
 - Java 21
 
 ## Getting Started
+
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker.
 
 ```bash
 ./gradlew :examples:jooq-dev-platform-demo:bootRun --args='--server.port=8082'

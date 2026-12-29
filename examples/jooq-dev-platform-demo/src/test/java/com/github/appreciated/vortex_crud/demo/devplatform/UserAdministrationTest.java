@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UsersRecord;
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import com.microsoft.playwright.Page;
@@ -10,11 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USERS;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.USER_API_KEY;
@@ -26,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The demo signs in the administrator Max, who manages Erika (2). */
+@ContextConfiguration(initializers = OwnDatabase.class)
 class UserAdministrationTest extends BaseUITest {
 
     private static final int ERIKA = 2;
@@ -38,12 +37,6 @@ class UserAdministrationTest extends BaseUITest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
-
-    @DynamicPropertySource
-    static void useOwnDatabase(DynamicPropertyRegistry registry) throws Exception {
-        Path database = Files.createTempDirectory("users-test").resolve("test.db");
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + database);
-    }
 
     @BeforeEach
     void openDisabledUser() {

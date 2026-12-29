@@ -6,7 +6,7 @@ A resource planning application built with Vortex CRUD and jOOQ, managing appoin
 
 ## Public appointments
 
-From the repository root run `./gradlew :examples:jooq-ressource-planner-demo:bootRun`. Open [all services](http://localhost:8083/booking) or [a specific consultation](http://localhost:8083/booking?service=1) in a private window. Neither link requires a staff account.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root run `./gradlew :examples:jooq-ressource-planner-demo:bootRun`. Open [all services](http://localhost:8083/booking) or [a specific consultation](http://localhost:8083/booking?service=1) in a private window. Neither link requires a staff account.
 
 ![Guest booking with a preselected service and available times](../../img/screenshot-booking.png)
 
@@ -54,6 +54,6 @@ Features that would be expected in a full implementation:
 ## Technology
 
 - jOOQ
-- SQLite
+- PostgreSQL
 - Spring Boot
 - Java 21

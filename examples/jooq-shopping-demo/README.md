@@ -2,13 +2,13 @@
 
 <img src="src/main/resources/static/logo.png" width="72" alt="Ridgeline logo">
 
-An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and SQLite.
+An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL.
 
 ![Ridgeline storefront showing product categories and gear](../../img/screenshot-ridgeline.png)
 
 ## Run locally
 
-From the repository root with Java 21, run `./gradlew :examples:jooq-shopping-demo:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:jooq-shopping-demo:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
 
 ## Try it
 

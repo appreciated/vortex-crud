@@ -1051,8 +1051,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .title("route.dashboard.title")
                         .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
                 .defaultRoute(true)
-                .section((context, query) -> new DashboardView(currentUser.id(), issueConfig.dataStoreInstance(),
-                        pullRequestConfig.dataStoreInstance(), context.reflectionService()))
+                .section((context, query) -> new DashboardView(currentUser.id(), dsl, context.reflectionService()))
                 .build());
 
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()

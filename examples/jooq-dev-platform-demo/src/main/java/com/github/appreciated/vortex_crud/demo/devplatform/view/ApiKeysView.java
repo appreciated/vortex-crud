@@ -38,13 +38,13 @@ public class ApiKeysView extends VerticalLayout {
             keys.deleteRecordById(key.getId());
             refresh();
         }));
-        grid.setAllRowsVisible(true);
+        grid.setItems(query -> keys.getRecordsFromTableWhereColumnEquals(
+                USER_API_KEY.USER_ID, user.getId(), query.getOffset(), query.getLimit()).stream());
         add(create, grid);
-        refresh();
     }
 
     private void refresh() {
-        grid.setItems(keys.getRecordsFromTableWhereColumnEquals(USER_API_KEY.USER_ID, user.getId(), 0, Integer.MAX_VALUE));
+        grid.getDataProvider().refreshAll();
     }
 
     private void openCreateDialog() {

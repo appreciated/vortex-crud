@@ -1,9 +1,8 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
-import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.AlbumRecord;
-import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.ArtistRecord;
 import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.FavoriteRecord;
 import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.ListenRecord;
+import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.PlaylistEntryRecord;
 import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.PlaylistRecord;
 import com.github.appreciated.vortex_crud.demo.music.jooq.tables.records.TrackRecord;
 import com.vaadin.flow.component.Component;
@@ -24,10 +23,11 @@ import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
-import java.util.Comparator;
+import org.jooq.Condition;
+import org.jooq.impl.DSL;
+
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,11 +49,11 @@ import static io.github.dr0idbot.vlucide.LucideIcon.X;
 @SpringComponent
 @UIScope
 public class MusicShell extends Div implements RouterLayout {
+    private static final int PAGE_SIZE = 50;
+    private static final int RELEASES = 24;
     private final MusicCatalog db;
     private final PlaylistService playlists;
     private final String listener;
-    private final Map<Integer, Release> releases = new LinkedHashMap<>();
-    private final Map<Integer, Song> songs = new LinkedHashMap<>();
     private final Map<Integer, Integer> likes = new LinkedHashMap<>();
     private final Div playlistLinks = box("playlists");
     private final TextField search = new TextField();
@@ -81,8 +81,8 @@ public class MusicShell extends Div implements RouterLayout {
         this.db = db;
         this.playlists = playlists;
         this.listener = listener;
-        loadCatalog();
-        player = new Player(List.copyOf(songs.values()), this::remember);
+        loadLikes();
+        player = new Player(db.songs(DSL.noCondition(), 0, PAGE_SIZE), this::remember);
         addClassName("fader");
         var logo = new Anchor("discover", "");
         logo.add(new Image("logo.png", ""), new Span("FADER"));
@@ -102,23 +102,7 @@ public class MusicShell extends Div implements RouterLayout {
         add(top, nav, player);
     }
 
-    private void loadCatalog() {
-        var artists = new LinkedHashMap<Integer, String>();
-        for (var record : db.artists.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            var artist = (ArtistRecord) record;
-            artists.put(artist.getId(), artist.getName());
-        }
-        for (var record : db.albums.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            var album = (AlbumRecord) record;
-            int artist = album.getArtistId();
-            releases.put(album.getId(), new Release(album.getId(), artist, album.getTitle(),
-                    artists.get(artist), album.getGenre(), album.getCover()));
-        }
-        for (var record : db.tracks.dataStoreInstance().getRecordsFromTable(0, Integer.MAX_VALUE)) {
-            var track = (TrackRecord) record;
-            songs.put(track.getId(), new Song(track.getId(), track.getTitle(),
-                    releases.get(track.getAlbumId()), track.getAudioKey()));
-        }
+    private void loadLikes() {
         likes.clear();
         for (var record : db.favorites.dataStoreInstance().getRecordsFromTableWhereColumnEquals(
                 FAVORITE.LISTENER, listener, 0, Integer.MAX_VALUE)) {
@@ -162,7 +146,7 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     private void enter() {
-        loadCatalog();
+        loadLikes();
         refreshPlaylists();
         recent = null;
         likedList = null;
@@ -172,8 +156,8 @@ public class MusicShell extends Div implements RouterLayout {
     Component spotlight() {
         enter();
         search.clear();
-        var single = songs.get(1);
-        var play = action("Play now", PLAY, () -> player.play(List.copyOf(songs.values()), 0));
+        var single = db.songs(List.of(1)).getFirst();
+        var play = action("Play now", PLAY, () -> player.play(db.songs(DSL.noCondition(), 0, PAGE_SIZE), 0));
         play.addClassName("primary");
         return box("hero", box("banner"), box("intro", new Span("FEATURED SINGLE   /   01"),
                 new H1(single.title()), new Anchor("library?view=artist&q=1", single.release().artist()),
@@ -181,7 +165,7 @@ public class MusicShell extends Div implements RouterLayout {
     }
 
     Component releases() {
-        return albums("New releases", List.copyOf(releases.values()));
+        return albums("New releases", db.releases(DSL.noCondition(), ALBUM.ID.desc(), 0, RELEASES));
     }
 
     private Div albums(String heading, List<Release> choices) {
@@ -197,7 +181,7 @@ public class MusicShell extends Div implements RouterLayout {
 
     Component recent() {
         recent = box("recent");
-        refreshRecent();
+        refreshRecent(0);
         return recent;
     }
 
@@ -207,82 +191,74 @@ public class MusicShell extends Div implements RouterLayout {
         play.setListener(listener);
         play.setTrackId(song.id());
         store.insertRecord(play);
-        refreshRecent();
+        refreshRecent(0);
     }
 
-    private List<Song> history() {
-        return db.listens.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
-                        LISTEN.LISTENER, listener, LISTEN.ID, 0, Integer.MAX_VALUE).reversed().stream()
-                .map(ListenRecord.class::cast).map(row -> songs.get(row.getTrackId())).distinct().toList();
-    }
-
-    private void refreshRecent() {
+    private void refreshRecent(int page) {
         if (recent == null) return;
-        var history = history();
+        var history = db.history(listener, page * PAGE_SIZE, PAGE_SIZE + 1);
         recent.removeAll();
-        recent.add(history.isEmpty() ? tracks("All tracks", List.copyOf(songs.values()))
-                : tracks("Recently played", history));
+        recent.add(history.isEmpty() ? tracks("All tracks", "all", "", DSL.noCondition(), 0)
+                : tracks("Recently played", "history", "", history, page));
     }
 
     Component library(QueryParameters parameters) {
         enter();
         String view = parameters.getSingleParameter("view").orElse("all");
         String q = parameters.getSingleParameter("q").orElse("");
+        int page = parameters.getSingleParameter("page").filter(number -> number.matches("[0-9]{1,6}")).map(Integer::parseInt).orElse(0);
         search.setValue(view.equals("search") ? q : "");
-        var all = List.copyOf(songs.values());
         return switch (view) {
             case "likes" -> {
-                likedList = box("liked", tracks("Liked tracks", favorites()));
+                likedList = box("liked", likedTracks(page));
                 yield likedList;
             }
             case "history" -> {
-                recent = box("recent", tracks("Recently played", history()));
+                recent = box("recent");
+                refreshRecent(page);
                 yield recent;
             }
             case "playlist" -> playlist(q);
-            case "search" -> results(q.toLowerCase(Locale.ROOT));
+            case "search" -> results(q, page);
             case "album", "artist" -> {
-                var matches = releases.values().stream().filter(a ->
-                        String.valueOf(view.equals("album") ? a.id() : a.artistId()).equals(q)).toList();
+                int id = q.matches("[0-9]{1,9}") ? Integer.parseInt(q) : 0;
+                var condition = view.equals("album") ? ALBUM.ID.eq(id) : ALBUM.ARTIST_ID.eq(id);
+                var matches = db.releases(condition, ALBUM.ID.asc(), 0, RELEASES);
                 if (matches.isEmpty()) yield new H2("Release unavailable");
                 var a = matches.getFirst();
-                var list = all.stream().filter(s -> matches.contains(s.release())).toList();
+                int count = db.countSongs(condition);
                 var info = box("detail", cover(a), box("credits", new Span(a.genre()),
                         new H1(view.equals("album") ? a.name() : a.artist()),
                         view.equals("album") ? new Anchor("library?view=artist&q=" + a.artistId(), a.artist())
-                                : new Span(list.size() == 1 ? "1 track" : list.size() + " tracks"),
-                        action("Play all", PLAY, () -> player.play(list, 0))));
-                var detail = box("collection", info, tracks("Tracks", list));
+                                : new Span(count == 1 ? "1 track" : count + " tracks"),
+                        action("Play all", PLAY, () -> player.play(db.songs(condition, 0, PAGE_SIZE), 0))));
+                var detail = box("collection", info, tracks("Tracks", view, q, condition, page));
                 if (view.equals("artist")) detail.add(albums("Releases", matches));
                 yield detail;
             }
-            default -> box("catalog", tracks("Library", all), releases());
+            default -> box("catalog", tracks("Library", "all", "", DSL.noCondition(), page), releases());
         };
     }
 
-    private Component results(String q) {
+    private Component results(String q, int page) {
         var result = box("results", new H1("Search results"));
-        var artists = box("artists");
-        var matches = new LinkedHashMap<Integer, String>();
-        releases.values().stream().filter(a -> matches(a.artist(), q))
-                .forEach(a -> matches.put(a.artistId(), a.artist()));
-        matches.forEach((id, artist) -> artists.add(link("library?view=artist&q=" + id, artist, USER)));
-        if (artists.getComponentCount() > 0) result.add(new H2("Artists"), artists);
-        var albums = releases.values().stream().filter(a -> matches(a.name(), q) || matches(a.genre(), q)).toList();
-        if (!albums.isEmpty()) result.add(albums("Albums", albums));
-        var songsFound = songs.values().stream().filter(s -> matches(s.title(), q)
-                || matches(s.release().artist(), q) || albums.contains(s.release())).toList();
-        if (!songsFound.isEmpty()) result.add(tracks("Tracks", songsFound));
+        var album = ALBUM.TITLE.containsIgnoreCase(q).or(ALBUM.GENRE.containsIgnoreCase(q));
+        if (page == 0) {
+            var artists = box("artists");
+            db.artistsNamed(q, RELEASES).forEach((id, artist) -> artists.add(link("library?view=artist&q=" + id, artist, USER)));
+            if (artists.getComponentCount() > 0) result.add(new H2("Artists"), artists);
+            var albums = db.releases(album, ALBUM.ID.asc(), 0, RELEASES);
+            if (!albums.isEmpty()) result.add(albums("Albums", albums));
+        }
+        var songs = db.songs(album.or(TRACK.TITLE.containsIgnoreCase(q)).or(ARTIST.NAME.containsIgnoreCase(q)),
+                page * PAGE_SIZE, PAGE_SIZE + 1);
+        if (!songs.isEmpty()) result.add(tracks("Tracks", "search", q, songs, page));
         if (result.getComponentCount() == 1) result.add(new Paragraph("No matches. Try an artist, track or genre."));
         return result;
     }
 
-    private static boolean matches(String text, String q) {
-        return text.toLowerCase(Locale.ROOT).contains(q);
-    }
-
-    private List<Song> favorites() {
-        return songs.values().stream().filter(s -> likes.containsKey(s.id())).toList();
+    private Div likedTracks(int page) {
+        return tracks("Liked tracks", "likes", "", TRACK.ID.in(List.copyOf(likes.keySet())), page);
     }
 
     private Button like(Song song) {
@@ -296,11 +272,11 @@ public class MusicShell extends Div implements RouterLayout {
                 favorite.setTrackId(song.id());
                 store.insertRecord(favorite);
             }
-            loadCatalog();
+            loadLikes();
             updateLikes(this, song.id());
             if (likedList != null) {
                 likedList.removeAll();
-                likedList.add(tracks("Liked tracks", favorites()));
+                likedList.add(likedTracks(0));
             }
         });
         button.addClassName("like-" + song.id());
@@ -313,6 +289,25 @@ public class MusicShell extends Div implements RouterLayout {
             b.getElement().setAttribute("aria-pressed", String.valueOf(likes.containsKey(track)));
         }
         root.getChildren().forEach(child -> updateLikes(child, track));
+    }
+
+    private Div tracks(String title, String view, String q, Condition condition, int page) {
+        return tracks(title, view, q, db.songs(condition, page * PAGE_SIZE, PAGE_SIZE + 1), page);
+    }
+
+    /** @param found one more than fits on the page if there is another one */
+    private Div tracks(String title, String view, String q, List<Song> found, int page) {
+        var rows = tracks(title, found.stream().limit(PAGE_SIZE).toList());
+        var pages = box("controls");
+        if (page > 0) pages.add(pageLink("Previous", view, q, page - 1));
+        if (found.size() > PAGE_SIZE) pages.add(pageLink("Next", view, q, page + 1));
+        if (pages.getComponentCount() > 0) rows.add(pages);
+        return rows;
+    }
+
+    private static Anchor pageLink(String label, String view, String q, int page) {
+        return new Anchor("library?" + QueryParameters.simple(
+                Map.of("view", view, "q", q, "page", String.valueOf(page))).getQueryString(), label);
     }
 
     private Div tracks(String title, List<Song> items) {
@@ -397,7 +392,7 @@ public class MusicShell extends Div implements RouterLayout {
     private void fillPlaylist(Div panel, int playlist, String name) {
         panel.removeAll();
         var rows = playlists.entries(listener, playlist);
-        var items = rows.stream().map(entry -> songs.get(entry.getTrackId())).toList();
+        var items = db.songs(rows.stream().map(PlaylistEntryRecord::getTrackId).toList());
         panel.add(new H1(name));
         if (rows.isEmpty()) {
             panel.add(new Paragraph("Use + beside a track to add it here."), new Anchor("library", "Browse library"));
@@ -437,9 +432,10 @@ public class MusicShell extends Div implements RouterLayout {
         var title = new TextField("Track title");
         title.setMaxLength(100);
         var album = new ComboBox<Release>("Release");
-        album.setItems(releases.values());
+        album.setItems(query -> db.releases(ALBUM.TITLE.containsIgnoreCase(query.getFilter().orElse(""))
+                .or(ARTIST.NAME.containsIgnoreCase(query.getFilter().orElse(""))), ALBUM.ID.asc(), query.getOffset(), query.getLimit()).stream());
         album.setItemLabelGenerator(a -> a.artist() + " · " + a.name());
-        album.setValue(releases.values().iterator().next());
+        album.setValue(db.releases(DSL.noCondition(), ALBUM.ID.asc(), 0, 1).getFirst());
         var upload = new Upload(new AudioFiles().createUploadHandler(key -> {
             if (title.getValue().isBlank() || album.isEmpty()) return;
             var store = db.tracks.dataStoreInstance();

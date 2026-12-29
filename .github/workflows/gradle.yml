@@ -15,12 +15,26 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright/java:v1.57.0-noble
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 30
+    env:
+      POSTGRES_HOST: postgres:5432
 
     steps:
-      - name: Install Git and SSH for the repository roundtrip test
+      - name: Install Git and SSH for the repository roundtrip test, and create the databases of the demos
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git openssh-client
+          apt-get install -y --no-install-recommends git openssh-client postgresql-client
+          for database in mergeyard relayboard slotwell fader ridgeline; do
+            PGPASSWORD=postgres createdb -h postgres -U postgres $database
+          done
           git --version
           ssh -V
 

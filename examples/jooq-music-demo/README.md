@@ -2,13 +2,13 @@
 
 <img src="src/main/resources/static/logo.png" width="72" alt="Fader logo">
 
-A music library built with Vortex CRUD, Vaadin, jOOQ and SQLite. Discover four fictional artists, play an original instrumental preview, then browse the catalog while the player keeps running.
+A music library built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL. Discover four fictional artists, play an original instrumental preview, then browse the catalog while the player keeps running.
 
 ![Discover with featured track, four releases and the persistent player](../../img/screenshot-fader.png)
 
 ## Run locally
 
-From the repository root with Java 21, run `./gradlew :examples:jooq-music-demo:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:jooq-music-demo:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
 
 ## Try it
 

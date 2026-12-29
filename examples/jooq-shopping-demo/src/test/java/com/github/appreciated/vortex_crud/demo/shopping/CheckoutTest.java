@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +17,8 @@ import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.P
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:sqlite:file:shop_test?mode=memory&cache=shared")
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest
 class CheckoutTest {
     @Autowired ShopTables tables;
     @Autowired CheckoutService checkout;
@@ -110,7 +113,7 @@ class CheckoutTest {
         try {
             return checkout.placeOrder(shopperId, review, RIVERFRONT, null);
         } catch (CheckoutService.CartChanged expected) {
-            assertTrue(expected.getMessage().contains("Insufficient stock"));
+            assertTrue(expected.getMessage().toLowerCase().contains("stock"));
             return 0;
         }
     }

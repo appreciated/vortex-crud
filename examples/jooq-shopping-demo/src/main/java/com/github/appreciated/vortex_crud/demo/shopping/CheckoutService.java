@@ -57,7 +57,7 @@ final class CheckoutService {
 
     record ReceiptItem(int skuId, String name, String option, int priceCents, int quantity) {}
 
-    record Receipt(int id, String placedAt, String pickup, int totalCents, List<ReceiptItem> items) {}
+    record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, List<ReceiptItem> items) {}
 
     static final class CartChanged extends RuntimeException {
         CartChanged(String message) { super(message); }
@@ -131,7 +131,7 @@ final class CheckoutService {
             var order = purchases.newInstance();
             order.setRequestKey(review.key());
             order.setShopper(shopperId);
-            order.setPlacedAt(LocalDate.now().toString());
+            order.setPlacedAt(LocalDate.now());
             order.setPickup(pickup.description(window));
             order.setTotalCents(review.total());
             purchases.insertRecord(order);
