@@ -57,7 +57,8 @@ class AppointmentBusinessServiceTest {
                 () -> businessService.availabilityCheck(record)
         );
         assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
-        assertTrue(ex.getFieldErrors().get(APPOINTMENT.ROOM_ID).contains("09:00 - 17:00"));
+        assertEquals("appointment.errors.room-closed 09:00 - 17:00", ex.translated((key, hours) -> key + " " + hours[0] + " - " + hours[1])
+                .getFieldErrors().get(APPOINTMENT.ROOM_ID));
     }
 
     @Test

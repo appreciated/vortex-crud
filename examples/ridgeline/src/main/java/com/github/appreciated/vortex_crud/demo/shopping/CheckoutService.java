@@ -9,6 +9,7 @@ import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.SkuR
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.*;
 
 final class CheckoutService {
-    static final List<String> PICKUP_WINDOWS = List.of("Morning · 09:00–12:00", "Afternoon · 13:00–17:00");
+    static final List<String> PICKUP_WINDOWS = List.of("09:00–12:00", "13:00–17:00");
 
     enum PickupLocation {
         RIVERFRONT("Riverfront store", false),
@@ -43,15 +44,9 @@ final class CheckoutService {
 
     /** Payments are mocked. The demo never asks for real card data. */
     enum Payment {
-        TEST_CARD("Test card ending in 4242"),
-        DECLINED_TEST_CARD("Test card that is declined"),
-        AT_PICKUP("Pay at pickup");
+        TEST_CARD, DECLINED_TEST_CARD, AT_PICKUP;
 
-        private final String label;
-
-        Payment(String label) { this.label = label; }
-
-        String label() { return label; }
+        String key() { return "payment." + name().toLowerCase(Locale.ROOT); }
     }
 
     record Contact(String name, String email) {
@@ -60,7 +55,7 @@ final class CheckoutService {
         }
     }
 
-    record OrderDetails(PickupLocation pickup, String window, Contact contact, Payment payment) {}
+    record OrderDetails(PickupLocation pickup, String window, Contact contact, Payment payment, Locale language) {}
 
     record ReviewedItem(int cartLineId, int skuId, int productId, String name, String color,
                         String variant, int priceCents, int quantity) {
@@ -83,12 +78,26 @@ final class CheckoutService {
     record Receipt(int id, LocalDate placedAt, String pickup, int totalCents, Contact contact, Payment payment,
                    OrderStatus status, List<ReceiptItem> items) {}
 
-    static final class CartChanged extends RuntimeException {
-        CartChanged(String message) { super(message); }
+    /** The view translates the key that says why. */
+    static class OrderRejected extends RuntimeException {
+        private final String key;
+        private final Object[] parameters;
+
+        OrderRejected(String key, Object... parameters) {
+            super(key);
+            this.key = key;
+            this.parameters = parameters;
+        }
+
+        String text() { return ShopUi.text(key, parameters); }
     }
 
-    static final class PaymentDeclined extends RuntimeException {
-        PaymentDeclined() { super("The payment was declined. Go back and choose another payment method."); }
+    static final class CartChanged extends OrderRejected {
+        CartChanged(String key, Object... parameters) { super(key, parameters); }
+    }
+
+    static final class PaymentDeclined extends OrderRejected {
+        PaymentDeclined() { super("checkout.errors.payment-declined"); }
     }
 
     private record LoadedCart(List<CartItem> items, Map<Integer, SkuRecord> variants) {}
@@ -128,7 +137,7 @@ final class CheckoutService {
             }
             var sku = db.variants.dataStoreInstance().getRecordById(skuId);
             if (sku == null || quantity > 99 || delta > 0 && quantity > sku.getStock()) {
-                throw new CartChanged("No more of this option available.");
+                throw new CartChanged("cart.errors.no-more");
             }
             var row = existing.orElseGet(store::newInstance);
             row.setQuantity((int) quantity);
@@ -160,7 +169,7 @@ final class CheckoutService {
 
             var current = loadCart(shopperId);
             if (current.items().isEmpty() || !review.items().equals(reviewedItems(current.items()))) {
-                throw new CartChanged("Your cart or a price changed. Review it before ordering.");
+                throw new CartChanged("cart.errors.changed");
             }
 
             var order = purchases.newInstance();
@@ -172,6 +181,7 @@ final class CheckoutService {
             order.setCustomerName(details.contact().name().strip());
             order.setCustomerEmail(details.contact().email().strip());
             order.setPayment(details.payment().name());
+            order.setLanguage(details.language().getLanguage());
             order.setStatus(OrderStatus.PLACED);
             order.setToken(UUID.randomUUID().toString());
             purchases.insertRecord(order);
@@ -183,7 +193,7 @@ final class CheckoutService {
             // Last, so that nothing is charged for an order that fails, and a declined payment releases the stock
             charge(details.payment());
             var receipt = receipt(order);
-            transactions.afterCommit(() -> mail.confirm(receipt, order.getToken()));
+            transactions.afterCommit(() -> mail.confirm(order, receipt));
             return order.getId();
         });
     }
@@ -273,11 +283,11 @@ final class CheckoutService {
     private void reserve(SkuRecord sku, ReviewedItem item) {
         int stock = sku.getStock();
         if (item.quantity() > stock) {
-            throw new CartChanged("Insufficient stock for " + item.name() + ". Update your cart.");
+            throw new CartChanged("cart.errors.insufficient-stock", item.name());
         }
         sku.setStock(stock - item.quantity());
         if (!db.variants.dataStoreInstance().updateRecordByIdIfUnchanged(sku, SKU.STOCK, stock)) {
-            throw new CartChanged("Stock changed for " + item.name() + ". Review your cart again.");
+            throw new CartChanged("cart.errors.stock-changed", item.name());
         }
     }
 

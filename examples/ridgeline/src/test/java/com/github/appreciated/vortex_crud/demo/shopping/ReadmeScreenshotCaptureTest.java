@@ -44,7 +44,7 @@ class ReadmeScreenshotCaptureTest {
             page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
             assertThat(page.locator(".stepper-feedback")).hasText("Choose a pickup window.");
             page.locator("vaadin-select:visible").click();
-            page.getByText("Morning · 09:00–12:00", new Page.GetByTextOptions().setExact(true)).click();
+            page.getByText("09:00–12:00", new Page.GetByTextOptions().setExact(true)).click();
             page.getByText("Continue", new Page.GetByTextOptions().setExact(true)).click();
             page.getByLabel("Name").fill("Robin Hill");
             page.getByLabel("Email").fill("robin@example.org");

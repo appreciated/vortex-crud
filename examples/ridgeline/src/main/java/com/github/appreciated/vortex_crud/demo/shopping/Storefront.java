@@ -50,7 +50,7 @@ public class Storefront extends Div implements RouterLayout {
     private final TextField search = new TextField();
     private final CurrentUser currentUser;
     private final Div staff;
-    private final Anchor staffSignIn = link("login", "Staff sign-in", "back");
+    private final Anchor staffSignIn = link("login", text("staff.sign-in"), "back");
 
     record Shopper(String id, Set<Integer> saved) implements java.io.Serializable {
         private static final String COOKIE = "ridgeline-shopper";
@@ -88,20 +88,20 @@ public class Storefront extends Div implements RouterLayout {
         shopper = Shopper.current();
         checkout = new CheckoutView(checkoutService, shopper.id(), this::updateCount);
         addClassName("ridgeline");
-        search.setPlaceholder("Search gear, colors and collections");
-        search.setAriaLabel("Search products");
+        search.setPlaceholder(text("shop.search-placeholder"));
+        search.setAriaLabel(text("shop.search"));
         search.setPrefixComponent(SEARCH.create());
         search.setClearButtonVisible(true);
         search.addKeyPressListener(Key.ENTER,
                 e -> UI.getCurrent().navigate("shop", QueryParameters.simple(Map.of("q", search.getValue().strip()))));
-        var cart = nav("cart", "Cart", SHOPPING_CART);
+        var cart = nav("cart", text("route.cart"), SHOPPING_CART);
         count.addClassName("cart-count");
         cart.add(count);
         var brand = link("shop", "", "brand");
         brand.add(new Image("VAADIN/branding/logo.png", ""), new Span("RIDGELINE"));
-        staff = box("links", nav("staff", "Staff", CLIPBOARD_LIST), new Button("Sign out", e -> logoutService.logout()));
+        staff = box("links", nav("staff", text("staff.title"), CLIPBOARD_LIST), new Button(text("staff.sign-out"), e -> logoutService.logout()));
         add(box("mast", brand, search,
-                box("links", staff, nav("saved", "Saved", HEART), nav("orders", "Orders", PACKAGE), cart)));
+                box("links", staff, nav("saved", text("route.saved"), HEART), nav("orders", text("route.orders"), PACKAGE), cart)));
     }
 
     /** Signing in and out leaves the shop's layout, which stays the same for the whole browser tab. */
@@ -124,9 +124,9 @@ public class Storefront extends Div implements RouterLayout {
         search.setValue("shop".equals(page) ? term : "");
         return box("content", switch (page) {
             case "product" -> detail(query.getSingleParameter("id").orElse(""));
-            case "saved" -> box("section", new H1("Saved gear"), catalog(
+            case "saved" -> box("section", new H1(text("saved.title")), catalog(
                     dsl.selectFrom(PRODUCT).where(PRODUCT.ID.in(shopper.saved())).orderBy(PRODUCT.ID).fetch(),
-                    "Save gear to compare it later."));
+                    text("saved.empty")));
             case "cart" -> checkout.cart();
             case "checkout" -> checkout.checkout();
             case "orders" -> checkout.orders(query.getSingleParameter("id").orElse(""));
@@ -155,28 +155,34 @@ public class Storefront extends Div implements RouterLayout {
         String order = query.getSingleParameter("sort").filter(SORT::contains).orElse(SORT.getFirst());
         var chips = box("categories");
         for (String item : CATEGORIES) {
-            var chip = link(shopUrl(item, term, order), item, "chip");
+            var chip = link(shopUrl(item, term, order), choice("category", item), "chip");
             if (category.equals(item)) chip.getElement().setAttribute("aria-current", "page");
             chips.add(chip);
         }
         var sort = new Select<String>();
-        sort.setAriaLabel("Sort products");
+        sort.setAriaLabel(text("shop.sort"));
         sort.setItems(SORT);
+        sort.setItemLabelGenerator(item -> choice("sort", item));
         sort.setValue(order);
         sort.addValueChangeListener(e -> UI.getCurrent().navigate(shopUrl(category, term, e.getValue())));
         int page = query.getSingleParameter("page").filter(number -> number.matches("[0-9]{1,6}")).map(Integer::parseInt).orElse(0);
         int total = dsl.fetchCount(PRODUCT, matching(category, term));
         var products = findProducts(dsl, category, term, order, page);
-        var shelf = box("section", box("shelf-title", new H2(term.isBlank() ? "Shop gear" : "Results for “" + term + "”"),
-                new Span(total + " items"), sort), chips, catalog(products, "No gear matches this search."));
+        var shelf = box("section", box("shelf-title", new H2(term.isBlank() ? text("shop.title") : text("shop.results", term)),
+                new Span(text("shop.items", total)), sort), chips, catalog(products, text("shop.no-match")));
         var pages = box("links");
-        if (page > 0) pages.add(link(shopUrl(category, term, order) + "&page=" + (page - 1), "← Previous", "back"));
-        if ((page + 1) * PAGE_SIZE < total) pages.add(link(shopUrl(category, term, order) + "&page=" + (page + 1), "Next →", "back"));
+        if (page > 0) pages.add(link(shopUrl(category, term, order) + "&page=" + (page - 1), "← " + text("shop.previous"), "back"));
+        if ((page + 1) * PAGE_SIZE < total) pages.add(link(shopUrl(category, term, order) + "&page=" + (page + 1), text("shop.next") + " →", "back"));
         shelf.add(pages);
         if (page > 0 || !term.isBlank() || !category.equals(CATEGORIES.getFirst())) return shelf;
-        var hero = box("hero", box("hero-copy", new H1("Out there is better."), new Paragraph("Trail-tested gear for camp, summit and everywhere between."),
-                link("shop?category=Packs", "Shop packs", "primary")));
+        var hero = box("hero", box("hero-copy", new H1(text("shop.hero")), new Paragraph(text("shop.hero-text")),
+                link("shop?category=Packs", text("shop.hero-link"), "primary")));
         return box("home", hero, shelf, staffSignIn);
+    }
+
+    /** Categories and sort orders have fixed names in addresses and in the database. */
+    private static String choice(String kind, String name) {
+        return text("shop." + kind + "." + name.toLowerCase(Locale.ROOT).replace(' ', '-'));
     }
 
     private static String shopUrl(String category, String term, String order) {
@@ -184,14 +190,14 @@ public class Storefront extends Div implements RouterLayout {
     }
 
     private Component catalog(List<ProductRecord> products, String empty) {
-        if (products.isEmpty()) return box("empty", new Paragraph(empty), link("shop", "Browse all gear", "primary"));
+        if (products.isEmpty()) return box("empty", new Paragraph(empty), link("shop", text("shop.browse-all"), "primary"));
         var grid = box("products");
         for (var item : products) {
             var photoLink = link(productUrl(item.getId()), "", "product-photo");
-            photoLink.getElement().setAttribute("aria-label", "View " + item.getName());
+            photoLink.getElement().setAttribute("aria-label", text("product.view", item.getName()));
             photoLink.add(photo(item.getPhoto()));
             grid.add(box("product-card", box("photo-container", photoLink, save(item)),
-                    box("product-info", new Span(item.getCategory()), link(productUrl(item.getId()), item.getName(), "product-name"),
+                    box("product-info", new Span(choice("category", item.getCategory())), link(productUrl(item.getId()), item.getName(), "product-name"),
                             box("product-meta", new Span(item.getColor()), new Strong(money(item.getPriceCents()))))));
         }
         return grid;
@@ -200,48 +206,48 @@ public class Storefront extends Div implements RouterLayout {
     private Button save(ProductRecord item) {
         var button = new Button(HEART.create());
         button.addClassName("save-item");
-        button.setAriaLabel("Save " + item.getName());
+        button.setAriaLabel(text("product.save", item.getName()));
         button.getElement().setAttribute("aria-pressed", String.valueOf(shopper.saved().contains(item.getId())));
         button.addClickListener(e -> {
             boolean saved = !shopper.saved().remove(item.getId());
             if (saved) shopper.saved().add(item.getId());
             button.getElement().setAttribute("aria-pressed", String.valueOf(saved));
-            Notification.show(saved ? "Saved to your list" : "Removed from saved gear");
+            Notification.show(text(saved ? "saved.added" : "saved.removed"));
         });
         return button;
     }
 
     private Component detail(String id) {
         ProductRecord item = id.matches("[1-9][0-9]{0,8}") ? db.products.dataStoreInstance().getRecordById(Integer.parseInt(id)) : null;
-        if (item == null) return box("empty", new H1("Product unavailable"), link("shop", "Browse gear", "primary"));
+        if (item == null) return box("empty", new H1(text("product.unavailable")), link("shop", text("shop.browse"), "primary"));
         var variants = db.variants.dataStoreInstance().getRecordsFromTableWhereColumnEqualsOrdered(
                 SKU.PRODUCT_ID, item.getId(), SKU.ID, 0, Integer.MAX_VALUE);
         var option = new Select<SkuRecord>();
-        option.setLabel("Option");
+        option.setLabel(text("product.option"));
         option.setItems(variants);
-        option.setItemLabelGenerator(v -> v.getVariant() + (v.getStock() == 0 ? " · Sold out" : ""));
+        option.setItemLabelGenerator(v -> v.getVariant() + (v.getStock() == 0 ? " · " + text("product.sold-out") : ""));
         option.setValue(variants.stream().filter(v -> v.getStock() > 0).findFirst().orElse(variants.getFirst()));
         var availability = new Span();
         availability.addClassName("availability");
-        var add = new Button("Add to cart", SHOPPING_CART.create(), e -> {
+        var add = new Button(text("product.add"), SHOPPING_CART.create(), e -> {
             try {
                 checkoutService.changeQuantity(shopper.id(), option.getValue().getId(), 1);
                 updateCount();
-                Notification.show("Added " + item.getName() + " to cart");
+                Notification.show(text("product.added", item.getName()));
             } catch (CheckoutService.CartChanged ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ex.text());
             }
         });
         add.addClassName("primary");
         Runnable update = () -> {
             int stock = option.getValue().getStock();
-            availability.setText(stock == 0 ? "Sold out" : stock <= 3 ? "Only " + stock + " left" : "In stock");
+            availability.setText(stock == 0 ? text("product.sold-out") : stock <= 3 ? text("product.left", stock) : text("product.in-stock"));
             add.setEnabled(stock > 0);
         };
         option.addValueChangeListener(e -> update.run());
         update.run();
-        return box("section", link("shop", "← Back to shop", "back"),
-                box("detail", photo(item.getPhoto()), box("detail-info", new Span(item.getCategory()), new H1(item.getName()),
+        return box("section", link("shop", "← " + text("product.back"), "back"),
+                box("detail", photo(item.getPhoto()), box("detail-info", new Span(choice("category", item.getCategory())), new H1(item.getName()),
                         new Strong(money(item.getPriceCents())), new Paragraph(item.getDescription()), new Span(item.getColor()),
                         option, availability, box("detail-actions", add, save(item)))));
     }

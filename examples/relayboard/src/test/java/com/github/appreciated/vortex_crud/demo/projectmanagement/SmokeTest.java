@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
+import java.util.Set;
+import java.util.Locale;
+import java.io.IOException;
+import com.github.appreciated.vortex_crud.ui_test_base.SourceTexts;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -127,5 +131,10 @@ class SmokeTest {
     @Test
     void readsTheStoredStatusOfProjects() {
         assertEquals(List.of(ProjectStatus.ACTIVE), dsl.select(PROJECT.STATUS).from(PROJECT).where(PROJECT.CODE.eq("DEMO")).fetch(PROJECT.STATUS));
+    }
+
+    @Test
+    void pagesAndEmailsHaveTexts() throws IOException {
+        assertEquals(Set.of(), SourceTexts.missing("pm_i18n", Locale.ENGLISH));
     }
 }

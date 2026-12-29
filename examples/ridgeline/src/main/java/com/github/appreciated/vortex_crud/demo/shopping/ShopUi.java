@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import com.vaadin.flow.i18n.I18NProvider;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.html.Anchor;
@@ -16,6 +17,10 @@ final class ShopUi {
         Strong(String text) {
             getElement().setText(text);
         }
+    }
+
+    static String text(String key, Object... parameters) {
+        return I18NProvider.translate(key, parameters);
     }
 
     static String money(int cents) {

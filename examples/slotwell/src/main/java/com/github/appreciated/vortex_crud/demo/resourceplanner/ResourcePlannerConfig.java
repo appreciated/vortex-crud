@@ -582,9 +582,9 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         if (affected == 0 || user == null) return;
         var warning = notifications.newInstance();
         warning.setUserId(user);
-        warning.setTitle("Appointments during an absence");
-        warning.setMessage(absence.getReason() + " from " + absence.getFirstDay() + " to " + absence.getLastDay()
-                + ". Appointments to move or cancel: " + affected);
+        warning.setTitle(appointmentBusinessService.text("notification.absence.title"));
+        warning.setMessage(appointmentBusinessService.text("notification.absence.message",
+                absence.getReason(), absence.getFirstDay().toString(), absence.getLastDay().toString(), affected));
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);

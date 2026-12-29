@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
@@ -12,15 +13,13 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 
 /** Opened with the personal link that guests get when they book. */
 @Route("my-appointment")
-@PageTitle("Your appointment")
 @AnonymousAllowed
-public class MyAppointmentView extends VerticalLayout implements BeforeEnterObserver {
+public class MyAppointmentView extends VerticalLayout implements BeforeEnterObserver, HasDynamicTitle {
     private final AppointmentBusinessService bookings;
     private Slot selected;
 
@@ -32,6 +31,11 @@ public class MyAppointmentView extends VerticalLayout implements BeforeEnterObse
     }
 
     @Override
+    public String getPageTitle() {
+        return getTranslation("appointment.title");
+    }
+
+    @Override
     public void beforeEnter(BeforeEnterEvent event) {
         String token = event.getLocation().getQueryParameters().getSingleParameter("token").orElse("");
         bookings.changeable(token).ifPresentOrElse(appointment -> showChoices(token, appointment), this::showUnavailable);
@@ -40,26 +44,26 @@ public class MyAppointmentView extends VerticalLayout implements BeforeEnterObse
     private void showChoices(String token, AppointmentRecord appointment) {
         var feedback = new Span();
         feedback.getElement().setAttribute("role", "status");
-        var move = new Button("Move appointment");
+        var move = new Button(getTranslation("appointment.move"));
         move.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         var times = new SlotPicker(appointment.getStartTime().toLocalDate(), date -> bookings.otherSlots(appointment, date), slot -> {
             selected = slot;
-            feedback.setText(slot == null ? "" : "Selected " + slot.start().toLocalDate() + " · " + BookingView.time(slot.start(), slot.end()));
+            feedback.setText(slot == null ? "" : getTranslation("booking.selected", slot.start().toLocalDate() + " · " + BookingView.time(slot.start(), slot.end())));
             move.setEnabled(slot != null);
         });
         move.addClickListener(e -> {
             try {
-                bookings.reschedule(token, selected).ifPresentOrElse(moved -> show("Appointment moved", describe(moved),
-                        new Paragraph("Your link stays the same, in case you need another change."),
-                        new Anchor("my-appointment?token=" + token, "Change or cancel this appointment")), this::showUnavailable);
+                bookings.reschedule(token, selected).ifPresentOrElse(moved -> show(getTranslation("appointment.moved"), describe(moved),
+                        new Paragraph(getTranslation("appointment.same-link")),
+                        new Anchor("my-appointment?token=" + token, getTranslation("booking.change"))), this::showUnavailable);
             } catch (HookValidationException conflict) {
                 times.refresh();
-                feedback.setText("This time is no longer available. Please choose another.");
+                feedback.setText(getTranslation("booking.errors.taken"));
             }
         });
         times.refresh();
-        show("Your appointment", describe(appointment), new H2("Choose another time"), times, feedback,
-                new HorizontalLayout(move, new Button("Cancel appointment", e -> cancel(token))));
+        show(getPageTitle(), describe(appointment), new H2(getTranslation("appointment.other-time")), times, feedback,
+                new HorizontalLayout(move, new Button(getTranslation("appointment.cancel"), e -> cancel(token))));
     }
 
     private static String describe(AppointmentRecord appointment) {
@@ -68,20 +72,20 @@ public class MyAppointmentView extends VerticalLayout implements BeforeEnterObse
 
     private void cancel(String token) {
         if (bookings.cancel(token)) {
-            show("Appointment cancelled", "The time is available to others again.");
+            show(getTranslation("appointment.cancelled"), getTranslation("appointment.time-released"));
         } else {
             showUnavailable();
         }
     }
 
     private void showUnavailable() {
-        show("Nothing to change", "This link is invalid, or the appointment is over or already cancelled.");
+        show(getTranslation("appointment.unavailable"), getTranslation("appointment.unavailable-reason"));
     }
 
     private void show(String title, String text, Component... content) {
         removeAll();
         add(BookingView.brand(), new H1(title), new Paragraph(text));
         add(content);
-        add(new Anchor("booking", "Book an appointment"));
+        add(new Anchor("booking", getTranslation("booking.title")));
     }
 }

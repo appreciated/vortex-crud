@@ -50,7 +50,7 @@ class BookingViewTest {
             find(view, TextField.class).setValue("Demo Guest");
             find(view, EmailField.class).setValue("guest@example.org");
             find(view, Checkbox.class).setValue(true);
-            button(view, "Confirm appointment").click();
+            button(view, "!{booking.confirm}!").click();
         }
         var appointments = config.configuration().routes().get("appointments").dataStoreInstance();
         var rows = appointments.getRecordsFromTable(0, Integer.MAX_VALUE).stream()
@@ -59,7 +59,7 @@ class BookingViewTest {
         var row = rows.getFirst();
         assertEquals(LocalDate.now().plusDays(1).atTime(10, 0), fields.getValue(row, APPOINTMENT.END_TIME));
         assertNotNull(fields.getValue(row, APPOINTMENT.ROOM_ID));
-        assertTrue(children(second).anyMatch(c -> c instanceof Span s && s.getText().contains("no longer available")));
+        assertTrue(children(second).anyMatch(c -> c instanceof Span s && s.getText().contains("booking.errors.taken")));
     }
 
     @Test

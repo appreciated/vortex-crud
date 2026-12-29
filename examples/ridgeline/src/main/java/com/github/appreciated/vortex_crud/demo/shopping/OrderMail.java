@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
+import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Receipt;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.PurchaseRecord;
@@ -12,7 +13,9 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.github.appreciated.vortex_crud.demo.shopping.ShopUi.money;
 
@@ -21,50 +24,47 @@ class OrderMail {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderMail.class);
 
     private final ObjectProvider<JavaMailSender> mailServer;
+    private final ObjectProvider<I18NProvider> translations;
     private final String publicUrl;
     private final String sender;
 
-    OrderMail(ObjectProvider<JavaMailSender> mailServer, @Value("${ridgeline.public-url}") String publicUrl,
-              @Value("${ridgeline.mail-sender}") String sender) {
+    OrderMail(ObjectProvider<JavaMailSender> mailServer, ObjectProvider<I18NProvider> translations,
+              @Value("${ridgeline.public-url}") String publicUrl, @Value("${ridgeline.mail-sender}") String sender) {
         this.mailServer = mailServer;
+        this.translations = translations;
         this.publicUrl = publicUrl;
         this.sender = sender;
     }
 
-    void confirm(Receipt receipt, String token) {
-        send(receipt.contact().email(), "Your Ridgeline order #" + receipt.id(), confirmation(receipt, link(token)));
+    void confirm(PurchaseRecord order, Receipt receipt) {
+        String items = receipt.items().stream()
+                .map(item -> item.quantity() + " × " + item.name() + " · " + item.option() + ": " + money(item.priceCents() * item.quantity()))
+                .collect(Collectors.joining("\n"));
+        send(order, "confirmation", items, text(order, receipt.payment().key()));
     }
 
     void readyForPickup(PurchaseRecord order) {
-        boolean unpaid = Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
-        send(order.getCustomerEmail(), "Your Ridgeline order #" + order.getId() + " is ready for pickup", """
-                Hello %s,
-
-                your order #%d is ready for pickup.
-
-                Pickup: %s
-                %s: %s
-
-                See your order:
-                %s
-                """.formatted(order.getCustomerName(), order.getId(), order.getPickup(),
-                unpaid ? "To pay at pickup" : "Already paid", money(order.getTotalCents()), link(order.getToken())));
+        send(order, "ready", text(order, unpaid(order) ? "mail.to-pay" : "mail.paid"));
     }
 
     void cancelled(PurchaseRecord order) {
-        boolean unpaid = Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
-        send(order.getCustomerEmail(), "Your Ridgeline order #" + order.getId() + " was cancelled", """
-                Hello %s,
+        send(order, "cancelled", text(order, unpaid(order) ? "mail.nothing-to-pay" : "mail.nothing-to-refund"));
+    }
 
-                your order #%d for %s was cancelled.
+    private static boolean unpaid(PurchaseRecord order) {
+        return Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
+    }
 
-                %s
+    /** In the language the shopper ordered in, because staff can use another one. */
+    private String text(PurchaseRecord order, String key, Object... parameters) {
+        return translations.getObject().getTranslation(key, Locale.of(order.getLanguage()), parameters);
+    }
 
-                See your order:
-                %s
-                """.formatted(order.getCustomerName(), order.getId(), money(order.getTotalCents()),
-                unpaid ? "You don't have to pay anything." : "The payment was simulated, so there is nothing to refund.",
-                link(order.getToken())));
+    private void send(PurchaseRecord order, String mail, Object... details) {
+        String number = String.valueOf(order.getId());
+        var parameters = Stream.concat(Stream.of(order.getCustomerName(), number, money(order.getTotalCents()), order.getPickup(), link(order.getToken())),
+                Stream.of(details)).toArray();
+        send(order.getCustomerEmail(), text(order, "mail." + mail + ".subject", number), text(order, "mail." + mail + ".text", parameters));
     }
 
     private String link(String token) {
@@ -84,28 +84,5 @@ class OrderMail {
         } catch (MailException e) {
             LOGGER.error("Could not send the email \"{}\"", subject, e);
         }
-    }
-
-    private static String confirmation(Receipt receipt, String link) {
-        var items = receipt.items().stream()
-                .map(item -> item.quantity() + " × " + item.name() + " · " + item.option() + ": " + money(item.priceCents() * item.quantity()))
-                .collect(Collectors.joining("\n"));
-        return """
-                Hello %s,
-
-                thank you for your order #%d.
-
-                %s
-
-                Total: %s
-                Payment: %s
-                Pickup: %s
-
-                Follow your order or cancel it before the pickup:
-                %s
-
-                Everyone with this link can see and cancel the order, so keep it to yourself.
-                """.formatted(receipt.contact().name(), receipt.id(), items, money(receipt.totalCents()),
-                receipt.payment().label(), receipt.pickup(), link);
     }
 }

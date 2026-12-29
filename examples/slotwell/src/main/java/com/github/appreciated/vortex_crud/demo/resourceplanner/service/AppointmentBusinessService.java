@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.service;
 
+import java.util.Locale;
+import com.vaadin.flow.i18n.I18NProvider;
 import java.util.Optional;
 import java.util.TreeMap;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
@@ -44,6 +46,7 @@ public class AppointmentBusinessService {
     private final ObjectProvider<VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config;
     private final ObjectProvider<ResourcePlannerConfig> planner;
     private final ObjectProvider<JavaMailSender> emailSender;
+    private final ObjectProvider<I18NProvider> translations;
     private final VortexCrudTransactions transactions;
     private final String publicUrl;
     private final String sender;
@@ -51,13 +54,14 @@ public class AppointmentBusinessService {
     public AppointmentBusinessService(
             ObjectProvider<VortexCrudConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
             ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
-            VortexCrudTransactions transactions, @Value("${slotwell.public-url}") String publicUrl,
+            ObjectProvider<I18NProvider> translations, VortexCrudTransactions transactions, @Value("${slotwell.public-url}") String publicUrl,
             @Value("${slotwell.mail-sender}") String sender) {
         this.sender = sender;
         this.publicUrl = publicUrl;
         this.config = config;
         this.planner = planner;
         this.emailSender = emailSender;
+        this.translations = translations;
         this.transactions = transactions;
     }
 
@@ -141,7 +145,7 @@ public class AppointmentBusinessService {
     public AppointmentRecord bookGuest(int typeId, int personId, Slot slot, String name, String email) {
         return transactions.execute(() -> {
             if (!availableSlots(typeId, personId, slot.start().toLocalDate()).contains(slot)) {
-                throw HookValidationException.of("This time is no longer available. Please choose another.");
+                throw HookValidationException.ofKey("booking.errors.taken");
             }
             var appointments = store("appointments");
             var record = (AppointmentRecord) appointments.newInstance();
@@ -156,7 +160,7 @@ public class AppointmentBusinessService {
             record.setStatus("CONFIRMED");
             record.setCreatedAt(LocalDateTime.now());
             appointments.insertRecord(record);
-            notifyStaff(record, "New booking", null);
+            notifyStaff(record, text("mail.event.booked"), null);
             return record;
         });
     }
@@ -179,7 +183,7 @@ public class AppointmentBusinessService {
             appointment.ifPresent(record -> {
                 record.setStatus("CANCELLED");
                 store("appointments").updateRecordById(record);
-                notifyStaff(record, "Appointment cancelled", null);
+                notifyStaff(record, text("mail.event.cancelled"), null);
             });
             return appointment.isPresent();
         });
@@ -191,14 +195,14 @@ public class AppointmentBusinessService {
             var appointment = changeable(token);
             appointment.ifPresent(record -> {
                 if (!otherSlots(record, slot.start().toLocalDate()).contains(slot)) {
-                    throw HookValidationException.of("This time is no longer available. Please choose another.");
+                    throw HookValidationException.ofKey("booking.errors.taken");
                 }
                 var previous = record.getStartTime();
                 record.setStartTime(slot.start());
                 record.setEndTime(slot.end());
                 record.setRoomId(slot.room());
                 store("appointments").updateRecordById(record);
-                notifyStaff(record, "Appointment moved", previous);
+                notifyStaff(record, text("mail.event.moved"), previous);
             });
             return appointment;
         });
@@ -210,24 +214,24 @@ public class AppointmentBusinessService {
         var end = record.getEndTime();
         if (start == null || end == null) return;
         if (!end.isAfter(start)) {
-            throw HookValidationException.forField(APPOINTMENT.END_TIME, "End time must be after start time.");
+            throw HookValidationException.forFieldKey(APPOINTMENT.END_TIME, "appointment.errors.end-before-start");
         }
 
         var errors = HookValidationException.builder();
         if (record.getRoomId() != null) {
             var room = (RoomRecord) store("rooms").getRecordById(record.getRoomId());
             if (room != null) {
-                checkResource(record, APPOINTMENT.ROOM_ID, room.getId(), "Room",
+                checkResource(record, APPOINTMENT.ROOM_ID, room.getId(), "room",
                         room.getWorkingHoursStart(), room.getWorkingHoursEnd(), errors);
             }
         }
         absence(record.getPersonId(), start.toLocalDate(), end.toLocalDate()).filter(absence -> !keepsItsTime(record))
-                .ifPresent(absence -> errors.fieldError(absence.getPersonId() == null ? APPOINTMENT.START_TIME : APPOINTMENT.PERSON_ID,
-                        "Not available from " + absence.getFirstDay() + " to " + absence.getLastDay() + ": " + absence.getReason()));
+                .ifPresent(absence -> errors.fieldErrorKey(absence.getPersonId() == null ? APPOINTMENT.START_TIME : APPOINTMENT.PERSON_ID,
+                        "appointment.errors.absent", absence.getFirstDay().toString(), absence.getLastDay().toString(), absence.getReason()));
         if (record.getPersonId() != null) {
             var person = (PersonRecord) store("persons").getRecordById(record.getPersonId());
             if (person != null) {
-                checkResource(record, APPOINTMENT.PERSON_ID, person.getId(), "Person",
+                checkResource(record, APPOINTMENT.PERSON_ID, person.getId(), "person",
                         person.getWorkingHoursStart(), person.getWorkingHoursEnd(), errors);
             }
         }
@@ -252,7 +256,7 @@ public class AppointmentBusinessService {
 
     public void checkDays(AbsenceRecord absence) {
         if (absence.getLastDay().isBefore(absence.getFirstDay())) {
-            throw HookValidationException.forField(ABSENCE.LAST_DAY, "The last day must not be before the first day.");
+            throw HookValidationException.forFieldKey(ABSENCE.LAST_DAY, "route.absences.errors.last-before-first");
         }
     }
 
@@ -265,11 +269,11 @@ public class AppointmentBusinessService {
     }
 
     private void checkResource(AppointmentRecord record, TableField<AppointmentRecord, Integer> field,
-                               int id, String label, String open, String close, HookValidationException.Builder errors) {
+                               int id, String kind, String open, String close, HookValidationException.Builder errors) {
         if (!withinHours(record.getStartTime(), record.getEndTime(), open, close)) {
-            errors.fieldError(field, label + " is not available during these hours (" + open + " - " + close + ").");
+            errors.fieldErrorKey(field, "appointment.errors." + kind + "-closed", open, close);
         } else if (overlaps(appointmentsWithin(record.getStartTime(), record.getEndTime(), new StaticRouteFilter<>(field, id)), record.getId(), record.getStartTime(), record.getEndTime())) {
-            errors.fieldError(field, label + " is not available for the selected time.");
+            errors.fieldErrorKey(field, "appointment.errors." + kind + "-taken");
         }
     }
 
@@ -315,7 +319,7 @@ public class AppointmentBusinessService {
         var start = nextDate(record.getStartTime(), frequency, interval);
         var end = nextDate(record.getEndTime(), frequency, interval);
         if (!start.isAfter(record.getStartTime())) {
-            throw HookValidationException.forField(APPOINTMENT.RECURRENCE_INTERVAL, "Recurrence must advance the appointment date.");
+            throw HookValidationException.forFieldKey(APPOINTMENT.RECURRENCE_INTERVAL, "appointment.errors.recurrence");
         }
 
         var appointments = store("appointments");
@@ -355,8 +359,8 @@ public class AppointmentBusinessService {
         if (recipient == null || recipient.isBlank()) return;
 
         var message = message(recipient);
-        message.setSubject("Appointment Update");
-        message.setText("Your appointment on " + record.getStartTime() + " is " + record.getStatus() + ".");
+        message.setSubject(text("mail.update.subject"));
+        message.setText(text("mail.update.text", record.getStartTime().toString(), record.getStatus()));
         var template = template("CANCELLED".equals(record.getStatus())
                 ? SettingsRecord::getCancellationEmailTemplateId : SettingsRecord::getDefaultEmailTemplateId);
         if (template != null) fill(message, template, placeholders(record, customer));
@@ -374,10 +378,15 @@ public class AppointmentBusinessService {
                 : (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
         var values = placeholders(record, customer);
         values.put("event", event);
-        values.put("previous_time", previousTime == null ? null : previousTime.toLocalDate() + " at " + previousTime.toLocalTime());
+        values.put("previous_time", previousTime == null ? null : text("mail.time", previousTime.toLocalDate().toString(), previousTime.toLocalTime().toString()));
         var message = message(person.getEmail());
         fill(message, template, values);
         transactions.afterCommit(() -> send(message));
+    }
+
+    /** Emails and stored notifications are read by others, so they don't use the language of the current user. */
+    public String text(String key, Object... parameters) {
+        return translations.getObject().getTranslation(key, Locale.ENGLISH, parameters);
     }
 
     private SimpleMailMessage message(String recipient) {

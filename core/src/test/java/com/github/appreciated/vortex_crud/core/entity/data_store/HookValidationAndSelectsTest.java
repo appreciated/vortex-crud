@@ -63,6 +63,18 @@ class HookValidationAndSelectsTest {
     }
 
     @Test
+    void severalFieldErrorsAreTranslatedWithTheirOwnParameters() {
+        var rejection = HookValidationException.builder()
+                .fieldErrorKey("room", "room.closed", "09:00")
+                .fieldErrorKey("person", "person.absent", "Friday")
+                .build()
+                .translated((key, parameters) -> key + " for " + parameters[0]);
+
+        assertEquals(Map.of("room", "room.closed for 09:00", "person", "person.absent for Friday"), rejection.getFieldErrors());
+        assertEquals("room.closed for 09:00; person.absent for Friday", rejection.getMessage());
+    }
+
+    @Test
     void testSelectsFromEnumPreservesOrderAndKeys() {
         LinkedHashMap<SamplePriority, String> map = Selects.fromEnum(SamplePriority.class, "selects.priority");
 

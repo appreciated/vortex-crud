@@ -13,6 +13,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.PickupLocation.RIVERFRONT;
@@ -92,6 +93,19 @@ class OrderMailTest {
         assertTrue(newestText(email).contains("You don't have to pay anything."), newestText(email));
     }
 
+    @Test
+    void emailsUseTheLanguageOfTheOrder() {
+        String shopper = UUID.randomUUID().toString();
+        String email = shopper + "@example.org";
+        checkout.changeQuantity(shopper, 1, 1);
+        int id = checkout.placeOrder(shopper, checkout.review(shopper), new OrderDetails(RIVERFRONT, null, new Contact("Robin Hill", email), Payment.AT_PICKUP, Locale.GERMANY));
+        assertEquals("Deine Ridgeline-Bestellung #" + id, subjects(email).getFirst());
+        assertTrue(newestText(email).contains("Zahlung: Bei Abholung zahlen"), newestText(email));
+
+        move(id, OrderStatus.READY);
+        assertEquals("Deine Ridgeline-Bestellung #" + id + " ist abholbereit", subjects(email).getFirst());
+    }
+
     private void move(int id, OrderStatus status) {
         var order = tables.purchases.dataStoreInstance().getRecordById(id);
         order.setStatus(status);
@@ -99,7 +113,7 @@ class OrderMailTest {
     }
 
     private static OrderDetails details(String email, Payment payment) {
-        return new OrderDetails(RIVERFRONT, null, new Contact("Robin Hill", email), payment);
+        return new OrderDetails(RIVERFRONT, null, new Contact("Robin Hill", email), payment, Locale.ENGLISH);
     }
 
     private List<String> subjects(String recipient) {

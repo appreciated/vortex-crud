@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.view;
 
+import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentTypeRecord;
@@ -28,18 +29,17 @@ import java.time.*;
 import java.util.List;
 
 @Route("booking")
-@PageTitle("Book an appointment")
 @AnonymousAllowed
-public class BookingView extends VerticalLayout implements BeforeEnterObserver {
+public class BookingView extends VerticalLayout implements BeforeEnterObserver, HasDynamicTitle {
     private final AppointmentBusinessService bookings;
-    private final ComboBox<AppointmentTypeRecord> service = new ComboBox<>("Service");
-    private final ComboBox<PersonRecord> person = new ComboBox<>("Specialist");
+    private final ComboBox<AppointmentTypeRecord> service = new ComboBox<>(getTranslation("booking.service"));
+    private final ComboBox<PersonRecord> person = new ComboBox<>(getTranslation("booking.specialist"));
     private final SlotPicker times = new SlotPicker(LocalDate.now().plusDays(1), this::available, this::select);
     private final Span feedback = new Span();
-    private final TextField name = new TextField("Your name");
-    private final EmailField email = new EmailField("Email address");
+    private final TextField name = new TextField(getTranslation("booking.name"));
+    private final EmailField email = new EmailField(getTranslation("booking.email"));
     private final Checkbox consent = new Checkbox();
-    private final Button submit = new Button("Confirm appointment", e -> book());
+    private final Button submit = new Button(getTranslation("booking.confirm"), e -> book());
     private Slot selected;
     private boolean booked;
 
@@ -47,12 +47,12 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
                        AppointmentBusinessService bookings) {
         this.bookings = bookings;
         var settings = (SettingsRecord) config.configuration().routes().get("settings").dataStoreInstance().getRecordById(1);
-        consent.setLabel(settings == null ? "I agree to the booking terms." : settings.getUserAgreementText());
+        consent.setLabel(settings == null ? getTranslation("booking.terms") : settings.getUserAgreementText());
         setMaxWidth("760px");
         addClassName("slotwell-booking");
         getStyle().set("margin", "4vh auto").set("padding", "clamp(18px, 4vw, 48px)")
                 .set("border-radius", "24px");
-        service.setItemLabelGenerator(BookingView::label);
+        service.setItemLabelGenerator(type -> label(this, type));
         service.setItems(query -> bookings.activeTypes(query.getFilter().orElse(""), query.getOffset(), query.getLimit()).stream());
         service.setRequired(true);
         person.setItemLabelGenerator(PersonRecord::getName);
@@ -67,8 +67,13 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         submit.setDisableOnClick(true);
         submit.setEnabled(false);
-        add(brand(), new H1("Book an appointment"), pair(service, person), times, pair(name, email),
+        add(brand(), new H1(getPageTitle()), pair(service, person), times, pair(name, email),
                 consent, feedback, submit);
+    }
+
+    @Override
+    public String getPageTitle() {
+        return getTranslation("booking.title");
     }
 
     static Div brand() {
@@ -85,16 +90,16 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         return row;
     }
 
-    private static String label(AppointmentTypeRecord type) {
-        return type.getName() + " \u00b7 " + type.getDurationMinutes() + " min";
+    private static String label(Component view, AppointmentTypeRecord type) {
+        return type.getName() + " \u00b7 " + view.getTranslation("booking.minutes", type.getDurationMinutes());
     }
 
     public static Component links(AppointmentBusinessService bookings) {
-        var list = new VerticalLayout(new H2("Booking links"),
-                new Paragraph("Share a link with a guest. No account is required."),
-                shareLink("booking", "All services"));
+        var list = new VerticalLayout(new H2(I18NProvider.translate("booking.links.title")),
+                new Paragraph(I18NProvider.translate("booking.links.hint")),
+                shareLink("booking", I18NProvider.translate("booking.links.all")));
         var links = new Grid<AppointmentTypeRecord>();
-        links.addComponentColumn(type -> shareLink("booking?service=" + type.getId(), label(type)));
+        links.addComponentColumn(type -> shareLink("booking?service=" + type.getId(), label(list, type)));
         links.setItems(query -> bookings.activeTypes("", query.getOffset(), query.getLimit()).stream());
         links.setSelectionMode(Grid.SelectionMode.NONE);
         links.setHeight("60vh");
@@ -104,18 +109,18 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
 
     private static Component shareLink(String href, String title) {
         var link = new Anchor(href, title);
-        var copy = new Button("Copy link");
+        var copy = new Button(I18NProvider.translate("booking.links.copy"));
         copy.getElement().executeJs("""
                 this.addEventListener('click', async () => {
                     try {
                         await navigator.clipboard.writeText($0.href);
-                        this.textContent = 'Copied';
+                        this.textContent = $2;
                     } catch {
-                        this.textContent = 'Use the link menu to copy';
+                        this.textContent = $3;
                     }
-                    setTimeout(() => this.textContent = 'Copy link', 2500);
+                    setTimeout(() => this.textContent = $1, 2500);
                 });
-                """, link.getElement());
+                """, link.getElement(), copy.getText(), I18NProvider.translate("booking.links.copied"), I18NProvider.translate("booking.links.copy-failed"));
         var row = new HorizontalLayout(link, copy);
         row.setWidthFull();
         row.expand(link);
@@ -131,7 +136,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
                 : key.filter(id -> id.matches("[0-9]{1,9}")).map(Integer::valueOf).flatMap(bookings::activeType);
         if (chosen.isEmpty()) {
             removeAll();
-            add(brand(), new H2("Service unavailable"), new Anchor("booking", "Browse services"));
+            add(brand(), new H2(getTranslation("booking.unavailable")), new Anchor("booking", getTranslation("booking.browse")));
             return;
         }
         service.setValue(chosen.get());
@@ -148,7 +153,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
 
     private void select(Slot slot) {
         selected = slot;
-        feedback.setText(slot == null ? "" : "Selected " + time(slot.start(), slot.end()));
+        feedback.setText(slot == null ? "" : getTranslation("booking.selected", time(slot.start(), slot.end())));
         submit.setEnabled(slot != null);
     }
 
@@ -165,7 +170,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
         if (booked || selected == null) return;
         if (name.getValue().isBlank() || email.isEmpty() || email.isInvalid()
                 || !email.getValue().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") || !consent.getValue()) {
-            feedback.setText("Enter your name, a valid email address and accept the terms.");
+            feedback.setText(getTranslation("booking.errors.incomplete"));
             submit.setEnabled(true);
             return;
         }
@@ -174,12 +179,12 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
                     name.getValue(), email.getValue());
             booked = true;
             removeAll();
-            add(brand(), new H1("Appointment confirmed"), new H3(label(service.getValue())),
+            add(brand(), new H1(getTranslation("booking.confirmed")), new H3(label(this, service.getValue())),
                     new Paragraph(person.getValue().getName() + " · " + selected.start().toLocalDate() + " · "
                             + time(selected.start(), selected.end()) + " " + ZoneId.systemDefault()),
-                    new Paragraph("Keep the link below in case you need another time or have to cancel."),
-                    new Anchor("my-appointment?token=" + appointment.getCancellationToken(), "Change or cancel this appointment"),
-                    new Anchor("booking", "Book another appointment"));
+                    new Paragraph(getTranslation("booking.keep-link")),
+                    new Anchor("my-appointment?token=" + appointment.getCancellationToken(), getTranslation("booking.change")),
+                    new Anchor("booking", getTranslation("booking.another")));
         } catch (HookValidationException e) {
             conflict();
         }
@@ -187,6 +192,6 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver {
 
     private void conflict() {
         times.refresh();
-        feedback.setText("This time is no longer available. Please choose another.");
+        feedback.setText(getTranslation("booking.errors.taken"));
     }
 }

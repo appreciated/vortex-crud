@@ -44,10 +44,10 @@ public final class AppointmentDataStore extends JooqDataStore<AppointmentRecord>
                 return operation.get();
             } catch (DataIntegrityViolationException failure) {
                 if (failure.getMessage().contains("slotwell_room_overlap")) {
-                    throw HookValidationException.forField(APPOINTMENT.ROOM_ID, "Room is not available for the selected time.");
+                    throw HookValidationException.forFieldKey(APPOINTMENT.ROOM_ID, "appointment.errors.room-taken");
                 }
                 if (failure.getMessage().contains("slotwell_person_overlap")) {
-                    throw HookValidationException.forField(APPOINTMENT.PERSON_ID, "Person is not available for the selected time.");
+                    throw HookValidationException.forFieldKey(APPOINTMENT.PERSON_ID, "appointment.errors.person-taken");
                 }
                 throw failure;
             }

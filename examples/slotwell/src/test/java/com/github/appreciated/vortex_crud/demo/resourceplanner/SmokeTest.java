@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.Set;
+import java.util.Locale;
+import java.io.IOException;
+import com.github.appreciated.vortex_crud.ui_test_base.SourceTexts;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
@@ -44,5 +49,9 @@ class SmokeTest {
         List<String> missingTexts = i18nValidator.validateAndCollectErrors(app);
         assertTrue(missingTexts.isEmpty(), "Missing texts:\n - " + String.join("\n - ", missingTexts));
     }
-}
 
+    @Test
+    void pagesAndEmailsHaveTexts() throws IOException {
+        assertEquals(Set.of(), SourceTexts.missing("rp_i18n", Locale.ENGLISH));
+    }
+}

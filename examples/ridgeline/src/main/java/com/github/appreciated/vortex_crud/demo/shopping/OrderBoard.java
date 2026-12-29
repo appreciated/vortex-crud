@@ -47,12 +47,12 @@ final class OrderBoard {
         boolean unpaid = Payment.valueOf(order.getPayment()) == Payment.AT_PICKUP;
         return box("paper order-card", new Strong("#" + order.getId() + " · " + order.getCustomerName()),
                 new Span(order.getPlacedAt() + " · " + order.getPickup()),
-                new Span((unpaid ? "To pay: " : "Paid: ") + money(order.getTotalCents())));
+                new Span(text(unpaid ? "staff.to-pay" : "staff.paid", money(order.getTotalCents()))));
     }
 
     private static Component detail(CheckoutService.Receipt receipt) {
-        var heading = new H1("Order #" + receipt.id());
-        return box("content section", link("staff", "← Back to the orders", "back"), heading,
+        var heading = new H1(text("orders.number", String.valueOf(receipt.id())));
+        return box("content section", link("staff", "← " + text("staff.back"), "back"), heading,
                 CheckoutView.receipt(receipt, CheckoutView.status(heading, receipt.status())));
     }
 }

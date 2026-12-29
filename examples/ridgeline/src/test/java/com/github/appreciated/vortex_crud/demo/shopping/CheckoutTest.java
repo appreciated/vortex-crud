@@ -173,7 +173,7 @@ class CheckoutTest {
     private static CheckoutService.OrderDetails order(CheckoutService.PickupLocation pickup, String window,
                                                       CheckoutService.Payment payment) {
         return new CheckoutService.OrderDetails(pickup, window,
-                new CheckoutService.Contact("Robin Hill", "robin@example.org"), payment);
+                new CheckoutService.Contact("Robin Hill", "robin@example.org"), payment, java.util.Locale.ENGLISH);
     }
 
     private int tryOrder(String shopperId, CheckoutService.Review review, CountDownLatch ready, CountDownLatch start)

@@ -17,18 +17,24 @@ public class HookValidationException extends RuntimeException {
     private final Map<Object, String> fieldErrors;
     /** Null if the messages are plain text, otherwise they are i18n keys with these parameters. */
     private final transient Object[] keyParameters;
+    /** The parameters of the field errors that are i18n keys. */
+    private final transient Map<Object, Object[]> fieldParameters;
+    private final boolean joinsFieldErrors;
 
     public HookValidationException(String message) {
         this(message, null);
     }
 
     public HookValidationException(String message, Map<Object, String> fieldErrors) {
-        this(message, fieldErrors, null);
+        this(message, fieldErrors, null, Map.of(), false);
     }
 
-    private HookValidationException(String message, Map<Object, String> fieldErrors, Object[] keyParameters) {
+    private HookValidationException(String message, Map<Object, String> fieldErrors, Object[] keyParameters,
+                                    Map<Object, Object[]> fieldParameters, boolean joinsFieldErrors) {
         super(message);
         this.keyParameters = keyParameters;
+        this.fieldParameters = fieldParameters;
+        this.joinsFieldErrors = joinsFieldErrors;
         this.fieldErrors = fieldErrors != null
                 ? Collections.unmodifiableMap(new LinkedHashMap<>(fieldErrors))
                 : Collections.emptyMap();
@@ -46,30 +52,28 @@ public class HookValidationException extends RuntimeException {
 
     /** Rejects with a text that is translated once a view shows it, so datastores don't need a locale. */
     public static HookValidationException ofKey(String i18nKey, Object... parameters) {
-        return new HookValidationException(i18nKey, null, parameters);
+        return new HookValidationException(i18nKey, null, parameters, Map.of(), false);
     }
 
     public static HookValidationException forFieldKey(Object fieldKey, String i18nKey, Object... parameters) {
-        return new HookValidationException(i18nKey, Map.of(fieldKey, i18nKey), parameters);
+        return new HookValidationException(i18nKey, Map.of(fieldKey, i18nKey), parameters, Map.of(fieldKey, parameters), false);
     }
 
     /** Copy with plain texts for callers without a view. */
     public HookValidationException translated(BiFunction<String, Object[], String> translator) {
-        if (keyParameters == null) {
-            return this;
-        }
         Map<Object, String> translatedErrors = new LinkedHashMap<>();
-        fieldErrors.forEach((field, key) -> translatedErrors.put(field, translator.apply(key, keyParameters)));
-        return new HookValidationException(translator.apply(getMessage(), keyParameters), translatedErrors);
+        fieldErrors.forEach((field, message) -> translatedErrors.put(field, translate(message, fieldParameters.get(field), translator)));
+        String message = joinsFieldErrors ? String.join("; ", translatedErrors.values()) : translate(getMessage(), keyParameters, translator);
+        return new HookValidationException(message, translatedErrors);
     }
 
     /** The message in the language of the given component. */
     public String getMessage(com.vaadin.flow.component.Component component) {
-        return translate(component, getMessage());
+        return translated(component::getTranslation).getMessage();
     }
 
-    private String translate(com.vaadin.flow.component.Component component, String message) {
-        return keyParameters == null ? message : component.getTranslation(message, keyParameters);
+    private static String translate(String message, Object[] parameters, BiFunction<String, Object[], String> translator) {
+        return parameters == null ? message : translator.apply(message, parameters);
     }
 
     public static Builder builder() {
@@ -95,7 +99,7 @@ public class HookValidationException extends RuntimeException {
             com.vaadin.flow.component.Component component = components.get(fieldKey);
             if (component instanceof com.vaadin.flow.component.HasValidation hasValidation) {
                 hasValidation.setInvalid(true);
-                hasValidation.setErrorMessage(translate(component, errorMessage));
+                hasValidation.setErrorMessage(translate(errorMessage, fieldParameters.get(fieldKey), component::getTranslation));
             }
         });
     }
@@ -117,6 +121,7 @@ public class HookValidationException extends RuntimeException {
 
     public static class Builder {
         private final Map<Object, String> fieldErrors = new LinkedHashMap<>();
+        private final Map<Object, Object[]> fieldParameters = new LinkedHashMap<>();
         private String summaryMessage;
 
         public Builder summary(String summaryMessage) {
@@ -127,7 +132,15 @@ public class HookValidationException extends RuntimeException {
         public Builder fieldError(Object fieldKey, String message) {
             if (fieldKey != null && message != null) {
                 this.fieldErrors.put(fieldKey, message);
+                this.fieldParameters.remove(fieldKey);
             }
+            return this;
+        }
+
+        /** Like {@link #fieldError}, with a text that is translated once a view shows it. */
+        public Builder fieldErrorKey(Object fieldKey, String i18nKey, Object... parameters) {
+            fieldErrors.put(fieldKey, i18nKey);
+            fieldParameters.put(fieldKey, parameters);
             return this;
         }
 
@@ -139,7 +152,7 @@ public class HookValidationException extends RuntimeException {
             String message = summaryMessage != null
                     ? summaryMessage
                     : String.join("; ", fieldErrors.values());
-            return new HookValidationException(message, fieldErrors);
+            return new HookValidationException(message, fieldErrors, null, fieldParameters, summaryMessage == null);
         }
     }
 }

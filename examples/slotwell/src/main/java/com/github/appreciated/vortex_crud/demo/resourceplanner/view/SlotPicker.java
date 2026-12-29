@@ -17,7 +17,7 @@ import java.util.List;
 
 /** A date and its available times. */
 class SlotPicker extends VerticalLayout {
-    private final DatePicker date = new DatePicker("Date");
+    private final DatePicker date = new DatePicker(getTranslation("booking.date"));
     private final Div slots = new Div();
     private final SerializableFunction<LocalDate, List<Slot>> available;
     private final SerializableConsumer<Slot> onSelect;
@@ -32,7 +32,7 @@ class SlotPicker extends VerticalLayout {
         date.setRequired(true);
         date.addValueChangeListener(e -> refresh());
         slots.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "8px");
-        add(date, new H3("Available times · " + ZoneId.systemDefault()), slots);
+        add(date, new H3(getTranslation("booking.times", ZoneId.systemDefault().getId())), slots);
     }
 
     void refresh() {
@@ -47,6 +47,6 @@ class SlotPicker extends VerticalLayout {
             });
             slots.add(choice);
         }
-        if (slots.getComponentCount() == 0) slots.add(new Span("No times available. Try another date or specialist."));
+        if (slots.getComponentCount() == 0) slots.add(new Span(getTranslation("booking.no-times")));
     }
 }

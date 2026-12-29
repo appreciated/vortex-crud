@@ -103,3 +103,7 @@ CREATE INDEX idx_purchase_status ON purchase(status, id);
 -- changeset store:order-link
 -- The secret in the link of the confirmation email
 ALTER TABLE purchase ADD COLUMN token VARCHAR(36) NOT NULL DEFAULT gen_random_uuid()::text UNIQUE;
+
+-- changeset store:order-language
+-- Emails about an order are written in the language it was placed in
+ALTER TABLE purchase ADD COLUMN language VARCHAR(8) NOT NULL DEFAULT 'en';

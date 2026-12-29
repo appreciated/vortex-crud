@@ -177,7 +177,7 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 - When core shows a text by a fixed key, declare the key with `@UsesI18nKeys` on the configuration that leads to it. The startup check can't find it otherwise.
 - Never hardcode visible texts in core. Code without a UI, such as datastores and workflows, rejects with `HookValidationException.ofKey` or `forFieldKey`, and the view translates the key.
-- Every example has a `SmokeTest` that fails on missing texts through `ConfigurationI18nValidator.validateAndCollectErrors`. Add the text to every language of the example instead of relaxing the test.
+- Every example has a `SmokeTest` that fails on missing texts through `ConfigurationI18nValidator.validateAndCollectErrors`. Add the text to every language of the example instead of relaxing the test. Texts of custom pages, emails and notifications belong in the bundles too; `SourceTexts.missing` checks their keys.
 
 ## Demo assets
 
