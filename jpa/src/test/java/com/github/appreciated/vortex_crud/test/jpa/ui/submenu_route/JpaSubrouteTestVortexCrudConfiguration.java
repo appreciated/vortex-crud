@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApplica
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaDataStoreConfig;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormElement;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormRoute;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaListRoute;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaMasterDetailRoute;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaSubmenuRoute;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -64,6 +65,13 @@ public class JpaSubrouteTestVortexCrudConfiguration implements VortexCrudConfigu
                                 .dataStoreConfig(taskConfig)
                                 .title("route.open-tasks.title")
                                 .titleField("title")
+                                .form(taskForm)
+                                .build(),
+                        "all", JpaListRoute.builder()
+                                .dataStoreConfig(taskConfig)
+                                .title("route.tasks.title")
+                                .searchField("title")
+                                .columns(List.of(JpaFormElement.builder("title", "route.tasks.labels.title").build()))
                                 .form(taskForm)
                                 .build()
                 ))

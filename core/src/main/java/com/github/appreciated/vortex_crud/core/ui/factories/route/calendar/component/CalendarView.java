@@ -275,12 +275,12 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                         Object recordById = dataStore.getRecordById(dataStoreUtil.getId(entity));
                         this.dataStore.updateRecordById(recordById);
                         refreshCalendar();
-                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), null);
+                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();
                         ui1.ifPresent(ui -> ui.navigate(nextRoute));
                     },
                     () -> {
-                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), null);
+                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();
                         ui1.ifPresent(ui -> ui.navigate(nextRoute));
                     });
@@ -291,7 +291,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        Integer currentIndex = routeResolver.determineActiveRouteIndex();
+        Integer currentIndex = routeResolver.determineViewIndex();
         int i = currentIndex + 1;
         if (routeResolver.hasPathForIndex(i)) {
             String pathForIndex = routeResolver.getPathForIndex(i);

@@ -86,7 +86,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         if (kanbanRoute.filters() != null) {
             boardFilters.addAll(kanbanRoute.filters());
         }
-        int routeIndex = routeResolver.determineActiveRouteIndex();
+        int routeIndex = routeResolver.determineViewIndex();
         parentId = kanbanRoute.parentRouteField() == null ? null
                 : reflectionService.getId(routeResolver.getParentRecord(routeIndex, kanbanRoute.parentRouteName()));
         if (parentId != null) {
@@ -100,7 +100,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     context));
             cardWrapper.getStyle().set("margin", "5px 0");
             cardWrapper.addClickListener(event -> {
-                String nextRoute = this.routeResolver.buildPathUpToIndex(this.routeResolver.determineActiveRouteIndex(), dataStoreUtil.getId(entity));
+                String nextRoute = this.routeResolver.buildPathUpToIndex(this.routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
                 getUI().ifPresent(ui -> ui.navigate(nextRoute));
             });
             return cardWrapper;
@@ -191,12 +191,12 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                         Object recordById = dataStore.getRecordById(context.dataStoreUtil().getId(entity));
                         this.dataStore.updateRecordById(recordById);
                         refreshColumns();
-                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), null);
+                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();
                         ui1.ifPresent(ui -> ui.navigate(nextRoute));
                     },
                     () -> {
-                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), null);
+                        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null);
                         Optional<UI> ui1 = getUI();
                         ui1.ifPresent(ui -> ui.navigate(nextRoute));
                     });
@@ -216,7 +216,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        Integer currentIndex = routeResolver.determineActiveRouteIndex();
+        Integer currentIndex = routeResolver.determineViewIndex();
         int i = currentIndex + 1;
         if (routeResolver.hasPathForIndex(i)) {
             String pathForIndex = routeResolver.getPathForIndex(i);

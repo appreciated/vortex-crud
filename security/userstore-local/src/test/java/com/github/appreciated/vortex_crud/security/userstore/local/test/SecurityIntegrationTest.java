@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.service.TranslationService;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.options.LoadState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -288,6 +289,11 @@ public class SecurityIntegrationTest extends BaseUITest {
         navigateTo("more");
         page.locator("vaadin-card.master").first().waitFor();
         assertEquals(1, page.locator("vaadin-card.master").count());
+
+        page.navigate("http://127.0.0.1:" + port + "/more/audit");
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        assertEquals(0, page.locator("vaadin-card.master").count());
+        assertEquals(0, page.locator("vaadin-virtual-list").count());
     }
 
     private Object menu() {

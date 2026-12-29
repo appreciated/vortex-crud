@@ -69,7 +69,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                     if (treeGridRoute.form() != null && treeGridRoute.dialogFactory() != null) {
                         openQuickCreateDialog(null);
                     } else {
-                        String createRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), "create");
+                        String createRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), "create");
                         getUI().ifPresent(ui -> ui.navigate(createRoute));
                     }
                 },
@@ -92,7 +92,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         treeGrid.addItemClickListener(event -> {
             Object item = event.getItem();
             if (item != null) {
-                String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), dataStoreUtil.getId(item));
+                String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), dataStoreUtil.getId(item));
                 getUI().ifPresent(ui -> ui.navigate(nextRoute));
             }
         });
@@ -220,7 +220,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (treeGridRoute.parentRouteName() == null || treeGridRoute.parentRouteName().isBlank()) {
             return null;
         }
-        return routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+        return routeResolver.getRouteIdContext(routeResolver.determineViewIndex())
                 .getIdForRoute(treeGridRoute.parentRouteName());
     }
 

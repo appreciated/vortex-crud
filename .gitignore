@@ -26,3 +26,4 @@ examples/mergeyard/repositories/
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
+.vaadin-node-tasks.lock

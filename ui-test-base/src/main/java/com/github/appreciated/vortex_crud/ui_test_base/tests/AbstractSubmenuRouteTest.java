@@ -26,4 +26,13 @@ public abstract class AbstractSubmenuRouteTest extends BaseUITest {
         waitForAnyElementContainingText(getChildLabel()).click();
         waitForUrlToBe(getChildPath());
     }
+
+    @Test
+    void recordsOfAListInASubmenuOpenNextToTheMenu() {
+        navigateTo("tasks/all");
+        page.locator("vaadin-grid-cell-content").getByText("Subroute Task A").first().click();
+        waitForUrlToBe("tasks/all/1");
+        page.locator("vaadin-form-layout vaadin-text-field").first().waitFor();
+        waitForAnyElementContainingText(getChildLabel()).first().waitFor();
+    }
 }

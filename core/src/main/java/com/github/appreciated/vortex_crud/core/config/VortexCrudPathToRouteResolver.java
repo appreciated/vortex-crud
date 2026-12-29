@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipleChildren;
@@ -14,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 public class VortexCrudPathToRouteResolver {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VortexCrudPathToRouteResolver.class);
 
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final String path;
@@ -109,7 +113,7 @@ public class VortexCrudPathToRouteResolver {
                 }
             } catch (ClassCastException e) {
                 // Type mismatch in routes - ignore and try single child
-                System.err.println("Warning: Type mismatch in routes for section: " + section);
+                LOGGER.warn("Type mismatch in the routes of section {}", section, e);
             }
         }
 
@@ -171,47 +175,43 @@ public class VortexCrudPathToRouteResolver {
         return pathRoutes.get(currentPathIndex);
     }
 
+    /**
+     * The index of the route that fills the page. A page around another one, such as a submenu, comes before its content.
+     */
     public Integer determineActiveRouteIndex() {
-        List<Integer> numbers = pathRoutes.keySet().stream().toList().reversed();
-        Integer currentPointer = numbers.getFirst();
-        for (int i = 0; i < numbers.size() - 1; i++) {
-            Integer currentKey = numbers.get(i);
-            Integer nextKey = numbers.get(i + 1);
+        return determineActiveRouteIndex(0);
+    }
 
-            RouteRenderer<?, ?, ?> currentRouteRenderer = pathRoutes.get(currentKey);
-            RouteRenderer<?, ?, ?> nextRouteRenderer = pathRoutes.get(nextKey);
-
-            VortexCrudRouteFactory<?, ?, ?> currentFactory = currentRouteRenderer.factory();
-            VortexCrudRouteFactory<?, ?, ?> nextFactory = nextRouteRenderer.factory();
-
-            if (currentFactory == null) {
-                throw new IllegalStateException("The route does not have a factory set");
-            }
-            if (nextFactory == null) {
-                throw new IllegalStateException("The route does not have a factory set");
-            }
-
-            boolean currentIsContainer = currentFactory.isContainerRoute();
-            boolean nextIsContainer = nextFactory.isContainerRoute();
-
-            // If both are container routes, return the first route
-            if (currentIsContainer && nextIsContainer) {
-                return nextKey;
-            }
-
-            // If a container is followed by a non-container route, return the container
-            if (currentIsContainer && !nextIsContainer) {
-                return currentKey;
-            }
-
-            // If next is a container route, update the pointer
-            if (nextIsContainer) {
-                currentPointer = nextKey;
+    /**
+     * The index of the route that is shown as the content of a page around it, which ends before the given index.
+     */
+    public int determineActiveRouteIndex(int from) {
+        int last = pathRoutes.keySet().stream().mapToInt(Integer::intValue).max().orElseThrow();
+        for (int index = last; index >= from; index--) {
+            if (isContainer(index)) {
+                while (index > from && isContainer(index - 1)) {
+                    index--;
+                }
+                return index;
             }
         }
+        return last;
+    }
 
-        // If only one route exists or none of the conditions apply, return the first route
-        return currentPointer;
+    /**
+     * The index of the route the user looks at: the active one or, if that is a submenu, the page opened in it.
+     */
+    public int determineViewIndex() {
+        int index = determineActiveRouteIndex();
+        while (isContainer(index)
+               && pathRoutes.get(index) instanceof RouteRendererMultipleChildren<?, ?, ?> && pathRoutes.containsKey(index + 1)) {
+            index = determineActiveRouteIndex(index + 1);
+        }
+        return index;
+    }
+
+    private boolean isContainer(int index) {
+        return pathRoutes.get(index).factory().isContainerRoute();
     }
 
     public boolean isLastIndex(Integer currentPathIndex) {

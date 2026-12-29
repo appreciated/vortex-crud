@@ -55,6 +55,13 @@ public class JooqSubrouteTestVortexCrudConfiguration implements VortexCrudConfig
                                 .title("route.open-tasks.title")
                                 .titleField(SUBROUTE_TASKS.TITLE)
                                 .form(taskForm)
+                                .build(),
+                        "all", JooqListRoute.builder()
+                                .dataStoreConfig(config)
+                                .title("route.tasks.title")
+                                .searchField(SUBROUTE_TASKS.TITLE)
+                                .columns(List.of(JooqFormElement.of(SUBROUTE_TASKS.TITLE, "route.tasks.labels.title").build()))
+                                .form(taskForm)
                                 .build()
                 ))
                 .build());

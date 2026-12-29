@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.submenu;
 
+import com.vaadin.flow.router.AccessDeniedException;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -8,7 +9,6 @@ import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStr
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
-import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.html.H4;
@@ -132,9 +132,13 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
         if (!routeResolver.isLastIndex(currentPathIndex)) {
 
             detailLayout.removeAll();
-            VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> factory = subRouteRenderer.factory();
-            Component component = factory.renderRoute(context, this.currentPathIndex + 1, pathVariables, new DetailRouteSetting(true, false, false));
-            detailLayout.add(component);
+            int index = routeResolver.determineActiveRouteIndex(currentPathIndex + 1);
+            var route = (RouteRenderer<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(index);
+            // The access check before the navigation only covers the submenu itself
+            if (!context.canOpen(subRouteRenderer) || !context.canOpen(route)) {
+                throw new AccessDeniedException();
+            }
+            detailLayout.add(route.factory().renderRoute(context, index, routeResolver, new DetailRouteSetting(true, false, false)));
         }
     }
 }

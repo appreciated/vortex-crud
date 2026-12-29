@@ -68,7 +68,7 @@ class StoryMapDragDropTest {
         when(context.dataStoreUtil()).thenReturn(util);
 
         VortexCrudPathToRouteResolver resolver = mock(VortexCrudPathToRouteResolver.class);
-        when(resolver.determineActiveRouteIndex()).thenReturn(0);
+        when(resolver.determineViewIndex()).thenReturn(0);
         when(resolver.getRouteIdContext(0)).thenReturn(new RouteIdContext());
 
         StoryMapRoute<Object, String, Object> route = StoryMapRoute.<Object, String, Object>builder()

@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.jpa.service.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
@@ -32,6 +34,8 @@ import java.util.*;
  */
 
 public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<String, ModelClass> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JpaRepositoryDataStore.class);
 
     private final JpaRepository<ModelClass, Object> repository;
     private final Class<ModelClass> repositoryModelClass;
@@ -318,8 +322,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
                 }
             } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
                      InvocationTargetException e) {
-                // Log the error but continue with other conversion attempts
-                System.err.println("Error creating entity instance for " + targetType.getName() + ": " + e.getMessage());
+                // Other conversions may still work
+                LOGGER.warn("Could not create an instance of {}", targetType.getName(), e);
             }
         }
 

@@ -185,6 +185,8 @@ subprojects {
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
         systemProperty("captureScreenshots", System.getProperty("captureScreenshots", "false"))
+        // On all addresses, macOS would also hand out ports on which another program already listens on 127.0.0.1
+        systemProperty("server.address", "127.0.0.1")
     }
 
     dependencies {

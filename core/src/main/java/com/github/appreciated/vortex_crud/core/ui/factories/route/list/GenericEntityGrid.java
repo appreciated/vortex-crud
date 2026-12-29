@@ -47,7 +47,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         var filters = new java.util.ArrayList<RouteFilter<FieldType>>();
         if (typedRouteRenderer.filters() != null) filters.addAll(typedRouteRenderer.filters());
         if (typedRouteRenderer.parentRouteField() != null) {
-            Object parentId = routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+            Object parentId = routeResolver.getRouteIdContext(routeResolver.determineViewIndex())
                     .getIdForRoute(typedRouteRenderer.parentRouteName());
             filters.add(new StaticRouteFilter<>(typedRouteRenderer.parentRouteField(),
                     java.util.Objects.requireNonNull(parentId, "Missing list parent")));
@@ -109,7 +109,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
      */
     private void onItemClick(Object entity) {
         String id = dataStoreUtil.getId(entity);
-        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), id);
+        String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), id);
         getUI().ifPresent(ui -> ui.navigate(nextRoute));
     }
 }

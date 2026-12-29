@@ -304,7 +304,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         card.addClickListener(e -> {
-            String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineActiveRouteIndex(), dataStoreUtil.getId(entity));
+            String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
             getUI().ifPresent(ui -> ui.navigate(nextRoute));
         });
 
@@ -315,7 +315,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (storyMapRoute.parentRouteName() == null || storyMapRoute.parentRouteName().isBlank()) {
             return null;
         }
-        return routeResolver.getRouteIdContext(routeResolver.determineActiveRouteIndex())
+        return routeResolver.getRouteIdContext(routeResolver.determineViewIndex())
                 .getIdForRoute(storyMapRoute.parentRouteName());
     }
 
