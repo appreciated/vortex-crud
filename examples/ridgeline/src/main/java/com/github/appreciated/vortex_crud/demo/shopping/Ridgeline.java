@@ -53,8 +53,8 @@ public class Ridgeline implements AppShellConfigurator {
     }
 
     @Bean
-    CheckoutService checkoutService(ShopTables tables, VortexCrudTransactions transactions) {
-        return new CheckoutService(tables, transactions);
+    CheckoutService checkoutService(ShopTables tables, VortexCrudTransactions transactions, OrderMail mail) {
+        return new CheckoutService(tables, transactions, mail);
     }
 
     @Bean
@@ -68,7 +68,7 @@ public class Ridgeline implements AppShellConfigurator {
             ObjectProvider<Storefront> view, ShopTables tables, CheckoutService checkout, DSLContext dsl) {
         return () -> {
             var pages = new LinkedHashMap<String, RouteRenderer<?, ?, ?>>();
-            for (String page : new String[]{"shop", "product", "saved", "cart", "checkout", "orders"}) {
+            for (String page : new String[]{"shop", "product", "saved", "cart", "checkout", "orders", "order"}) {
                 pages.put(page, PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .title("route." + page)
                         .defaultRoute(page.equals("shop"))

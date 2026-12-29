@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.core.entity.data_store;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.function.Supplier;
@@ -36,6 +38,23 @@ public final class VortexCrudTransactions {
         execute(() -> {
             operation.run();
             return null;
+        });
+    }
+
+    /**
+     * Runs something that can't be rolled back, such as sending an email, once the current transaction has been
+     * committed. Without a transaction it runs right away.
+     */
+    public void afterCommit(Runnable operation) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            operation.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                operation.run();
+            }
         });
     }
 }

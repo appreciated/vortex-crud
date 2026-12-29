@@ -99,3 +99,7 @@ ALTER TABLE purchase ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'placed'
 UPDATE purchase SET status = 'cancelled' WHERE cancelled;
 ALTER TABLE purchase DROP COLUMN cancelled;
 CREATE INDEX idx_purchase_status ON purchase(status, id);
+
+-- changeset store:order-link
+-- The secret in the link of the confirmation email
+ALTER TABLE purchase ADD COLUMN token VARCHAR(36) NOT NULL DEFAULT gen_random_uuid()::text UNIQUE;

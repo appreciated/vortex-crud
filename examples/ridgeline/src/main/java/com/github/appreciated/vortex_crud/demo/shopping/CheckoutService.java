@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.SkuR
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -94,8 +95,10 @@ final class CheckoutService {
 
     private final ShopTables db;
     private final VortexCrudTransactions transactions;
+    private final OrderMail mail;
 
-    CheckoutService(ShopTables db, VortexCrudTransactions transactions) {
+    CheckoutService(ShopTables db, VortexCrudTransactions transactions, OrderMail mail) {
+        this.mail = mail;
         this.db = db;
         this.transactions = transactions;
     }
@@ -170,6 +173,7 @@ final class CheckoutService {
             order.setCustomerEmail(details.contact().email().strip());
             order.setPayment(details.payment().name());
             order.setStatus(OrderStatus.PLACED);
+            order.setToken(UUID.randomUUID().toString());
             purchases.insertRecord(order);
             for (var line : review.items()) {
                 reserve(current.variants().get(line.skuId()), line);
@@ -178,6 +182,8 @@ final class CheckoutService {
             }
             // Last, so that nothing is charged for an order that fails, and a declined payment releases the stock
             charge(details.payment());
+            var receipt = receipt(order);
+            transactions.afterCommit(() -> mail.confirm(receipt, order.getToken()));
             return order.getId();
         });
     }
@@ -186,8 +192,21 @@ final class CheckoutService {
         var purchases = db.purchases.dataStoreInstance();
         var order = purchases.getRecordById(orderId);
         if (order == null || !shopperId.equals(order.getShopper())) return;
+        cancel(order);
+    }
+
+    /** The order of the private link in the confirmation email. */
+    Optional<PurchaseRecord> orderOf(String token) {
+        return db.purchases.dataStoreInstance().getRecordsFromTableWhereColumnEquals(PURCHASE.TOKEN, token, 0, 1).stream().findFirst();
+    }
+
+    void cancelOrderOf(String token) {
+        orderOf(token).ifPresent(this::cancel);
+    }
+
+    private void cancel(PurchaseRecord order) {
         order.setStatus(OrderStatus.CANCELLED);
-        purchases.updateRecordById(order);
+        db.purchases.dataStoreInstance().updateRecordById(order);
     }
 
     private static void charge(Payment payment) {

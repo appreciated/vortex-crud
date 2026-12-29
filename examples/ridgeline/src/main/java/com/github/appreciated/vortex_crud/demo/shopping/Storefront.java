@@ -130,6 +130,7 @@ public class Storefront extends Div implements RouterLayout {
             case "cart" -> checkout.cart();
             case "checkout" -> checkout.checkout();
             case "orders" -> checkout.orders(query.getSingleParameter("id").orElse(""));
+            case "order" -> checkout.order(query.getSingleParameter("token").orElse(""));
             default -> shop(query, term);
         });
     }

@@ -162,9 +162,32 @@ final class CheckoutView {
         for (var receipt : orders) {
             boolean justPlaced = String.valueOf(receipt.id()).equals(selected);
             var list = receipt(receipt, justPlaced ? "Order placed" : "Order #" + receipt.id() + " · " + status(panel, receipt.status()));
-            if (receipt.status().cancellable()) list.add(new Button("Cancel order", e -> cancel(panel, receipt.id())));
+            if (receipt.status().cancellable()) {
+                list.add(new Button("Cancel order", e -> cancel(panel, () -> service.cancelOrder(shopperId, receipt.id()), () -> fillOrders(panel, ""))));
+            }
             panel.add(list);
         }
+    }
+
+    /** Works in any browser, because the link in the confirmation email contains the token. */
+    Component order(String token) {
+        var panel = box("section");
+        fillOrder(panel, token);
+        return panel;
+    }
+
+    private void fillOrder(Div panel, String token) {
+        panel.removeAll();
+        var order = service.orderOf(token).map(service::receipt).orElse(null);
+        if (order == null) {
+            panel.add(new H1("Your order"), box("empty", new Paragraph("This link doesn't belong to an order."), link("shop", "Browse gear", "primary")));
+            return;
+        }
+        var list = receipt(order, status(panel, order.status()));
+        if (order.status().cancellable()) {
+            list.add(new Button("Cancel order", e -> cancel(panel, () -> service.cancelOrderOf(token), () -> fillOrder(panel, token))));
+        }
+        panel.add(new H1("Order #" + order.id()), list);
     }
 
     static String status(Component view, OrderStatus status) {
@@ -184,12 +207,12 @@ final class CheckoutView {
         return list;
     }
 
-    private void cancel(Div panel, int orderId) {
+    private static void cancel(Div panel, Runnable cancellation, Runnable refresh) {
         try {
-            service.cancelOrder(shopperId, orderId);
+            cancellation.run();
         } catch (HookValidationException ex) {
             Notification.show(ex.getMessage(panel));
         }
-        fillOrders(panel, "");
+        refresh.run();
     }
 }

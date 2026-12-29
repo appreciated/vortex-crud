@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":security:userstore-local"))
     implementation(libs.vaadin.dev.server)
     implementation(libs.spring.boot.liquibase)
+    implementation(libs.spring.boot.starter.mail)
     implementation(libs.postgresql)
     implementation(libs.lucide.icons)
 
@@ -92,4 +93,8 @@ tasks.named("jooqCodegen") {
 
 tasks.named("compileJava") {
     dependsOn("jooqCodegen")
+}
+
+tasks.named("test") {
+    dependsOn(rootProject.tasks.named("mailpit"))
 }

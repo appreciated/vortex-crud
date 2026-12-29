@@ -18,9 +18,21 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
    Enter a name and an email address, then choose how to pay. Payments are simulated: one test card is accepted, one is declined, and nothing asks for real card details. After a declined payment the cart and the stock are unchanged, so you can choose another way to pay.
 4. To test limited stock, add **Meadow 2P Tent** to the cart in two separate browser sessions before either places an order. One order claims the last tent. The other cart remains intact with an availability error.
 5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock. Close the browser and come back later: the cart and the orders are still there.
+   With a mail server, the shopper also gets a confirmation by email. The link in it opens the order in any browser, where the shopper follows its status or cancels it.
 6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup** and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
 
 ![Checkout review with its steps and the order summary](../../img/screenshot-ridgeline-checkout.png)
+
+## Emails
+
+Without a mail server Ridgeline sends no emails. To read them, start [Mailpit](https://mailpit.axllent.org) and connect Ridgeline to it. All emails then appear at [localhost:54326](http://localhost:54326), and none leaves your computer:
+
+```bash
+./gradlew mailpit
+./gradlew :examples:ridgeline:bootRun --args='--spring.mail.host=localhost --spring.mail.port=54325'
+```
+
+The email leaves only after the order is saved, so a declined payment sends none, and a mail server that fails doesn't undo the order. `OrderMailTest` places an order, reads the email from Mailpit and cancels the order with its link. Set `ridgeline.public-url` to the address shoppers can reach.
 
 ## What it exercises
 

@@ -21,8 +21,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -362,7 +360,7 @@ public class AppointmentBusinessService {
         var template = template("CANCELLED".equals(record.getStatus())
                 ? SettingsRecord::getCancellationEmailTemplateId : SettingsRecord::getDefaultEmailTemplateId);
         if (template != null) fill(message, template, placeholders(record, customer));
-        sendAfterCommit(message);
+        transactions.afterCommit(() -> send(message));
     }
 
     /** Tells the specialist what a guest did. Staff who change the calendar themselves get no email. */
@@ -379,7 +377,7 @@ public class AppointmentBusinessService {
         values.put("previous_time", previousTime == null ? null : previousTime.toLocalDate() + " at " + previousTime.toLocalTime());
         var message = message(person.getEmail());
         fill(message, template, values);
-        sendAfterCommit(message);
+        transactions.afterCommit(() -> send(message));
     }
 
     private SimpleMailMessage message(String recipient) {
@@ -392,17 +390,6 @@ public class AppointmentBusinessService {
     private static void fill(SimpleMailMessage message, EmailTemplatesRecord template, Map<String, Object> values) {
         if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), values));
         if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), values));
-    }
-
-    private void sendAfterCommit(SimpleMailMessage message) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() { send(message); }
-            });
-        } else {
-            send(message);
-        }
     }
 
     private void send(SimpleMailMessage message) {
