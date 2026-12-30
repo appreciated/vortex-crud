@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.testsupport;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.di.Instantiator;
+import com.vaadin.flow.function.DeploymentConfiguration;
 import com.vaadin.flow.i18n.I18NProvider;
 import com.vaadin.flow.server.Command;
 import com.vaadin.flow.server.VaadinService;
@@ -45,12 +46,15 @@ public final class VaadinTestEnv implements AutoCloseable {
                 return key;
             }
         };
+        DeploymentConfiguration deploymentConfig = mock(DeploymentConfiguration.class);
         when(service.getInstantiator()).thenReturn(instantiator);
+        when(service.getDeploymentConfiguration()).thenReturn(deploymentConfig);
         when(instantiator.getI18NProvider()).thenReturn(i18n);
 
         VaadinSession session = mock(VaadinSession.class);
         when(session.hasLock()).thenReturn(true);
         when(session.getService()).thenReturn(service);
+        when(session.getConfiguration()).thenReturn(deploymentConfig);
         when(session.getLocale()).thenReturn(Locale.ENGLISH);
         doAnswer(inv -> {
             ((Command) inv.getArgument(0)).execute();

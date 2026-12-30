@@ -121,21 +121,21 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         treeGrid.setDropMode(GridDropMode.ON_TOP);
         treeGrid.addDragStartListener(e -> draggedItem = e.getDraggedItems().isEmpty() ? null : e.getDraggedItems().get(0));
         treeGrid.addDragEndListener(e -> draggedItem = null);
-        treeGrid.addDropListener(e -> {
-            Object source = draggedItem;
-            Object target = e.getDropTargetItem().orElse(null);
-            if (source == null || target == null) {
-                return;
-            }
-            Object sourceId = dataStoreUtil.getId(source);
-            Object targetId = dataStoreUtil.getId(target);
-            if (Objects.equals(sourceId, targetId) || isDescendant(source, target)) {
-                return;
-            }
-            reflectionService.setValue(source, treeGridRoute.parentField(), targetId);
-            dataStore.updateRecordById(source);
-            refreshTree();
-        });
+        treeGrid.addDropListener(e -> reparent(draggedItem, e.getDropTargetItem().orElse(null)));
+    }
+
+    void reparent(Object source, Object target) {
+        if (source == null || target == null) {
+            return;
+        }
+        Object sourceId = dataStoreUtil.getId(source);
+        Object targetId = dataStoreUtil.getId(target);
+        if (Objects.equals(sourceId, targetId) || isDescendant(source, target)) {
+            return;
+        }
+        reflectionService.setValue(source, treeGridRoute.parentField(), targetId);
+        dataStore.updateRecordById(source);
+        refreshTree();
     }
 
     private boolean isDescendant(Object potentialAncestor, Object candidate) {
