@@ -4,13 +4,93 @@
 
 A declarative CRUD framework for **Spring Boot** and **Vaadin Flow** with equal support for **JPA** and **jOOQ**. Describe your datastores, routes, forms, workflows, and permissions in Java. `vortex-crud` validates the configuration at startup, renders the UI, and publishes REST & GraphQL APIs under the same rules.
 
-## Highlights
+| Kanban & Workflows | Forms & Relations |
+| --- | --- |
+| <img width="420" alt="Kanban board view" src="img/screenshot-kanban-view.png"/> | <img width="420" alt="Form view" src="img/screenshot-form-view.png"/> |
+| **Story Map** | **Calendar** |
+| <img width="420" alt="Story map view" src="img/screenshot-story-map-view.png"/> | <img width="420" alt="Calendar view" src="img/screenshot-calendar-view.png"/> |
 
-- **Declarative UI, full Java control**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms, multi-forms, slide panels, submenus, and search, freely mixable with custom Vaadin views.
-- **Equal JPA & jOOQ backends**: Both implement `VortexCrudDataStore` with lifecycle hooks, multi-store transactions, lost-update protection, atomic conditional updates, record-level visibility, and state workflows.
-- **Built-in safety**: Compile-time configuration builders and `ApplicationRole` enums, startup checks for fields/types/selects/roles/workflows, and descriptive runtime errors.
+## How It Works in Java
+
+You keep full Java control and your own database schema. Define one `VortexCrudConfigurationProvider` bean and wire your datastores, routes, and optional API resources.
+
+### Example with jOOQ
+
+```java
+var taskStore = JooqWorkflowDataStore.of(
+        new JooqDataStore<>(TASKS.getRecordType(), dsl),
+        TASKS.STATUS, taskWorkflow, transactions);
+
+var tasksConfig = JooqDataStoreConfig.of(TASKS)
+        .dataStoreInstance(taskStore)
+        .fields(Map.of(
+                TASKS.ID, JooqNumericIdField.builder().build(),
+                TASKS.TITLE, JooqTextField.builder().required(true).build(),
+                TASKS.STATUS, JooqSelectField.builder().values("task-status").build()))
+        .build();
+
+var taskForm = JooqFormRoute.builder()
+        .titleField(TASKS.TITLE)
+        .fields(List.of(
+                JooqFormElement.of(TASKS.TITLE, "tasks.title").build(),
+                JooqFormElement.of(TASKS.STATUS, "tasks.status").build()))
+        .build();
+
+return JooqApplication.builder()
+        .applicationName("app.name")
+        .routes(Map.of(
+                "tasks", JooqKanbanRoute.builder()
+                        .defaultRoute(true)
+                        .dataStoreConfig(tasksConfig)
+                        .title("tasks.board")
+                        .titleField(TASKS.TITLE)
+                        .columnField(TASKS.STATUS)
+                        .writeRoles(ApplicationRole.roles(AppRole.ADMIN, AppRole.EDITOR))
+                        .form(taskForm)
+                        .build()))
+        .apiResources(Map.of(
+                "tasks", JooqApiResource.builder()
+                        .dataStoreConfig(tasksConfig)
+                        .fields(List.of(
+                                ApiResourceField.of(TASKS.TITLE, "title"),
+                                ApiResourceField.of(TASKS.STATUS, "status")))
+                        .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE))
+                        .build()))
+        .build();
+```
+
+### Example with JPA
+
+With JPA, field types live as annotations on your `@Entity` class and are discovered automatically:
+
+```java
+@Entity
+public class Task {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) @NumericIdField
+    private Integer id;
+
+    @TextField private String title;
+    @SelectField(values = "task-status") private String status;
+}
+```
+
+```java
+var taskStore = JpaWorkflowDataStore.of(
+        new JpaRepositoryDataStore<>(taskRepository, annotations),
+        "status", Task::getStatus, taskWorkflow, transactions);
+
+var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
+        .withServices(fieldService, Map.of(Task.class, taskStore))
+        .build();
+```
+
+## What You Get Out of the Box
+
+- **Declarative UI, custom Vaadin whenever needed**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms, multi-forms, slide panels, scoped sidebars, submenus, and search. Mix in custom Vaadin views via `CustomRoute`, `CustomViewFactoryRoute`, or `PageRoute`.
+- **Equal JPA & jOOQ backends**: Both implement `VortexCrudDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
+- **Fail-fast configuration**: Compile-time builders and `ApplicationRole` enums, startup checks for unknown fields, field/input type mismatches, undeclared roles/selects, and workflow stores, plus descriptive runtime errors.
 - **Security & APIs**: Optional local user store, OpenID Connect (Keycloak, Entra ID, Okta, Authentik), granular route/field/form/record permissions, plus REST and GraphQL publishing with API keys, OpenAPI, and API versioning.
-- **Extensible**: Dynamic JSON-backed fields, runtime-editable state workflows, opt-in Vega-Lite charts, Playwright UI test base, and OpenTelemetry performance benchmarks.
+- **Extensible**: JSON-backed dynamic fields, runtime-editable state workflows, opt-in Vega-Lite charts, shared Playwright UI tests, and OpenTelemetry performance benchmarks.
 
 ## Modules & Documentation
 
@@ -31,10 +111,14 @@ For repository layout and contributor guidelines, see [DEV_README.md](DEV_README
 
 See [examples/DEMO_OVERVIEW.md](examples/DEMO_OVERVIEW.md) for screenshots and feature coverage across all apps.
 
+| [Mergeyard](examples/mergeyard/README.md) (Git platform) | [Fader](examples/fader/README.md) (Music library) |
+| --- | --- |
+| <img width="420" alt="Mergeyard dashboard" src="img/screenshot-mergeyard-dashboard.png"/> | <img width="420" alt="Fader music library" src="img/screenshot-fader.png"/> |
+
 - **SQLite feature showcases** (no database server needed): [jOOQ SQLite Example](examples/jooq-sqlite-example) · [JPA SQLite Example](examples/jpa-sqlite-example)
 - **PostgreSQL domain demos**:
   - [Relayboard](examples/relayboard/README.md): Project management (Story Map, TreeGrid, dynamic workflows, custom fields, time tracking)
-  - [Mergeyard](examples/mergeyard/README.md): GitHub/GitLab-style platform (repositories, issues, PRs, Git/SSH, pipelines, REST/GraphQL, Keycloak)
+  - [Mergeyard](examples/mergeyard/README.md): GitHub/GitLab-style platform (repositories, issues, PRs, scoped sidebar navigation, Git/SSH, pipelines, REST/GraphQL, Keycloak)
   - [Slotwell](examples/slotwell/README.md): Resource & appointment planner (calendar, conflict validation, recurrence, public booking)
   - [Fader](examples/fader/README.md): Music library (persistent audio player, searchable catalog, ordered playlists, uploads)
   - [Ridgeline](examples/ridgeline/README.md): Shop (catalog, variants, cart, checkout with conditional stock updates, staff board)
