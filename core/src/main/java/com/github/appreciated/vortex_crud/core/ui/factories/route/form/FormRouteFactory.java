@@ -170,7 +170,8 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 null,
                 hasWriteAccess && !isDeleteButtonHidden ? onDelete : null,
                 onBack,
-                titleComponent
+                titleComponent,
+                context.iconSet()
         );
         if (!creationMode) {
             headerBar.renderRecordActions(recordForm, entity, context, () -> UI.getCurrent().getPage().reload());

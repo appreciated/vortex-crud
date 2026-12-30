@@ -11,6 +11,8 @@ import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.NotificationPanel;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
@@ -71,11 +73,12 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 configService.configuration().notificationPanelConfiguration();
         if (notificationConfig != null) {
             NotificationPanel<ModelClass, FieldType> notificationPanel =
-                    new NotificationPanel<>(notificationConfig, context.reflectionService(), context.rbacPermissionChecker());
+                    new NotificationPanel<>(notificationConfig, context.reflectionService(), context.rbacPermissionChecker(), context.iconSet());
             actionButtons.add(notificationPanel);
         }
 
-        Button themeToggle = new Button(VaadinIcon.MOON_O.create());
+        VortexCrudIconSet icons = context.iconSet();
+        Button themeToggle = new Button(icons.create(VortexCrudIcon.THEME_DARK));
         themeToggle.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY_INLINE);
         themeToggle.getElement().setProperty("title", getTranslation("theme.toggle"));
         themeToggle.addClickListener(e -> {
@@ -87,11 +90,11 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         || themeList.contains(com.vaadin.flow.theme.lumo.Lumo.DARK)) {
                     themeList.remove(com.vaadin.flow.theme.lumo.Lumo.DARK);
                     ui.getPage().setColorScheme(com.vaadin.flow.component.page.ColorScheme.Value.LIGHT);
-                    themeToggle.setIcon(VaadinIcon.MOON_O.create());
+                    themeToggle.setIcon(icons.create(VortexCrudIcon.THEME_DARK));
                 } else {
                     themeList.add(com.vaadin.flow.theme.lumo.Lumo.DARK);
                     ui.getPage().setColorScheme(com.vaadin.flow.component.page.ColorScheme.Value.DARK);
-                    themeToggle.setIcon(VaadinIcon.SUN_O.create());
+                    themeToggle.setIcon(icons.create(VortexCrudIcon.THEME_LIGHT));
                 }
             }
         });
@@ -122,7 +125,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                     if (context.canOpen(searchRoute)) {
                         ComboBox<SearchResult> globalSearch = new ComboBox<>();
                         globalSearch.setPlaceholder(getTranslation("search.caption"));
-                        globalSearch.setPrefixComponent(VaadinIcon.SEARCH.create());
+                        globalSearch.setPrefixComponent(context.iconSet().create(VortexCrudIcon.SEARCH));
                         globalSearch.setClearButtonVisible(true);
                         globalSearch.setClearButtonVisible(true);
                         globalSearch.setItemLabelGenerator(result -> result.title() + " (" + getTranslation(result.routeTitle()) + ")");
@@ -195,7 +198,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             String parentPath = resolver.buildPathUpToIndex(scopeIndex - 1, null);
             String parentLabel = parentRoute.title() != null ? getTranslation(parentRoute.title()) : parentPath;
             SideNav backNav = new SideNav();
-            SideNavItem backItem = new SideNavItem(parentLabel, parentPath, styleIcon(VaadinIcon.ARROW_LEFT.create()));
+            SideNavItem backItem = new SideNavItem(parentLabel, parentPath, styleIcon(context.iconSet().create(VortexCrudIcon.BACK)));
             backItem.setMatchNested(false);
             backNav.addItem(backItem);
             backNav.setWidthFull();

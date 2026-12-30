@@ -52,7 +52,7 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
             });
         }
 
-        SearchField textField = new SearchField(event -> applyFilter(event.getValue()));
+        SearchField textField = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
         entityGrid = new GenericEntityGrid<>(routeResolver, routeRenderer, context);
         add(headerBar);
         if (routeRenderer.searchField() != null && routeRenderer.filterableColumns().isEmpty()) {

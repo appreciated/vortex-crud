@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
@@ -101,7 +102,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                 showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div());
         header.addClassName("calendar-heading");
         if (calendarRoute.searchField() != null) {
-            SearchField search = new SearchField(event -> applyFilter(event.getValue()));
+            SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
             search.setClearButtonVisible(true);
             search.setAriaLabel(search.getPlaceholder());
             header.add(search);
@@ -115,9 +116,9 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     }
 
     private Div createToolbar(FullCalendar calendar) {
-        var previous = new Button(VaadinIcon.ANGLE_LEFT.create(), event -> calendar.previous());
+        var previous = new Button(context.iconSet().create(VortexCrudIcon.PREVIOUS), event -> calendar.previous());
         previous.setAriaLabel(getTranslation("calendar.previous"));
-        var next = new Button(VaadinIcon.ANGLE_RIGHT.create(), event -> calendar.next());
+        var next = new Button(context.iconSet().create(VortexCrudIcon.NEXT), event -> calendar.next());
         next.setAriaLabel(getTranslation("calendar.next"));
         var today = new Button(getTranslation("button.today.title"), event -> calendar.today());
         var navigation = new Div(previous, today, next);

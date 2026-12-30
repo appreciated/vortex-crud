@@ -1,18 +1,21 @@
 package com.github.appreciated.vortex_crud.security.core.view;
 
 import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContextProvider;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * View displayed when a user attempts to access a resource they don't have permission for.
@@ -28,6 +31,18 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
     private final Paragraph messageDetails;
 
     public AccessDeniedView() {
+        this((VortexCrudIconSet) null);
+    }
+
+    @Autowired
+    public AccessDeniedView(@Autowired(required = false) VortexCrudContextProvider contextProvider) {
+        this(contextProvider != null && contextProvider.getContext() != null
+                ? contextProvider.getContext().iconSet()
+                : VortexCrudIconSet.vaadinDefaults());
+    }
+
+    private AccessDeniedView(VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         setSizeFull();
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
@@ -35,9 +50,10 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
                 .set("background", "var(--lumo-contrast-5pct)")
                 .set("padding", "var(--lumo-space-l)");
 
-        Icon errorIcon = VaadinIcon.BAN.create();
-        errorIcon.setSize("80px");
-        errorIcon.getStyle()
+        Component errorIcon = icons.create(VortexCrudIcon.ACCESS_DENIED);
+        errorIcon.getElement().getStyle()
+                .set("width", "80px")
+                .set("height", "80px")
                 .set("color", "var(--lumo-error-color)")
                 .set("margin-bottom", "var(--lumo-space-m)");
 
@@ -72,11 +88,11 @@ public class AccessDeniedView extends VerticalLayout implements BeforeEnterObser
         buttonsLayout.setPadding(false);
         buttonsLayout.setAlignItems(Alignment.CENTER);
 
-        Button backButton = new Button(getTranslation("access-denied.back"), VaadinIcon.ARROW_LEFT.create());
+        Button backButton = new Button(getTranslation("access-denied.back"), icons.create(VortexCrudIcon.BACK));
         backButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         backButton.addClickListener(e -> getUI().ifPresent(ui -> ui.getPage().getHistory().back()));
 
-        Button homeButton = new Button(getTranslation("access-denied.home"), VaadinIcon.HOME.create());
+        Button homeButton = new Button(getTranslation("access-denied.home"), icons.create(VortexCrudIcon.HOME));
         homeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         homeButton.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate("")));
 

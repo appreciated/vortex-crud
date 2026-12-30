@@ -48,6 +48,25 @@ public class Fader implements AppShellConfigurator {
         return () -> JooqApplication.builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("music")
+                 .iconSet(icon -> switch (icon) {
+                    case SEARCH -> io.github.dr0idbot.vlucide.LucideIcon.SEARCH.create();
+                    case BELL -> io.github.dr0idbot.vlucide.LucideIcon.BELL.create();
+                    case THEME_DARK -> io.github.dr0idbot.vlucide.LucideIcon.MOON.create();
+                    case THEME_LIGHT -> io.github.dr0idbot.vlucide.LucideIcon.SUN.create();
+                    case BACK -> io.github.dr0idbot.vlucide.LucideIcon.ARROW_LEFT.create();
+                    case PREVIOUS -> io.github.dr0idbot.vlucide.LucideIcon.CHEVRON_LEFT.create();
+                    case NEXT -> io.github.dr0idbot.vlucide.LucideIcon.CHEVRON_RIGHT.create();
+                    case ADD -> io.github.dr0idbot.vlucide.LucideIcon.PLUS.create();
+                    case DELETE -> io.github.dr0idbot.vlucide.LucideIcon.TRASH_2.create();
+                    case PREVIEW -> io.github.dr0idbot.vlucide.LucideIcon.EYE.create();
+                    case PLAY -> io.github.dr0idbot.vlucide.LucideIcon.PLAY.create();
+                    case DOWNLOAD -> io.github.dr0idbot.vlucide.LucideIcon.DOWNLOAD.create();
+                    case EDIT -> io.github.dr0idbot.vlucide.LucideIcon.PENCIL.create();
+                    case SAVE -> io.github.dr0idbot.vlucide.LucideIcon.CHECK.create();
+                    case CANCEL -> io.github.dr0idbot.vlucide.LucideIcon.X.create();
+                    case ACCESS_DENIED -> io.github.dr0idbot.vlucide.LucideIcon.BAN.create();
+                    case HOME -> io.github.dr0idbot.vlucide.LucideIcon.HOUSE.create();
+                })
                 .routes(Map.of(
                         "discover", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                                 .title("route.discover").defaultRoute(true)

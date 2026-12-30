@@ -6,9 +6,10 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
 import java.util.List;
@@ -32,9 +33,20 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                                             ComponentEventListener<ClickEvent<Button>> onDelete,
                                             ComponentEventListener<ClickEvent<Button>> onBack,
                                             Component titleComponent) {
+        this(isWrapped, creationMode, onSave, onAdd, onDelete, onBack, titleComponent, VortexCrudIconSet.vaadinDefaults());
+    }
 
+    public RouteHeaderBarWithSaveDeleteBack(boolean isWrapped,
+                                            boolean creationMode,
+                                            ComponentEventListener<ClickEvent<Button>> onSave,
+                                            ComponentEventListener<ClickEvent<Button>> onAdd,
+                                            ComponentEventListener<ClickEvent<Button>> onDelete,
+                                            ComponentEventListener<ClickEvent<Button>> onBack,
+                                            Component titleComponent,
+                                            VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         if (onBack != null) {
-            Button back = new Button(VaadinIcon.ANGLE_LEFT.create(), onBack);
+            Button back = new Button(icons.create(VortexCrudIcon.PREVIOUS), onBack);
             back.addClassName("route-back-button");
             back.getStyle().set("font-size", "1.6em")
                     .set("border-radius", "100%")

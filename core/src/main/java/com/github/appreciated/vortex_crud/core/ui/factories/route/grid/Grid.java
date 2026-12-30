@@ -53,7 +53,7 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
             });
         }
 
-        SearchField search = new SearchField(event -> applyFilter(event.getValue()));
+        SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
         virtualGrid = new VirtualItemGrid<>(typedRouteResolver,
                 typedRouteRenderer,
                 context

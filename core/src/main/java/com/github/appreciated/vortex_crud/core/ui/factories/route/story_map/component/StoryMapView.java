@@ -108,7 +108,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             SearchField searchField = new SearchField(e -> {
                 this.searchQuery = e.getValue() != null ? e.getValue().trim() : "";
                 refreshBoard();
-            });
+            }, context.iconSet());
             headerBar.add(searchField);
         }
 
@@ -154,16 +154,13 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
         slices.add(new AxisEntry(null, getTranslation("story-map.backlog")));
 
-        // CSS Grid matrix: 1 label column + N backbone columns
+        // CSS Grid matrix: N backbone columns; release slices span full width as horizontal cut-lines
         Div grid = new Div();
         grid.addClassName("story-grid");
+        grid.getElement().setAttribute("aria-label",
+                getTranslation("story-map.backbone") + " / " + getTranslation("story-map.slices"));
         grid.getStyle()
-                .set("grid-template-columns", "142px repeat(" + columns.size() + ", minmax(192px, 1fr))");
-
-        // Header row: top-left corner + backbone headers
-        Div corner = new Div(new Span(getTranslation("story-map.backbone") + " →"), new Span(getTranslation("story-map.slices") + " ↓"));
-        corner.addClassName("story-corner");
-        grid.add(corner);
+                .set("grid-template-columns", "repeat(" + columns.size() + ", minmax(220px, 1fr))");
 
         int step = 0;
         for (AxisEntry col : columns) {
@@ -180,16 +177,20 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             } else {
                 header.addClassName("story-unassigned");
             }
-            header.add(new Span(col.label()), createCountBadge(count));
+            var label = new Span(col.label());
+            label.addClassName("story-activity-title");
+            header.add(label, createCountBadge(count));
             grid.add(header);
         }
 
-        // Swimlane rows
+        // Release slices: full-width horizontal cut-lines followed by borderless column cells
         for (AxisEntry slice : slices) {
             Div sliceLabel = new Div();
             sliceLabel.addClassName("story-slice");
             if (slice.id() == null) sliceLabel.addClassName("story-backlog");
-            sliceLabel.add(new Span(slice.label()));
+            var title = new Span(slice.label());
+            title.addClassName("story-slice-title");
+            sliceLabel.add(title);
             sliceLabel.add(createCountBadge(allCards.stream().filter(card -> Objects.equals(
                     normalizeId(reflectionService.getValue(card, storyMapRoute.rowField())), normalizeId(slice.id()))).count()));
             DropTarget<Div> sliceDropTarget = DropTarget.create(sliceLabel);

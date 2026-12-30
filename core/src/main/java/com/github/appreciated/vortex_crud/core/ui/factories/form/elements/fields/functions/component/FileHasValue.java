@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.customfield.CustomField;
@@ -31,6 +33,11 @@ public class FileHasValue extends CustomField<String> {
     private String value;
 
     public FileHasValue(VortexCrudResourceProvider resourceProvider) {
+        this(resourceProvider, VortexCrudIconSet.vaadinDefaults());
+    }
+
+    public FileHasValue(VortexCrudResourceProvider resourceProvider, VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         this.resourceProvider = resourceProvider;
 
         filenameLabel = new Span();
@@ -42,13 +49,13 @@ public class FileHasValue extends CustomField<String> {
         downloadLink.getElement().setAttribute("download", true);
         downloadLink.setTarget("_blank");
 
-        Button btnDownload = new Button(VaadinIcon.DOWNLOAD.create());
+        Button btnDownload = new Button(icons.create(VortexCrudIcon.DOWNLOAD));
         btnDownload.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);
         downloadLink.add(btnDownload);
         downloadLink.getStyle()
                 .set("text-decoration", "none");
 
-        btnDelete = new Button(VaadinIcon.TRASH.create(), e -> clearFile());
+        btnDelete = new Button(icons.create(VortexCrudIcon.DELETE), e -> clearFile());
         btnDelete.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
 
         Div buttonContainer = new Div(downloadLink, btnDelete);

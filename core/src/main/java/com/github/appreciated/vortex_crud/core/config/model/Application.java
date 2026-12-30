@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.Component;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -51,6 +52,11 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private ApiVersions apiVersions = ApiVersions.startingWith("1");
 
+    /** Icon set for built-in core controls (search, theme toggle, notifications, navigation, actions). */
+    @Builder.Default
+    @lombok.NonNull
+    private VortexCrudIconSet iconSet = VortexCrudIconSet.vaadinDefaults();
+
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
@@ -58,6 +64,7 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        Map<String, RouteRenderer<?, ?, ?>> routes,
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
         this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects,
-                routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"));
+                routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"),
+                VortexCrudIconSet.vaadinDefaults());
     }
 }

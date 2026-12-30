@@ -41,9 +41,11 @@ public final class Dashboard {
                 horizontal ? "-x" : Map.of("field", "order"), "axis", Map.of("labelAngle", 0));
         var value = Map.of("field", "value", "type", "quantitative", "title", "",
                 "axis", axis);
+        int height = horizontal ? Math.max(96, rows.size() * 32 + 28) : 185;
         return new VegaLiteChart(label, Map.of(
+                "height", height,
                 "data", Map.of("values", rows),
-                "mark", Map.of("type", "bar", "cornerRadiusEnd", 5, "color", color, "size", 22),
+                "mark", Map.of("type", "bar", "cornerRadiusEnd", 5, "color", color, "size", 20),
                 "encoding", Map.of("x", horizontal ? value : category, "y", horizontal ? category : value,
                         "tooltip", List.of(Map.of("field", "label", "type", "nominal", "title", label),
                                 Map.of("field", "value", "type", "quantitative", "title", units, "format", "~g")))));

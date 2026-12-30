@@ -541,6 +541,25 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .applicationName("application.name")
                 .publicViews(java.util.Set.of(BookingView.class, MyAppointmentView.class))
                 .i18nBundlePrefix("rp_i18n")
+                .iconSet(icon -> switch (icon) {
+                    case SEARCH -> LucideIcon.SEARCH.create();
+                    case BELL -> LucideIcon.BELL.create();
+                    case THEME_DARK -> LucideIcon.MOON.create();
+                    case THEME_LIGHT -> LucideIcon.SUN.create();
+                    case BACK -> LucideIcon.ARROW_LEFT.create();
+                    case PREVIOUS -> LucideIcon.CHEVRON_LEFT.create();
+                    case NEXT -> LucideIcon.CHEVRON_RIGHT.create();
+                    case ADD -> LucideIcon.PLUS.create();
+                    case DELETE -> LucideIcon.TRASH_2.create();
+                    case PREVIEW -> LucideIcon.EYE.create();
+                    case PLAY -> LucideIcon.PLAY.create();
+                    case DOWNLOAD -> LucideIcon.DOWNLOAD.create();
+                    case EDIT -> LucideIcon.PENCIL.create();
+                    case SAVE -> LucideIcon.CHECK.create();
+                    case CANCEL -> LucideIcon.X.create();
+                    case ACCESS_DENIED -> LucideIcon.BAN.create();
+                    case HOME -> LucideIcon.HOUSE.create();
+                })
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(usersConfig)
                         .roleResolutionStrategy(new JoinTableRoleResolutionStrategy<>(

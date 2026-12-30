@@ -140,7 +140,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                 context.creationForm(kanbanRoute) == null ? null : event -> onAdd(context, kanbanRoute, dataStore),
                 null,
                 parentId == null ? null : event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(routeIndex - 1, null)),
-                routeHeader);
+                routeHeader,
+                context.iconSet());
 
         if (this.kanbanRoute.actions() != null && !this.kanbanRoute.actions().isEmpty()) {
             headerBar.renderActions(this.kanbanRoute.actions(), contextConsumer -> {
@@ -154,7 +155,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             });
         }
 
-        SearchField search = new SearchField(event -> applyFilter(event.getValue()));
+        SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
 
         if (!detailRouteSetting.isHeaderHidden()) {
             add(headerBar, search);

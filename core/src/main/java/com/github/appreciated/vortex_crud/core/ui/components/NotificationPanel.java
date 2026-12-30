@@ -9,6 +9,8 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.config.model.NotificationPanelConfiguration;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.AttachEvent;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
@@ -56,6 +58,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     private final ReflectionService<FieldType> reflection;
     private final NotificationPanelConfiguration<ModelClass, FieldType, ?> config;
     private final VortexCrudRbacPermissionChecker<?, ?, ?> permissionChecker;
+    private final VortexCrudIconSet iconSet;
 
     private final MessageList unreadList = new MessageList();
     private final MessageList allList = new MessageList();
@@ -67,14 +70,22 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     public NotificationPanel(NotificationPanelConfiguration<ModelClass, FieldType, ?> config,
                              ReflectionService<FieldType> reflection,
                              @Nullable VortexCrudRbacPermissionChecker<?, ?, ?> permissionChecker) {
+        this(config, reflection, permissionChecker, VortexCrudIconSet.vaadinDefaults());
+    }
+
+    public NotificationPanel(NotificationPanelConfiguration<ModelClass, FieldType, ?> config,
+                             ReflectionService<FieldType> reflection,
+                             @Nullable VortexCrudRbacPermissionChecker<?, ?, ?> permissionChecker,
+                             VortexCrudIconSet iconSet) {
         this.config = config;
         this.reflection = reflection;
         this.permissionChecker = permissionChecker;
+        this.iconSet = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         buildUI();
     }
 
     private void buildUI() {
-        bellBtn = new Button(VaadinIcon.BELL.create());
+        bellBtn = new Button(iconSet.create(VortexCrudIcon.BELL));
         bellBtn.addThemeVariants(ButtonVariant.LUMO_ICON);
         bellBtn.getElement().setAttribute("aria-label", getTranslation(config.ariaLabel()));
 

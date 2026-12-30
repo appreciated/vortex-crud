@@ -15,6 +15,7 @@ import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValida
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.FormCreator;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.list.VortexCrudListColumnCallbackRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -158,6 +159,14 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
 
     public GlobalSearchService<ModelClass, FieldType, RepositoryType> globalSearchService() {
         return globalSearchService;
+    }
+
+    public VortexCrudIconSet iconSet() {
+        if (configService != null && configService.configuration() != null
+                && configService.configuration().iconSet() != null) {
+            return configService.configuration().iconSet();
+        }
+        return VortexCrudIconSet.vaadinDefaults();
     }
 
     public ReferenceFieldValueStrategy referenceFieldValueStrategy() {

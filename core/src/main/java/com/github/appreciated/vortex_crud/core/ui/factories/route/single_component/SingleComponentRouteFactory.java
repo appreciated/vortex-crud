@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermission
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.HasValueAndElement;
@@ -121,10 +122,10 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker = context.rbacPermissionChecker();
             boolean hasWriteAccess = permissionChecker == null || permissionChecker.hasUserWriteAccessToRoute(route, entity);
             
-            editButton = new Button(VaadinIcon.EDIT.create(), event -> setEditMode(true));
-            saveButton = new Button(VaadinIcon.CHECK.create(), event -> save());
+            editButton = new Button(context.iconSet().create(VortexCrudIcon.EDIT), event -> setEditMode(true));
+            saveButton = new Button(context.iconSet().create(VortexCrudIcon.SAVE), event -> save());
             saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            cancelButton = new Button(VaadinIcon.CLOSE.create(), event -> cancel());
+            cancelButton = new Button(context.iconSet().create(VortexCrudIcon.CANCEL), event -> cancel());
             
             editButton.setVisible(hasWriteAccess);
             saveButton.setVisible(false);

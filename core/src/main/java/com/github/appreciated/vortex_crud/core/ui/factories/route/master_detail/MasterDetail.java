@@ -85,7 +85,7 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
             });
         }
 
-        SearchField textField = new SearchField(event -> applyFilter(event.getValue()));
+        SearchField textField = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
         textField.getStyle().set("--lumo-border-radius-m", "var(--vaadin-card-border-radius)");
 
         HorizontalLayout searchContainer = new HorizontalLayout(textField);

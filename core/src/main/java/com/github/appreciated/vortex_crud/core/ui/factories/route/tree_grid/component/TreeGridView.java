@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
@@ -82,7 +83,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
             SearchField searchField = new SearchField(e -> {
                 this.searchQuery = e.getValue() != null ? e.getValue().trim().toLowerCase() : "";
                 refreshTree();
-            });
+            }, context.iconSet());
             headerBar.add(searchField);
         }
 
@@ -124,7 +125,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
 
         if (treeGridRoute.form() != null && context.canWrite(treeGridRoute.form())) {
             treeGrid.addComponentColumn(item -> {
-                Button addChild = new Button(VaadinIcon.PLUS.create(), e -> openQuickCreateDialog(dataStoreUtil.getId(item)));
+                Button addChild = new Button(context.iconSet().create(VortexCrudIcon.ADD), e -> openQuickCreateDialog(dataStoreUtil.getId(item)));
                 addChild.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
                 addChild.getElement().setProperty("title", getTranslation("button.create.title"));
                 return addChild;

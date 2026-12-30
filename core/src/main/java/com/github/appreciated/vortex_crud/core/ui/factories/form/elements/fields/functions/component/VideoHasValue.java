@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.github.appreciated.vortex_crud.core.ui.components.VideoDisplayComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -31,6 +33,11 @@ public class VideoHasValue extends CustomField<String> {
     private String value;
 
     public VideoHasValue(VortexCrudResourceProvider resourceProvider) {
+        this(resourceProvider, VortexCrudIconSet.vaadinDefaults());
+    }
+
+    public VideoHasValue(VortexCrudResourceProvider resourceProvider, VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
 
         // Video element (hidden in DOM but attached to register resources)
         // We keep it in the DOM with CSS hiding instead of setVisible(false)
@@ -55,8 +62,8 @@ public class VideoHasValue extends CustomField<String> {
                 .set("background", "var(--lumo-contrast-5pct)")
                 .set("pointer-events", "none");  // Disable interaction with thumbnail video
 
-        btnPreview = new Button(VaadinIcon.PLAY.create(), e -> openPreview());
-        btnDelete = new Button(VaadinIcon.TRASH.create(), e -> clearVideo());
+        btnPreview = new Button(icons.create(VortexCrudIcon.PLAY), e -> openPreview());
+        btnDelete = new Button(icons.create(VortexCrudIcon.DELETE), e -> clearVideo());
         btnPreview.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
         btnDelete.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
 

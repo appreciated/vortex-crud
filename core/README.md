@@ -34,7 +34,7 @@ Back to the [main README](../README.md).
   - `ReferenceField`: Many-to-One picker. Use `dependsOn` + `matching` to filter options by another form field (UI-only; enforce with hooks or DB constraints).
   - `Collection`: Inline One-to-Many (lazy-loaded) or Many-to-Many lists with `form` and optional `listFactory`.
 - **Actions**: `GlobalRouteAction` (view header), `SingleEntityRouteAction` (record form/dialog, receives stored record; use `context.updateSelected(...)`), `MultiEntityRouteAction` (planned bulk selection, see [ROADMAP.md](../ROADMAP.md#bulk-operations--multi-select-actions)).
-- **Components & Services**: `FormDialogFactory`, `ConnectDialogFactory`, `DefaultRouterLayout`, `CardFactory`, `NotificationPanel` (supports `userField` and i18n `NotificationParameters`), `CurrentUser` (`currentUser::id`), `I18nValidator`.
+- **Components & Services**: `FormDialogFactory`, `ConnectDialogFactory`, `DefaultRouterLayout`, `CardFactory`, `NotificationPanel` (supports `userField` and i18n `NotificationParameters`), `CurrentUser` (`currentUser::id`), `I18nValidator`, `VortexCrudIconSet` (override any built-in core icon via `Application.builder().iconSet(...)`).
 
 ## Lifecycle Hooks
 

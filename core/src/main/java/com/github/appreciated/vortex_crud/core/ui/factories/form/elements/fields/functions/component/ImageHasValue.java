@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.github.appreciated.vortex_crud.core.ui.components.ImageDisplayComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -26,6 +28,11 @@ public class ImageHasValue extends CustomField<String> {
     private String value;
 
     public ImageHasValue(VortexCrudResourceProvider resourceProvider) {
+        this(resourceProvider, VortexCrudIconSet.vaadinDefaults());
+    }
+
+    public ImageHasValue(VortexCrudResourceProvider resourceProvider, VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
 
         // === Picture card ===
         image = new ImageDisplayComponent(resourceProvider);
@@ -34,8 +41,8 @@ public class ImageHasValue extends CustomField<String> {
                 .set("object-fit", "cover")
                 .set("border-radius", "6px");
 
-        btnPreview = new Button(VaadinIcon.EYE.create(), e -> openPreview(image));
-        btnDelete = new Button(VaadinIcon.TRASH.create(), e -> clearImage());
+        btnPreview = new Button(icons.create(VortexCrudIcon.PREVIEW), e -> openPreview(image));
+        btnDelete = new Button(icons.create(VortexCrudIcon.DELETE), e -> clearImage());
         btnPreview.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
         btnDelete.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
 

@@ -1,6 +1,8 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component;
 
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.github.appreciated.vortex_crud.core.ui.components.PdfDisplayComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -32,6 +34,11 @@ public class PdfHasValue extends CustomField<String> {
     private String value;
 
     public PdfHasValue(VortexCrudResourceProvider resourceProvider) {
+        this(resourceProvider, VortexCrudIconSet.vaadinDefaults());
+    }
+
+    public PdfHasValue(VortexCrudResourceProvider resourceProvider, VortexCrudIconSet iconSet) {
+        VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         this.resourceProvider = resourceProvider;
 
         // Hidden PDF element for resource registration
@@ -52,8 +59,8 @@ public class PdfHasValue extends CustomField<String> {
                 .set("background", "var(--lumo-contrast-5pct)")
                 .set("pointer-events", "none");
 
-        btnPreview = new Button(VaadinIcon.EYE.create(), e -> openPreview());
-        btnDelete = new Button(VaadinIcon.TRASH.create(), e -> clearPdf());
+        btnPreview = new Button(icons.create(VortexCrudIcon.PREVIEW), e -> openPreview());
+        btnDelete = new Button(icons.create(VortexCrudIcon.DELETE), e -> clearPdf());
         btnPreview.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
         btnDelete.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_PRIMARY);
 

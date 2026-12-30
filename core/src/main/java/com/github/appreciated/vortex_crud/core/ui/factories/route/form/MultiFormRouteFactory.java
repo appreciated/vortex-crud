@@ -152,7 +152,8 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 null,
                 hasWriteAccess && !isDeleteButtonHidden ? onDelete : null,
                 onBack,
-                titleComponent
+                titleComponent,
+                context.iconSet()
         );
         if (!isHeaderHidden) {
             layout.add(headerBar);

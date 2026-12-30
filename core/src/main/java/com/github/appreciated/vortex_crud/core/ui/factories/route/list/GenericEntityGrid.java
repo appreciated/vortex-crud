@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDa
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -73,7 +74,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                 var input = new TextField();
                 input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
                 input.setPlaceholder(getTranslation("list.filter"));
-                var searchIcon = VaadinIcon.SEARCH.create();
+                var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
                 searchIcon.getElement().setAttribute("aria-hidden", "true");
                 input.setPrefixComponent(searchIcon);
                 input.addClassName("vortex-column-filter");

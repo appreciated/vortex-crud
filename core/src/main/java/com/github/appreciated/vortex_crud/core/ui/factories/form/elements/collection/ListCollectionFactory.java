@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialog
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.item.DefaultCollectionItem;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
@@ -68,7 +69,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         header.add(new H4(items.getTranslation(collection.label())));
         // A new record has no id yet that its items could refer to
         if (foreignKey != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
-            Button button = new Button(VaadinIcon.PLUS.create());
+            Button button = new Button(context.iconSet().create(VortexCrudIcon.ADD));
             button.addThemeVariants(LUMO_PRIMARY);
             button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, collection, context, reload));
             header.add(button);
@@ -120,7 +121,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         shownFields(collection).forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
 
         if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
-            Button remove = new Button(VaadinIcon.TRASH.create());
+            Button remove = new Button(context.iconSet().create(VortexCrudIcon.DELETE));
             remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
             remove.addClickListener(event -> {
                 try {
