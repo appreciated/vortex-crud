@@ -113,6 +113,6 @@ Open [repository 1](http://localhost:8082/repositories/1) and choose **Releases*
 
 The original global URLs remain available for bookmarks. Hiding them from the menu does not change permissions. A useful next test would be to check access to an individual child record when a user changes the repository ID in the URL.
 
-**Planned navigation change:** Unlike the other demos, the left-hand menu in Mergeyard should work contextually — its menu entries should always relate to the currently selected project (repository) or project group (organization).
+Opening a **repository** (`/repositories/:id`) or an **organization** (`/organizations/:id`) switches the left sidebar to a scoped menu for that repository or organization (showing a back link, the current record's name, and its child sections such as Issues, Pull Requests, Milestones, Releases, Pipelines, Secrets, Labels, or Organization Repositories and Settings).
 
 See [DEMO_OVERVIEW.md](../DEMO_OVERVIEW.md) for the other scenarios and core limitations.

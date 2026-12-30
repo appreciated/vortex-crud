@@ -47,7 +47,7 @@ Uses the core `DynamicFieldsConfiguration` feature (see `core/.../config/model/D
 - At form render time each definition row is materialized into the framework's actual field model type
   and bound with its actual Java value type (`String`, `Double`, `LocalDate`, `Boolean`, `Set<String>`)
 - Supported types: text, textarea, number, date, select, multiselect, checkbox
-- Definitions are manageable at runtime via the `custom-fields` route — no migration or redeploy needed
+- Definitions are manageable at runtime via the `custom-fields` route, with no migration or redeploy needed
 
 ![List of custom fields for projects, tasks and milestones](../../img/screenshot-relayboard-custom-fields.png)
 

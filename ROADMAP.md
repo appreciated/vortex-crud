@@ -6,10 +6,8 @@ Back to the [main README](README.md).
 
 ## 1. Foundation & Core Polish
 
-- **Scoped Sidebar Navigation (Mergeyard)**: Unlike the other demos where the left sidebar is global, Mergeyard's menu should always reflect the currently selected project (repository) or project group (organization). Add reusable framework support for context-scoped sidebar navigation.
 - **Scalable Data Paths**: Filter and sort JSON-stored dynamic fields in the database (JSON functions or optional shadow/index columns), cache dynamic workflow/field definitions per request, and document a verified scale envelope (target: 10k+ records per board/grid).
 - **First-Class Escape Hatches**: `FormLogic` already exists for form customization; document it as stable API, add typed accessors for form components, and offer helpers so `CustomRoute`/`CustomViewFactoryRoute` views can reuse datastores, permission checks, i18n, and navigation.
-- **Schema Evolution & Migrations**: Diff declared configuration/entities against the database to draft Liquibase changesets, add a one-command migrate → jOOQ codegen workflow, extend startup schema validation (today JPA-only via Hibernate) to jOOQ, and lint destructive changes.
 - **Smaller Demo Configurations**: Split large single-class demo configurations (up to ~1,500 lines in Mergeyard) into focused per-area modules.
 
 ## 2. High-Priority UI & Data Features
@@ -24,7 +22,7 @@ Back to the [main README](README.md).
 
 ## 3. Route, Field & Validation Enhancements
 
-- **Routes**: `TreeGridRoute` already supports hierarchical trees and per-row child creation — still open: drag-and-drop reparenting, inline node editing, and breadcrumbs. Add `ReportRoute` for parameterized/scheduled reports, and count badges on prefiltered routes (`filters(...)` is already implemented).
+- **Routes**: `TreeGridRoute` already supports hierarchical trees and per-row child creation. Still open: drag-and-drop reparenting, inline node editing, and breadcrumbs. Add `ReportRoute` for parameterized/scheduled reports, and count badges on prefiltered routes (`filters(...)` is already implemented).
 - **Validation**: Cross-field, conditional, dependent-field, and async (uniqueness/external) validation.
 - **Additional Field Types**: `TimeField`, `DurationField`, `CurrencyField`, `PhoneField`, `URLField`, `ColorField`, `JSONField`, `CodeField`, `RatingField`, `SliderField`.
 - **Collection Editing**: Spreadsheet-style editing, drag-and-drop reordering, bulk actions, filtering, and sorting inside collections.

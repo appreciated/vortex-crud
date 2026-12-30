@@ -69,13 +69,13 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 ## Key Features & Notes
 
 - **Datastore**: `JpaRepositoryDataStore` supports pagination, filtering, hooks, `guardFormUpdate` (lost-update protection), and atomic `CriteriaUpdate`-based `updateRecordByIdIfUnchanged`.
-- **State Workflows**: `JpaWorkflowDataStore.of(store, "status", Task::getStatus, workflow, transactions)` — see [State Workflows](../core/README.md#state-workflows).
+- **State Workflows**: `JpaWorkflowDataStore.of(store, "status", Task::getStatus, workflow, transactions)` (see [State Workflows](../core/README.md#state-workflows)).
 - **Record-Level Visibility**: Pass a `Specification<T>` (repository must extend `JpaSpecificationExecutor<T>`):
   ```java
   new JpaRepositoryDataStore<>(projectRepository, annotations, new DataStoreHooks<>(),
           (project, query, builder) -> builder.equal(project.get("ownerId"), currentUserId()))
   ```
-- **APIs**: Publish resources with `JpaApiResource` and property names — see [api/README.md](../api/README.md).
+- **APIs**: Publish resources with `JpaApiResource` and property names (see [api/README.md](../api/README.md)).
 - **Tips**:
   - Set `spring.jpa.properties.hibernate.default_batch_fetch_size=50` to avoid N+1 relation queries in lists.
   - For `CalendarRoute`, repositories must extend `JpaSpecificationExecutor`; on SQLite add `?date_class=TEXT` to the JDBC URL so dates/times are stored as text.

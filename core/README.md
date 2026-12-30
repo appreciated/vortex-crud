@@ -24,7 +24,7 @@ Back to the [main README](../README.md).
 | `SubmenuRoute` | Nested menu groups. |
 | `SearchRoute` | Global search across configured routes. |
 | `SingleComponentRoute` | Full-page single-field editor. |
-| `CustomRoute` / `CustomViewFactoryRoute` | Custom Vaadin views; set `form` on `CustomViewFactoryRoute` to enable the list's **Create** button. |
+| `CustomRoute` / `CustomViewFactoryRoute` | Custom Vaadin views; set `form` on `CustomViewFactoryRoute` to enable the list's **Create** button, and `scopedSidebar(true)` to switch the left drawer to a record-scoped menu of its child `routes`. |
 | `PageRoute` | Composable custom sections created on each navigation; `publicAccess(true)` allows guest access. |
 
 ## Input Types & UI Building Blocks

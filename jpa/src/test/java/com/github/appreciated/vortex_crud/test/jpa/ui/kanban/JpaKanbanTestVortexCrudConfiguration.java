@@ -93,6 +93,7 @@ public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigura
                 .form(CustomViewFactoryRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                         .dataStoreConfig(taskConfig)
                         .title("route.tasks.title")
+                        .scopedSidebar(true)
                         .viewFactory(record -> new Div())
                         .form(taskForm)
                         .routes(Map.of("edit", taskForm, "tasks", JpaKanbanRoute.builder()

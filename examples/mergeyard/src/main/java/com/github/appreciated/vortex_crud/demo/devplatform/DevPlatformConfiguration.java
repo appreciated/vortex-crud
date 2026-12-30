@@ -29,6 +29,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.Pipe
 import com.github.appreciated.vortex_crud.demo.devplatform.service.pipeline.PipelineWorkflow;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.DashboardView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.EnableUserDialog;
+import com.github.appreciated.vortex_crud.demo.devplatform.view.OrganizationDetailView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.PullRequestView;
 import com.github.appreciated.vortex_crud.demo.devplatform.view.RepositoryDetailViewFactory;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
@@ -686,6 +687,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         // Repository Form Configuration
         var repositoryForm = JooqFormRoute.builder()
+                .iconFactory(LucideIcon.SETTINGS::create)
                 .titleField(REPOSITORY.NAME)
                 .fields(List.of(
                         JooqFormElement.of(REPOSITORY.NAME, "route.repositories.labels.name").build(),
@@ -766,6 +768,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         // Organization Form Configuration
         var organizationForm = JooqFormRoute.builder()
+                .iconFactory(LucideIcon.SETTINGS::create)
                 .titleField(ORGANIZATION.NAME)
                 .fields(List.of(
                         JooqFormElement.of(ORGANIZATION.NAME, "route.organizations.labels.name").build(),
@@ -959,6 +962,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(ISSUE.REPOSITORY_ID)
                 .dataStoreConfig(issueConfig)
+                .iconFactory(LucideIcon.BUG::create)
                 .title("route.issues.title")
                 .titleField(ISSUE.TITLE)
                 .descriptionField(ISSUE.DESCRIPTION)
@@ -972,6 +976,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(PULL_REQUEST.REPOSITORY_ID)
                 .dataStoreConfig(pullRequestConfig)
+                .iconFactory(LucideIcon.GIT_PULL_REQUEST::create)
                 .title("route.pull-requests.title")
                 .searchField(PULL_REQUEST.TITLE)
                 .columns(List.of(
@@ -987,6 +992,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(MILESTONE.REPOSITORY_ID)
                 .dataStoreConfig(milestoneConfig)
+                .iconFactory(LucideIcon.FLAG::create)
                 .title("route.milestones.title")
                 .searchField(MILESTONE.TITLE)
                 .columns(List.of(
@@ -999,6 +1005,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         var repositoryLabelsRoute = JooqGridRoute.builder()
                 .dataStoreConfig(labelConfig)
+                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
                 .title("route.labels.title")
                 .titleField(LABEL.NAME)
                 .searchField(LABEL.NAME)
@@ -1011,6 +1018,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(RELEASE.REPOSITORY_ID)
                 .dataStoreConfig(releaseConfig)
+                .iconFactory(LucideIcon.PACKAGE::create)
                 .title("route.releases.title")
                 .searchField(RELEASE.NAME)
                 .columns(List.of(
@@ -1037,6 +1045,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(PIPELINE_SECRET.REPOSITORY_ID)
                 .dataStoreConfig(pipelineSecretConfig)
+                .iconFactory(LucideIcon.LOCK::create)
                 .title("route.pipeline-secrets.title")
                 .searchField(PIPELINE_SECRET.NAME)
                 .columns(List.of(
@@ -1051,6 +1060,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .parentRouteName("repositories")
                 .parentRouteField(PIPELINE.REPOSITORY_ID)
                 .dataStoreConfig(pipelineConfig)
+                .iconFactory(LucideIcon.WORKFLOW::create)
                 .title("route.pipelines.title")
                 .searchField(PIPELINE.NAME)
                 .columns(List.of(
@@ -1079,6 +1089,59 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .hiddenInMenu(true)  // Only accessible via search panel
                 .build());
 
+        repositoryForm.title("route.settings.title");
+        organizationForm.title("route.settings.title");
+
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> repositoryChildRoutes = new LinkedHashMap<>();
+        repositoryChildRoutes.put("issues", repositoryIssuesRoute);
+        repositoryChildRoutes.put("pull-requests", repositoryPullRequestsRoute);
+        repositoryChildRoutes.put("milestones", repositoryMilestonesRoute);
+        repositoryChildRoutes.put("releases", repositoryReleasesRoute);
+        repositoryChildRoutes.put("pipelines", repositoryPipelinesRoute);
+        repositoryChildRoutes.put("secrets", repositorySecretsRoute);
+        repositoryChildRoutes.put("labels", repositoryLabelsRoute);
+        repositoryChildRoutes.put("edit", repositoryForm);
+
+        var repositoryDetailRoute = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(repositoryConfig)
+                .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser, repositoryStore, repositoryStarStore, cloneAddress))
+                .title("route.repositories.title")
+                .titleField(REPOSITORY.NAME)
+                .scopedSidebar(true)
+                .routes(repositoryChildRoutes)
+                .form(repositoryForm.withWriteRoles(List.of("admin", "developer")))
+                .build();
+
+        var organizationRepositoriesRoute = JooqListRoute.builder()
+                .parentRouteName("organizations")
+                .parentRouteField(REPOSITORY.ORGANIZATION_ID)
+                .dataStoreConfig(repositoryConfig)
+                .iconFactory(LucideIcon.FOLDER_GIT_2::create)
+                .title("route.repositories.title")
+                .searchField(REPOSITORY.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(REPOSITORY.NAME, "route.repositories.labels.name").build(),
+                        JooqFormElement.of(REPOSITORY.DESCRIPTION, "route.repositories.labels.description").build(),
+                        JooqFormElement.of(REPOSITORY.VISIBILITY, "route.repositories.labels.visibility").build(),
+                        JooqFormElement.of(REPOSITORY.LANGUAGE, "route.repositories.labels.language").build()))
+                .writeRoles(List.of("admin", "developer"))
+                .form(repositoryDetailRoute)
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> organizationChildRoutes = new LinkedHashMap<>();
+        organizationChildRoutes.put("repositories", organizationRepositoriesRoute);
+        organizationChildRoutes.put("edit", organizationForm);
+
+        var organizationDetailRoute = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(organizationConfig)
+                .viewFactory(record -> new OrganizationDetailView((OrganizationRecord) record))
+                .title("route.organizations.title")
+                .titleField(ORGANIZATION.NAME)
+                .scopedSidebar(true)
+                .routes(organizationChildRoutes)
+                .form(organizationForm)
+                .build();
+
         routes.put("repositories", JooqGridRoute.builder()
                 .defaultRoute(false)
                 .dataStoreConfig(repositoryConfig)
@@ -1088,21 +1151,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .searchField(REPOSITORY.NAME)
                 .descriptionField(REPOSITORY.DESCRIPTION)
                 .writeRoles(List.of("admin", "write")) // Repo permission values
-                .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                        .dataStoreConfig(repositoryConfig)
-                        .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser, repositoryStore, repositoryStarStore, cloneAddress))
-                        .title("route.repositories.title")
-                        .routes(Map.of(
-                                "issues", repositoryIssuesRoute,
-                                "pull-requests", repositoryPullRequestsRoute,
-                                "milestones", repositoryMilestonesRoute,
-                                "releases", repositoryReleasesRoute,
-                                "pipelines", repositoryPipelinesRoute,
-                                "secrets", repositorySecretsRoute,
-                                "labels", repositoryLabelsRoute,
-                                "edit", repositoryForm))
-                        .form(repositoryForm.withWriteRoles(List.of("admin", "developer")))
-                        .build())
+                .form(repositoryDetailRoute)
                 .build());
 
         routes.put("my-issues", JooqKanbanRoute.builder()
@@ -1174,7 +1223,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .searchField(ORGANIZATION.NAME)
                 .descriptionField(ORGANIZATION.DESCRIPTION)
                 .writeRoles(List.of("admin", "owner")) // Org role values
-                .form(organizationForm)
+                .form(organizationDetailRoute)
                 .build());
 
         routes.put("pipelines", JooqListRoute.builder()

@@ -73,6 +73,27 @@ public abstract class AbstractKanbanTest extends BaseUITest {
     }
 
     @Test
+    void scopedSidebarReflectsCurrentRecordAndRestoresGlobalMenu() {
+        navigateTo(getPath());
+        Locator drawer = page.locator("vaadin-app-layout [slot='drawer']");
+        drawer.locator("vaadin-side-nav-item[path='tasks']").waitFor();
+        assertEquals(0, drawer.locator(".vortex-scoped-nav-header").count());
+
+        navigateTo("boards/1");
+        drawer.locator(".vortex-scoped-nav-header").getByText("Task A").waitFor();
+        drawer.locator("vaadin-side-nav-item[path='boards/1/tasks']").waitFor();
+
+        drawer.locator("vaadin-side-nav-item[path='boards/1/tasks']").click();
+        page.waitForURL("**/boards/1/tasks");
+        drawer.locator(".vortex-scoped-nav-header").getByText("Task A").waitFor();
+
+        drawer.locator("vaadin-side-nav-item[path='boards']").click();
+        page.waitForURL("**/boards");
+        assertEquals(0, drawer.locator(".vortex-scoped-nav-header").count());
+        drawer.locator("vaadin-side-nav-item[path='tasks']").waitFor();
+    }
+
+    @Test
     void kanbanEditSavesOnce() {
         navigateTo(getPath());
         int before = updateCalls.get();

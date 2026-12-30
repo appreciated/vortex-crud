@@ -87,6 +87,7 @@ public class JooqKanbanTestVortexCrudConfiguration implements VortexCrudConfigur
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(config)
                         .title("route.tasks.title")
+                        .scopedSidebar(true)
                         .viewFactory(record -> new Div())
                         .form(taskForm)
                         .routes(Map.of("edit", taskForm, "tasks", JooqKanbanRoute.builder()

@@ -20,8 +20,10 @@ public class CustomViewFactoryRouteFactory<ModelClass, FieldType, RepositoryType
             VortexCrudPathToRouteResolver routeResolver,
             @Nullable DetailRouteSetting detailRouteSetting
     ) {
+        @SuppressWarnings("unchecked")
         CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> routeRenderer =
-                (CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(currentPathIndex);
+                (CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType>) VortexCrudRouteFactory.requireRoute(
+                        routeResolver.getRouteForIndex(currentPathIndex), CustomViewFactoryRoute.class, this);
 
         DataStoreConfig<ModelClass, FieldType, RepositoryType> tables = routeRenderer.dataStoreConfig();
         VortexCrudDataStore<FieldType, ModelClass> dataStore = tables.dataStoreInstance();
@@ -39,7 +41,9 @@ public class CustomViewFactoryRouteFactory<ModelClass, FieldType, RepositoryType
             }
         }
 
-        return routeRenderer.viewFactory().create(entity);
+        @SuppressWarnings("unchecked")
+        var factory = (com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewFactory<Object>) routeRenderer.viewFactory();
+        return factory.create(entity);
     }
 
     @Override

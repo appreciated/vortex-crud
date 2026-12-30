@@ -48,10 +48,10 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 
 The `core` module contains the building blocks of the framework. Important packages include:
 
-- `config` – Interfaces for declarative configuration (e.g., `VortexCrudConfigurationProvider`).
-- `service` – Services that orchestrate runtime behavior such as `DynamicRouteGenerator`.
-- `data_provider` – Defines the `VortexCrudDataStore` interface with CRUD and filtering methods.
-- `ui` – Factories and renderers for dynamic UI generation, including `InternalDynamicRoute` that resolves the correct
+- `config`: Interfaces for declarative configuration (e.g., `VortexCrudConfigurationProvider`).
+- `service`: Services that orchestrate runtime behavior such as `DynamicRouteGenerator`.
+- `data_provider`: Defines the `VortexCrudDataStore` interface with CRUD and filtering methods.
+- `ui`: Factories and renderers for dynamic UI generation, including `InternalDynamicRoute` that resolves the correct
   view based on URL paths.
 
 ### jpa & jooq Modules
@@ -67,15 +67,15 @@ Contains runnable demo applications illustrating how to configure `vortex-crud` 
 
 UI tests are split across dedicated modules:
 
-- `ui-test-base` – shared Page Objects, test scaffolding, and i18n tuples. Page
+- `ui-test-base`: shared Page Objects, test scaffolding, and i18n tuples. Page
   objects live in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/pages`,
   abstract test classes in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/tests`,
   and common configuration in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/config`.
-- `jpa` and `jooq` – implementation‑specific tests that extend the base
+- `jpa` and `jooq`: implementation-specific tests that extend the base
   classes. Test classes are located under
   `jpa/src/test/java/com/github/appreciated/vortex_crud/test/jpa/ui` and
   `jooq/src/test/java/com/github/appreciated/vortex_crud/test/jooq/ui`.
-- **Data seeding** – each test suite loads its dataset from SQL files placed
+- **Data seeding**: each test suite loads its dataset from SQL files placed
   next to the tests in
   `jpa/src/test/resources/com/github/appreciated/vortex_crud/test/jpa/ui/*_test.sql`
   and

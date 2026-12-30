@@ -215,6 +215,16 @@ public class VortexCrudPathToRouteResolver {
         return sections[i];
     }
 
+    /** Index of the deepest route on the resolved path that enables a scoped sidebar, or -1 if none. */
+    public int deepestScopedSidebarIndex() {
+        for (int i = sections.length - 1; i >= 0; i--) {
+            if (pathRoutes.get(i) instanceof RouteRendererMultipleChildren<?, ?, ?> multi && multi.scopedSidebar()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     /**
      * Get the route ID context at a specific path index.
      * This contains all parent entity IDs accumulated up to this point in the path.

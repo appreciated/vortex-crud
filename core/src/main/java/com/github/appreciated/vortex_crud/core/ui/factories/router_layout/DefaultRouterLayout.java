@@ -1,14 +1,16 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.router_layout;
 
+import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.NotificationPanelConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipleChildren;
 import com.github.appreciated.vortex_crud.core.config.model.SearchRoute;
 import com.github.appreciated.vortex_crud.core.config.model.SearchResult;
+import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.NotificationPanel;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
@@ -16,24 +18,29 @@ import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.Scroller;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.data.renderer.TextRenderer;
-import com.vaadin.flow.router.RouteParameters;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
+import com.vaadin.flow.router.NotFoundException;
 
 import java.util.Map;
 
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER;
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode.BETWEEN;
 
-public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout {
+public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout implements AfterNavigationObserver {
 
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
     private final VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService;
     private final VortexCrudLogoutService logoutService;
+    private Scroller drawerScroller;
 
     public DefaultRouterLayout(VortexCrudContext<ModelClass, FieldType, RepositoryType> context, VortexCrudLogoutService logoutService) {
         this.context = context;
@@ -50,12 +57,10 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         title.addClassName("vortex-navbar-title");
         title.getStyle().set("font-size", "var(--lumo-font-size-l)").set("margin", "0");
 
-        SideNav nav = getSideNav();
+        drawerScroller = new Scroller(getSideNav());
+        drawerScroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)");
 
-        Scroller scroller = new Scroller(nav);
-        scroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)");
-
-        addToDrawer(scroller);
+        addToDrawer(drawerScroller);
 
         HorizontalLayout actionButtons = new HorizontalLayout();
         actionButtons.setAlignItems(CENTER);
@@ -146,28 +151,130 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 });
     }
 
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        String path = event.getLocation().getPath();
+        Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
+        if (path == null || path.isBlank() || !routes.containsKey(event.getLocation().getFirstSegment())) {
+            drawerScroller.setContent(getSideNav());
+            return;
+        }
+        try {
+            VortexCrudPathToRouteResolver resolver = new VortexCrudPathToRouteResolver(
+                    path, routes, context.dataStoreUtil(), event.getLocation().getQueryParameters());
+            int scopeIndex = resolver.deepestScopedSidebarIndex();
+            drawerScroller.setContent(scopeIndex >= 0 ? getScopedSideNav(resolver, scopeIndex) : getSideNav());
+        } catch (NotFoundException ignored) {
+            drawerScroller.setContent(getSideNav());
+        }
+    }
+
     private SideNav getSideNav() {
         SideNav nav = new SideNav();
         Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
         routes.forEach((path, value) -> {
             if (!value.hiddenInMenu() && context.canOpen(value)) {
-                String title = value.title();
-                String translation = title != null ? getTranslation(title) : "";
-                Component icon = null;
-                if (value.iconFactory() != null) {
-                    icon = value.iconFactory().get();
-                }
-                if (icon != null) {
-                    icon.getStyle()
-                            .set("color", "var(--lumo-primary-text-color)")
-                            .set("opacity", "0.5");
-                }
-                SideNavItem sideNavItem = new SideNavItem(translation, path, icon);
-                sideNavItem.setMatchNested(true);
-                nav.addItem(sideNavItem);
+                addNavItem(nav, value.title(), path, value.iconFactory(), true);
             }
         });
         return nav;
+    }
+
+    private Component getScopedSideNav(VortexCrudPathToRouteResolver resolver, int scopeIndex) {
+        RouteRendererMultipleChildren<?, ?, ?> scopeRoute =
+                (RouteRendererMultipleChildren<?, ?, ?>) resolver.getRouteForIndex(scopeIndex);
+        RouteRenderer<?, ?, ?> parentRoute = scopeIndex > 0 ? resolver.getRouteForIndex(scopeIndex - 1) : null;
+        String scopeBasePath = resolver.buildPathUpToIndex(scopeIndex, null);
+
+        VerticalLayout container = new VerticalLayout();
+        container.setPadding(false);
+        container.setSpacing(false);
+        container.setWidthFull();
+
+        if (parentRoute != null) {
+            String parentPath = resolver.buildPathUpToIndex(scopeIndex - 1, null);
+            String parentLabel = parentRoute.title() != null ? getTranslation(parentRoute.title()) : parentPath;
+            SideNav backNav = new SideNav();
+            SideNavItem backItem = new SideNavItem(parentLabel, parentPath, styleIcon(VaadinIcon.ARROW_LEFT.create()));
+            backItem.setMatchNested(false);
+            backNav.addItem(backItem);
+            backNav.setWidthFull();
+            Hr divider = new Hr();
+            divider.getStyle().set("margin", "var(--lumo-space-xs) 0");
+            container.add(backNav, divider);
+        }
+
+        SideNav scopedNav = new SideNav();
+        scopedNav.setWidthFull();
+        String scopeLabel = resolveScopeTitle(resolver, scopeIndex, scopeRoute, parentRoute);
+        Component scopeIcon = createIcon(scopeRoute.iconFactory() != null ? scopeRoute.iconFactory()
+                : (parentRoute != null ? parentRoute.iconFactory() : null));
+        SideNavItem overviewItem = new SideNavItem(scopeLabel, scopeBasePath, scopeIcon);
+        overviewItem.setMatchNested(false);
+        overviewItem.addClassName("vortex-scoped-nav-header");
+        overviewItem.getStyle().set("font-weight", "600");
+        scopedNav.addItem(overviewItem);
+
+        if (scopeRoute.routes() != null) {
+            scopeRoute.routes().forEach((childKey, childRoute) -> {
+                if (!childRoute.hiddenInMenu() && context.canOpen(childRoute)) {
+                    addNavItem(scopedNav, childRoute.title(), scopeBasePath + "/" + childKey, childRoute.iconFactory(), true);
+                }
+            });
+        }
+
+        container.add(scopedNav);
+        return container;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String resolveScopeTitle(VortexCrudPathToRouteResolver resolver,
+                                     int scopeIndex,
+                                     RouteRenderer<?, ?, ?> scopeRoute,
+                                     RouteRenderer<?, ?, ?> parentRoute) {
+        String segment = resolver.getPathForIndex(scopeIndex);
+        VortexCrudDataStore<?, ?> dataStore = scopeRoute.dataStoreInstance();
+        FieldType titleField = (FieldType) (scopeRoute.titleField() != null
+                ? scopeRoute.titleField()
+                : (parentRoute != null ? parentRoute.titleField() : null));
+        if (dataStore != null && titleField != null) {
+            try {
+                Object record = dataStore.getRecordById(dataStore.parseId(segment));
+                if (record != null) {
+                    String title = context.reflectionService().getString(record, titleField);
+                    if (title != null && !title.isBlank()) {
+                        return title;
+                    }
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Non-ID path segment; fall back to route title.
+            }
+        }
+        return scopeRoute.title() != null ? getTranslation(scopeRoute.title()) : segment;
+    }
+
+    private void addNavItem(SideNav nav,
+                            String titleKey,
+                            String path,
+                            com.vaadin.flow.function.SerializableSupplier<Component> iconFactory,
+                            boolean matchNested) {
+        String translation = titleKey != null ? getTranslation(titleKey) : "";
+        SideNavItem sideNavItem = new SideNavItem(translation, path, createIcon(iconFactory));
+        sideNavItem.setMatchNested(matchNested);
+        nav.addItem(sideNavItem);
+    }
+
+    private Component createIcon(com.vaadin.flow.function.SerializableSupplier<Component> iconFactory) {
+        return iconFactory != null ? styleIcon(iconFactory.get()) : null;
+    }
+
+    private Component styleIcon(Component icon) {
+        if (icon != null) {
+            icon.getStyle()
+                    .set("color", "var(--lumo-primary-text-color)")
+                    .set("opacity", "0.5");
+        }
+        return icon;
     }
 
 }

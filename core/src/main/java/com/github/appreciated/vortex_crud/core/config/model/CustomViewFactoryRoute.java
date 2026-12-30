@@ -26,11 +26,15 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
     private DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig;
 
     @lombok.NonNull
-    private CustomViewFactory<ModelClass> viewFactory;
+    private CustomViewFactory<?> viewFactory;
 
     @Setter
     @I18nKey
     private String title;
+
+    private FieldType titleField;
+
+    private boolean scopedSidebar;
 
     private boolean defaultRoute;
 
@@ -53,8 +57,10 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
     @Builder
     public CustomViewFactoryRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
-            @lombok.NonNull CustomViewFactory<ModelClass> viewFactory,
+            @lombok.NonNull CustomViewFactory<?> viewFactory,
             String title,
+            FieldType titleField,
+            boolean scopedSidebar,
             boolean defaultRoute,
             VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> factory,
             boolean hiddenInMenu,
@@ -68,6 +74,8 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
         this.dataStoreConfig = dataStoreConfig;
         this.viewFactory = viewFactory;
         this.title = title;
+        this.titleField = titleField;
+        this.scopedSidebar = scopedSidebar;
         this.defaultRoute = defaultRoute;
         this.factory = factory != null ? factory : new CustomViewFactoryRouteFactory<>();
         this.hiddenInMenu = hiddenInMenu;
@@ -92,7 +100,9 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
                     FormRouteProvider<ModelClass, FieldType, RepositoryType> formRoute =
                         (FormRouteProvider<ModelClass, FieldType, RepositoryType>) childRoute;
                     formRoute.dataStoreConfig(this.dataStoreConfig);
-                    formRoute.title(this.title);
+                    if (formRoute.title() == null) {
+                        formRoute.title(this.title);
+                    }
                 }
             }
         }
