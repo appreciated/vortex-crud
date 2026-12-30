@@ -79,6 +79,7 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
         waitForUrlToBe(getAdditionalFieldsPath() + "/1");
 
         waitForAnyElementContainingText("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getAdditionalFieldsPath());
 
         // Wait for the grid to refresh and the entity to disappear
@@ -97,7 +98,34 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
         waitForUrlToBe(getAdditionalFieldsPath() + "/2");
 
         waitForButton("Delete").click();
+        confirmDelete();
         waitForAnyElementContainingText("This entity is locked");
         waitForUrlToBe(getAdditionalFieldsPath() + "/2");
+    }
+
+    @Test
+    void testDeleteCanBeCancelledAndUnsavedChangesPromptOnLeave() {
+        navigateTo(getAdditionalFieldsPath());
+        page.getByText(getExpectedEntityName(), new Page.GetByTextOptions().setExact(true)).first().click();
+        waitForUrlToBe(getAdditionalFieldsPath() + "/1");
+
+        // Cancelling delete keeps the record intact
+        waitForButton("Delete").click();
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        waitForUrlToBe(getAdditionalFieldsPath() + "/1");
+
+        // Editing marks the form as unsaved and prompts before leaving
+        Locator nameField = waitForElementContainingText("vaadin-text-field", "Name").locator("input");
+        nameField.fill("Unsaved Draft");
+        nameField.blur();
+        assertThat(page.locator(".vortex-unsaved-badge")).isVisible();
+
+        page.locator(".route-back-button").click();
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        waitForUrlToBe(getAdditionalFieldsPath() + "/1");
+
+        page.locator(".route-back-button").click();
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='confirm-button']").click();
+        waitForUrlToBe(getAdditionalFieldsPath());
     }
 }

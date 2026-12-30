@@ -63,6 +63,7 @@ public abstract class AbstractMasterDetailTest extends BaseUITest {
         waitForAnyElementContainingText(getDeletedItemName()).click();
         waitForUrlToBe(getPath() + "/2");
         waitForAnyElementContainingText("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getPath());
         assertThat(page.locator("vaadin-virtual-list").getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName(getDeletedItemName()))).isHidden();
     }

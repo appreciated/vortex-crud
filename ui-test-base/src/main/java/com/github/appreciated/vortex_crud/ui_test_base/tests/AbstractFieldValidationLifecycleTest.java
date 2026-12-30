@@ -63,6 +63,7 @@ public abstract class AbstractFieldValidationLifecycleTest extends BaseUITest {
         waitForUrlToBe(getValidationPath() + "/1");
 
         waitForButton("Delete").click();
+        confirmDelete();
 
         waitForUrlToBe(getValidationPath());
 

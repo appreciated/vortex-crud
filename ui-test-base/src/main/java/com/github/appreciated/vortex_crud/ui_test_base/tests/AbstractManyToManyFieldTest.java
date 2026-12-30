@@ -71,6 +71,7 @@ public abstract class AbstractManyToManyFieldTest extends BaseUITest {
         waitForAnyElementContainingText(getExistingItemName()).click();
         waitForUrlToBe(getPath() + "/1");
         waitForButton("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getPath());
 
         // Wait for the grid to refresh and the entity to disappear

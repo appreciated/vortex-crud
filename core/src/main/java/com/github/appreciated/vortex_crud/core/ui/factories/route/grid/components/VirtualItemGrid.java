@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.factories.item.VortexCrudItemFactory;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
@@ -81,7 +82,7 @@ public class VirtualItemGrid<ModelClass, FieldType, RepositoryType> extends Virt
                         .set("flex", "0 1 auto");
 
                 div.setWidthFull();
-                div.addClickListener(event -> onItemClick(entity));
+                AccessibleClick.makeClickable(div, () -> onItemClick(entity));
                 wrapper.add(div);
             }
             int roundedWith = Math.round((float) list.size() / currentNumberOfColumns * 100);

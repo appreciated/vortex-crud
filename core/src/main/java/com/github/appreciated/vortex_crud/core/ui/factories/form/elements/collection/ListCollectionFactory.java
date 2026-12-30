@@ -12,10 +12,13 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.DialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
+import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.item.DefaultCollectionItem;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
@@ -34,6 +37,7 @@ import java.util.Objects;
 
 import static com.vaadin.flow.component.button.ButtonVariant.*;
 
+@CssImport("./vortex-route-header.css")
 public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implements VortexCrudCollectionFactory<ModelClass, FieldType, RepositoryType> {
 
     @Override
@@ -71,6 +75,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         if (foreignKey != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
             Button button = new Button(context.iconSet().create(VortexCrudIcon.ADD));
             button.addThemeVariants(LUMO_PRIMARY);
+            button.setAriaLabel(items.getTranslation("button.create.title"));
             button.addClickListener(event -> openDialog(null, foreignKey, routeRenderer, collection, context, reload));
             header.add(button);
         }
@@ -118,11 +123,12 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
             Object entityId = isOneToMany ? reflectionService.getId(record) : foreignKey;
             item.getContent().addClickListener(event -> openDialog(entityId, foreignKey, parentRoute, collection, context, reload));
         }
-        shownFields(collection).forEach(field -> item.addContent(new Span(Objects.toString(labels.of(record, field, collection.dataStoreConfig().fields().get(field)), ""))));
+        renderItemFields(item, record, collection, context, labels);
 
         if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
             Button remove = new Button(context.iconSet().create(VortexCrudIcon.DELETE));
             remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
+            remove.setAriaLabel(item.getTranslation("button.delete.title"));
             remove.addClickListener(event -> {
                 try {
                     collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
@@ -138,6 +144,111 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         spaced.setWidthFull();
         spaced.getStyle().setPaddingBottom("var(--vaadin-padding-s)");
         return spaced;
+    }
+
+    private void renderItemFields(DefaultCollectionItem item,
+                                  Object record,
+                                  Collection<ModelClass, FieldType, RepositoryType> collection,
+                                  VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                  ReferenceLabels<FieldType> labels) {
+        List<FieldType> fields = shownFields(collection);
+        if (fields.isEmpty()) {
+            return;
+        }
+        if (fields.size() == 1) {
+            FieldType only = fields.getFirst();
+            Span text = new Span(formatFieldValue(item, record, only, collection, context, labels));
+            text.addClassName("vortex-collection-primary");
+            item.addContent(text);
+            return;
+        }
+        FieldType titleField = collection.form() != null ? collection.form().titleField() : null;
+        FieldType primary = (titleField != null && fields.contains(titleField)) ? titleField : fields.getFirst();
+
+        String primaryText = formatFieldValue(item, record, primary, collection, context, labels);
+        if (!primaryText.isBlank()) {
+            Span primarySpan = new Span(primaryText);
+            primarySpan.addClassName("vortex-collection-primary");
+            item.addContent(primarySpan);
+        }
+
+        Div meta = new Div();
+        meta.addClassName("vortex-collection-meta");
+        for (FieldType field : fields) {
+            if (Objects.equals(field, primary)) {
+                continue;
+            }
+            Field<ModelClass, FieldType, RepositoryType> fieldConfig = collection.dataStoreConfig().fields().get(field);
+            if (fieldConfig instanceof SelectField<?, ?, ?> selectField) {
+                Object raw = context.reflectionService().getValue(record, field);
+                if (raw == null) {
+                    continue;
+                }
+                Selects selects = context.configService() != null && context.configService().configuration() != null
+                        ? context.configService().configuration().selects()
+                        : null;
+                Div pair = new Div();
+                pair.addClassName("vortex-collection-field");
+                String fieldLabel = findFieldLabel(item, collection, field);
+                if (fieldLabel != null && !fieldLabel.isBlank()) {
+                    Span labelSpan = new Span(fieldLabel + ":");
+                    labelSpan.addClassName("vortex-collection-field-label");
+                    pair.add(labelSpan);
+                }
+                pair.add(SelectChip.create(item, raw, selectField, selects));
+                meta.add(pair);
+                continue;
+            }
+            String value = formatFieldValue(item, record, field, collection, context, labels);
+            if (value.isBlank()) {
+                continue;
+            }
+            Div pair = new Div();
+            pair.addClassName("vortex-collection-field");
+            String fieldLabel = findFieldLabel(item, collection, field);
+            if (fieldLabel != null && !fieldLabel.isBlank()) {
+                Span labelSpan = new Span(fieldLabel + ":");
+                labelSpan.addClassName("vortex-collection-field-label");
+                pair.add(labelSpan);
+            }
+            Span valueSpan = new Span(value);
+            valueSpan.addClassName("vortex-collection-field-value");
+            pair.add(valueSpan);
+            meta.add(pair);
+        }
+        if (meta.getComponentCount() > 0) {
+            item.addContent(meta);
+        }
+    }
+
+    private String formatFieldValue(Component owner,
+                                    Object record,
+                                    FieldType field,
+                                    Collection<ModelClass, FieldType, RepositoryType> collection,
+                                    VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                    ReferenceLabels<FieldType> labels) {
+        Field<ModelClass, FieldType, RepositoryType> fieldConfig = collection.dataStoreConfig().fields().get(field);
+        if (fieldConfig instanceof SelectField<?, ?, ?> selectField) {
+            Selects selects = context.configService() != null && context.configService().configuration() != null
+                    ? context.configService().configuration().selects()
+                    : null;
+            return SelectChip.label(owner, context.reflectionService().getValue(record, field), selectField, selects);
+        }
+        return Objects.toString(labels.of(record, field, fieldConfig), "");
+    }
+
+    private String findFieldLabel(Component owner,
+                                  Collection<ModelClass, FieldType, RepositoryType> collection,
+                                  FieldType field) {
+        if (collection.form() == null || collection.form().fields() == null) {
+            return null;
+        }
+        for (InternalFormElement<FieldType> element : collection.form().fields()) {
+            if (Objects.equals(element.field(), field) && element.label() != null) {
+                return owner.getTranslation(element.label());
+            }
+        }
+        return null;
     }
 
     private boolean canDelete(FormRouteProvider<ModelClass, FieldType, RepositoryType> form, ModelClass record) {

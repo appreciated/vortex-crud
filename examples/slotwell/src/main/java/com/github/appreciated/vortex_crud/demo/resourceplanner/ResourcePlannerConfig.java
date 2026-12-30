@@ -403,7 +403,6 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
         var appointmentsRoute = JooqCalendarRoute.builder()
-                .defaultRoute(true)
                 .dataStoreConfig(appointmentConfig)
                 .iconFactory(LucideIcon.CALENDAR::create)
                 .title("route.appointments.title")
@@ -445,38 +444,20 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .title("route.search.title")
                 .iconFactory(LucideIcon.SEARCH::create)
+                .hiddenInMenu(true)
                 .searchableRoutes(List.of(appointmentsRoute, personsRoute, customersRoute))
                 .build());
 
-        routes.put("appointments", appointmentsRoute);
         routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .defaultRoute(true)
                 .title("route.load.title")
-                .iconFactory(LucideIcon.CHART_COLUMN::create)
-                .section((context, query) -> new LoadDashboard(dsl))
-                .build());
-        routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .title("route.booking-links.title")
-                .iconFactory(LucideIcon.LINK::create)
-                .section((context, query) -> BookingView.links(appointmentBusinessService))
+                .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
+                .section((context, query) -> new LoadDashboard(dsl, currentUser))
                 .build());
 
-        routes.put("resource-view", JooqMasterDetailRoute.builder()
-                .dataStoreConfig(roomConfig)
-                .iconFactory(LucideIcon.BUILDING::create)
-                .title("route.resource_view.title")
-                .titleField(ROOM.NAME)
-                .form(roomDetailForm)
-                .build());
+        routes.put("appointments", appointmentsRoute);
 
-        routes.put("rooms", JooqGridRoute.builder()
-                .dataStoreConfig(roomConfig)
-                .iconFactory(LucideIcon.HOUSE::create)
-                .title("route.rooms.title")
-                .titleField(ROOM.NAME)
-                .form(roomForm)
-                .build());
-
-        routes.put("persons", personsRoute);
+        routes.put("customers", customersRoute);
 
         List<InternalFormElement<TableField<?, ?>>> absenceFields = List.of(
                 JooqFormElement.of(ABSENCE.REASON, "route.absences.labels.reason").build(),
@@ -492,28 +473,77 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .form(JooqFormRoute.builder().titleField(ABSENCE.REASON).fields(absenceFields).build())
                 .build());
 
-        routes.put("customers", customersRoute);
+        var bookingLinksPage = PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.booking-links.title")
+                .iconFactory(LucideIcon.LINK::create)
+                .section((context, query) -> BookingView.links(appointmentBusinessService))
+                .build();
 
-        routes.put("types", JooqGridRoute.builder()
+        routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .title("route.booking-links.title")
+                .iconFactory(LucideIcon.LINK::create)
+                .hiddenInMenu(true)
+                .section((context, query) -> BookingView.links(appointmentBusinessService))
+                .build());
+
+        routes.put("persons", personsRoute);
+
+        routes.put("rooms", JooqGridRoute.builder()
+                .dataStoreConfig(roomConfig)
+                .iconFactory(LucideIcon.HOUSE::create)
+                .title("route.rooms.title")
+                .titleField(ROOM.NAME)
+                .form(roomForm)
+                .build());
+
+        routes.put("resource-view", JooqMasterDetailRoute.builder()
+                .dataStoreConfig(roomConfig)
+                .iconFactory(LucideIcon.BUILDING::create)
+                .title("route.resource_view.title")
+                .titleField(ROOM.NAME)
+                .form(roomDetailForm)
+                .build());
+
+        var servicesListRoute = JooqGridRoute.builder()
                 .dataStoreConfig(typeConfig)
                 .iconFactory(LucideIcon.LIST::create)
                 .title("route.types.title")
                 .titleField(APPOINTMENT_TYPE.NAME)
                 .form(typeForm)
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> servicesSubroutes = new LinkedHashMap<>();
+        servicesSubroutes.put("catalog", servicesListRoute);
+        servicesSubroutes.put("booking-links", bookingLinksPage);
+
+        routes.put("types", SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(typeConfig)
+                .iconFactory(LucideIcon.LIST::create)
+                .title("route.types.title")
+                .routes(servicesSubroutes)
                 .build());
 
-        routes.put("email-templates", JooqGridRoute.builder()
+        var emailTemplatesRoute = JooqGridRoute.builder()
                 .dataStoreConfig(emailTemplatesConfig)
                 .iconFactory(LucideIcon.MAIL::create)
                 .title("route.email_templates.title")
                 .titleField(EMAIL_TEMPLATES.NAME)
                 .form(emailTemplatesForm)
+                .build();
+
+        routes.put("email-templates", JooqGridRoute.builder()
+                .dataStoreConfig(emailTemplatesConfig)
+                .iconFactory(LucideIcon.MAIL::create)
+                .title("route.email_templates.title")
+                .hiddenInMenu(true)
+                .titleField(EMAIL_TEMPLATES.NAME)
+                .form(emailTemplatesForm)
                 .build());
 
-        routes.put("settings", JooqSingleFormRoute.builder()
+        var generalSettingsRoute = JooqSingleFormRoute.builder()
                 .dataStoreConfig(settingsConfig)
-                .iconFactory(LucideIcon.SETTINGS::create)
-                .title("route.settings.title")
+                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
+                .title("route.settings.general")
                 .titleField(SETTINGS.ID)
                 .entityFilterField(SETTINGS.ID)
                 .entityFilterValueProvider(() -> 1)  // Always fetch the singleton settings record with ID 1
@@ -522,6 +552,17 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         JooqFormElement.of(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, "route.settings.labels.default_email_template").build(),
                         JooqFormElement.of(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template").build(),
                         JooqFormElement.of(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template").build()))
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> settingsSubroutes = new LinkedHashMap<>();
+        settingsSubroutes.put("general", generalSettingsRoute);
+        settingsSubroutes.put("email-templates", emailTemplatesRoute);
+
+        routes.put("settings", SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(settingsConfig)
+                .iconFactory(LucideIcon.SETTINGS::create)
+                .title("route.settings.title")
+                .routes(settingsSubroutes)
                 .build());
 
         LinkedHashMap<String, String> recurrenceFrequencies = new LinkedHashMap<>();

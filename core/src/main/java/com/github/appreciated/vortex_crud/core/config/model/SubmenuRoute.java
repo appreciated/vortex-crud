@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
+import com.github.appreciated.vortex_crud.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.submenu.SubmenuRouteFactory;
@@ -20,6 +21,7 @@ import java.util.Map;
 @AllArgsConstructor
 @Builder
 @Getter
+@UsesI18nKeys("empty.select-item")
 public class SubmenuRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

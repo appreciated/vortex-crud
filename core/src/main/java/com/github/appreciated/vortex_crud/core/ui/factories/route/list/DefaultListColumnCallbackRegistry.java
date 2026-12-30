@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.list;
 
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -19,8 +20,10 @@ public class DefaultListColumnCallbackRegistry<ModelClass, FieldType, Repository
     private final HashMap<String, VortexCrudListColumnCallback<ModelClass, FieldType, RepositoryType>> callbacks = new HashMap<>();
 
     public DefaultListColumnCallbackRegistry(ReflectionService<FieldType> reflectionService,
-                                             ReferenceFieldValueStrategy references, VortexCrudDataStoreUtilStrategy dataStoreUtil) {
-        callbacks.put("default", new DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType>(reflectionService, references, dataStoreUtil));
+                                             ReferenceFieldValueStrategy references,
+                                             VortexCrudDataStoreUtilStrategy dataStoreUtil,
+                                             VortexCrudConfigService<ModelClass, FieldType, RepositoryType> configService) {
+        callbacks.put("default", new DefaultListColumnImplCallback<>(reflectionService, references, dataStoreUtil, configService));
     }
 
     @Override

@@ -10,6 +10,8 @@ import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
@@ -55,6 +57,13 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
 
         SearchField textField = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
         entityGrid = new GenericEntityGrid<>(routeResolver, routeRenderer, context);
+        if (!routeRenderer.filterableColumns().isEmpty()) {
+            Button clearFilters = new Button(getTranslation("list.clear-filters"), e -> entityGrid.clearColumnFilters());
+            clearFilters.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+            clearFilters.setVisible(false);
+            entityGrid.onActiveFilterCountChanged(count -> clearFilters.setVisible(count > 1));
+            headerBar.add(clearFilters);
+        }
         add(headerBar);
         if (routeRenderer.searchField() != null && routeRenderer.filterableColumns().isEmpty()) {
             add(textField);

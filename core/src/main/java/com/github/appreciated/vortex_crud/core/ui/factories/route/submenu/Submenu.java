@@ -8,9 +8,11 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRendererMultipl
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -72,6 +74,10 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
 
         if (hasActiveSubroute(currentPathIndex, routeResolver)) {
             showRouteDetail(getActiveSubroute(currentPathIndex, routeResolver), routeResolver);
+        } else {
+            Div emptyState = new Div(getTranslation("empty.select-item"));
+            emptyState.addClassName("vortex-empty-state");
+            detailLayout.add(emptyState);
         }
 
         setPrimaryStyle("flex", "1 0 250px");
@@ -111,7 +117,7 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
                 active = routeButton;
             }
 
-            routeButton.getElement().addEventListener("click", event -> getUI().ifPresent(ui -> {
+            AccessibleClick.makeClickable(routeButton, () -> getUI().ifPresent(ui -> {
                 String pathForEntity = pathVariables.buildPathUpToIndex(this.currentPathIndex, key);
                 pathVariables = new VortexCrudPathToRouteResolver(pathForEntity, configService.configuration().routes(), dataStoreUtil);
                 ui.getPage().getHistory().pushState(null, pathForEntity);

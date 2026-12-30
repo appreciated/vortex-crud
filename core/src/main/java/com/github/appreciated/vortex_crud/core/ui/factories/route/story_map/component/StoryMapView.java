@@ -3,17 +3,22 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.story_map.com
 import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StoryMapRoute;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
@@ -289,12 +294,15 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         if (storyMapRoute.badgeField() != null) {
-            String badge = reflectionService.getString(entity, storyMapRoute.badgeField());
-            if (badge != null && !badge.isBlank()) {
-                String label = badge.replace('_', ' ').toLowerCase(Locale.ROOT);
-                Span badgeSpan = new Span(Character.toUpperCase(label.charAt(0)) + label.substring(1));
+            Object rawBadge = reflectionService.getValue(entity, storyMapRoute.badgeField());
+            if (rawBadge != null && !rawBadge.toString().isBlank()) {
+                Field<ModelClass, FieldType, RepositoryType> badgeConfig = storyMapRoute.dataStoreConfig().fields().get(storyMapRoute.badgeField());
+                SelectField<?, ?, ?> selectField = badgeConfig instanceof SelectField<?, ?, ?> sf ? sf : null;
+                Selects selects = context.configService() != null && context.configService().configuration() != null
+                        ? context.configService().configuration().selects()
+                        : null;
+                Span badgeSpan = SelectChip.create(this, rawBadge, selectField, selects);
                 badgeSpan.addClassName("story-status");
-                badgeSpan.getElement().setAttribute("data-status", badge.toLowerCase(Locale.ROOT));
                 card.add(badgeSpan);
             }
         }
@@ -307,7 +315,7 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             dragSource.addDragEndListener(e -> draggedCard = null);
         }
 
-        card.addClickListener(e -> {
+        AccessibleClick.makeClickable(card, () -> {
             String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
             getUI().ifPresent(ui -> ui.navigate(nextRoute));
         });

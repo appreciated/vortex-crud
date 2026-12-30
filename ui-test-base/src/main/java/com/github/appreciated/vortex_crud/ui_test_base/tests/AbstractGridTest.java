@@ -119,6 +119,7 @@ public abstract class AbstractGridTest extends BaseUITest {
         waitForAnyElementContainingText(getExpectedVisibleValue()).click();
         waitForUrlToBe(getPath() + "/" + getDetailId());
         waitForAnyElementContainingText("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getPath());
         List<Locator> visibleElements = page.locator("//*[contains(text(), '" + getFilterValueAbsent() + "')]").all();
         visibleElements.forEach(locator -> locator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)));

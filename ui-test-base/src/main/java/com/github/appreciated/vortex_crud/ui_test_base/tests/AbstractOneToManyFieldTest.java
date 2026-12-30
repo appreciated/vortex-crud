@@ -145,6 +145,7 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         waitForAnyElementContainingText(getExistingParentName()).click();
         waitForUrlToBe(getPath() + "/1");
         waitForAnyElementContainingText("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getPath());
 
         // Wait for the grid to refresh and the entity to disappear

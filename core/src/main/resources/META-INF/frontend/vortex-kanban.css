@@ -1,0 +1,49 @@
+.vortex-kanban {
+    --kanban-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
+    --kanban-outline: var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
+    --kanban-muted: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+}
+
+.vortex-kanban .kanban-board {
+    gap: var(--vaadin-gap-l, var(--lumo-space-l));
+    padding-bottom: var(--vaadin-padding-s, var(--lumo-space-s));
+}
+
+.vortex-kanban .kanban-column {
+    flex: 0 0 300px;
+    width: 300px;
+    background: transparent;
+    padding: 0;
+}
+
+.vortex-kanban .kanban-column-header {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+    width: 100%;
+    padding: var(--vaadin-padding-xs, var(--lumo-space-xs)) 2px var(--vaadin-padding-s, var(--lumo-space-s));
+    margin-bottom: var(--vaadin-gap-s, var(--lumo-space-s));
+    border-bottom: 2px solid var(--kanban-outline);
+    box-sizing: border-box;
+}
+
+.vortex-kanban .kanban-column-header h4 {
+    margin: 0;
+    font-size: var(--aura-font-size-m, var(--lumo-font-size-m, 1rem));
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.vortex-kanban .kanban-grid {
+    --vaadin-grid-cell-padding: 0;
+    --vaadin-background-color: transparent;
+    background: transparent;
+}
+
+.vortex-kanban .kanban-grid::part(cell) {
+    background: transparent;
+}
+
+.vortex-kanban .kanban-card-wrapper {
+    margin: 0 0 var(--vaadin-gap-s, var(--lumo-space-s)) 0;
+}

@@ -104,6 +104,10 @@ public abstract class BaseUITest {
             new Page.GetByRoleOptions().setName(text).setExact(false)).first();
     }
 
+    protected void confirmDelete() {
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='confirm-button']").click();
+    }
+
     protected Locator waitForElementContainingText(String xPath, String text) {
         String pattern = "//%s[contains(., '%s')]".formatted(xPath, text);
         return waitForElement(pattern);

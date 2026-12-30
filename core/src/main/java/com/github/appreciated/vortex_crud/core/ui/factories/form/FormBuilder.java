@@ -29,13 +29,15 @@ public class FormBuilder<ModelClass, FieldType, RepositoryType> {
         if (component instanceof HasSize) {
             ((HasSize) component).setWidthFull();
         }
+        int span = component instanceof org.vaadin.hugerte.HugeRte ? Math.max(2, element.span()) : element.span();
         if (component instanceof HasLabel) {
             ((HasLabel) component).setLabel(component.getTranslation(element.label()));
             form.add(component);
-            form.setColspan(component, element.span());
+            form.setColspan(component, span);
         } else {
             FormLayout.FormItem formItem = form.addFormItem(component, component.getTranslation(element.label()));
-            form.setColspan(formItem, element.span());
+            formItem.addClassName("vortex-form-item");
+            form.setColspan(formItem, Math.max(2, span));
         }
     }
 
@@ -51,6 +53,6 @@ public class FormBuilder<ModelClass, FieldType, RepositoryType> {
                 context
         );
         form.add(collection);
-        form.setColspan(collection, element.span());
+        form.setColspan(collection, Math.max(2, element.span()));
     }
 }

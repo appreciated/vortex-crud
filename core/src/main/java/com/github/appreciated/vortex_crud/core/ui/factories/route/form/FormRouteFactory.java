@@ -56,7 +56,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                                   boolean creationMode,
                                   boolean isDeleteButtonHidden,
                                   FormRouteProvider<ModelClass, FieldType, RepositoryType> routeRenderer) {
-        VerticalLayout layout = new VerticalLayout();
+        FormRouteSupport.GuardedFormLayout layout = new FormRouteSupport.GuardedFormLayout();
         layout.setPadding(false);
         FormLayout form = new FormLayout();
         form.setMaxWidth("1000px");
@@ -115,6 +115,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 : dataStore.guardFormUpdate(entity, context.transactions(), () -> dataStore.updateRecord(entity));
         java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, recordForm, recordForm.fields(), entity, context, tables, binder, form);
         binder.setBean(entity);
+        layout.trackChanges(binder, hasWriteAccess);
 
         if (recordForm instanceof FormRoute) {
             FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) recordForm;
@@ -138,6 +139,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                     Object o = dataStore.insertRecord(entity);
                     binder.setBean(dataStore.getRecordById(o));
                 }
+                layout.markClean();
                 Notification notification = Notification.show(layout.getTranslation("form.notification.successfully-saved"));
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 UI.getCurrent().getPage().getHistory().back();
@@ -150,18 +152,19 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             }
         };
 
-        ComponentEventListener<ClickEvent<Button>> onDelete = event -> {
+        ComponentEventListener<ClickEvent<Button>> onDelete = event -> FormRouteSupport.confirmDelete(layout, () -> {
             try {
                 dataStore.deleteRecord(entity);
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.show(layout);
                 return;
             }
+            layout.markClean();
             Notification.show(layout.getTranslation("form.notification.successfully-deleted"));
             UI.getCurrent().getPage().getHistory().back();
-        };
+        });
 
-        ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
+        ComponentEventListener<ClickEvent<Button>> onBack = event -> layout.confirmLeave(() -> UI.getCurrent().getPage().getHistory().back());
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,
@@ -173,6 +176,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 titleComponent,
                 context.iconSet()
         );
+        headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
         if (!creationMode) {
             headerBar.renderRecordActions(recordForm, entity, context, () -> UI.getCurrent().getPage().reload());
         }

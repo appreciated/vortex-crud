@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.list;
 
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
@@ -32,6 +33,8 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     private final  VortexCrudPathToRouteResolver routeResolver;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final java.util.List<Consumer<java.util.List<Object>>> pageListeners = new ArrayList<>();
+    private final java.util.List<TextField> filterInputs = new ArrayList<>();
+    private IntConsumer filterCountListener = count -> {};
 
     public GenericEntityGrid( VortexCrudPathToRouteResolver routeResolver,
                              ListRoute<?, ?, ?> routeRenderer,
@@ -88,8 +91,10 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                     activeFilters.clear();
                     activeFilters.addAll(filters);
                     values.forEach((key, value) -> activeFilters.add(new ContainsRouteFilter<>(key, value)));
+                    filterCountListener.accept(values.size());
                     dataProvider.refreshAll();
                 });
+                filterInputs.add(input);
                 inputs.put(getColumns().getLast(), input);
             }
         }
@@ -99,6 +104,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
             inputs.forEach((column, input) -> row.getCell(column).setComponent(input));
         }
 
+        setEmptyStateText(getTranslation("empty.no-items"));
         setDataProvider(dataProvider);
         setSizeFull();
         // In a layout without a fixed height, the list would otherwise grow and render every record
@@ -109,6 +115,14 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     /** Columns use it to load what they show for all records of a page at once. */
     public void addPageListener(Consumer<java.util.List<Object>> listener) {
         pageListeners.add(listener);
+    }
+
+    public void onActiveFilterCountChanged(IntConsumer listener) {
+        this.filterCountListener = listener != null ? listener : count -> {};
+    }
+
+    public void clearColumnFilters() {
+        filterInputs.forEach(TextField::clear);
     }
 
     /**

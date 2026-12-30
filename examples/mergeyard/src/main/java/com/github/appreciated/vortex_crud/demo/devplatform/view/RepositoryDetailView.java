@@ -1,36 +1,40 @@
 package com.github.appreciated.vortex_crud.demo.devplatform.view;
 
+import java.io.File;
+import java.util.List;
 import java.util.Locale;
-import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
-import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryStarRecord;
-import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import java.util.Objects;
+
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.IssueRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
+import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryStarRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.*;
-import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import org.jooq.DSLContext;
-import org.jooq.TableRecord;
-
-import java.io.File;
-import java.util.List;
-import java.util.Objects;
 
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
-public class RepositoryDetailView extends VerticalLayout {
+@CssImport("./vortex-route-header.css")
+@CssImport("./mergeyard-repo.css")
+public class RepositoryDetailView extends Div {
     /** The complete lists are in the routes of the repository. */
     private static final int RECENT = 50;
-
 
     private final RepositoryRecord repository;
     private final DSLContext dsl;
@@ -42,6 +46,9 @@ public class RepositoryDetailView extends VerticalLayout {
     private final String cloneAddress;
     private Span starCount;
     private Button starButton;
+    private Tabs tabs;
+    private Tab codeTab;
+    private Div tabContent;
 
     public RepositoryDetailView(RepositoryRecord repository, DSLContext dsl, GitService gitService, Integer userId,
                                 JooqDataStore<RepositoryRecord> repositories, JooqDataStore<RepositoryStarRecord> stars, String cloneAddress) {
@@ -53,78 +60,70 @@ public class RepositoryDetailView extends VerticalLayout {
         this.dsl = dsl;
         this.gitService = gitService;
 
-        setSizeFull();
-        setPadding(false);
-        setSpacing(false);
-        getStyle()
-                .set("background-color", "var(--lumo-contrast-5pct)");
-
+        addClassName("repo-detail");
         buildView();
     }
 
     private void buildView() {
-        // Header section
-        VerticalLayout header = createHeader();
-        add(header);
+        add(createHeader());
 
-        // Main content area with sidebar
-        HorizontalLayout mainContent = new HorizontalLayout();
-        mainContent.setSizeFull();
-        mainContent.setPadding(true);
-        mainContent.setSpacing(true);
-        mainContent.getStyle().set("gap", "var(--lumo-space-l)");
+        Tab overviewTab = new Tab(getTranslation("repository.overview"));
+        codeTab = new Tab(getTranslation("repository.code"));
+        Tab issuesTab = new Tab(getTranslation("route.issues.title"));
+        Tab prsTab = new Tab(getTranslation("route.pull-requests.title"));
+        Tab wikiTab = new Tab(getTranslation("route.wiki.title"));
 
-        // Main content (left side)
-        VerticalLayout contentArea = createContentArea();
-        contentArea.setWidth("70%");
+        tabs = new Tabs(overviewTab, codeTab, issuesTab, prsTab, wikiTab);
+        tabs.addClassName("repo-tabs");
 
-        // Sidebar (right side)
-        VerticalLayout sidebar = createSidebar();
-        sidebar.setWidth("30%");
+        tabContent = new Div();
+        tabContent.addClassName("repo-main");
+        showOverview(tabContent);
 
-        mainContent.add(contentArea, sidebar);
-        add(mainContent);
+        tabs.addSelectedChangeListener(event -> {
+            tabContent.removeAll();
+            Tab selectedTab = event.getSelectedTab();
+            if (selectedTab.equals(overviewTab)) {
+                showOverview(tabContent);
+            } else if (selectedTab.equals(codeTab)) {
+                showCode(tabContent, "");
+            } else if (selectedTab.equals(issuesTab)) {
+                showIssues(tabContent);
+            } else if (selectedTab.equals(prsTab)) {
+                showPullRequests(tabContent);
+            } else if (selectedTab.equals(wikiTab)) {
+                showWiki(tabContent);
+            }
+        });
+
+        Div layout = new Div(tabContent, createSidebar());
+        layout.addClassName("repo-layout");
+
+        add(tabs, layout);
     }
 
-    private VerticalLayout createHeader() {
-        VerticalLayout header = new VerticalLayout();
-        header.setPadding(true);
-        header.setSpacing(true);
-        header.setWidthFull();
-        header.getStyle()
-                .set("background-color", "var(--lumo-base-color)")
-                .set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
+    private Div createHeader() {
+        Div header = new Div();
+        header.addClassName("repo-header");
 
-        // Repository name and description
+        Component repoIcon = LucideIcon.FOLDER_GIT_2.create();
+        repoIcon.addClassName("vortex-route-header-icon");
+        repoIcon.getElement().setAttribute("aria-hidden", "true");
+
         H1 repoName = new H1(repository.getName());
-        repoName.getStyle()
-                .set("margin", "0")
-                .set("font-size", "var(--lumo-font-size-xxl, 1.8rem)")
-                .set("font-weight", "600");
+        repoName.addClassName("vortex-route-title");
 
-        if (repository.getDescription() != null && !repository.getDescription().isEmpty()) {
-            Paragraph description = new Paragraph(repository.getDescription());
-            description.getStyle()
-                    .set("margin-top", "var(--lumo-space-xs)")
-                    .set("color", "var(--lumo-secondary-text-color)");
-            header.add(repoName, description);
-        } else {
-            header.add(repoName);
+        Div titleGroup = new Div(repoIcon, repoName);
+        titleGroup.addClassName("repo-title-group");
+
+        if (repository.getVisibility() != null) {
+            Span visibilityBadge = new Span(option("repository-visibility", repository.getVisibility()));
+            visibilityBadge.addClassName("repo-visibility-badge");
+            titleGroup.add(visibilityBadge);
         }
 
-        // Stats and action buttons
-        HorizontalLayout statsAndActions = new HorizontalLayout();
-        statsAndActions.setWidthFull();
-        statsAndActions.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        statsAndActions.setAlignItems(FlexComponent.Alignment.CENTER);
-        statsAndActions.getStyle().set("margin-top", "var(--lumo-space-m)");
-
-        // Stats
-        HorizontalLayout stats = createStatsLayout();
-
-        // Action buttons
-        HorizontalLayout actions = new HorizontalLayout();
-        actions.setSpacing(true);
+        Div actions = new Div();
+        actions.addClassName("repo-actions");
 
         starButton = new Button(getTranslation("repository.star"), LucideIcon.STAR.create());
         starButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
@@ -133,12 +132,10 @@ public class RepositoryDetailView extends VerticalLayout {
 
         Button editButton = new Button(getTranslation("button.edit"), LucideIcon.PENCIL.create());
         editButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
-        editButton.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/edit"));
+        editButton.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/settings/general"));
 
         actions.add(starButton, editButton);
-        statsAndActions.add(stats, actions);
-        header.add(statsAndActions);
-
+        header.add(titleGroup, actions);
         return header;
     }
 
@@ -179,90 +176,129 @@ public class RepositoryDetailView extends VerticalLayout {
         int count = Objects.requireNonNullElse(stored.getStarCount(), 0) + (existingStar != null ? -1 : 1);
         stored.setStarCount(Math.max(0, count));
         repositories.updateRecordById(stored);
-        starCount.setText(String.valueOf(stored.getStarCount()));
+        if (starCount != null) {
+            starCount.setText(String.valueOf(stored.getStarCount()));
+        }
         updateStarButtonState();
     }
 
-    private HorizontalLayout createStatsLayout() {
-        HorizontalLayout stats = new HorizontalLayout();
-        stats.setSpacing(true);
-        stats.setAlignItems(FlexComponent.Alignment.CENTER);
+    private void showOverview(Div container) {
+        List<GitService.FileEntry> rootFiles = gitService.listFiles(repository.getId(), "");
+        if (!rootFiles.isEmpty()) {
+            container.add(createFilePreviewCard(rootFiles));
+        }
 
-        // Stars
-        Span starIcon = new Span(LucideIcon.STAR.create());
-        starIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        starCount = new Span(String.valueOf(repository.getStarCount() != null ? repository.getStarCount() : 0));
-        starCount.getStyle().set("font-weight", "600");
-        Span starLabel = new Span(getTranslation("repository.stars"));
-        starLabel.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        Div readmeCard = new Div();
+        readmeCard.addClassNames("repo-card", "repo-readme-card");
 
-        HorizontalLayout starStat = new HorizontalLayout(starIcon, starCount, starLabel);
-        starStat.setSpacing(true);
-        starStat.setAlignItems(FlexComponent.Alignment.CENTER);
-        starStat.getStyle().set("gap", "var(--lumo-space-xs, 6px)");
+        var readmeIcon = LucideIcon.FILE_TEXT.create();
+        readmeIcon.setSize("16px");
+        readmeIcon.getElement().setAttribute("aria-hidden", "true");
+        Div readmeHeader = new Div(readmeIcon, new Span("README.md"));
+        readmeHeader.addClassName("repo-card-header");
+        readmeCard.add(readmeHeader);
 
-        // Forks
-        Span forkIcon = new Span(LucideIcon.GIT_FORK.create());
-        forkIcon.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        Span forkCount = new Span(String.valueOf(repository.getForkCount() != null ? repository.getForkCount() : 0));
-        forkCount.getStyle().set("font-weight", "600");
-        Span forkLabel = new Span(getTranslation("repository.forks"));
-        forkLabel.getStyle().set("color", "var(--lumo-secondary-text-color)");
-
-        HorizontalLayout forkStat = new HorizontalLayout(forkIcon, forkCount, forkLabel);
-        forkStat.setSpacing(true);
-        forkStat.setAlignItems(FlexComponent.Alignment.CENTER);
-        forkStat.getStyle().set("gap", "var(--lumo-space-xs, 6px)");
-
-        stats.add(starStat, forkStat);
-        return stats;
+        Div readmeBody = new Div();
+        readmeBody.addClassName("repo-readme-body");
+        if (repository.getReadmeContent() != null && !repository.getReadmeContent().isBlank()) {
+            renderSimpleMarkdown(readmeBody, repository.getReadmeContent().replace("\\n", "\n"));
+        } else {
+            Paragraph noReadme = new Paragraph(getTranslation("repository.no-readme"));
+            noReadme.addClassName("repo-description");
+            readmeBody.add(noReadme);
+        }
+        readmeCard.add(readmeBody);
+        container.add(readmeCard);
     }
 
-    private VerticalLayout createContentArea() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.getStyle()
-                .set("background-color", "var(--lumo-base-color)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)");
+    private Div createFilePreviewCard(List<GitService.FileEntry> files) {
+        Div card = new Div();
+        card.addClassName("repo-card");
 
-        Tab overviewTab = new Tab(getTranslation("repository.overview"));
-        Tab codeTab = new Tab(getTranslation("repository.code"));
-        Tab issuesTab = new Tab(getTranslation("route.issues.title"));
-        Tab prsTab = new Tab(getTranslation("route.pull-requests.title"));
-        Tab wikiTab = new Tab(getTranslation("route.wiki.title"));
+        var branchIcon = LucideIcon.GIT_BRANCH.create();
+        branchIcon.setSize("16px");
+        branchIcon.getElement().setAttribute("aria-hidden", "true");
+        String branch = repository.getDefaultBranch() != null && !repository.getDefaultBranch().isBlank()
+                ? repository.getDefaultBranch()
+                : "main";
+        Div header = new Div(branchIcon, new Span(branch));
+        header.addClassName("repo-card-header");
+        card.add(header);
 
-        Tabs tabs = new Tabs(overviewTab, codeTab, issuesTab, prsTab, wikiTab);
+        Div list = new Div();
+        list.addClassName("repo-file-list");
+        for (GitService.FileEntry entry : files) {
+            var icon = (entry.isDirectory() ? LucideIcon.FOLDER : LucideIcon.FILE_CODE).create();
+            icon.setSize("16px");
+            icon.getElement().setAttribute("aria-hidden", "true");
+            icon.getStyle().set("color", entry.isDirectory()
+                    ? "var(--aura-accent-text-color, var(--lumo-primary-text-color))"
+                    : "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
+            Div row = new Div(icon, new Span(entry.name()));
+            row.addClassName("repo-file-row");
+            AccessibleClick.makeClickable(row, () -> {
+                tabs.setSelectedTab(codeTab);
+                tabContent.removeAll();
+                if (entry.isDirectory()) {
+                    showCode(tabContent, entry.path());
+                } else {
+                    showFileContent(tabContent, entry.path());
+                }
+            });
+            list.add(row);
+        }
+        card.add(list);
+        return card;
+    }
 
-        VerticalLayout tabContent = new VerticalLayout();
-        tabContent.setPadding(false);
-        tabContent.setSpacing(true);
-
-        // Initial content
-        showOverview(tabContent);
-
-        tabs.addSelectedChangeListener(event -> {
-            tabContent.removeAll();
-            Tab selectedTab = event.getSelectedTab();
-            if (selectedTab.equals(overviewTab)) {
-                showOverview(tabContent);
-            } else if (selectedTab.equals(codeTab)) {
-                showCode(tabContent, "");
-            } else if (selectedTab.equals(issuesTab)) {
-                showIssues(tabContent);
-            } else if (selectedTab.equals(prsTab)) {
-                showPullRequests(tabContent);
-            } else if (selectedTab.equals(wikiTab)) {
-                showWiki(tabContent);
+    private void renderSimpleMarkdown(Div target, String markdown) {
+        UnorderedList currentList = null;
+        StringBuilder paragraph = new StringBuilder();
+        for (String rawLine : markdown.split("\\R")) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) {
+                flushParagraph(target, paragraph);
+                currentList = null;
+                continue;
             }
-        });
-
-        content.add(tabs, tabContent);
-        return content;
+            if (line.startsWith("### ")) {
+                flushParagraph(target, paragraph);
+                currentList = null;
+                target.add(new H4(line.substring(4).trim()));
+            } else if (line.startsWith("## ")) {
+                flushParagraph(target, paragraph);
+                currentList = null;
+                target.add(new H3(line.substring(3).trim()));
+            } else if (line.startsWith("# ")) {
+                flushParagraph(target, paragraph);
+                currentList = null;
+                target.add(new H2(line.substring(2).trim()));
+            } else if (line.startsWith("- ") || line.startsWith("* ")) {
+                flushParagraph(target, paragraph);
+                if (currentList == null) {
+                    currentList = new UnorderedList();
+                    target.add(currentList);
+                }
+                currentList.add(new ListItem(line.substring(2).trim()));
+            } else {
+                currentList = null;
+                if (!paragraph.isEmpty()) {
+                    paragraph.append(' ');
+                }
+                paragraph.append(line);
+            }
+        }
+        flushParagraph(target, paragraph);
     }
 
-    private void showCode(VerticalLayout container, String path) {
+    private void flushParagraph(Div target, StringBuilder paragraph) {
+        if (!paragraph.isEmpty()) {
+            target.add(new Paragraph(paragraph.toString()));
+            paragraph.setLength(0);
+        }
+    }
+
+    private void showCode(Div container, String path) {
         if (path != null && !path.isEmpty()) {
             Button backButton = new Button("..", e -> {
                 String parentPath = new File(path).getParent();
@@ -274,19 +310,26 @@ public class RepositoryDetailView extends VerticalLayout {
         }
 
         if (cloneAddress != null) {
-            container.add(new Pre("git clone " + cloneAddress + repository.getSlug()));
+            Pre cloneBlock = new Pre("git clone " + cloneAddress + repository.getSlug());
+            cloneBlock.addClassName("repo-code-block");
+            container.add(cloneBlock);
         }
         List<GitService.FileEntry> files = gitService.listFiles(repository.getId(), path);
         if (files.isEmpty()) {
-            container.add(new Paragraph(getTranslation("repository.no-files")));
+            Paragraph empty = new Paragraph(getTranslation("repository.no-files"));
+            empty.addClassName("repo-description");
+            container.add(empty);
             return;
         }
 
         Grid<GitService.FileEntry> grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addComponentColumn(entry -> {
             var icon = (entry.isDirectory() ? LucideIcon.FOLDER : LucideIcon.FILE_CODE).create();
             icon.setSize("16px");
-            icon.getStyle().set("color", entry.isDirectory() ? "var(--lumo-primary-text-color)" : "var(--lumo-secondary-text-color)");
+            icon.getStyle().set("color", entry.isDirectory()
+                    ? "var(--aura-accent-text-color, var(--lumo-primary-text-color))"
+                    : "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
             Span name = new Span(entry.name());
             HorizontalLayout row = new HorizontalLayout(icon, name);
             row.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -305,10 +348,12 @@ public class RepositoryDetailView extends VerticalLayout {
         });
 
         grid.setItems(files);
-        container.add(grid);
+        Div card = new Div(grid);
+        card.addClassName("repo-card");
+        container.add(card);
     }
 
-    private void showFileContent(VerticalLayout container, String path) {
+    private void showFileContent(Div container, String path) {
         container.removeAll();
         Button backButton = new Button(getTranslation("repository.back-to-files"), e -> {
             container.removeAll();
@@ -322,79 +367,55 @@ public class RepositoryDetailView extends VerticalLayout {
 
         Pre codeBlock = new Pre();
         codeBlock.setText(content);
-        codeBlock.getStyle().set("background-color", "var(--lumo-contrast-5pct)");
-        codeBlock.getStyle().set("padding", "var(--lumo-space-m)");
-        codeBlock.getStyle().set("border-radius", "var(--lumo-border-radius-m)");
-        codeBlock.getStyle().set("overflow", "auto");
-        codeBlock.setWidthFull();
-
+        codeBlock.addClassName("repo-code-block");
         container.add(codeBlock);
     }
 
-    private void showOverview(VerticalLayout container) {
-        // README section
-        if (repository.getReadmeContent() != null && !repository.getReadmeContent().isEmpty()) {
-            H2 readmeHeader = new H2("README.md");
-            readmeHeader.getStyle()
-                    .set("margin-top", "var(--lumo-space-m)")
-                    .set("padding-bottom", "var(--lumo-space-m)")
-                    .set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
-
-            Div readmeContent = new Div();
-            readmeContent.getStyle()
-                    .set("padding", "var(--lumo-space-m)")
-                    .set("white-space", "pre-wrap")
-                    .set("font-family", "var(--lumo-font-family)")
-                    .set("line-height", "1.6");
-            readmeContent.setText(repository.getReadmeContent().replace("\\n", "\n"));
-
-            container.add(readmeHeader, readmeContent);
-        } else {
-            Paragraph noReadme = new Paragraph(getTranslation("repository.no-readme"));
-            noReadme.getStyle().set("color", "var(--lumo-secondary-text-color)");
-            noReadme.getStyle().set("padding", "var(--lumo-space-m)");
-            container.add(noReadme);
-        }
-    }
-
-    private void showIssues(VerticalLayout container) {
+    private void showIssues(Div container) {
         List<IssueRecord> issues = dsl.selectFrom(ISSUE)
                 .where(ISSUE.REPOSITORY_ID.eq(repository.getId()))
                 .orderBy(ISSUE.ID.desc()).limit(RECENT)
                 .fetch();
 
         if (issues.isEmpty()) {
-             container.add(new Paragraph(getTranslation("repository.no-issues")));
-             return;
+            Paragraph empty = new Paragraph(getTranslation("repository.no-issues"));
+            empty.addClassName("repo-description");
+            container.add(empty);
+            return;
         }
 
         Grid<IssueRecord> grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addColumn(IssueRecord::getTitle).setHeader(getTranslation("route.issues.labels.title"));
         grid.addColumn(issue -> option("issue-state", issue.getState())).setHeader(getTranslation("route.issues.labels.state"));
         grid.addColumn(issue -> option("priority", issue.getPriority())).setHeader(getTranslation("route.issues.labels.priority"));
         grid.setItems(issues);
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues/" + e.getItem().getId()));
 
-        // Add link to full issues view
         Button viewAllIssues = new Button(getTranslation("repository.all-issues"), LucideIcon.ARROW_RIGHT.create());
         viewAllIssues.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllIssues.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/issues"));
 
-        container.add(grid, viewAllIssues);
+        Div card = new Div(grid);
+        card.addClassName("repo-card");
+        container.add(card, viewAllIssues);
     }
 
-    private void showPullRequests(VerticalLayout container) {
+    private void showPullRequests(Div container) {
         List<PullRequestRecord> prs = dsl.selectFrom(PULL_REQUEST)
                 .where(PULL_REQUEST.REPOSITORY_ID.eq(repository.getId()))
                 .orderBy(PULL_REQUEST.ID.desc()).limit(RECENT)
                 .fetch();
 
         if (prs.isEmpty()) {
-             container.add(new Paragraph(getTranslation("repository.no-pull-requests")));
-             return;
+            Paragraph empty = new Paragraph(getTranslation("repository.no-pull-requests"));
+            empty.addClassName("repo-description");
+            container.add(empty);
+            return;
         }
 
         Grid<PullRequestRecord> grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addColumn(PullRequestRecord::getTitle).setHeader(getTranslation("route.issues.labels.title"));
         grid.addColumn(request -> option("pull-request-state", request.getState())).setHeader(getTranslation("route.issues.labels.state"));
         grid.addColumn(PullRequestRecord::getSourceBranch).setHeader(getTranslation("route.pull-requests.labels.source_branch"));
@@ -402,148 +423,135 @@ public class RepositoryDetailView extends VerticalLayout {
         grid.setItems(prs);
         grid.addItemClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests/" + e.getItem().getId()));
 
-        // Add link to full pull requests view
         Button viewAllPRs = new Button(getTranslation("repository.all-pull-requests"), LucideIcon.ARROW_RIGHT.create());
         viewAllPRs.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllPRs.addClickListener(e -> UI.getCurrent().navigate("repositories/" + repository.getId() + "/pull-requests"));
 
-        container.add(grid, viewAllPRs);
+        Div card = new Div(grid);
+        card.addClassName("repo-card");
+        container.add(card, viewAllPRs);
     }
 
-    private void showWiki(VerticalLayout container) {
-         var wikiPages = dsl.selectFrom(WIKI_PAGE)
+    private void showWiki(Div container) {
+        var wikiPages = dsl.selectFrom(WIKI_PAGE)
                 .where(WIKI_PAGE.REPOSITORY_ID.eq(repository.getId()))
                 .orderBy(WIKI_PAGE.ID).limit(RECENT)
                 .fetch();
 
         if (wikiPages.isEmpty()) {
-             container.add(new Paragraph(getTranslation("repository.no-wiki-pages")));
-             return;
+            Paragraph empty = new Paragraph(getTranslation("repository.no-wiki-pages"));
+            empty.addClassName("repo-description");
+            container.add(empty);
+            return;
         }
 
-        // Simple list for now
         wikiPages.forEach(page -> {
-            VerticalLayout pageLayout = new VerticalLayout();
-            pageLayout.add(new H2(page.getTitle()));
-            Div content = new Div();
-            content.setText(Objects.requireNonNullElse(page.getContent(), "").replace("\\n", "\n"));
-            content.getStyle().set("white-space", "pre-wrap");
-            pageLayout.add(content);
-            container.add(pageLayout);
+            Div card = new Div();
+            card.addClassName("repo-card");
+            Div header = new Div(new Span(page.getTitle()));
+            header.addClassName("repo-card-header");
+            Div body = new Div();
+            body.addClassName("repo-readme-body");
+            renderSimpleMarkdown(body, Objects.requireNonNullElse(page.getContent(), "").replace("\\n", "\n"));
+            card.add(header, body);
+            container.add(card);
         });
     }
 
-    private VerticalLayout createSidebar() {
-        VerticalLayout sidebar = new VerticalLayout();
-        sidebar.setPadding(false);
-        sidebar.setSpacing(true);
+    private Div createSidebar() {
+        Div rail = new Div();
+        rail.addClassName("repo-rail");
 
-        // About section
-        VerticalLayout aboutSection = new VerticalLayout();
-        aboutSection.setPadding(true);
-        aboutSection.setSpacing(true);
-        aboutSection.getStyle()
-                .set("background-color", "var(--lumo-base-color)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)");
+        Div aboutCard = new Div();
+        aboutCard.addClassName("repo-card");
 
-        H2 aboutHeader = new H2(getTranslation("repository.about"));
-        aboutHeader.getStyle().set("margin-top", "0").set("font-size", "var(--lumo-font-size-m)");
-        aboutSection.add(aboutHeader);
+        Div aboutHeader = new Div(new Span(getTranslation("repository.about")));
+        aboutHeader.addClassName("repo-card-header");
+        aboutCard.add(aboutHeader);
 
-        // Visibility
+        Div aboutBody = new Div();
+        aboutBody.addClassName("repo-card-body");
+
+        if (repository.getDescription() != null && !repository.getDescription().isBlank()) {
+            Paragraph description = new Paragraph(repository.getDescription());
+            description.addClassName("repo-description");
+            aboutBody.add(description);
+        }
+
+        Div metaList = new Div();
+        metaList.addClassName("repo-meta-list");
+
         if (repository.getVisibility() != null) {
-            HorizontalLayout visibilityRow = createInfoRow(LucideIcon.EYE,
-                getTranslation("route.repositories.labels.visibility"),
-                option("repository-visibility", repository.getVisibility()));
-            aboutSection.add(visibilityRow);
+            metaList.add(createInfoRow(LucideIcon.EYE,
+                    getTranslation("route.repositories.labels.visibility"),
+                    new Span(option("repository-visibility", repository.getVisibility()))));
         }
 
-        // Default branch
-        if (repository.getDefaultBranch() != null && !repository.getDefaultBranch().isEmpty()) {
-            HorizontalLayout branchRow = createInfoRow(LucideIcon.GIT_BRANCH,
-                getTranslation("route.repositories.labels.default_branch"),
-                repository.getDefaultBranch());
-            aboutSection.add(branchRow);
+        if (repository.getDefaultBranch() != null && !repository.getDefaultBranch().isBlank()) {
+            Span branchValue = new Span(repository.getDefaultBranch());
+            branchValue.addClassName("repo-branch-pill");
+            metaList.add(createInfoRow(LucideIcon.GIT_BRANCH,
+                    getTranslation("route.repositories.labels.default_branch"),
+                    branchValue));
         }
 
-        // Language
-        if (repository.getLanguage() != null && !repository.getLanguage().isEmpty()) {
-            HorizontalLayout languageRow = createInfoRow(LucideIcon.CODE,
-                getTranslation("route.repositories.labels.language"),
-                repository.getLanguage());
-            aboutSection.add(languageRow);
+        if (repository.getLanguage() != null && !repository.getLanguage().isBlank()) {
+            metaList.add(createInfoRow(LucideIcon.CODE,
+                    getTranslation("route.repositories.labels.language"),
+                    new Span(repository.getLanguage())));
         }
 
-        String base = "repositories/" + repository.getId() + "/";
-        sidebar.add(new H3(getTranslation("route.settings.repository")),
-                new Anchor(base + "milestones", getTranslation("route.milestones.title")),
-                new Anchor(base + "releases", getTranslation("route.releases.title")),
-                new Anchor(base + "pipelines", getTranslation("route.pipelines.title")),
-                new Anchor(base + "secrets", getTranslation("route.pipeline-secrets.title")),
-                aboutSection);
+        starCount = new Span(String.valueOf(Objects.requireNonNullElse(repository.getStarCount(), 0)));
+        metaList.add(createInfoRow(LucideIcon.STAR, getTranslation("repository.stars"), starCount));
 
-        // Topics section
-        if (repository.getTopics() != null && !repository.getTopics().isEmpty()) {
-            VerticalLayout topicsSection = new VerticalLayout();
-            topicsSection.setPadding(true);
-            topicsSection.setSpacing(true);
-            topicsSection.getStyle()
-                    .set("background-color", "var(--lumo-base-color)")
-                    .set("border-radius", "var(--lumo-border-radius-m)")
-                    .set("border", "1px solid var(--lumo-contrast-10pct)");
+        Span forkCount = new Span(String.valueOf(Objects.requireNonNullElse(repository.getForkCount(), 0)));
+        metaList.add(createInfoRow(LucideIcon.GIT_FORK, getTranslation("repository.forks"), forkCount));
 
-            H2 topicsHeader = new H2(getTranslation("route.repositories.labels.topics"));
-            topicsHeader.getStyle().set("margin-top", "0").set("font-size", "var(--lumo-font-size-m)");
+        int issueTotal = dsl.fetchCount(ISSUE, ISSUE.REPOSITORY_ID.eq(repository.getId()));
+        metaList.add(createInfoRow(LucideIcon.CIRCLE_DOT, getTranslation("route.issues.title"), new Span(String.valueOf(issueTotal))));
 
-            HorizontalLayout topicTags = new HorizontalLayout();
-            topicTags.setSpacing(true);
-            topicTags.getStyle().set("flex-wrap", "wrap");
+        int prTotal = dsl.fetchCount(PULL_REQUEST, PULL_REQUEST.REPOSITORY_ID.eq(repository.getId()));
+        metaList.add(createInfoRow(LucideIcon.GIT_PULL_REQUEST, getTranslation("route.pull-requests.title"), new Span(String.valueOf(prTotal))));
 
-            String[] topics = repository.getTopics().split(",");
-            for (String topic : topics) {
-                Span topicTag = new Span(topic.trim());
-                topicTag.getStyle()
-                        .set("background-color", "var(--lumo-primary-color-10pct)")
-                        .set("color", "var(--lumo-primary-text-color)")
-                        .set("padding", "var(--lumo-space-xs) var(--lumo-space-s)")
-                        .set("border-radius", "var(--lumo-border-radius-m)")
-                        .set("font-size", "var(--lumo-font-size-s)");
-                topicTags.add(topicTag);
+        aboutBody.add(metaList);
+
+        if (repository.getTopics() != null && !repository.getTopics().isBlank()) {
+            Div topicTags = new Div();
+            topicTags.addClassName("repo-topics");
+            for (String topic : repository.getTopics().split(",")) {
+                String trimmed = topic.trim();
+                if (!trimmed.isEmpty()) {
+                    Span topicTag = new Span(trimmed);
+                    topicTag.addClassName("repo-topic-tag");
+                    topicTags.add(topicTag);
+                }
             }
-
-            topicsSection.add(topicsHeader, topicTags);
-            sidebar.add(topicsSection);
+            if (topicTags.getComponentCount() > 0) {
+                aboutBody.add(topicTags);
+            }
         }
 
-        return sidebar;
+        aboutCard.add(aboutBody);
+        rail.add(aboutCard);
+        return rail;
     }
 
     private String option(String select, Enum<?> value) {
         return value == null ? "" : getTranslation("selects." + select + "." + value.name().toLowerCase(Locale.ROOT));
     }
 
-    private HorizontalLayout createInfoRow(LucideIcon icon, String label, String value) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setSpacing(true);
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setWidthFull();
-
+    private Div createInfoRow(LucideIcon icon, String label, Span valueSpan) {
         var iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        iconComponent.getElement().setAttribute("aria-hidden", "true");
 
-        Span labelSpan = new Span(label + ":");
-        labelSpan.getStyle()
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("font-size", "var(--lumo-font-size-s)");
+        Span labelSpan = new Span(label);
+        labelSpan.addClassName("repo-meta-label");
 
-        Span valueSpan = new Span(value);
-        valueSpan.getStyle()
-                .set("font-weight", "500")
-                .set("font-size", "var(--lumo-font-size-s)");
+        valueSpan.addClassName("repo-meta-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
+        Div row = new Div(iconComponent, labelSpan, valueSpan);
+        row.addClassName("repo-meta-row");
         return row;
     }
 }

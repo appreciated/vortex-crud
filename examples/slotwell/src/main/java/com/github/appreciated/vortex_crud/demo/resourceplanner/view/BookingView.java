@@ -21,12 +21,17 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
+import io.github.dr0idbot.vlucide.LucideIcon;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 
+import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.*;
+import java.util.Currency;
 import java.util.List;
+import java.util.Locale;
 
 @Route("booking")
 @AnonymousAllowed
@@ -40,6 +45,15 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
     private final EmailField email = new EmailField(getTranslation("booking.email"));
     private final Checkbox consent = new Checkbox();
     private final Button submit = new Button(getTranslation("booking.confirm"), e -> book());
+
+    private final H1 serviceTitle = new H1();
+    private final Paragraph serviceDescription = new Paragraph();
+    private final Span priceDisplay = new Span();
+    private final Span durationValue = new Span();
+    private final Span specialistValue = new Span();
+    private final Div selectedSlotRow;
+    private final Span selectedSlotValue = new Span();
+
     private Slot selected;
     private boolean booked;
 
@@ -48,27 +62,118 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         this.bookings = bookings;
         var settings = (SettingsRecord) config.configuration().routes().get("settings").dataStoreInstance().getRecordById(1);
         consent.setLabel(settings == null ? getTranslation("booking.terms") : settings.getUserAgreementText());
-        setMaxWidth("760px");
+
+        setMaxWidth("960px");
+        setPadding(false);
+        setSpacing(false);
         addClassName("slotwell-booking");
-        getStyle().set("margin", "4vh auto").set("padding", "clamp(18px, 4vw, 48px)")
-                .set("border-radius", "24px");
+        getStyle().set("margin", "4vh auto");
+
         service.setItemLabelGenerator(type -> label(this, type));
         service.setItems(query -> bookings.activeTypes(query.getFilter().orElse(""), query.getOffset(), query.getLimit()).stream());
         service.setRequired(true);
+        service.setWidthFull();
+
         person.setItemLabelGenerator(PersonRecord::getName);
         person.setRequired(true);
+        person.setWidthFull();
+
         name.setRequired(true);
         email.setRequired(true);
         name.setMaxLength(100);
         email.setMaxLength(100);
-        service.addValueChangeListener(e -> updatePeople());
-        person.addValueChangeListener(e -> times.refresh());
+        name.setWidthFull();
+        email.setWidthFull();
+
+        service.addValueChangeListener(e -> {
+            updateServiceSummary();
+            updatePeople();
+        });
+        person.addValueChangeListener(e -> {
+            specialistValue.setText(person.isEmpty() ? "" : person.getValue().getName());
+            times.refresh();
+        });
+
         feedback.getElement().setAttribute("role", "status");
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         submit.setDisableOnClick(true);
         submit.setEnabled(false);
-        add(brand(), new H1(getPageTitle()), pair(service, person), times, pair(name, email),
-                consent, feedback, submit);
+
+        serviceDescription.addClassName("booking-summary-desc");
+        priceDisplay.addClassName("booking-price");
+
+        Div facts = new Div();
+        facts.addClassName("booking-facts");
+        facts.add(
+                factRow(LucideIcon.CLOCK, durationValue),
+                factRow(LucideIcon.USER, specialistValue),
+                factRow(LucideIcon.GLOBE, new Span(ZoneId.systemDefault().getId()))
+        );
+        selectedSlotRow = factRow(LucideIcon.CALENDAR, selectedSlotValue);
+        selectedSlotRow.setVisible(false);
+        facts.add(selectedSlotRow);
+
+        Div summaryPanel = new Div(brand(), service, serviceTitle, serviceDescription, priceDisplay, facts);
+        summaryPanel.addClassName("booking-summary");
+
+        Hr divider = new Hr();
+        divider.addClassName("booking-divider");
+
+        Div formPanel = new Div(
+                new H2(getPageTitle()),
+                person,
+                times,
+                divider,
+                pair(name, email),
+                consent,
+                feedback,
+                submit
+        );
+        formPanel.addClassName("booking-form");
+
+        Div grid = new Div(summaryPanel, formPanel);
+        grid.addClassName("slotwell-booking-grid");
+        add(grid);
+    }
+
+    private static Div factRow(LucideIcon icon, Span value) {
+        var svg = icon.create();
+        svg.setSize("16px");
+        svg.getElement().setAttribute("aria-hidden", "true");
+        Div row = new Div(svg, value);
+        row.addClassName("booking-fact");
+        return row;
+    }
+
+    private void updateServiceSummary() {
+        AppointmentTypeRecord type = service.getValue();
+        if (type == null) {
+            serviceTitle.setText(getPageTitle());
+            serviceDescription.setVisible(false);
+            priceDisplay.setVisible(false);
+            durationValue.setText("");
+            return;
+        }
+        serviceTitle.setText(type.getName());
+        boolean hasDesc = type.getDescription() != null && !type.getDescription().isBlank();
+        serviceDescription.setText(hasDesc ? type.getDescription() : "");
+        serviceDescription.setVisible(hasDesc);
+
+        durationValue.setText(getTranslation("booking.minutes", type.getDurationMinutes()));
+
+        String formattedPrice = formatPrice(type.getPrice());
+        priceDisplay.setText(formattedPrice);
+        priceDisplay.setVisible(!formattedPrice.isEmpty());
+    }
+
+    private String formatPrice(BigDecimal price) {
+        if (price == null || price.signum() <= 0) {
+            return "";
+        }
+        Locale locale = getLocale() != null ? getLocale() : Locale.GERMANY;
+        NumberFormat format = NumberFormat.getCurrencyInstance(locale);
+        format.setCurrency(Currency.getInstance("EUR"));
+        return format.format(price);
     }
 
     @Override
@@ -86,7 +191,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         var row = new Div(a, b);
         row.setWidthFull();
         row.getStyle().set("display", "grid").set("gap", "16px")
-                .set("grid-template-columns", "repeat(auto-fit, minmax(min(100%, 240px), 1fr))");
+                .set("grid-template-columns", "repeat(auto-fit, minmax(min(100%, 220px), 1fr))");
         return row;
     }
 
@@ -136,11 +241,16 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
                 : key.filter(id -> id.matches("[0-9]{1,9}")).map(Integer::valueOf).flatMap(bookings::activeType);
         if (chosen.isEmpty()) {
             removeAll();
-            add(brand(), new H2(getTranslation("booking.unavailable")), new Anchor("booking", getTranslation("booking.browse")));
+            Div unavailable = new Div(brand(), new H2(getTranslation("booking.unavailable")),
+                    new Anchor("booking", getTranslation("booking.browse")));
+            unavailable.addClassName("booking-confirmation");
+            add(unavailable);
             return;
         }
         service.setValue(chosen.get());
         service.setReadOnly(key.isPresent());
+        service.setVisible(key.isEmpty());
+        updateServiceSummary();
     }
 
     private void updatePeople() {
@@ -148,12 +258,21 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         var choices = service.isEmpty() ? List.<PersonRecord>of() : bookings.specialists(service.getValue().getId());
         person.setItems(choices);
         if (!choices.isEmpty()) person.setValue(choices.getFirst());
-        else times.refresh();
+        else {
+            specialistValue.setText("");
+            times.refresh();
+        }
     }
 
     private void select(Slot slot) {
         selected = slot;
         feedback.setText(slot == null ? "" : getTranslation("booking.selected", time(slot.start(), slot.end())));
+        if (slot != null) {
+            selectedSlotValue.setText(slot.start().toLocalDate() + " \u00b7 " + time(slot.start(), slot.end()));
+            selectedSlotRow.setVisible(true);
+        } else {
+            selectedSlotRow.setVisible(false);
+        }
         submit.setEnabled(slot != null);
     }
 
@@ -179,12 +298,18 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
                     name.getValue(), email.getValue());
             booked = true;
             removeAll();
-            add(brand(), new H1(getTranslation("booking.confirmed")), new H3(label(this, service.getValue())),
+            Div confirmed = new Div(
+                    brand(),
+                    new H1(getTranslation("booking.confirmed")),
+                    new H3(label(this, service.getValue())),
                     new Paragraph(person.getValue().getName() + " · " + selected.start().toLocalDate() + " · "
                             + time(selected.start(), selected.end()) + " " + ZoneId.systemDefault()),
                     new Paragraph(getTranslation("booking.keep-link")),
                     new Anchor("my-appointment?token=" + appointment.getCancellationToken(), getTranslation("booking.change")),
-                    new Anchor("booking", getTranslation("booking.another")));
+                    new Anchor("booking", getTranslation("booking.another"))
+            );
+            confirmed.addClassName("booking-confirmation");
+            add(confirmed);
         } catch (HookValidationException e) {
             conflict();
         }

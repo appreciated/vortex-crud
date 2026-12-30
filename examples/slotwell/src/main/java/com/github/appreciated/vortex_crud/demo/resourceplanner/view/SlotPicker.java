@@ -27,12 +27,20 @@ class SlotPicker extends VerticalLayout {
         this.available = available;
         this.onSelect = onSelect;
         setPadding(false);
+        setSpacing(true);
+        setWidthFull();
         date.setMin(LocalDate.now());
         date.setValue(initial);
         date.setRequired(true);
+        date.setWidthFull();
         date.addValueChangeListener(e -> refresh());
-        slots.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "8px");
-        add(date, new H3(getTranslation("booking.times", ZoneId.systemDefault().getId())), slots);
+        slots.addClassName("booking-slots-grid");
+        H3 heading = new H3(getTranslation("booking.times", ZoneId.systemDefault().getId()));
+        heading.getStyle()
+                .set("margin", "0")
+                .set("font-size", "var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem))")
+                .set("font-weight", "600");
+        add(date, heading, slots);
     }
 
     void refresh() {

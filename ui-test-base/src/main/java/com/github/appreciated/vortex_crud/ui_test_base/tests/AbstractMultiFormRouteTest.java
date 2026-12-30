@@ -149,6 +149,7 @@ public abstract class AbstractMultiFormRouteTest extends BaseUITest {
         waitForUrlToBe(getMultiFormPath() + "/1");
 
         waitForButton("Delete").click();
+        confirmDelete();
 
         waitForUrlToBe(getMultiFormPath());
         assertThat(page.getByText("Many To Many Label")).isVisible();

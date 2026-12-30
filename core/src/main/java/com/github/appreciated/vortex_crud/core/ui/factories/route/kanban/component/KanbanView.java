@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
@@ -20,6 +21,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.item.VortexCrudItemF
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -38,6 +40,7 @@ import java.util.*;
 
 import static com.github.appreciated.vortex_crud.core.ui.factories.route.kanban.component.FractionalIndex.generateKeyBetween;
 
+@CssImport("./vortex-kanban.css")
 public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
     private static final int PAGE_SIZE = 200;
@@ -95,8 +98,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     entity,
                     null,
                     context));
-            cardWrapper.getStyle().set("margin", "var(--vaadin-gap-xs, var(--lumo-space-xs)) 0");
-            cardWrapper.addClickListener(event -> {
+            cardWrapper.addClassName("kanban-card-wrapper");
+            AccessibleClick.makeClickable(cardWrapper, () -> {
                 String nextRoute = this.routeResolver.buildPathUpToIndex(this.routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
                 getUI().ifPresent(ui -> ui.navigate(nextRoute));
             });
@@ -121,6 +124,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         Set<?> strings = selectConfig.keySet();
 
         HorizontalLayout kanbanBoard = new HorizontalLayout();
+        kanbanBoard.addClassName("kanban-board");
+        kanbanBoard.setSpacing(false);
 
         kanbanBoard.getStyle()
                 .set("flex", "1 1 auto")
@@ -163,6 +168,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             add(search);
         }
 
+        addClassName("vortex-kanban");
         add(kanbanBoard);
         setSizeFull();
         setPadding(true);
@@ -227,8 +233,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     private VerticalLayout createColumn(String title, Object columnDatabaseValue) {
         Grid<Object> grid = new Grid<>();
-        grid.getStyle().set("--vaadin-grid-cell-padding", "0");
-        grid.getStyle().set("--vaadin-background-color", "transparent");
+        grid.addClassName("kanban-grid");
         grid.setHeight("90%");
         // In a layout without a fixed height, an empty column would be too small to drop a card on, and a long one would load all cards
         grid.setMinHeight("300px");
@@ -255,22 +260,12 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
         VerticalLayout wrapper = new VerticalLayout();
         wrapper.setHeightFull();
-        wrapper.setWidth("300px");
-        wrapper.getStyle()
-                .set("flex", "0 0 auto")
-                .set("background", "var(--vaadin-background-container, var(--lumo-contrast-5pct))")
-                .set("border-radius", "var(--vaadin-radius-m, var(--lumo-border-radius-l))")
-                .set("padding", "var(--vaadin-padding-s, var(--lumo-space-s))");
-        wrapper.addClassNames("no-hover");
+        wrapper.addClassNames("kanban-column", "no-hover");
         wrapper.setSpacing(false);
         wrapper.setPadding(false);
 
-        H4 heading = new H4(title);
-        heading.getStyle()
-                .set("margin", "0")
-                .set("font-size", "var(--aura-font-size-m, var(--lumo-font-size-m, 1rem))");
-        Div titleLabel = new Div(heading);
-        titleLabel.getStyle().set("margin-bottom", "var(--vaadin-gap-s, var(--lumo-space-s))");
+        Div titleLabel = new Div(new H4(title));
+        titleLabel.addClassName("kanban-column-header");
         wrapper.add(titleLabel, grid);
         return wrapper;
     }

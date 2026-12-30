@@ -658,74 +658,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .hiddenInMenu(true)  // Only accessible via search panel
                 .build());
 
-        routes.put("my-projects", JooqListRoute.builder()
-                .dataStoreConfig(projectConfig)
-                .iconFactory(LucideIcon.FOLDER_KANBAN::create)
-                .title("route.my-projects.title")
-                .searchField(PROJECT.NAME)
-                .columns(List.of(
-                        JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
-                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
-                        JooqFormElement.of(PROJECT.END_DATE, "route.projects.labels.end_date").build()))
-                .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
-                        .field(PROJECT.OWNER_ID)
-                        .valueProvider(currentUser::id)
-                        .build())
-                .form(projectForm)
-                .build());
-
-        routes.put("shopper-journey", ShopperJourney.route(dsl));
-        routes.put("story-map", JooqStoryMapRoute.builder()
-                .dataStoreConfig(taskConfig)
-                .iconFactory(LucideIcon.LAYOUT_GRID::create)
-                .title("route.story-map.title")
-                .hiddenInMenu(true)
-                .titleField(TASK.TITLE)
-                .descriptionField(TASK.DESCRIPTION)
-                .badgeField(TASK.STATUS)
-                .searchField(TASK.TITLE)
-                .backboneDataStoreConfig(milestoneConfig)
-                .backboneTitleField(MILESTONE.TITLE)
-                .columnField(TASK.MILESTONE_ID)
-                .sliceDataStoreConfig(sprintConfig)
-                .sliceTitleField(SPRINT.NAME)
-                .rowField(TASK.SPRINT_ID)
-                .form(taskForm)
-                .build());
-
-        routes.put("task-tree", JooqTreeGridRoute.builder()
-                .dataStoreConfig(taskConfig)
-                .iconFactory(LucideIcon.LIST_TREE::create)
-                .title("route.task-tree.title")
-                .parentField(TASK.PARENT_TASK_ID)
-                .searchField(TASK.TITLE)
-                .columns(List.of(
-                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
-                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
-                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
-                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
-                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
-                .writeRoles(List.of("admin", "manager", "developer"))
-                .form(taskForm)
-                .build());
-
-        routes.put("project-hierarchy", JooqTreeGridRoute.builder()
-                .dataStoreConfig(projectConfig)
-                .iconFactory(LucideIcon.NETWORK::create)
-                .title("route.project-hierarchy.title")
-                .parentField(PROJECT.PARENT_PROJECT_ID)
-                .searchField(PROJECT.NAME)
-                .columns(List.of(
-                        JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
-                        JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
-                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
-                        JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build()))
-                .writeRoles(List.of("admin", "owner"))
-                .form(projectForm)
-                .build());
-
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> projectChildRoutes = new LinkedHashMap<>();
         projectChildRoutes.put("tasks", projectTasksRoute);
         projectChildRoutes.put("story-map", projectStoryMapRoute);
@@ -754,10 +686,144 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .build())
                 .build());
 
+        routes.put("my-projects", JooqListRoute.builder()
+                .dataStoreConfig(projectConfig)
+                .iconFactory(LucideIcon.FOLDER_KANBAN::create)
+                .title("route.my-projects.title")
+                .searchField(PROJECT.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
+                        JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
+                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
+                        JooqFormElement.of(PROJECT.END_DATE, "route.projects.labels.end_date").build()))
+                .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
+                        .field(PROJECT.OWNER_ID)
+                        .valueProvider(currentUser::id)
+                        .build())
+                .form(projectForm)
+                .build());
+
+        routes.put("project-hierarchy", JooqTreeGridRoute.builder()
+                .dataStoreConfig(projectConfig)
+                .iconFactory(LucideIcon.NETWORK::create)
+                .title("route.project-hierarchy.title")
+                .parentField(PROJECT.PARENT_PROJECT_ID)
+                .searchField(PROJECT.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
+                        JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
+                        JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
+                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
+                        JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build()))
+                .writeRoles(List.of("admin", "owner"))
+                .form(projectForm)
+                .build());
+
+        routes.put("shopper-journey", ShopperJourney.route(dsl));
+        routes.put("story-map", JooqStoryMapRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .iconFactory(LucideIcon.LAYOUT_GRID::create)
+                .title("route.story-map.title")
+                .hiddenInMenu(true)
+                .titleField(TASK.TITLE)
+                .descriptionField(TASK.DESCRIPTION)
+                .badgeField(TASK.STATUS)
+                .searchField(TASK.TITLE)
+                .backboneDataStoreConfig(milestoneConfig)
+                .backboneTitleField(MILESTONE.TITLE)
+                .columnField(TASK.MILESTONE_ID)
+                .sliceDataStoreConfig(sprintConfig)
+                .sliceTitleField(SPRINT.NAME)
+                .rowField(TASK.SPRINT_ID)
+                .form(taskForm)
+                .build());
+
+        routes.put("task-tree", JooqTreeGridRoute.builder()
+                .dataStoreConfig(taskConfig)
+                .iconFactory(LucideIcon.LIST_TREE::create)
+                .title("route.task-tree.title")
+                .hiddenInMenu(true)
+                .parentField(TASK.PARENT_TASK_ID)
+                .searchField(TASK.TITLE)
+                .columns(List.of(
+                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
+                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
+                .writeRoles(List.of("admin", "manager", "developer"))
+                .form(taskForm)
+                .build());
+
+        var labelsRoute = JooqListRoute.builder()
+                .dataStoreConfig(labelConfig)
+                .iconFactory(LucideIcon.TAGS::create)
+                .title("route.labels.title")
+                .searchField(LABEL.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(LABEL.NAME, "route.labels.labels.name").build(),
+                        JooqFormElement.of(LABEL.COLOR, "route.labels.labels.color").build(),
+                        JooqFormElement.of(LABEL.DESCRIPTION, "route.labels.labels.description").build()))
+                .writeRoles(List.of("admin", "manager"))
+                .form(labelForm)
+                .build();
+
+        var workflowRoute = JooqListRoute.builder()
+                .dataStoreConfig(workflowTransitionConfig)
+                .iconFactory(LucideIcon.GIT_BRANCH::create)
+                .title("route.workflow.title")
+                .searchField(WORKFLOW_TRANSITION.FROM_STATUS)
+                .columns(List.of(
+                        JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
+                .writeRoles(List.of("admin"))
+                .form(JooqFormRoute.builder()
+                        .titleField(WORKFLOW_TRANSITION.FROM_STATUS)
+                        .fields(List.of(
+                                JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
+                                JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
+                        .build())
+                .build();
+
+        var customFieldsRoute = JooqListRoute.builder()
+                .dataStoreConfig(customFieldDefinitionConfig)
+                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
+                .title("route.custom-fields.title")
+                .searchField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
+                .columns(List.of(
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
+                .writeRoles(List.of("admin"))
+                .form(customFieldDefinitionForm)
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> settingsRoutes = new LinkedHashMap<>();
+        settingsRoutes.put("labels", labelsRoute);
+        settingsRoutes.put("workflow", workflowRoute);
+        settingsRoutes.put("custom-fields", customFieldsRoute);
+
+        routes.put("settings", SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(labelConfig)
+                .iconFactory(LucideIcon.SETTINGS::create)
+                .title("route.settings.title")
+                .routes(settingsRoutes)
+                .build());
+
         routes.put("labels", JooqListRoute.builder()
                 .dataStoreConfig(labelConfig)
                 .iconFactory(LucideIcon.TAGS::create)
                 .title("route.labels.title")
+                .hiddenInMenu(true)
                 .searchField(LABEL.NAME)
                 .columns(List.of(
                         JooqFormElement.of(LABEL.NAME, "route.labels.labels.name").build(),
@@ -771,14 +837,15 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreConfig(workflowTransitionConfig)
                 .iconFactory(LucideIcon.GIT_BRANCH::create)
                 .title("route.workflow.title")
+                .hiddenInMenu(true)
                 .searchField(WORKFLOW_TRANSITION.FROM_STATUS)
                 .columns(List.of(
                         JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
-                                JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
-                                JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
+                        JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
+                        JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()
                         .titleField(WORKFLOW_TRANSITION.FROM_STATUS)
@@ -796,6 +863,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreConfig(customFieldDefinitionConfig)
                 .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
                 .title("route.custom-fields.title")
+                .hiddenInMenu(true)
                 .searchField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
                 .columns(List.of(
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),

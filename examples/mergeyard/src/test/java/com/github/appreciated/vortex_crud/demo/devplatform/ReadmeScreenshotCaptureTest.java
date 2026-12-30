@@ -16,7 +16,7 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     @Test
     void captureDemo() {
         capture("repositories", "screenshot-dev-repositories.png", "vaadin-app-layout", true);
-        capture("repositories/1", "screenshot-dev-repository.png", "a[href*='/pipelines']", true);
+        capture("repositories/1", "screenshot-dev-repository.png", ".repo-readme-card", true);
         capture("repositories/1/releases", "screenshot-dev-releases.png", "vaadin-grid-cell-content:has-text('Initial Stable Release')", true);
     }
 

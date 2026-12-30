@@ -50,6 +50,7 @@ final class ShopperJourney {
         return JooqStoryMapRoute.builder()
                 .title("route.story-map.title")
                 .iconFactory(LucideIcon.MAP::create)
+                .hiddenInMenu(true)
                 .dataStoreConfig(stories)
                 .backboneDataStoreConfig(JooqDataStoreConfig.of(STORY_ACTIVITY).dataStoreInstance(activities).fields(Map.of()).build())
                 .sliceDataStoreConfig(JooqDataStoreConfig.of(STORY_RELEASE).dataStoreInstance(releases).fields(Map.of()).build())

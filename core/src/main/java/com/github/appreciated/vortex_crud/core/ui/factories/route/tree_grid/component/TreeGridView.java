@@ -2,10 +2,13 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.tree_grid.com
 
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
+import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.TreeGridRoute;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -13,6 +16,7 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogPayload;
@@ -117,10 +121,21 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                         .setAutoWidth(true)
                         .setFlexGrow(2);
             } else {
-                treeGrid.addColumn(item -> formatCell(item, field))
-                        .setHeader(header)
-                        .setAutoWidth(true)
-                        .setFlexGrow(1);
+                Field<ModelClass, FieldType, RepositoryType> fieldConfig = treeGridRoute.dataStoreConfig().fields().get(field);
+                if (fieldConfig instanceof SelectField<?, ?, ?> selectField) {
+                    Selects selects = context.configService() != null && context.configService().configuration() != null
+                            ? context.configService().configuration().selects()
+                            : null;
+                    treeGrid.addComponentColumn(item -> SelectChip.create(this, reflectionService.getValue(item, field), selectField, selects))
+                            .setHeader(header)
+                            .setAutoWidth(true)
+                            .setFlexGrow(1);
+                } else {
+                    treeGrid.addColumn(item -> formatCell(item, field))
+                            .setHeader(header)
+                            .setAutoWidth(true)
+                            .setFlexGrow(1);
+                }
             }
         }
 

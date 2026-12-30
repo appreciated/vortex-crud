@@ -24,3 +24,112 @@
 .vortex-route-header-bar .vortex-delete-button {
     margin-inline-start: auto;
 }
+
+.vortex-unsaved-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--vaadin-padding-s, var(--lumo-space-s, 0.5rem));
+    border-radius: 999px;
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.8125rem));
+    font-weight: 500;
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    background: var(--vaadin-background-container, var(--lumo-contrast-10pct));
+    border: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-20pct));
+}
+
+.vortex-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
+    width: 100%;
+    height: 100%;
+    min-height: 12rem;
+    padding: var(--vaadin-padding-l, var(--lumo-space-l, 1.5rem));
+    box-sizing: border-box;
+    text-align: center;
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+}
+
+.vortex-clickable-card {
+    cursor: pointer;
+}
+
+.vortex-clickable-card:focus-visible {
+    outline: 2px solid var(--vaadin-focus-ring-color, var(--lumo-primary-color));
+    outline-offset: 2px;
+    border-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m, 0.5rem));
+}
+
+.vortex-collection-primary {
+    font-weight: 600;
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+    line-height: 1.35;
+}
+
+.vortex-collection-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vaadin-gap-xs, 0.25rem) var(--vaadin-gap-m, 1rem);
+    margin-top: var(--vaadin-gap-xs, 0.25rem);
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.8125rem));
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+}
+
+.vortex-collection-field {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--vaadin-gap-xs, 0.25rem);
+}
+
+.vortex-collection-field-label {
+    opacity: 0.78;
+}
+
+.vortex-collection-field-value {
+    color: var(--vaadin-text-color, var(--lumo-body-text-color));
+    font-variant-numeric: tabular-nums;
+}
+
+.vortex-form-item {
+    padding-top: 0;
+}
+
+.vortex-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--vaadin-padding-s, var(--lumo-space-s, 0.5rem));
+    border-radius: 999px;
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.75rem));
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+}
+
+.vortex-chip[data-tone="info"] {
+    color: var(--aura-accent-text-color, var(--lumo-primary-text-color));
+    background: color-mix(in srgb, var(--aura-accent-text-color, var(--lumo-primary-text-color)) 15%, transparent);
+}
+
+.vortex-chip[data-tone="success"] {
+    color: var(--lumo-success-text-color, light-dark(#157347, #7ce0a8));
+    background: color-mix(in srgb, var(--lumo-success-text-color, light-dark(#157347, #7ce0a8)) 15%, transparent);
+}
+
+.vortex-chip[data-tone="warning"] {
+    color: light-dark(#9a5b13, #f3c46b);
+    background: color-mix(in srgb, light-dark(#9a5b13, #f3c46b) 16%, transparent);
+}
+
+.vortex-chip[data-tone="error"] {
+    color: var(--lumo-error-text-color, light-dark(#b42318, #f99b9b));
+    background: color-mix(in srgb, var(--lumo-error-text-color, light-dark(#b42318, #f99b9b)) 15%, transparent);
+}
+
+
+

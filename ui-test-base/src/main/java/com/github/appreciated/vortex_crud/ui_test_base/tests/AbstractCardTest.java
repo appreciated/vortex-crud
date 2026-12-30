@@ -103,6 +103,7 @@ public abstract class AbstractCardTest extends BaseUITest {
         waitForAnyElementContainingText(getExpectedVisibleValue()).click();
         waitForUrlToBe(getPath() + "/" + getDetailId());
         waitForButton("Delete").click();
+        confirmDelete();
         waitForUrlToBe(getPath());
 
         List<Locator> visibleElements = page.locator("//*[contains(text(), '" + getFilterValueAbsent() + "')]").all();

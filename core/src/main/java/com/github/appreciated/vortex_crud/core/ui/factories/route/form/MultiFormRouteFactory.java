@@ -50,7 +50,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                                   boolean creationMode,
                                   boolean isDeleteButtonHidden,
                                   MultiFormRoute<ModelClass, FieldType, RepositoryType> routeRenderer) {
-        VerticalLayout layout = new VerticalLayout();
+        FormRouteSupport.GuardedFormLayout layout = new FormRouteSupport.GuardedFormLayout();
         layout.setPadding(false);
 
         ReflectionService<FieldType> reflectionService = context.reflectionService();
@@ -108,6 +108,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         }
 
         binder.setBean(entity);
+        layout.trackChanges(binder, hasWriteAccess);
 
         ComponentEventListener<ClickEvent<Button>> onSave = event -> {
             try {
@@ -120,6 +121,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                     Object o = dataStore.insertRecord(entity);
                     binder.setBean(dataStore.getRecordById(o));
                 }
+                layout.markClean();
                 Notification notification = Notification.show(layout.getTranslation("form.notification.successfully-saved"));
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 UI.getCurrent().getPage().getHistory().back();
@@ -132,18 +134,19 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
             }
         };
 
-        ComponentEventListener<ClickEvent<Button>> onDelete = event -> {
+        ComponentEventListener<ClickEvent<Button>> onDelete = event -> FormRouteSupport.confirmDelete(layout, () -> {
             try {
                 dataStore.deleteRecord(entity);
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.show(layout);
                 return;
             }
+            layout.markClean();
             Notification.show(layout.getTranslation("form.notification.successfully-deleted"));
             UI.getCurrent().getPage().getHistory().back();
-        };
+        });
 
-        ComponentEventListener<ClickEvent<Button>> onBack = event -> UI.getCurrent().getPage().getHistory().back();
+        ComponentEventListener<ClickEvent<Button>> onBack = event -> layout.confirmLeave(() -> UI.getCurrent().getPage().getHistory().back());
 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(
                 isWrapped,
@@ -155,6 +158,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 titleComponent,
                 context.iconSet()
         );
+        headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
         if (!isHeaderHidden) {
             layout.add(headerBar);
         }

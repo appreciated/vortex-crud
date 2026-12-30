@@ -30,6 +30,9 @@ public class DefaultCollectionItem extends Card {
         actionsLayout.addClassName("actions");
 
         HorizontalLayout horizontalLayout = new HorizontalLayout(contentLayout, actionsLayout);
+        horizontalLayout.setWidthFull();
+        horizontalLayout.setAlignItems(FlexComponent.Alignment.CENTER);
+        horizontalLayout.expand(contentLayout);
         horizontalLayout.getStyle().setPaddingLeft("var(--vaadin-padding-s)");
         add(horizontalLayout);
     }

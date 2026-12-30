@@ -91,7 +91,7 @@ class ReadmeScreenshotCaptureTest {
             var iframe = page.locator(".tox-edit-area iframe");
             assertThat(iframe).isVisible();
             var editor = page.locator("vaadin-huge-rte");
-            assertTrue(editor.boundingBox().height < 270, "Editor should leave room for the rest of the form");
+            assertTrue(editor.boundingBox().height < 400, "Editor should leave room for the rest of the form");
             var input = page.locator("vaadin-text-field").filter(new Locator.FilterOptions()
                     .setHas(page.getByText("Name", new Page.GetByTextOptions().setExact(true)))).first();
             var inputRadius = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).borderRadius");

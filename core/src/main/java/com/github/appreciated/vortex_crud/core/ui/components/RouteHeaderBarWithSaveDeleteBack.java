@@ -28,6 +28,8 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CE
 @CssImport("./vortex-route-header.css")
 public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
+    private Button deleteButton;
+
 
     public RouteHeaderBarWithSaveDeleteBack(boolean isWrapped,
                                             boolean creationMode,
@@ -77,10 +79,10 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         }
 
         if (!creationMode && onDelete != null) {
-            Button delete = new Button(getTranslation("button.delete.title"), onDelete);
-            delete.addThemeVariants(LUMO_ERROR);
-            delete.addClassName("vortex-delete-button");
-            add(delete);
+            deleteButton = new Button(getTranslation("button.delete.title"), onDelete);
+            deleteButton.addThemeVariants(LUMO_ERROR);
+            deleteButton.addClassName("vortex-delete-button");
+            add(deleteButton);
         }
         setAlignItems(CENTER);
         setMinHeight("53px");
@@ -145,7 +147,11 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                 contextProvider.accept(context -> hasEnabled.setEnabled(action.isEnabled(context)));
             }
 
-            add(component);
+            if (deleteButton != null) {
+                addComponentAtIndex(indexOf(deleteButton), component);
+            } else {
+                add(component);
+            }
         }
     }
 

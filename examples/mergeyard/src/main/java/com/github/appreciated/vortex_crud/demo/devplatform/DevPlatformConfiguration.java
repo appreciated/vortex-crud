@@ -600,21 +600,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(ISSUE.ASSIGNEE_ID, "route.issues.labels.assignee").build(),
                         JooqFormElement.of(ISSUE.MILESTONE_ID, "route.issues.labels.milestone").build(),
                         JooqCollection.builder()
-                                .label("route.issues.labels.comments")
-                                .field(COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(issueCommentConfig)
-                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
-                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
-                                .emptyMessage("comments.empty-message")
-                                .form(JooqFormRoute.builder()
-                                        .titleField(COMMENT.CONTENT)
-                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
-                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.issues.labels.labels")
                                 .listFactory(new ListCollectionFactory<>())
@@ -628,6 +613,21 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                 .children(List.of(LABEL.NAME, LABEL.COLOR))
                                 .emptyMessage("route.issues.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
+                                .build(),
+                        JooqCollection.builder()
+                                .label("route.issues.labels.comments")
+                                .field(COMMENT.CONTENT)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dialogFactory(new FormDialogFactory<>())
+                                .dataStoreConfig(issueCommentConfig)
+                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
+                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
+                                .emptyMessage("comments.empty-message")
+                                .form(JooqFormRoute.builder()
+                                        .titleField(COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
+                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
+                                        .build())
                                 .build()))
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "issue", ISSUE.CUSTOM_FIELDS))
                 .build();
@@ -871,9 +871,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PIPELINE.COMMIT_HASH, "route.pipelines.labels.commit_hash").build(),
                         JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").readOnly(true).build(),
                         JooqFormElement.of(PIPELINE.TRIGGERED_BY, "route.pipelines.labels.triggered_by").build(),
-                        JooqFormElement.of(PIPELINE.DEFINITION_YAML, "route.pipelines.labels.definition_yaml").build(),
                         JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").readOnly(true).build(),
                         JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").readOnly(true).build(),
+                        JooqFormElement.of(PIPELINE.DEFINITION_YAML, "route.pipelines.labels.definition_yaml").span(2).build(),
                         JooqCollection.builder()
                                 .field(PIPELINE_JOB.NAME)
                                 .label("route.pipelines.labels.jobs")
@@ -1003,13 +1003,17 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(milestoneForm)
                 .build();
 
-        var repositoryLabelsRoute = JooqGridRoute.builder()
+        var repositoryLabelsRoute = JooqListRoute.builder()
+                .parentRouteName("repositories")
+                .parentRouteField(LABEL.REPOSITORY_ID)
                 .dataStoreConfig(labelConfig)
-                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
+                .iconFactory(LucideIcon.TAGS::create)
                 .title("route.labels.title")
-                .titleField(LABEL.NAME)
                 .searchField(LABEL.NAME)
-                .descriptionField(LABEL.DESCRIPTION)
+                .columns(List.of(
+                        JooqFormElement.of(LABEL.NAME, "route.labels.labels.name").build(),
+                        JooqFormElement.of(LABEL.COLOR, "route.labels.labels.color").build(),
+                        JooqFormElement.of(LABEL.DESCRIPTION, "route.labels.labels.description").build()))
                 .writeRoles(List.of("admin", "developer"))
                 .form(labelForm)
                 .build();
@@ -1092,15 +1096,27 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         repositoryForm.title("route.settings.title");
         organizationForm.title("route.settings.title");
 
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> repositorySettingsRoutes = new LinkedHashMap<>();
+        repositorySettingsRoutes.put("general", repositoryForm
+                .withTitle("route.settings.repository")
+                .withIconFactory(LucideIcon.SLIDERS_HORIZONTAL::create));
+        repositorySettingsRoutes.put("secrets", repositorySecretsRoute);
+
+        var repositorySettingsRoute = SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(repositoryConfig)
+                .title("route.settings.title")
+                .iconFactory(LucideIcon.SETTINGS::create)
+                .routes(repositorySettingsRoutes)
+                .build();
+
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> repositoryChildRoutes = new LinkedHashMap<>();
         repositoryChildRoutes.put("issues", repositoryIssuesRoute);
         repositoryChildRoutes.put("pull-requests", repositoryPullRequestsRoute);
         repositoryChildRoutes.put("milestones", repositoryMilestonesRoute);
         repositoryChildRoutes.put("releases", repositoryReleasesRoute);
         repositoryChildRoutes.put("pipelines", repositoryPipelinesRoute);
-        repositoryChildRoutes.put("secrets", repositorySecretsRoute);
         repositoryChildRoutes.put("labels", repositoryLabelsRoute);
-        repositoryChildRoutes.put("edit", repositoryForm);
+        repositoryChildRoutes.put("settings", repositorySettingsRoute);
 
         var repositoryDetailRoute = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                 .dataStoreConfig(repositoryConfig)

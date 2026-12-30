@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
+import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
@@ -161,6 +162,10 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
                     new DetailRouteSetting(true, false, creation)
             );
             detailContainer.add(component);
+        } else {
+            Div emptyState = new Div(getTranslation("empty.select-item"));
+            emptyState.addClassName("vortex-empty-state");
+            detailContainer.add(emptyState);
         }
     }
 
@@ -194,7 +199,7 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
                 component.addClassName("active");
                 setNewActive(component);
             }
-            div.addClickListener(event -> {
+            AccessibleClick.makeClickable(div, () -> {
                 setNewActive(component);
                 onItemClick(item);
             });

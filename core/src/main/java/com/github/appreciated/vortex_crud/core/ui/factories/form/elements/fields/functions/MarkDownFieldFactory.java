@@ -19,9 +19,9 @@ public class MarkDownFieldFactory<ModelClass, FieldType, RepositoryType> impleme
     @Override
     public Component createComponent(RepositoryType table, FieldType field, Field<ModelClass, FieldType, RepositoryType> dataStoreField, VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
         var editor = new HugeRte();
-        editor.setHeight("246px");
+        editor.setHeight("360px");
         editor.setEditorHeight("100%");
-        editor.setEditorMinHeight(160);
+        editor.setEditorMinHeight(240);
         editor.configure("content_style", """
                 :root { background: light-dark(#fff, #1d222b) !important; }
                 body { color: light-dark(#19202a, #e8ebf2) !important; background: transparent !important; }
