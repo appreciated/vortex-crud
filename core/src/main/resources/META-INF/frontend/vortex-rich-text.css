@@ -11,7 +11,7 @@ vaadin-huge-rte {
 }
 vaadin-huge-rte::part(label) {
     padding-bottom: 0;
-    margin-bottom: 0;
+    margin-bottom: var(--vaadin-input-field-container-gap, var(--vaadin-gap-xs, 6px));
 }
 vaadin-huge-rte:not([has-helper])::part(helper-text),
 vaadin-huge-rte:not([invalid])::part(error-message) {
