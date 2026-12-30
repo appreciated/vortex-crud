@@ -10,7 +10,9 @@ vaadin-huge-rte {
     padding: 0;
 }
 vaadin-huge-rte::part(label) {
-    padding-bottom: 0;
+    line-height: var(--vaadin-input-field-label-line-height, inherit);
+    padding: 0;
+    margin-top: 0;
     margin-bottom: var(--vaadin-input-field-container-gap, var(--vaadin-gap-xs, 6px));
 }
 vaadin-huge-rte:not([has-helper])::part(helper-text),
