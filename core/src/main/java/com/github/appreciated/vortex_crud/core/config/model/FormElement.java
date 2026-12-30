@@ -30,5 +30,8 @@ public class FormElement<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private String label;
 
+    @I18nKey
+    private String helperText;
+
     private int span;
 }

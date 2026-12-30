@@ -12,6 +12,10 @@ public interface InternalFormElement<FieldType> extends ValidatableConfiguration
 
     String label();
 
+    default String helperText() {
+        return null;
+    }
+
     int span();
 
 }

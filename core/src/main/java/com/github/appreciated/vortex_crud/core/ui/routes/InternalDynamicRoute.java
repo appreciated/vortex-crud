@@ -44,25 +44,22 @@ public class InternalDynamicRoute<ModelClass, FieldType, RepositoryType> extends
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        var application = context.configService().configuration();
         if (Objects.equals(event.getLocation().getPath(), "")) {
             String target = configuration.getDefaultRouteEntry().getKey();
             if (target != null) {
-                event.forwardTo(target);
+                event.forwardTo(application.prefixedPath(target));
                 return;
             }
         }
 
-        String path = event.getRouteParameters().get("path").orElse("");
-        // Ensure path starts with / if it's not empty, to match route resolution expectations
-        if (!path.isEmpty() && !path.startsWith("/")) {
-            path = "/" + path;
-        }
         removeAll();
-         VortexCrudPathToRouteResolver pathRoutes = new VortexCrudPathToRouteResolver(
-                "%s%s".formatted(event.getLocation().getFirstSegment(), path),
-                context.configService().configuration().routes(),
+        VortexCrudPathToRouteResolver pathRoutes = new VortexCrudPathToRouteResolver(
+                event.getLocation().getPath(),
+                application.routes(),
                 context.dataStoreUtil(),
-                event.getLocation().getQueryParameters()
+                event.getLocation().getQueryParameters(),
+                application.normalizedBasePath()
         );
         RouteRenderer<?, ?, ?> currentRouteRenderer = pathRoutes.getCurrentRoute();
         Integer currentIndex = pathRoutes.determineActiveRouteIndex();

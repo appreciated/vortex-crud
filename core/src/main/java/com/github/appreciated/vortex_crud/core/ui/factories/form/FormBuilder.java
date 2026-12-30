@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -28,6 +29,9 @@ public class FormBuilder<ModelClass, FieldType, RepositoryType> {
                                    FormLayout form) {
         if (component instanceof HasSize) {
             ((HasSize) component).setWidthFull();
+        }
+        if (element.helperText() != null && !element.helperText().isBlank() && component instanceof HasHelper hasHelper) {
+            hasHelper.setHelperText(component.getTranslation(element.helperText()));
         }
         int span = component instanceof org.vaadin.hugerte.HugeRte ? Math.max(2, element.span()) : element.span();
         if (component instanceof HasLabel) {

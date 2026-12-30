@@ -165,14 +165,16 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
         String path = event.getLocation().getPath();
-        Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
-        if (path == null || path.isBlank() || !routes.containsKey(event.getLocation().getFirstSegment())) {
+        var application = configService.configuration();
+        Map<String, RouteRenderer<?, ?, ?>> routes = application.routes();
+        String base = application.normalizedBasePath();
+        if (path == null || path.isBlank()) {
             drawerScroller.setContent(getSideNav());
             return;
         }
         try {
             VortexCrudPathToRouteResolver resolver = new VortexCrudPathToRouteResolver(
-                    path, routes, context.dataStoreUtil(), event.getLocation().getQueryParameters());
+                    path, routes, context.dataStoreUtil(), event.getLocation().getQueryParameters(), base);
             int scopeIndex = resolver.deepestScopedSidebarIndex();
             drawerScroller.setContent(scopeIndex >= 0 ? getScopedSideNav(resolver, scopeIndex) : getSideNav());
         } catch (NotFoundException ignored) {
@@ -182,10 +184,11 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
     private SideNav getSideNav() {
         SideNav nav = new SideNav();
-        Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
+        var application = configService.configuration();
+        Map<String, RouteRenderer<?, ?, ?>> routes = application.routes();
         routes.forEach((path, value) -> {
             if (!value.hiddenInMenu() && context.canOpen(value)) {
-                addNavItem(nav, value.title(), path, value.iconFactory(), true);
+                addNavItem(nav, value, application.prefixedPath(path), true);
             }
         });
         return nav;
@@ -229,7 +232,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         if (scopeRoute.routes() != null) {
             scopeRoute.routes().forEach((childKey, childRoute) -> {
                 if (!childRoute.hiddenInMenu() && context.canOpen(childRoute)) {
-                    addNavItem(scopedNav, childRoute.title(), scopeBasePath + "/" + childKey, childRoute.iconFactory(), true);
+                    addNavItem(scopedNav, childRoute, scopeBasePath + "/" + childKey, true);
                 }
             });
         }
@@ -264,14 +267,26 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         return scopeRoute.title() != null ? getTranslation(scopeRoute.title()) : segment;
     }
 
+    @SuppressWarnings("unchecked")
     private void addNavItem(SideNav nav,
-                            String titleKey,
+                            RouteRenderer<?, ?, ?> route,
                             String path,
-                            com.vaadin.flow.function.SerializableSupplier<Component> iconFactory,
                             boolean matchNested) {
-        String translation = titleKey != null ? getTranslation(titleKey) : "";
-        SideNavItem sideNavItem = new SideNavItem(translation, path, createIcon(iconFactory));
+        String translation = route.title() != null ? getTranslation(route.title()) : "";
+        SideNavItem sideNavItem = new SideNavItem(translation, path, createIcon(route.iconFactory()));
         sideNavItem.setMatchNested(matchNested);
+        if (route.showCountBadge() && route.dataStoreInstance() != null) {
+            VortexCrudDataStore<Object, Object> store = (VortexCrudDataStore<Object, Object>) route.dataStoreInstance();
+            java.util.List<com.github.appreciated.vortex_crud.core.config.model.RouteFilter<Object>> filters =
+                    (java.util.List<com.github.appreciated.vortex_crud.core.config.model.RouteFilter<Object>>) (java.util.List<?>) route.filters();
+            int count = (filters != null && !filters.isEmpty())
+                    ? store.countWhereFiltersEqual(filters)
+                    : store.count();
+            com.vaadin.flow.component.html.Span badge = new com.vaadin.flow.component.html.Span(String.valueOf(count));
+            badge.getElement().getThemeList().addAll(java.util.List.of("badge", "pill", "small", "contrast"));
+            badge.addClassName("vortex-nav-count-badge");
+            sideNavItem.setSuffixComponent(badge);
+        }
         nav.addItem(sideNavItem);
     }
 

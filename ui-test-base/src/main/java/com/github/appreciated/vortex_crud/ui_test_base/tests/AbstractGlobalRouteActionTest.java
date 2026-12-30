@@ -90,4 +90,40 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
         page.locator("vaadin-button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("Clear filters")).click();
         waitForAnyElementContainingText("Test Entity 1");
     }
+
+    @Test
+    void testSettingsRouteAndCountBadge() {
+        navigateTo("list-power-features");
+        assertThat(page.locator(".vortex-nav-count-badge").first()).isVisible();
+
+        navigateTo("settings-test");
+        waitForAnyElementContainingText("Manage application preferences.");
+        waitForAnyElementContainingText("Display Name");
+        waitForAnyElementContainingText("Shown in the workspace header.");
+
+        Locator input = page.locator("vaadin-text-field input").first();
+        assertThat(input).isVisible();
+        input.fill("Settings Updated");
+        input.press("Tab");
+
+        waitForAnyElementContainingText("Entry successfully saved");
+        page.reload();
+        assertThat(page.locator("vaadin-text-field input").first()).hasValue("Settings Updated");
+    }
+
+    @Test
+    void testFormHelpTextHelperTextAndValidator() {
+        navigateTo("missing-features-test/1");
+        assertThat(page.locator(".vortex-form-help-banner")).isVisible();
+        waitForAnyElementContainingText("Fill in the record details carefully before saving.");
+        waitForAnyElementContainingText("Visible in lists and search results.");
+
+        Locator nameInput = page.locator("vaadin-text-field input").first();
+        nameInput.fill("Strict");
+        Locator notesInput = page.locator("vaadin-text-area textarea").first();
+        notesInput.fill("");
+        page.getByRole(AriaRole.BUTTON, new com.microsoft.playwright.Page.GetByRoleOptions().setName("Save")).click();
+
+        waitForAnyElementContainingText("Notes are required when Name is Strict.");
+    }
 }

@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
 import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.OrRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
@@ -356,6 +357,22 @@ class JooqDataStoreTest {
         assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
                 List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.NAME, ComparisonRouteFilter.Operator.CONTAINS, "lph")), 0, 10)
                 .stream().map(TestTableRecord::getAge).toList());
+    }
+
+    @Test
+    void orRouteFilterMatchesInDatabase() {
+        insert("Alpha", 10);
+        insert("Beta", 20);
+        insert("Gamma", 30);
+
+        List<RouteFilter<TableField<TestTableRecord, ?>>> orFilter = List.of(
+                OrRouteFilter.of(
+                        new StaticRouteFilter<>(TestTable.TEST_TABLE.NAME, "Alpha"),
+                        new ComparisonRouteFilter<>(TestTable.TEST_TABLE.AGE, ComparisonRouteFilter.Operator.GREATER_THAN, 25)
+                ));
+        assertEquals(List.of(10, 30), dataStore.getRecordsFromTableWhereFiltersEqual(orFilter, 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(2, dataStore.countWhereFiltersEqual(orFilter));
     }
 
     String generatedId() {

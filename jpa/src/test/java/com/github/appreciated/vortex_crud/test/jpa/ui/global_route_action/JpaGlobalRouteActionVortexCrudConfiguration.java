@@ -2,8 +2,10 @@ package com.github.appreciated.vortex_crud.test.jpa.ui.global_route_action;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormValidator;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
+import com.github.appreciated.vortex_crud.core.config.model.SettingsRoute;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.GlobalRouteAction;
@@ -16,6 +18,7 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaDataSto
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormElement;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormRoute;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaListRoute;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaSettingsRoute;
 import com.vaadin.flow.component.button.Button;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -66,8 +69,12 @@ public class JpaGlobalRouteActionVortexCrudConfiguration implements VortexCrudCo
         // Form Route
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> form = JpaFormRoute.builder()
             .titleField("name")
+            .helpText("form.test.help-banner")
+            .formValidators(List.of(
+                FormValidator.requiredWhen("name", "Strict", "notes", "form.test.notes-required-for-strict")
+            ))
             .fields(List.of(
-                JpaFormElement.builder("name", "Name").build(),
+                JpaFormElement.builder("name", "Name").helperText("form.test.name-helper").build(),
                 JpaFormElement.builder("tags", "Tags").build(),
                 JpaFormElement.builder("pdfDoc", "PDF").build(),
                 JpaFormElement.builder("notes", "Notes").build()
@@ -105,6 +112,7 @@ public class JpaGlobalRouteActionVortexCrudConfiguration implements VortexCrudCo
             .exportEnabled(true)
             .importEnabled(true)
             .filterBuilderEnabled(true)
+            .showCountBadge(true)
             .actions(List.of(
                  MultiEntityRouteAction.<String, JpaRepository<?, ?>>builder()
                     .componentFactory(() -> new Button("Bulk Tag"))
@@ -118,6 +126,26 @@ public class JpaGlobalRouteActionVortexCrudConfiguration implements VortexCrudCo
                     .build()
             ))
             .form(form)
+            .build());
+
+        routes.put("settings-test", JpaSettingsRoute.builder()
+            .dataStoreConfig(taskConfig)
+            .title("settings.test.title")
+            .subtitle("settings.test.subtitle")
+            .iconFactory(COG::create)
+            .instantSave(true)
+            .sections(List.of(
+                SettingsRoute.SettingsSection.<String>builder()
+                    .title("settings.test.section.general")
+                    .items(List.of(
+                        SettingsRoute.SettingsItem.<String>builder()
+                            .title("settings.test.item.name.title")
+                            .summary("settings.test.item.name.summary")
+                            .field("name")
+                            .build()
+                    ))
+                    .build()
+            ))
             .build());
 
         return JpaApplication.builder()

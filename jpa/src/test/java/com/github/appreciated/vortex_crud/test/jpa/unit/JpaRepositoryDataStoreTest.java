@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.test.jpa.unit;
 import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.OrRouteFilter;
 import java.util.ArrayList;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -442,6 +443,22 @@ class JpaRepositoryDataStoreTest {
         assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
                 List.of(new ComparisonRouteFilter<>("name", ComparisonRouteFilter.Operator.CONTAINS, "lph")), 0, 10)
                 .stream().map(TestEntity::getAge).toList());
+    }
+
+    @Test
+    void orRouteFilterMatchesInDatabase() {
+        insertTestRecord("Alpha", 10);
+        insertTestRecord("Beta", 20);
+        insertTestRecord("Gamma", 30);
+
+        List<RouteFilter<String>> orFilter = List.of(
+                OrRouteFilter.of(
+                        new StaticRouteFilter<>("name", "Alpha"),
+                        new ComparisonRouteFilter<>("age", ComparisonRouteFilter.Operator.GREATER_THAN, 25)
+                ));
+        assertEquals(List.of(10, 30), dataStore.getRecordsFromTableWhereFiltersEqual(orFilter, 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(2, dataStore.countWhereFiltersEqual(orFilter));
     }
 
     String generatedId() {

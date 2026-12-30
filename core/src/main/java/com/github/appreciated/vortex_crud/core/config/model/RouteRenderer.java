@@ -40,6 +40,11 @@ public interface RouteRenderer<ModelClass, FieldType, RepositoryType> extends Ac
         return false;
     }
 
+    /** When true, displays a live record count pill next to this route in the navigation drawer. */
+    default boolean showCountBadge() {
+        return false;
+    }
+
     default VortexCrudItemFactory<FieldType> itemFactory() {
         return null;
     }

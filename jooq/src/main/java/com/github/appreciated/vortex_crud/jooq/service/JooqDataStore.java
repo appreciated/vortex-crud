@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.OrRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -252,6 +253,15 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         }
         if (filter instanceof ComparisonRouteFilter<TableField<ModelClass, ?>> cmp) {
             return conditionFor(cmp);
+        }
+        if (filter instanceof OrRouteFilter<TableField<ModelClass, ?>> or) {
+            if (or.filters().isEmpty()) {
+                return DSL.trueCondition();
+            }
+            return or.filters().stream()
+                    .map(this::conditionFor)
+                    .reduce(Condition::or)
+                    .orElse(DSL.trueCondition());
         }
         return ((Field<Object>) filter.field()).eq(filter.value());
     }

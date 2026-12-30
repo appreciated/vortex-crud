@@ -2,8 +2,10 @@ package com.github.appreciated.vortex_crud.test.jooq.ui.global_route_action;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormValidator;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
+import com.github.appreciated.vortex_crud.core.config.model.SettingsRoute;
 import com.github.appreciated.vortex_crud.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.PdfField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextAreaField;
@@ -71,8 +73,12 @@ public class JooqGlobalRouteActionVortexCrudConfiguration
         // Form Route
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> form = JooqFormRoute.builder()
             .titleField(GLOBAL_ROUTE_ACTION_TEST.NAME)
+            .helpText("form.test.help-banner")
+            .formValidators(List.of(
+                FormValidator.requiredWhen(GLOBAL_ROUTE_ACTION_TEST.NAME, "Strict", GLOBAL_ROUTE_ACTION_TEST.NOTES, "form.test.notes-required-for-strict")
+            ))
             .fields(List.of(
-                JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NAME, "Name").build(),
+                JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NAME, "Name").helperText("form.test.name-helper").build(),
                 JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.PDF_DOC, "PDF").build(),
                 JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NOTES, "Notes").build()
             ))
@@ -109,6 +115,7 @@ public class JooqGlobalRouteActionVortexCrudConfiguration
             .exportEnabled(true)
             .importEnabled(true)
             .filterBuilderEnabled(true)
+            .showCountBadge(true)
             .actions(List.of(
                  MultiEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                     .componentFactory(() -> new Button("Bulk Tag"))
@@ -122,6 +129,26 @@ public class JooqGlobalRouteActionVortexCrudConfiguration
                     .build()
             ))
             .form(form)
+            .build());
+
+        routes.put("settings-test", JooqSettingsRoute.builder()
+            .dataStoreConfig(config)
+            .title("settings.test.title")
+            .subtitle("settings.test.subtitle")
+            .iconFactory(COG::create)
+            .instantSave(true)
+            .sections(List.of(
+                SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                    .title("settings.test.section.general")
+                    .items(List.of(
+                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                            .title("settings.test.item.name.title")
+                            .summary("settings.test.item.name.summary")
+                            .field(GLOBAL_ROUTE_ACTION_TEST.NAME)
+                            .build()
+                    ))
+                    .build()
+            ))
             .build());
 
         return JooqApplication.builder()

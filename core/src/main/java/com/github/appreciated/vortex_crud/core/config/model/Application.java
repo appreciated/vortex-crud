@@ -57,6 +57,12 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private VortexCrudIconSet iconSet = VortexCrudIconSet.vaadinDefaults();
 
+    /**
+     * Optional URL prefix (for example {@code "admin"}) scoping all generated CRUD routes and internal links
+     * under a subpath of a larger Spring Boot / Vaadin application.
+     */
+    private String basePath;
+
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
@@ -65,6 +71,26 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
         this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects,
                 routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"),
-                VortexCrudIconSet.vaadinDefaults());
+                VortexCrudIconSet.vaadinDefaults(), null);
+    }
+
+    /** Returns {@link #basePath} without leading or trailing slashes, or {@code ""} when unset. */
+    public String normalizedBasePath() {
+        if (basePath == null || basePath.isBlank()) {
+            return "";
+        }
+        String trimmed = basePath.trim();
+        while (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
+        while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
+        return trimmed;
+    }
+
+    /** Prepends {@link #normalizedBasePath()} to a relative route path when configured. */
+    public String prefixedPath(String relativePath) {
+        String base = normalizedBasePath();
+        String rel = relativePath == null ? "" : relativePath;
+        while (rel.startsWith("/")) rel = rel.substring(1);
+        if (base.isEmpty()) return rel;
+        return rel.isEmpty() ? base : base + "/" + rel;
     }
 }

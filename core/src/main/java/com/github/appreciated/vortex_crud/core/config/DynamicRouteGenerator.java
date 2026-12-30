@@ -51,10 +51,11 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener, SmartIn
         RouteConfiguration configuration = RouteConfiguration.forApplicationScope();
 
         routes.forEach((path, routeRenderer) -> {
+            String fullPath = application.prefixedPath(path);
             if (routeRenderer instanceof CustomRoute<?, ?, ?> customRoute) {
-                configuration.setRoute(path, customRoute.componentClass(), ProxyRouterLayout.class);
+                configuration.setRoute(fullPath, customRoute.componentClass(), ProxyRouterLayout.class);
             } else {
-                configuration.setRoute(path + "/:path*", InternalDynamicRoute.class, ProxyRouterLayout.class);
+                configuration.setRoute(fullPath + "/:path*", InternalDynamicRoute.class, ProxyRouterLayout.class);
             }
         });
 

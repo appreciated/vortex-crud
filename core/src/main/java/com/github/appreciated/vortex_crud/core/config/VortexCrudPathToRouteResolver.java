@@ -18,6 +18,7 @@ public class VortexCrudPathToRouteResolver {
     private static final Logger LOGGER = LoggerFactory.getLogger(VortexCrudPathToRouteResolver.class);
 
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
+    private final String basePath;
     private final String path;
     private final QueryParameters queryParameters;
     private String[] sections;
@@ -35,14 +36,38 @@ public class VortexCrudPathToRouteResolver {
 
     public VortexCrudPathToRouteResolver(String path, Map<String, RouteRenderer<?, ?, ?>> routesConfig,
                                          VortexCrudDataStoreUtilStrategy dataStoreUtil, QueryParameters queryParameters) {
+        this(path, routesConfig, dataStoreUtil, queryParameters, "");
+    }
+
+    public VortexCrudPathToRouteResolver(String path, Map<String, RouteRenderer<?, ?, ?>> routesConfig,
+                                         VortexCrudDataStoreUtilStrategy dataStoreUtil, QueryParameters queryParameters,
+                                         String basePath) {
         this.queryParameters = queryParameters;
-        this.path = path;
+        this.basePath = normalizeBase(basePath);
+        this.path = stripBase(path, this.basePath);
         this.dataStoreUtil = dataStoreUtil;
         this.pathRoutes = new HashMap<>();
         this.routesConfig = routesConfig;
         this.indexToRouteName = new HashMap<>();
         this.indexToContext = new HashMap<>();
         splitPathAndInitializeRoutes();
+    }
+
+    private static String normalizeBase(String base) {
+        if (base == null || base.isBlank()) return "";
+        String t = base.trim();
+        while (t.startsWith("/")) t = t.substring(1);
+        while (t.endsWith("/")) t = t.substring(0, t.length() - 1);
+        return t;
+    }
+
+    private static String stripBase(String rawPath, String base) {
+        if (base.isEmpty() || rawPath == null) return rawPath;
+        String p = rawPath;
+        while (p.startsWith("/")) p = p.substring(1);
+        if (p.equals(base)) return "";
+        if (p.startsWith(base + "/")) return p.substring(base.length() + 1);
+        return rawPath;
     }
 
     private void splitPathAndInitializeRoutes() {
@@ -206,8 +231,9 @@ public class VortexCrudPathToRouteResolver {
     public String buildPathUpToIndex(Integer currentPathIndex, String route) {
         String[] array = Arrays.copyOfRange(sections, 0, currentPathIndex + 1);
         String lastIndex = route != null ? "/" + route : "";
-        return Arrays.stream(array)
+        String relative = Arrays.stream(array)
                        .reduce((s, s2) -> s + "/" + s2).orElseThrow() + lastIndex;
+        return basePath.isEmpty() ? relative : basePath + "/" + relative;
     }
 
     public boolean hasPathForIndex(int i) {

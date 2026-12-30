@@ -142,6 +142,14 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
     }
 
     /**
+     * Whether the current user has read access to an {@link AccessControlled} item (such as a settings row).
+     */
+    public boolean canRead(AccessControlled resource) {
+        return rbacPermissionChecker == null || configService.configuration().identityAndAccessManagement() == null
+                || rbacPermissionChecker.hasUserReadAccessToRoute(resource);
+    }
+
+    /**
      * The form for new records of a list, or null if there is none or the user may not create records.
      * A custom detail page has to name one, because it can't be shown in a dialog itself.
      */

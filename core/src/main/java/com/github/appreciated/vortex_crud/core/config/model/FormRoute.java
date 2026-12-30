@@ -81,6 +81,13 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     /** Records that don't meet this condition are only shown. It doesn't apply to new records. */
     private SerializablePredicate<ModelClass> editableWhen;
 
+    /** Optional i18n key rendered as a subtle help banner above the form. */
+    @I18nKey
+    private String helpText;
+
+    /** Cross-field, conditional, or uniqueness validators executed before saving. */
+    private List<FormValidator<ModelClass, FieldType>> formValidators;
+
     @Builder
     public FormRoute(
             boolean defaultRoute,
@@ -103,7 +110,9 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
             Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes,
             FormLogic<ModelClass, FieldType, RepositoryType> formLogic,
             DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> dynamicFields,
-            SerializablePredicate<ModelClass> editableWhen
+            SerializablePredicate<ModelClass> editableWhen,
+            String helpText,
+            List<FormValidator<ModelClass, FieldType>> formValidators
     ) {
         this.defaultRoute = defaultRoute;
         this.factory = factory != null ? factory : new FormRouteFactory<>();
@@ -126,6 +135,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.formLogic = formLogic;
         this.dynamicFields = dynamicFields;
         this.editableWhen = editableWhen;
+        this.helpText = helpText;
+        this.formValidators = formValidators;
     }
 
     @Override

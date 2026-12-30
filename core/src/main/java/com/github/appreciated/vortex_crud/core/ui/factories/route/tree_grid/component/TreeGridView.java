@@ -24,6 +24,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDia
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.treegrid.TreeGrid;
@@ -49,6 +50,7 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private final TreeGrid<Object> treeGrid = new TreeGrid<>();
     private String searchQuery = "";
+    private Object draggedItem;
 
     @SuppressWarnings("unchecked")
     public TreeGridView(TreeGridRoute<ModelClass, FieldType, RepositoryType> treeGridRoute,
@@ -102,11 +104,51 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                 getUI().ifPresent(ui -> ui.navigate(nextRoute));
             }
         });
+        configureDragAndDrop();
 
         add(headerBar, treeGrid);
         setFlexGrow(1, treeGrid);
 
         refreshTree();
+    }
+
+    private void configureDragAndDrop() {
+        if (treeGridRoute.form() == null || !context.canWrite(treeGridRoute.form())) {
+            return;
+        }
+        treeGrid.setRowsDraggable(true);
+        treeGrid.setDropMode(GridDropMode.ON_TOP);
+        treeGrid.addDragStartListener(e -> draggedItem = e.getDraggedItems().isEmpty() ? null : e.getDraggedItems().get(0));
+        treeGrid.addDragEndListener(e -> draggedItem = null);
+        treeGrid.addDropListener(e -> {
+            Object source = draggedItem;
+            Object target = e.getDropTargetItem().orElse(null);
+            if (source == null || target == null) {
+                return;
+            }
+            Object sourceId = dataStoreUtil.getId(source);
+            Object targetId = dataStoreUtil.getId(target);
+            if (Objects.equals(sourceId, targetId) || isDescendant(source, target)) {
+                return;
+            }
+            reflectionService.setValue(source, treeGridRoute.parentField(), targetId);
+            dataStore.updateRecordById(source);
+            refreshTree();
+        });
+    }
+
+    private boolean isDescendant(Object potentialAncestor, Object candidate) {
+        TreeData<Object> data = treeGrid.getTreeData();
+        Object cursor = candidate;
+        Set<Object> visited = new HashSet<>();
+        while (cursor != null && visited.add(cursor)) {
+            Object parent = data.getParent(cursor);
+            if (parent != null && Objects.equals(dataStoreUtil.getId(parent), dataStoreUtil.getId(potentialAncestor))) {
+                return true;
+            }
+            cursor = parent;
+        }
+        return false;
     }
 
     private void configureColumns() {

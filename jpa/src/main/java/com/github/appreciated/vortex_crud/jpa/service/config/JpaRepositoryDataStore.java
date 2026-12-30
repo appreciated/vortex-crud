@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.OrRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -649,9 +650,45 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             } else if (filter instanceof ComparisonRouteFilter<String> cmp) {
                 Specification<ModelClass> match = (record, query, builder) -> comparisonMatch(cmp, record, builder);
                 conditions = conditions == null ? match : conditions.and(match);
+            } else if (filter instanceof OrRouteFilter<String> or) {
+                Specification<ModelClass> match = (record, query, builder) -> orMatch(or, record, builder);
+                conditions = conditions == null ? match : conditions.and(match);
             }
         }
         return conditions;
+    }
+
+    private Predicate orMatch(OrRouteFilter<String> or, Path<?> record, CriteriaBuilder builder) {
+        if (or.filters().isEmpty()) {
+            return builder.conjunction();
+        }
+        Predicate[] predicates = or.filters().stream()
+                .map(child -> singleFilterPredicate(child, record, builder))
+                .toArray(Predicate[]::new);
+        return builder.or(predicates);
+    }
+
+    private Predicate singleFilterPredicate(RouteFilter<String> filter, Path<?> record, CriteriaBuilder builder) {
+        if (filter instanceof PeriodRouteFilter<String> period) {
+            return within(period, record, builder);
+        }
+        if (filter instanceof JsonRouteFilter<String> json) {
+            return jsonMatch(json, record, builder);
+        }
+        if (filter instanceof ComparisonRouteFilter<String> cmp) {
+            return comparisonMatch(cmp, record, builder);
+        }
+        if (filter instanceof OrRouteFilter<String> nested) {
+            return orMatch(nested, record, builder);
+        }
+        if (filter instanceof ContainsRouteFilter<String> contains) {
+            requireField(contains.field());
+            return builder.like(builder.lower(record.get(contains.field()).as(String.class)),
+                    "%" + Objects.toString(contains.value(), "").toLowerCase(Locale.ROOT) + "%");
+        }
+        java.lang.reflect.Field field = requireField(filter.field());
+        Object coerced = convertToFieldType(filter.value(), field.getType());
+        return coerced == null ? builder.isNull(record.get(filter.field())) : builder.equal(record.get(filter.field()), coerced);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -743,7 +780,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     /** Query by example skips null values, so such a filter would match every record. */
     private boolean hasFilterWithoutValue(List<RouteFilter<String>> filters) {
         return filters != null && filters.stream()
-                .filter(filter -> !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>))
+                .filter(filter -> !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>) && !(filter instanceof OrRouteFilter<?>))
                 .anyMatch(filter -> filter.value() == null);
     }
 
@@ -760,7 +797,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             }
             if (filters != null) {
                 for (RouteFilter<String> filter : filters) {
-                    if (filter instanceof PeriodRouteFilter<?> || filter instanceof JsonRouteFilter<?> || filter instanceof ComparisonRouteFilter<?>) {
+                    if (filter instanceof PeriodRouteFilter<?> || filter instanceof JsonRouteFilter<?> || filter instanceof ComparisonRouteFilter<?> || filter instanceof OrRouteFilter<?>) {
                         continue;
                     }
                     java.lang.reflect.Field field = requireField(filter.field());
@@ -784,7 +821,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         searched.add(searchField);
         if (filters != null) {
             filters.stream()
-                    .filter(filter -> !(filter instanceof PeriodRouteFilter<?>) && !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>))
+                    .filter(filter -> !(filter instanceof PeriodRouteFilter<?>) && !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>) && !(filter instanceof OrRouteFilter<?>))
                     .forEach(filter -> searched.add(filter.field()));
         }
         Set<String> names = propertyNames(getModelClass());
