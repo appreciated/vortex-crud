@@ -4,6 +4,8 @@ import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
+import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
@@ -22,6 +24,8 @@ import org.springframework.context.annotation.Primary;
 import java.util.Map;
 
 @SpringBootApplication
+@NpmPackage(value = "@fontsource-variable/space-grotesk", version = "5.3.1")
+@JsModule("@fontsource-variable/space-grotesk")
 @StyleSheet(Aura.STYLESHEET)
 @StyleSheet("fader.css")
 @ColorScheme(ColorScheme.Value.DARK)

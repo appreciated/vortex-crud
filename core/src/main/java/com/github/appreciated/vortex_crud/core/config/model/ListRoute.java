@@ -84,6 +84,10 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
 
     private boolean showCountBadge;
 
+    private SerializableSupplier<Integer> countBadge;
+
+    private boolean createButtonHidden;
+
     /** Retain the constructor used by unscoped lists. */
     public ListRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
@@ -105,7 +109,7 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     ) {
         this(dataStoreConfig, title, defaultRoute, factory, dialogFactory, hiddenInMenu, itemFactory,
                 resourceProvider, searchField, null, null, iconFactory, writeRoles, readOnlyRoles,
-                form, columns, actions, filters, false, false, false, false, false);
+                form, columns, actions, filters, false, false, false, false, false, null, false);
     }
 
     @Builder
@@ -132,7 +136,9 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             boolean exportEnabled,
             boolean importEnabled,
             boolean filterBuilderEnabled,
-            boolean showCountBadge
+            boolean showCountBadge,
+            SerializableSupplier<Integer> countBadge,
+            boolean createButtonHidden
     ) {
         this.dataStoreConfig = dataStoreConfig;
         this.title = title;
@@ -159,6 +165,8 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.importEnabled = importEnabled;
         this.filterBuilderEnabled = filterBuilderEnabled;
         this.showCountBadge = showCountBadge;
+        this.countBadge = countBadge;
+        this.createButtonHidden = createButtonHidden;
 
         // Inject parent's dataStoreConfig and title into child form
         this.form = form != null ? form.inheritRoles(this) : null;

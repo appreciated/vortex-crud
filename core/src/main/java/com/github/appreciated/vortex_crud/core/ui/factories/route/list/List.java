@@ -39,7 +39,7 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         RouteHeaderBarWithSaveDeleteBack headerBar = new RouteHeaderBarWithSaveDeleteBack(false,
                 false,
                 null,
-                context.creationForm(routeRenderer) == null ? null : event -> onAdd(context, routeRenderer, routeRenderer.dataStoreInstance(),
+                (routeRenderer.createButtonHidden() || context.creationForm(routeRenderer) == null) ? null : event -> onAdd(context, routeRenderer, routeRenderer.dataStoreInstance(),
                         resolveParentId(routeRenderer, routeResolver, currentPathIndex, context)),
                 null,
                 routeRenderer.parentRouteField() == null ? null :

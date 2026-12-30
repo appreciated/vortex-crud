@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
+import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
@@ -11,6 +13,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
+@NpmPackage(value = "@fontsource-variable/dm-sans", version = "5.3.1")
+@JsModule("@fontsource-variable/dm-sans")
 @StyleSheet(Aura.STYLESHEET)
 @StyleSheet("VAADIN/branding/slotwell.css")
 @ColorScheme(ColorScheme.Value.DARK)

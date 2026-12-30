@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.core.ui.actions.GlobalRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.example.jpa.custom.SimpleMapDataStore;
 import com.github.appreciated.vortex_crud.example.jpa.entity.Status;
@@ -169,7 +170,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 
         InternalFormElement<String> build = JpaCollectionElement.builder("route.tasks.labels.comments")
                 .field("comments")
-                .listFactory(new ListCollectionFactory<>())
+                .listFactory(new CommentsCollectionFactory<>("commentText", "user", "createdAt"))
                 .dialogFactory(new FormDialogFactory<>())
                 .dataStoreConfig(commentConfig)
                 .oneToMany(new JpaOneToMany("task"))
@@ -209,9 +210,13 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> projectForm = JpaFormRoute.builder()
                 .titleField("name")
+                .helpText("route.projects.help")
+                .formValidators(List.of(
+                        FormValidator.afterOrEqual("endDate", "startDate", "route.projects.errors.end-before-start")
+                ))
                 .fields(List.of(
                         JpaFormElement.builder("name", "route.projects.labels.name").build(),
-                        JpaFormElement.builder("budget", "route.projects.labels.budget").build(),
+                        JpaFormElement.builder("budget", "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
                         JpaFormElement.builder("tagsMulti", "route.projects.labels.tags_multi").build(),
                         JpaFormElement.builder("active", "route.projects.labels.active").build(),
                         JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
@@ -311,10 +316,35 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .exportEnabled(true)
                 .importEnabled(true)
                 .filterBuilderEnabled(true)
+                .showCountBadge(true)
                 .form(projectForm)
                 .build()
-                .filterableColumns(List.of("name", "description"));
+                .filterableColumns(List.of("name", "description", "startDate", "endDate"));
         routes.put("projects-list", projectsList);
+        routes.put("settings", JpaSettingsRoute.builder()
+                .dataStoreConfig(projectConfig)
+                .title("route.settings.title")
+                .subtitle("route.settings.subtitle")
+                .iconFactory(LucideIcon.SETTINGS::create)
+                .writeRoles(roles(ADMIN, MANAGER))
+                .sections(List.of(
+                        SettingsRoute.SettingsSection.<String>builder()
+                                .title("route.settings.section.general")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<String>builder()
+                                                .title("route.projects.labels.name")
+                                                .summary("route.settings.project-name.summary")
+                                                .field("name")
+                                                .build(),
+                                        SettingsRoute.SettingsItem.<String>builder()
+                                                .title("route.projects.labels.active")
+                                                .summary("route.settings.project-active.summary")
+                                                .field("active")
+                                                .build()
+                                ))
+                                .build()
+                ))
+                .build());
         routes.put("open-tasks", JpaKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(taskConfig)

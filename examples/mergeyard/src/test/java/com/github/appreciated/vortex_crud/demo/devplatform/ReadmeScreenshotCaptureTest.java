@@ -27,6 +27,7 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
             page.waitForSelector("vaadin-button:has-text('Merge pull request')");
         });
         capture("repositories/1/issues/2", "screenshot-mergeyard-issue.png", "h4:has-text('Comments')", true);
+        capture("repositories/1/settings", "screenshot-settings-view.png", "h3:has-text('General')", true);
         capture("pipelines/1", "screenshot-mergeyard-pipeline.png", "vaadin-button:has-text('Run pipeline')", true);
     }
 

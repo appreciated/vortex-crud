@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
+import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
@@ -17,6 +19,10 @@ import org.springframework.context.annotation.Bean;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.REPOSITORY;
 
 @SpringBootApplication
+@NpmPackage(value = "@fontsource-variable/inter", version = "5.3.2")
+@NpmPackage(value = "@fontsource-variable/jetbrains-mono", version = "5.3.1")
+@JsModule("@fontsource-variable/inter")
+@JsModule("@fontsource-variable/jetbrains-mono")
 @StyleSheet(Aura.STYLESHEET)
 @StyleSheet("VAADIN/branding/mergeyard.css")
 @ColorScheme(ColorScheme.Value.DARK)

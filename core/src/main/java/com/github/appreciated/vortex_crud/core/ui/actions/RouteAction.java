@@ -62,6 +62,14 @@ public interface RouteAction<FieldType, ModelClass> extends Serializable {
     }
 
     /**
+     * Context-aware visibility check evaluated whenever the active selection/entity updates.
+     * Defaults to {@link #visible()}.
+     */
+    default boolean isVisible(RouteActionContext<FieldType, ModelClass> context) {
+        return visible();
+    }
+
+    /**
      * Determines if the component should be enabled given the current context.
      * This is called whenever the selection state changes.
      * Subclasses can override this to implement custom enablement logic.

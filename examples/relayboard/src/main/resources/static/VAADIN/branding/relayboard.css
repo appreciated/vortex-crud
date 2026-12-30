@@ -1,4 +1,6 @@
 :root {
+    --aura-font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+    --lumo-font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
     --aura-accent-color-light: #7742ad;
     --aura-accent-color-dark: #c997ff;
 }

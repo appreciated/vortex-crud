@@ -1,4 +1,6 @@
 :root {
+    --aura-font-family: 'Space Grotesk Variable', system-ui, -apple-system, sans-serif;
+    --lumo-font-family: 'Space Grotesk Variable', system-ui, -apple-system, sans-serif;
     --aura-accent-color-light: #bc4709;
     --aura-accent-color-dark: #ff762d;
     --aura-background-color-dark: #101012;
@@ -9,7 +11,7 @@
     --edge:#2b292f;
     background:#101012;
     color:#fffaf6;
-    font: 500 15px/1.35 "Segoe UI", sans-serif;
+    font: 500 15px/1.35 'Space Grotesk Variable', system-ui, sans-serif;
     height:100dvh;
     display:grid;
     grid-template: 72px minmax(0,1fr) 84px / 216px minmax(0,1fr);
@@ -22,7 +24,7 @@
     display:flex; align-items:center; gap:14px;
 }
 .fader .top {grid-area:1/1/2/-1; padding:0 3vw 0 24px; border-bottom:1px solid var(--edge)}
-.fader .logo {display:inline-flex; align-items:center; gap:8px; font:italic 1000 32px/1 Arial,sans-serif; letter-spacing:-2px; min-width:calc(177px + 3vw)}
+.fader .logo {display:inline-flex; align-items:center; gap:8px; font:italic 700 32px/1 'Space Grotesk Variable', sans-serif; letter-spacing:-2px; min-width:calc(177px + 3vw)}
 .fader .logo img {display:block; width:42px; height:42px;}
 .fader .top vaadin-text-field {flex:1; max-width:540px; --vaadin-input-field-border-radius:30px}
 .fader .top .action {margin-left:auto}
@@ -46,9 +48,9 @@
     background:url(covers.png) 0 4% / 202% auto; mask-image:linear-gradient(90deg,transparent,#000 54%)}
 .intro {height:100%; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:0 4%}
 .intro > span,.credits > span {font:700 12px monospace; letter-spacing:.16em; color:#ffb19b}
-.fader .intro h1 {font:italic 1000 clamp(56px,7vw,114px)/1.08 Arial,sans-serif; letter-spacing:-.08em; margin:6px 0}
+.fader .intro h1 {font:italic 700 clamp(56px,7vw,114px)/1.08 'Space Grotesk Variable', sans-serif; letter-spacing:-.06em; margin:6px 0}
 .intro a {font-size:20px}
-.controls {margin-top:22px}
+.controls {margin-top:22px; margin-bottom:16px}
 .fader .primary {background:var(--accent); color:#180e09; padding:0 22px; height:42px}
 .fader .primary:hover {background:#ff8259}
 .hero .icon {background:#191317aa; height:42px; width:42px}

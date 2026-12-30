@@ -18,6 +18,8 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.Jo
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqPasswordField;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_crud.security.core.view.LoginView;
+import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
@@ -41,6 +43,8 @@ import java.util.Map;
 import static com.github.appreciated.vortex_crud.demo.shopping.jooq.Tables.STAFF;
 
 @SpringBootApplication
+@NpmPackage(value = "@fontsource-variable/outfit", version = "5.3.1")
+@JsModule("@fontsource-variable/outfit")
 @StyleSheet(Aura.STYLESHEET)
 @StyleSheet("VAADIN/branding/ridgeline.css")
 @ColorScheme(ColorScheme.Value.LIGHT)

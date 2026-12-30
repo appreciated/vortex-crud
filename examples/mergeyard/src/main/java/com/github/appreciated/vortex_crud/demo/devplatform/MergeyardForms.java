@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFac
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ChipCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
+import com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestReviewRecord;
@@ -120,7 +121,7 @@ final class MergeyardForms {
                         JooqCollection.builder()
                                 .label("route.issues.labels.comments")
                                 .field(COMMENT.CONTENT)
-                                .listFactory(new CommentsCollectionFactory<>(COMMENT.AUTHOR_ID, COMMENT.CONTENT, COMMENT.CREATED_AT))
+                                .listFactory(new CommentsCollectionFactory<>(COMMENT.CONTENT, COMMENT.AUTHOR_ID, COMMENT.CREATED_AT))
                                 .dataStoreConfig(issueCommentConfig)
                                 .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
                                 .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
@@ -162,7 +163,7 @@ final class MergeyardForms {
                         JooqCollection.builder()
                                 .label("route.pull-requests.labels.comments")
                                 .field(COMMENT.CONTENT)
-                                .listFactory(new CommentsCollectionFactory<>(COMMENT.AUTHOR_ID, COMMENT.CONTENT, COMMENT.CREATED_AT))
+                                .listFactory(new CommentsCollectionFactory<>(COMMENT.CONTENT, COMMENT.AUTHOR_ID, COMMENT.CREATED_AT))
                                 .dataStoreConfig(pullRequestCommentConfig)
                                 .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
                                 .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
@@ -357,8 +358,12 @@ final class MergeyardForms {
         pipelineForm = JooqFormRoute.builder()
                 .titleField(PIPELINE.NAME)
                 .actions(List.of(
-                        pipelineAction("route.pipelines.actions.run", LucideIcon.PLAY, ButtonVariant.LUMO_PRIMARY, pipelineExecutionService::executePipeline),
-                        pipelineAction("route.pipelines.actions.cancel", LucideIcon.SQUARE, ButtonVariant.LUMO_ERROR, pipelineExecutionService::cancelPipeline)))
+                        pipelineAction("route.pipelines.actions.run", LucideIcon.PLAY, ButtonVariant.LUMO_PRIMARY,
+                                pipelineExecutionService::executePipeline,
+                                r -> r.get(PIPELINE.STATUS) != PipelineStatus.RUNNING),
+                        pipelineAction("route.pipelines.actions.cancel", LucideIcon.SQUARE, ButtonVariant.LUMO_ERROR,
+                                pipelineExecutionService::cancelPipeline,
+                                r -> r.get(PIPELINE.STATUS) == PipelineStatus.RUNNING)))
                 .fields(List.of(
                         JooqFormElement.of(PIPELINE.REPOSITORY_ID, "route.pipelines.labels.repository").build(),
                         JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
@@ -469,7 +474,9 @@ final class MergeyardForms {
                 .build();
     }
 
-    private static RouteAction<TableField<?, ?>, TableRecord<?>> pipelineAction(String label, LucideIcon icon, ButtonVariant variant, Consumer<Integer> action) {
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> pipelineAction(
+            String label, LucideIcon icon, ButtonVariant variant, Consumer<Integer> action,
+            com.vaadin.flow.function.SerializablePredicate<TableRecord<?>> visibleWhen) {
         return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                 .componentFactory(() -> {
                     Button button = new Button(icon.create());
@@ -477,6 +484,7 @@ final class MergeyardForms {
                     button.addThemeVariants(variant);
                     return button;
                 })
+                .visibleWhen(visibleWhen)
                 .handler(context -> {
                     action.accept(context.getFirstSelectedEntity().get(PIPELINE.ID));
                     context.refreshCallback().run();

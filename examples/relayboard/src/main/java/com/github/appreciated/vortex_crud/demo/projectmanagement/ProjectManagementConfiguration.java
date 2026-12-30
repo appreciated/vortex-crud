@@ -548,8 +548,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
-                        JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
-                        JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()
@@ -614,8 +612,6 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         JooqFormElement.of(WORKFLOW_TRANSITION.ENTITY_TYPE, "route.workflow.labels.entity_type").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.FROM_STATUS, "route.workflow.labels.from_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
-                        JooqFormElement.of(WORKFLOW_TRANSITION.CHECK_KEY, "route.workflow.labels.check").build(),
-                        JooqFormElement.of(WORKFLOW_TRANSITION.ACTION_KEY, "route.workflow.labels.action").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()

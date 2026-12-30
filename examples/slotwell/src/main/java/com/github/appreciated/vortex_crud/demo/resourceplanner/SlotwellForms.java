@@ -187,6 +187,7 @@ final class SlotwellForms {
 
         typeForm = JooqFormRoute.builder()
                 .titleField(APPOINTMENT_TYPE.NAME)
+                .actions(List.of(copyBookingLinkAction()))
                 .fields(List.of(
                         JooqFormElement.of(APPOINTMENT_TYPE.NAME, "route.types.labels.name").build(),
                         JooqFormElement.of(APPOINTMENT_TYPE.DURATION_MINUTES, "route.types.labels.duration").build(),
@@ -201,6 +202,30 @@ final class SlotwellForms {
                         JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
                         JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build(),
                         JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").build()))
+                .build();
+    }
+
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> copyBookingLinkAction() {
+        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .componentFactory(() -> {
+                    Button button = new Button(LucideIcon.LINK.create());
+                    button.setText(button.getTranslation("booking.links.copy"));
+                    return button;
+                })
+                .handler(context -> {
+                    Object selected = context.selectedEntities() != null && !context.selectedEntities().isEmpty()
+                            ? context.selectedEntities().getFirst() : null;
+                    if (selected instanceof AppointmentTypeRecord service && service.getId() != null) {
+                        var ui = com.vaadin.flow.component.UI.getCurrent();
+                        if (ui != null) {
+                            String copied = ui.getTranslation("booking.links.copied");
+                            ui.getPage().executeJs(
+                                    "navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/booking?service=' + $0)",
+                                    service.getId());
+                            com.vaadin.flow.component.notification.Notification.show(copied);
+                        }
+                    }
+                })
                 .build();
     }
 

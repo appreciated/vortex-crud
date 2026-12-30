@@ -37,6 +37,10 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
         this.passwordHasher = passwordHasher;
     }
 
+    public DataBinder<ModelClass, FieldType, RepositoryType> dataBinder() {
+        return dataBinder;
+    }
+
     public Map<FieldType, Component> bindAndAddToLayout(RepositoryType dataStoreKey,
                                    FormRouteProvider<ModelClass, FieldType, RepositoryType> routeRenderer,
                                    List<InternalFormElement<FieldType>> fieldsViewConfig,

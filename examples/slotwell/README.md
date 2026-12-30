@@ -39,9 +39,7 @@ Open **Appointment load** to compare daily appointment counts and scheduled hour
 
 ![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)
 
-**Booking links** lists a link for every service to share with guests.
-
-![Booking links with a copy button for each service](../../img/screenshot-slotwell-booking-links.png)
+Each service form includes a **Copy link** action to copy its direct guest booking URL to the clipboard.
 
 A specialist's form holds the working hours and the services guests can book with them.
 

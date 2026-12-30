@@ -150,7 +150,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         }
 
         if (entity != null) {
-            binder.setBean(entity);
+            binder.readBean(entity);
         }
 
         return root;
@@ -207,19 +207,27 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 if (input instanceof HasValue<?, ?> hasValue) {
                     HasValue<?, Object> typed = (HasValue<?, Object>) hasValue;
                     typed.setReadOnly(!editable);
-                    binder.forField(typed).bind(
-                            bean -> reflection.getValue(bean, item.field()),
-                            (bean, val) -> reflection.setValue(bean, item.field(), val));
+                    if (!(input instanceof com.vaadin.flow.component.checkbox.Checkbox)) {
+                        input.getElement().getStyle().set("min-width", "240px").set("max-width", "320px").set("flex-shrink", "0");
+                    }
+                    Class<?> modelFieldType = context.fieldTypeValidator() != null
+                            ? context.fieldTypeValidator().getFieldType(entity, item.field())
+                            : null;
+                    context.formCreator().dataBinder().bindComponent(
+                            input, item.field(), fieldDef, entity, binder, reflection, modelFieldType);
                     if (route.instantSave() && editable) {
                         typed.addValueChangeListener(event -> {
                             if (!event.isFromClient()) {
                                 return;
                             }
                             try {
-                                reflection.setValue(entity, item.field(), event.getValue());
+                                binder.writeBean(entity);
                                 dataStore.updateRecordById(entity);
                                 Notification n = Notification.show(i18nHost.getTranslation("form.notification.successfully-saved"));
                                 n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                            } catch (ValidationException ex) {
+                                Notification n = Notification.show(i18nHost.getTranslation("form.notification.failed-to-save", ex.getMessage()));
+                                n.addThemeVariants(NotificationVariant.LUMO_ERROR);
                             } catch (HookValidationException rejected) {
                                 rejected.show(i18nHost);
                             }
@@ -240,6 +248,18 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                                           Integer currentPathIndex) {
         if (route.recordId() != null) {
             return dataStore.getRecordById(route.recordId());
+        }
+        if (currentPathIndex != null && currentPathIndex > 0) {
+            try {
+                String parentSegment = routeResolver.getPathForIndex(currentPathIndex - 1);
+                Object parentId = dataStore.parseId(parentSegment);
+                ModelClass parentRecord = dataStore.getRecordById(parentId);
+                if (parentRecord != null) {
+                    return parentRecord;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Parent segment is not a record ID for this store; fall back to first record.
+            }
         }
         List<ModelClass> first = dataStore.getRecordsFromTable(0, 1);
         return first.isEmpty() ? null : first.getFirst();

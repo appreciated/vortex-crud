@@ -122,6 +122,15 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             if (formRoute.dynamicFields() != null) {
                 new DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType>(!context.canWrite(recordForm, entity))
                         .bindAndAddToLayout(formRoute.dynamicFields(), table, entity, context, binder, form);
+                form.getChildren()
+                        .filter(c -> c.hasClassName("vortex-comments-section"))
+                        .toList()
+                        .forEach(c -> {
+                            int span = form.getColspan(c);
+                            form.remove(c);
+                            form.add(c);
+                            form.setColspan(c, span);
+                        });
             }
             if (formRoute.formLogic() != null) {
                 formRoute.formLogic().init(binder, components, entity, context);

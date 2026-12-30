@@ -8,7 +8,7 @@ vaadin-huge-rte {
     --editor-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
     --editor-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px)));
     margin-top: 0;
-    padding-top: 0;
+    padding-top: var(--vaadin-padding-xs, 4px);
 }
 vaadin-huge-rte::part(input-field) {
     padding: 0 !important;

@@ -24,6 +24,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDia
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
 import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -86,14 +87,6 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                 context.iconSet()
         );
 
-        if (treeGridRoute.searchField() != null) {
-            SearchField searchField = new SearchField(e -> {
-                this.searchQuery = e.getValue() != null ? e.getValue().trim().toLowerCase() : "";
-                refreshTree();
-            }, context.iconSet());
-            headerBar.add(searchField);
-        }
-
         configureColumns();
         treeGrid.setSizeFull();
         treeGrid.setMinHeight("500px");
@@ -106,7 +99,15 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         });
         configureDragAndDrop();
 
-        add(headerBar, treeGrid);
+        add(headerBar);
+        if (treeGridRoute.searchField() != null) {
+            SearchField searchField = new SearchField(e -> {
+                this.searchQuery = e.getValue() != null ? e.getValue().trim().toLowerCase() : "";
+                refreshTree();
+            }, context.iconSet());
+            add(searchField);
+        }
+        add(treeGrid);
         setFlexGrow(1, treeGrid);
 
         refreshTree();
@@ -182,19 +183,17 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         if (treeGridRoute.form() != null && context.canWrite(treeGridRoute.form())) {
-            treeGrid.addComponentColumn(item -> {
-                Button addChild = new Button(context.iconSet().create(VortexCrudIcon.ADD), e -> openQuickCreateDialog(dataStoreUtil.getId(item)));
-                addChild.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-                String createLabel = getTranslation("button.create.title");
-                addChild.setAriaLabel(createLabel);
-                addChild.getElement().setProperty("title", createLabel);
-                return addChild;
-            }).setWidth("60px").setFlexGrow(0);
+            GridContextMenu<Object> menu = treeGrid.addContextMenu();
+            menu.addItem(getTranslation("button.create.title"), event ->
+                    event.getItem().ifPresent(item -> openQuickCreateDialog(dataStoreUtil.getId(item))));
         }
     }
 
     private String formatCell(Object item, FieldType field) {
-        return Objects.toString(labels.of(item, field, treeGridRoute.dataStoreConfig().fields().get(field)), "");
+        Field<ModelClass, FieldType, RepositoryType> fieldConfig = treeGridRoute.dataStoreConfig().fields().get(field);
+        Object value = labels.of(item, field, fieldConfig);
+        return Objects.toString(com.github.appreciated.vortex_crud.core.ui.factories.route.list.DefaultListColumnImplCallback
+                .formatValue(value, fieldConfig), "");
     }
 
     public void refreshTree() {

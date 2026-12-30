@@ -1,4 +1,6 @@
 :root {
+    --aura-font-family: 'DM Sans Variable', system-ui, -apple-system, sans-serif;
+    --lumo-font-family: 'DM Sans Variable', system-ui, -apple-system, sans-serif;
     --aura-accent-color-light: #086b52;
     --aura-accent-color-dark: #79ebbe;
 }

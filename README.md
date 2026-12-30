@@ -9,6 +9,8 @@ A declarative CRUD framework for **Spring Boot** and **Vaadin Flow** with equal 
 | <img width="420" alt="Kanban board view" src="img/screenshot-kanban-view.png"/> | <img width="420" alt="Form view" src="img/screenshot-form-view.png"/> |
 | **Story Map** | **Calendar** |
 | <img width="420" alt="Story map view" src="img/screenshot-story-map-view.png"/> | <img width="420" alt="Calendar view" src="img/screenshot-calendar-view.png"/> |
+| **Filterable Grids & Export** | **Settings Route** |
+| <img width="420" alt="Grid view with filters and export" src="img/screenshot-grid-view.png"/> | <img width="420" alt="Settings route" src="img/screenshot-settings-view.png"/> |
 
 ## How It Works in Java
 

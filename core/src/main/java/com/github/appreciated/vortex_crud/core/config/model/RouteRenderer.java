@@ -45,6 +45,14 @@ public interface RouteRenderer<ModelClass, FieldType, RepositoryType> extends Ac
         return false;
     }
 
+    /**
+     * Optional dynamic count supplier for the navigation drawer badge (for example unread messages).
+     * Takes precedence over {@link #showCountBadge()}; returning {@code null} or {@code <= 0} hides the badge.
+     */
+    default SerializableSupplier<Integer> countBadge() {
+        return null;
+    }
+
     default VortexCrudItemFactory<FieldType> itemFactory() {
         return null;
     }

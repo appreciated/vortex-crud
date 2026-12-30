@@ -133,3 +133,6 @@
 
 
 
+vaadin-combo-box.vortex-global-search::part(toggle-button) {
+    display: none;
+}

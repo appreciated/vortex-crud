@@ -7,7 +7,10 @@ import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.config.model.fields.BigDecimalField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.CurrencyField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.DoubleField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.DurationField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
@@ -18,6 +21,13 @@ import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
 import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.Locale;
 
 public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType> implements VortexCrudListColumnCallback<ModelClass, FieldType, RepositoryType> {
 
@@ -65,12 +75,17 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
                     .setAutoWidth(true);
+        } else if (dataStoreField instanceof CheckboxField<?, ?, ?>) {
+            grid.addComponentColumn(entity -> booleanChip(reflectionService.getValue(entity, field.field())))
+                    .setHeader(grid.getTranslation(field.label()))
+                    .setResizable(true)
+                    .setAutoWidth(true);
         } else {
             var labels = new ReferenceLabels<>(reflectionService, references, dataStoreUtil);
             if (grid instanceof GenericEntityGrid<?, ?, ?> pagedGrid) {
                 pagedGrid.addPageListener(page -> labels.load(page, field.field(), dataStoreField));
             }
-            Grid.Column<Object> column = grid.addColumn(entity -> labels.of(entity, field.field(), dataStoreField))
+            Grid.Column<Object> column = grid.addColumn(entity -> formatValue(labels.of(entity, field.field(), dataStoreField), dataStoreField))
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
                     .setAutoWidth(true);
@@ -80,9 +95,47 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
         }
     }
 
+    public static Object formatValue(Object value, Field<?, ?, ?> field) {
+        if (value == null) {
+            return "";
+        }
+        var ui = com.vaadin.flow.component.UI.getCurrent();
+        Locale loc = ui != null && ui.getLocale() != null ? ui.getLocale() : Locale.getDefault();
+        if (value instanceof LocalDate date) {
+            return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(loc).format(date);
+        }
+        if (value instanceof LocalDateTime dt) {
+            return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(loc).format(dt);
+        }
+        if (value instanceof LocalTime time) {
+            return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(loc).format(time);
+        }
+        if (field instanceof DurationField<?, ?, ?> df) {
+            String unit = df.unit() != null && !df.unit().isBlank() ? df.unit() : "min";
+            return value + " " + unit;
+        }
+        if (field instanceof CurrencyField<?, ?, ?> cf) {
+            String sym = cf.symbol() != null && !cf.symbol().isBlank() ? cf.symbol() : "€";
+            return value + " " + sym;
+        }
+        return value;
+    }
+
+    private static com.vaadin.flow.component.html.Span booleanChip(Object raw) {
+        boolean truthy = raw instanceof Boolean b ? b : (raw instanceof Number n && n.intValue() != 0);
+        com.vaadin.flow.component.html.Span chip = new com.vaadin.flow.component.html.Span(truthy ? "\u2713" : "\u2014");
+        chip.addClassName("vortex-chip");
+        if (truthy) {
+            chip.getElement().setAttribute("data-tone", "success");
+        }
+        return chip;
+    }
+
     private boolean isQuantityField(Field<ModelClass, FieldType, RepositoryType> field) {
         return field instanceof IntegerField<?, ?, ?>
                 || field instanceof DoubleField<?, ?, ?>
-                || field instanceof BigDecimalField<?, ?, ?>;
+                || field instanceof BigDecimalField<?, ?, ?>
+                || field instanceof DurationField<?, ?, ?>
+                || field instanceof CurrencyField<?, ?, ?>;
     }
 }

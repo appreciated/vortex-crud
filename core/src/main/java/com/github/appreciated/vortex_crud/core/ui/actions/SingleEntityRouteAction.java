@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.actions;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.SerializableSupplier;
 import lombok.Builder;
 import lombok.Getter;
@@ -32,6 +33,20 @@ public class SingleEntityRouteAction<FieldType, ModelClass> implements RouteActi
      */
     @Builder.Default
     private final boolean visible = true;
+
+    /** Optional per-entity visibility predicate evaluated when exactly one entity is selected. */
+    private final SerializablePredicate<ModelClass> visibleWhen;
+
+    @Override
+    public boolean isVisible(RouteActionContext<FieldType, ModelClass> context) {
+        if (!visible) {
+            return false;
+        }
+        if (visibleWhen == null) {
+            return true;
+        }
+        return context != null && context.getSelectionCount() == 1 && visibleWhen.test(context.getFirstSelectedEntity());
+    }
 
     @Override
     public void handle(RouteActionContext<FieldType, ModelClass> context) {

@@ -4,6 +4,8 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
+import com.github.appreciated.vortex_crud.core.config.model.fields.DateField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.DateTimePickerField;
 import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -11,7 +13,10 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.MultiEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -38,11 +43,11 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     private final VortexCrudPathToRouteResolver routeResolver;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final java.util.List<Consumer<java.util.List<Object>>> pageListeners = new ArrayList<>();
-    private final java.util.List<TextField> filterInputs = new ArrayList<>();
+    private final java.util.List<HasValue<?, ?>> filterInputs = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> baseFilters = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> activeFilters = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> builderFilters = new ArrayList<>();
-    private final Map<FieldType, String> columnFilterValues = new LinkedHashMap<>();
+    private final Map<FieldType, RouteFilter<FieldType>> columnFilterValues = new LinkedHashMap<>();
     private final ConfigurableFilterDataProvider<Object, Void, String> configurableDataProvider;
     private IntConsumer filterCountListener = count -> {};
     private Button undoButton;
@@ -75,7 +80,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                 .withConfigurableFilter();
 
         Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
-        var inputs = new LinkedHashMap<Column<Object>, TextField>();
+        var inputs = new LinkedHashMap<Column<Object>, Component>();
         var fieldColumns = new LinkedHashMap<FieldType, Column<Object>>();
 
         for (InternalFormElement<FieldType> field : typedRouteRenderer.columns()) {
@@ -87,24 +92,49 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                 Column<Object> added = getColumns().getLast();
                 fieldColumns.put(fieldName, added);
                 if (columnFilters.contains(fieldName)) {
-                    var input = new TextField();
-                    input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
-                    input.setPlaceholder(getTranslation("list.filter"));
-                    var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
-                    searchIcon.getElement().setAttribute("aria-hidden", "true");
-                    input.setPrefixComponent(searchIcon);
-                    input.addClassName("vortex-column-filter");
-                    input.setClearButtonVisible(true);
-                    input.setWidthFull();
-                    input.setValueChangeMode(ValueChangeMode.LAZY);
-                    input.addThemeName("small");
-                    input.addValueChangeListener(event -> {
-                        if (event.getValue().isBlank()) columnFilterValues.remove(fieldName);
-                        else columnFilterValues.put(fieldName, event.getValue().strip());
-                        rebuildActiveFilters();
-                    });
-                    filterInputs.add(input);
-                    inputs.put(added, input);
+                    if (dataStoreField instanceof DateField<?, ?, ?> || dataStoreField instanceof DateTimePickerField<?, ?, ?>) {
+                        DatePicker picker = new DatePicker();
+                        picker.setLocale(getLocale());
+                        picker.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
+                        picker.setPlaceholder(getTranslation("list.filter"));
+                        picker.addClassName("vortex-column-filter");
+                        picker.setClearButtonVisible(true);
+                        picker.setWidthFull();
+                        picker.addThemeName("small");
+                        boolean isDateTime = dataStoreField instanceof DateTimePickerField<?, ?, ?>;
+                        picker.addValueChangeListener(event -> {
+                            if (event.getValue() == null) {
+                                columnFilterValues.remove(fieldName);
+                            } else if (isDateTime) {
+                                columnFilterValues.put(fieldName, new PeriodRouteFilter<>(
+                                        fieldName, null, event.getValue().atStartOfDay(), event.getValue().atTime(23, 59, 59)));
+                            } else {
+                                columnFilterValues.put(fieldName, new StaticRouteFilter<>(fieldName, event.getValue()));
+                            }
+                            rebuildActiveFilters();
+                        });
+                        filterInputs.add(picker);
+                        inputs.put(added, picker);
+                    } else {
+                        var input = new TextField();
+                        input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
+                        input.setPlaceholder(getTranslation("list.filter"));
+                        var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
+                        searchIcon.getElement().setAttribute("aria-hidden", "true");
+                        input.setPrefixComponent(searchIcon);
+                        input.addClassName("vortex-column-filter");
+                        input.setClearButtonVisible(true);
+                        input.setWidthFull();
+                        input.setValueChangeMode(ValueChangeMode.LAZY);
+                        input.addThemeName("small");
+                        input.addValueChangeListener(event -> {
+                            if (event.getValue().isBlank()) columnFilterValues.remove(fieldName);
+                            else columnFilterValues.put(fieldName, new ContainsRouteFilter<>(fieldName, event.getValue().strip()));
+                            rebuildActiveFilters();
+                        });
+                        filterInputs.add(input);
+                        inputs.put(added, input);
+                    }
                 }
             }
         }
@@ -139,7 +169,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     private void rebuildActiveFilters() {
         activeFilters.clear();
         activeFilters.addAll(baseFilters);
-        columnFilterValues.forEach((key, value) -> activeFilters.add(new ContainsRouteFilter<>(key, value)));
+        activeFilters.addAll(columnFilterValues.values());
         activeFilters.addAll(builderFilters);
         filterCountListener.accept(columnFilterValues.size() + builderFilters.size());
         configurableDataProvider.refreshAll();
@@ -171,7 +201,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     }
 
     public void clearColumnFilters() {
-        filterInputs.forEach(TextField::clear);
+        filterInputs.forEach(HasValue::clear);
     }
 
     private void onItemClick(Object entity) {

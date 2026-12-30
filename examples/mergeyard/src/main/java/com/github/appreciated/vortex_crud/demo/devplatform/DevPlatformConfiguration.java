@@ -739,15 +739,61 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         organizationForm.title("route.settings.title");
 
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> repositorySettingsRoutes = new LinkedHashMap<>();
-        repositorySettingsRoutes.put("general", repositoryForm
-                .withTitle("route.settings.repository")
-                .withIconFactory(LucideIcon.SLIDERS_HORIZONTAL::create));
         repositorySettingsRoutes.put("secrets", repositorySecretsRoute);
 
-        var repositorySettingsRoute = SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        var repositorySettingsRoute = JooqSettingsRoute.builder()
                 .dataStoreConfig(repositoryConfig)
                 .title("route.settings.title")
+                .subtitle("route.settings.repository.subtitle")
                 .iconFactory(LucideIcon.SETTINGS::create)
+                .writeRoles(List.of("admin", "developer"))
+                .sections(List.of(
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.general")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.repositories.labels.name")
+                                                .summary("route.settings.repository.name.summary")
+                                                .field(REPOSITORY.NAME)
+                                                .build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.repositories.labels.default_branch")
+                                                .summary("route.settings.repository.branch.summary")
+                                                .field(REPOSITORY.DEFAULT_BRANCH)
+                                                .build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.repositories.labels.language")
+                                                .summary("route.settings.repository.language.summary")
+                                                .field(REPOSITORY.LANGUAGE)
+                                                .build()
+                                ))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.access")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.repositories.labels.visibility")
+                                                .summary("route.settings.repository.visibility.summary")
+                                                .field(REPOSITORY.VISIBILITY)
+                                                .build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.repositories.labels.is_archived")
+                                                .summary("route.settings.repository.archived.summary")
+                                                .field(REPOSITORY.IS_ARCHIVED)
+                                                .build()
+                                ))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.automation")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.pipeline-secrets.title")
+                                                .summary("route.settings.repository.secrets.summary")
+                                                .subRoute("secrets")
+                                                .build()
+                                ))
+                                .build()
+                ))
                 .routes(repositorySettingsRoutes)
                 .build();
 

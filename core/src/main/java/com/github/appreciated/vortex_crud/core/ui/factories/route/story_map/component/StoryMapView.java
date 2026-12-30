@@ -110,18 +110,18 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
             headerBar.add(addStory);
         }
 
+        boardContainer.setSizeFull();
+        boardContainer.addClassName("story-board");
+
+        add(headerBar);
         if (storyMapRoute.searchField() != null) {
             SearchField searchField = new SearchField(e -> {
                 this.searchQuery = e.getValue() != null ? e.getValue().trim() : "";
                 refreshBoard();
             }, context.iconSet());
-            headerBar.add(searchField);
+            add(searchField);
         }
-
-        boardContainer.setSizeFull();
-        boardContainer.addClassName("story-board");
-
-        add(headerBar, boardContainer);
+        add(boardContainer);
         setFlexGrow(1, boardContainer);
 
         refreshBoard();
@@ -168,19 +168,13 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
         grid.getStyle()
                 .set("grid-template-columns", "repeat(" + columns.size() + ", minmax(220px, 1fr))");
 
-        int step = 0;
         for (AxisEntry col : columns) {
             long count = allCards.stream()
                     .filter(c -> Objects.equals(normalizeId(reflectionService.getValue(c, storyMapRoute.columnField())), normalizeId(col.id())))
                     .count();
             Div header = new Div();
             header.addClassName("story-activity");
-            if (col.id() != null) {
-                var sequence = new Span(String.valueOf(++step));
-                sequence.addClassName("story-step");
-                sequence.getElement().setAttribute("aria-hidden", "true");
-                header.add(sequence);
-            } else {
+            if (col.id() == null) {
                 header.addClassName("story-unassigned");
             }
             var label = new Span(col.label());

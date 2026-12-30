@@ -125,10 +125,6 @@ final class RelayboardForms {
 
         taskForm = JooqFormRoute.builder()
                 .titleField(TASK.TITLE)
-                .actions(List.of(
-                        statusAction("in_progress", "route.tasks.actions.start", ButtonVariant.LUMO_CONTRAST),
-                        statusAction("in_review", "route.tasks.actions.review", ButtonVariant.LUMO_CONTRAST),
-                        statusAction("done", "route.tasks.actions.done", ButtonVariant.LUMO_SUCCESS)))
                 .fields(List.of(
                         JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
                         JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build(),
@@ -212,7 +208,7 @@ final class RelayboardForms {
                         JooqCollection.builder()
                                 .label("route.tasks.labels.comments")
                                 .field(TASK_COMMENT.CONTENT)
-                                .listFactory(new CommentsCollectionFactory<>(TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CONTENT, TASK_COMMENT.CREATED_AT))
+                                .listFactory(new CommentsCollectionFactory<>(TASK_COMMENT.CONTENT, TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CREATED_AT))
                                 .dataStoreConfig(taskCommentConfig)
                                 .oneToMany(new JooqOneToMany(TASK_COMMENT.TASK_ID))
                                 .children(List.of(TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CONTENT))

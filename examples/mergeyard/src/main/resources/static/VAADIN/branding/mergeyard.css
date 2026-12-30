@@ -1,4 +1,6 @@
 :root {
+    --aura-font-family: 'Inter Variable', system-ui, -apple-system, sans-serif;
+    --lumo-font-family: 'Inter Variable', system-ui, -apple-system, sans-serif;
     --aura-accent-color-light: #1858b9;
     --aura-accent-color-dark: #77baff;
     --aura-background-color-light: #f1f6fc;
@@ -43,6 +45,7 @@
 .pull-request pre {
     margin: 0;
     overflow: auto;
+    font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: .85rem;
 }
 .pull-request pre span {
@@ -229,7 +232,7 @@
 }
 
 .repo-branch-pill {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.75rem));
     padding: 1px var(--vaadin-padding-xs, var(--lumo-space-xs));
     border-radius: var(--vaadin-radius-s, var(--lumo-border-radius-s, 4px));
@@ -283,5 +286,6 @@
     border: 1px solid var(--repo-edge);
     border-radius: var(--repo-radius);
     overflow: auto;
+    font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
 }

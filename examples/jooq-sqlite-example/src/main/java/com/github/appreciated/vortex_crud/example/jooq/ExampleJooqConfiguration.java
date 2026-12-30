@@ -18,6 +18,7 @@ import com.github.appreciated.vortex_crud.core.ui.actions.GlobalRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.example.jooq.custom.SimpleMapDataStore;
 import com.github.appreciated.vortex_crud.example.jooq.view.CustomView;
@@ -164,7 +165,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         TASK_COMMENTS.ID, JooqNumericIdField.builder().build(),
                         TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(I18nValidator.maxLength(1000))).build(),
-                        TASK_COMMENTS.USER_ID, JooqIntegerField.builder().build(),
+                        TASK_COMMENTS.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK_COMMENTS.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -225,7 +226,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         JooqCollection.builder()
                                 .label("route.tasks.labels.comments")
                                 .field(TASK_COMMENTS.COMMENT_TEXT)
-                                .listFactory(new ListCollectionFactory<>())
+                                .listFactory(new CommentsCollectionFactory<>(TASK_COMMENTS.COMMENT_TEXT, TASK_COMMENTS.USER_ID, TASK_COMMENTS.CREATED_AT))
                                 .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(commentsConfig)
                                 .oneToMany(new JooqOneToMany(TASK_COMMENTS.TASK_ID))
@@ -258,9 +259,13 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
 
         var projectForm = JooqFormRoute.builder()
                 .titleField(PROJECTS.NAME)
+                .helpText("route.projects.help")
+                .formValidators(List.of(
+                        FormValidator.afterOrEqual(PROJECTS.END_DATE, PROJECTS.START_DATE, "route.projects.errors.end-before-start")
+                ))
                 .fields(List.of(
                         JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECTS.BUDGET, "route.projects.labels.budget").build(),
+                        JooqFormElement.of(PROJECTS.BUDGET, "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
                         JooqFormElement.of(PROJECTS.TAGS_MULTI, "route.projects.labels.tags_multi").build(),
                         JooqFormElement.of(PROJECTS.ACTIVE, "route.projects.labels.active").build(),
                         JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
@@ -369,10 +374,35 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .exportEnabled(true)
                 .importEnabled(true)
                 .filterBuilderEnabled(true)
+                .showCountBadge(true)
                 .form(projectForm)
                 .build()
-                .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION));
+                .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION, PROJECTS.START_DATE, PROJECTS.END_DATE));
         routes.put("projects-list", projectsList);
+        routes.put("settings", JooqSettingsRoute.builder()
+                .dataStoreConfig(projectsConfig)
+                .title("route.settings.title")
+                .subtitle("route.settings.subtitle")
+                .iconFactory(LucideIcon.SETTINGS::create)
+                .writeRoles(roles(ADMIN, MANAGER))
+                .sections(List.of(
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.general")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.projects.labels.name")
+                                                .summary("route.settings.project-name.summary")
+                                                .field(PROJECTS.NAME)
+                                                .build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.projects.labels.active")
+                                                .summary("route.settings.project-active.summary")
+                                                .field(PROJECTS.ACTIVE)
+                                                .build()
+                                ))
+                                .build()
+                ))
+                .build());
         routes.put("open-tasks", JooqKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)
                 .dataStoreConfig(tasksConfig)

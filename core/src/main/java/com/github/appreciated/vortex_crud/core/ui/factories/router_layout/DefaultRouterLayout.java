@@ -19,6 +19,7 @@ import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -37,6 +38,7 @@ import java.util.Map;
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER;
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode.BETWEEN;
 
+@CssImport("./vortex-route-header.css")
 public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout implements AfterNavigationObserver {
 
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
@@ -129,6 +131,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
                     if (context.canOpen(searchRoute)) {
                         ComboBox<SearchResult> globalSearch = new ComboBox<>();
+                        globalSearch.addClassName("vortex-global-search");
                         String searchCaption = getTranslation("search.caption");
                         globalSearch.setPlaceholder(searchCaption);
                         globalSearch.setAriaLabel(searchCaption);
@@ -275,13 +278,21 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         String translation = route.title() != null ? getTranslation(route.title()) : "";
         SideNavItem sideNavItem = new SideNavItem(translation, path, createIcon(route.iconFactory()));
         sideNavItem.setMatchNested(matchNested);
-        if (route.showCountBadge() && route.dataStoreInstance() != null) {
+        Integer count = null;
+        if (route.countBadge() != null) {
+            Integer supplied = route.countBadge().get();
+            if (supplied != null && supplied > 0) {
+                count = supplied;
+            }
+        } else if (route.showCountBadge() && route.dataStoreInstance() != null) {
             VortexCrudDataStore<Object, Object> store = (VortexCrudDataStore<Object, Object>) route.dataStoreInstance();
             java.util.List<com.github.appreciated.vortex_crud.core.config.model.RouteFilter<Object>> filters =
                     (java.util.List<com.github.appreciated.vortex_crud.core.config.model.RouteFilter<Object>>) (java.util.List<?>) route.filters();
-            int count = (filters != null && !filters.isEmpty())
+            count = (filters != null && !filters.isEmpty())
                     ? store.countWhereFiltersEqual(filters)
                     : store.count();
+        }
+        if (count != null) {
             com.vaadin.flow.component.html.Span badge = new com.vaadin.flow.component.html.Span(String.valueOf(count));
             badge.getElement().getThemeList().addAll(java.util.List.of("badge", "pill", "small", "contrast"));
             badge.addClassName("vortex-nav-count-badge");

@@ -82,7 +82,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         VerticalLayout list = new VerticalLayout(header, items, empty);
         list.setPadding(false);
         list.setSpacing(true);
-        list.getStyle().setMarginTop("calc(var(--lumo-font-size-s) * 1.5)").setGap("var(--vaadin-padding-s)");
+        list.getStyle().setGap("var(--vaadin-padding-s)");
         return list;
     }
 
@@ -165,15 +165,25 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         FieldType titleField = collection.form() != null ? collection.form().titleField() : null;
         FieldType primary = (titleField != null && fields.contains(titleField)) ? titleField : fields.getFirst();
 
+        Div row = new Div();
+        row.setWidthFull();
+        row.getStyle()
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "space-between")
+                .set("flex-wrap", "wrap")
+                .set("gap", "var(--vaadin-gap-xs, 4px) var(--vaadin-gap-m, 16px)");
+
         String primaryText = formatFieldValue(item, record, primary, collection, context, labels);
         if (!primaryText.isBlank()) {
             Span primarySpan = new Span(primaryText);
             primarySpan.addClassName("vortex-collection-primary");
-            item.addContent(primarySpan);
+            row.add(primarySpan);
         }
 
         Div meta = new Div();
         meta.addClassName("vortex-collection-meta");
+        meta.getStyle().set("margin-top", "0");
         for (FieldType field : fields) {
             if (Objects.equals(field, primary)) {
                 continue;
@@ -217,8 +227,9 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
             meta.add(pair);
         }
         if (meta.getComponentCount() > 0) {
-            item.addContent(meta);
+            row.add(meta);
         }
+        item.addContent(row);
     }
 
     private String formatFieldValue(Component owner,
@@ -234,7 +245,9 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
                     : null;
             return SelectChip.label(owner, context.reflectionService().getValue(record, field), selectField, selects);
         }
-        return Objects.toString(labels.of(record, field, fieldConfig), "");
+        Object raw = labels.of(record, field, fieldConfig);
+        return Objects.toString(com.github.appreciated.vortex_crud.core.ui.factories.route.list.DefaultListColumnImplCallback
+                .formatValue(raw, fieldConfig), "");
     }
 
     private String findFieldLabel(Component owner,

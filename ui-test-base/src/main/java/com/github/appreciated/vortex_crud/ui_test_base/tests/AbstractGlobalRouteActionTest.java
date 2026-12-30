@@ -97,16 +97,16 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
         assertThat(page.locator(".vortex-nav-count-badge").first()).isVisible();
 
         navigateTo("settings-test");
-        waitForAnyElementContainingText("Manage application preferences.");
-        waitForAnyElementContainingText("Display Name");
-        waitForAnyElementContainingText("Shown in the workspace header.");
+        assertThat(waitForAnyElementContainingText("Manage application preferences.").first()).isVisible();
+        assertThat(waitForAnyElementContainingText("Display Name").first()).isVisible();
+        assertThat(waitForAnyElementContainingText("Shown in the workspace header.").first()).isVisible();
 
         Locator input = page.locator("vaadin-text-field input").first();
         assertThat(input).isVisible();
         input.fill("Settings Updated");
         input.press("Tab");
 
-        waitForAnyElementContainingText("Entry successfully saved");
+        assertThat(waitForAnyElementContainingText("Entry successfully saved").first()).isVisible();
         page.reload();
         assertThat(page.locator("vaadin-text-field input").first()).hasValue("Settings Updated");
     }
@@ -115,8 +115,8 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
     void testFormHelpTextHelperTextAndValidator() {
         navigateTo("missing-features-test/1");
         assertThat(page.locator(".vortex-form-help-banner")).isVisible();
-        waitForAnyElementContainingText("Fill in the record details carefully before saving.");
-        waitForAnyElementContainingText("Visible in lists and search results.");
+        assertThat(waitForAnyElementContainingText("Fill in the record details carefully before saving.").first()).isVisible();
+        assertThat(waitForAnyElementContainingText("Visible in lists and search results.").first()).isVisible();
 
         Locator nameInput = page.locator("vaadin-text-field input").first();
         nameInput.fill("Strict");
@@ -124,6 +124,6 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
         notesInput.fill("");
         page.getByRole(AriaRole.BUTTON, new com.microsoft.playwright.Page.GetByRoleOptions().setName("Save")).click();
 
-        waitForAnyElementContainingText("Notes are required when Name is Strict.");
+        assertThat(waitForAnyElementContainingText("Notes are required when Name is Strict.").first()).isVisible();
     }
 }

@@ -159,8 +159,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         APPOINTMENT_TYPE.ID, JooqNumericIdField.builder().build(),
                         APPOINTMENT_TYPE.NAME, JooqTextField.builder().required(true).build(),
                         APPOINTMENT_TYPE.DESCRIPTION, JooqTextAreaField.builder().build(),
-                        APPOINTMENT_TYPE.DURATION_MINUTES, JooqIntegerField.builder().build(),
-                        APPOINTMENT_TYPE.PRICE, JooqBigDecimalField.builder().build(),
+                        APPOINTMENT_TYPE.DURATION_MINUTES, com.github.appreciated.vortex_crud.core.config.model.fields.DurationField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().unit("min").build(),
+                        APPOINTMENT_TYPE.PRICE, com.github.appreciated.vortex_crud.core.config.model.fields.CurrencyField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().symbol("€").build(),
                         APPOINTMENT_TYPE.REQUIRES_ROOM, JooqCheckboxField.builder().build(),
                         APPOINTMENT_TYPE.IS_ACTIVE, JooqCheckboxField.builder().build()))
                 .build();
@@ -316,19 +316,6 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .form(JooqFormRoute.builder().titleField(ABSENCE.REASON).fields(absenceFields).build())
                 .build());
 
-        var bookingLinksPage = PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .title("route.booking-links.title")
-                .iconFactory(LucideIcon.LINK::create)
-                .section((context, query) -> BookingView.links(appointmentBusinessService))
-                .build();
-
-        routes.put("booking-links", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .title("route.booking-links.title")
-                .iconFactory(LucideIcon.LINK::create)
-                .hiddenInMenu(true)
-                .section((context, query) -> BookingView.links(appointmentBusinessService))
-                .build());
-
         routes.put("persons", personsRoute);
 
         routes.put("rooms", JooqGridRoute.builder()
@@ -347,23 +334,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .form(roomDetailForm)
                 .build());
 
-        var servicesListRoute = JooqGridRoute.builder()
+        routes.put("types", JooqGridRoute.builder()
                 .dataStoreConfig(typeConfig)
                 .iconFactory(LucideIcon.LIST::create)
                 .title("route.types.title")
                 .titleField(APPOINTMENT_TYPE.NAME)
                 .form(typeForm)
-                .build();
-
-        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> servicesSubroutes = new LinkedHashMap<>();
-        servicesSubroutes.put("catalog", servicesListRoute);
-        servicesSubroutes.put("booking-links", bookingLinksPage);
-
-        routes.put("types", SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .dataStoreConfig(typeConfig)
-                .iconFactory(LucideIcon.LIST::create)
-                .title("route.types.title")
-                .routes(servicesSubroutes)
                 .build());
 
         var emailTemplatesRoute = JooqGridRoute.builder()

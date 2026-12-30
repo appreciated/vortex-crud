@@ -147,11 +147,14 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                 });
             }
 
-            if (component instanceof HasEnabled hasEnabled) {
-                Runnable refreshState = () -> contextProvider.accept(context -> hasEnabled.setEnabled(action.isEnabled(context)));
-                actionStateRefreshers.add(refreshState);
-                refreshState.run();
-            }
+            Runnable refreshState = () -> contextProvider.accept(context -> {
+                component.setVisible(action.isVisible(context));
+                if (component instanceof HasEnabled hasEnabled) {
+                    hasEnabled.setEnabled(action.isEnabled(context));
+                }
+            });
+            actionStateRefreshers.add(refreshState);
+            refreshState.run();
 
             if (deleteButton != null) {
                 addComponentAtIndex(indexOf(deleteButton), component);
