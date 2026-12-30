@@ -417,3 +417,10 @@ DELETE FROM notification WHERE message_parameters IS NULL;
 ALTER TABLE notification ALTER COLUMN message SET NOT NULL;
 ALTER TABLE notification ALTER COLUMN message_parameters SET NOT NULL;
 ALTER TABLE notification DROP COLUMN title;
+
+-- changeset slotwell:person-user-link
+ALTER TABLE person ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX idx_person_user ON person(user_id);
+UPDATE person SET user_id = 2 WHERE id = 1;
+UPDATE person SET user_id = 3 WHERE id = 2;
+UPDATE person SET user_id = 4 WHERE id = 3;

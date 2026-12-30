@@ -126,6 +126,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         PERSON.NAME, JooqTextField.builder().required(true).build(),
                         PERSON.EMAIL, JooqEmailField.builder().build(),
                         PERSON.TITLE, JooqTextField.builder().build(),
+                        PERSON.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PERSON.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         PERSON.WORKING_HOURS_START, JooqTextField.builder().build(),
                         PERSON.WORKING_HOURS_END, JooqTextField.builder().build(),
                         PERSON.IS_ACTIVE, JooqCheckboxField.builder().build()))
@@ -351,6 +352,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").build(),
                         JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
                         JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
+                        JooqFormElement.of(PERSON.USER_ID, "route.persons.labels.user").build(),
                         JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
                         JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build(),
                         JooqFormElement.of(PERSON.IS_ACTIVE, "route.persons.labels.active").build(),

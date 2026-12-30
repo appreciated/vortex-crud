@@ -677,7 +677,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .writeRoles(List.of("admin", "owner"))
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(projectConfig)
-                        .viewFactory(record -> new ProjectView((ProjectRecord) record))
+                        .viewFactory(record -> new ProjectView((ProjectRecord) record, dsl))
                         .title("route.projects.title")
                         .titleField(PROJECT.NAME)
                         .scopedSidebar(true)
