@@ -21,10 +21,10 @@ public class MarkDownFieldFactory<ModelClass, FieldType, RepositoryType> impleme
         var editor = new HugeRte();
         editor.setHeight("360px");
         editor.setEditorHeight("100%");
-        editor.setEditorMinHeight(240);
+        editor.setEditorMinHeight(200);
         editor.configure("content_style", """
-                :root { background: var(--editor-base, light-dark(#fff, #22242a)) !important; }
-                body { color: var(--editor-ink, light-dark(#19202a, #e8ebf2)) !important; background: transparent !important; font-family: inherit !important; }
+                :root, body { background: transparent !important; }
+                body { color: var(--editor-ink, light-dark(#19202a, #e8ebf2)) !important; font-family: inherit !important; }
                 a { color: var(--editor-accent, light-dark(#215ec9, #91baff)); }
                 """);
         editor.getElement().appendChild(new com.vaadin.flow.dom.Element("vortex-editor-theme"));

@@ -31,7 +31,6 @@ import org.jooq.DSLContext;
 import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.*;
 
 @CssImport("./vortex-route-header.css")
-@CssImport("./mergeyard-repo.css")
 public class RepositoryDetailView extends Div {
     /** The complete lists are in the routes of the repository. */
     private static final int RECENT = 50;

@@ -68,3 +68,220 @@
 .pull-request .state.changes_requested, .pull-request .state.closed { background: light-dark(#fbd5d3, #6b272b); }
 .pull-request vaadin-text-area { margin-bottom: .75rem; }
 .pull-request .decision { margin-top: 1.5rem; }
+
+.repo-detail {
+    --repo-surface: var(--vaadin-background-container, var(--lumo-base-color));
+    --repo-edge: var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
+    --repo-muted: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    --repo-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
+    --repo-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m));
+    display: flex;
+    flex-direction: column;
+    gap: var(--vaadin-gap-m, var(--lumo-space-m));
+    width: 100%;
+    max-width: 1320px;
+    padding: var(--vaadin-padding-l, var(--lumo-space-l));
+    box-sizing: border-box;
+}
+
+.repo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--vaadin-gap-m, var(--lumo-space-m));
+    flex-wrap: wrap;
+}
+
+.repo-title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+    min-width: 0;
+}
+
+.repo-visibility-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--vaadin-padding-s, var(--lumo-space-s));
+    border-radius: 999px;
+    border: 1px solid var(--repo-edge);
+    color: var(--repo-muted);
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.75rem));
+    font-weight: 500;
+}
+
+.repo-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+}
+
+.repo-tabs {
+    width: 100%;
+    border-bottom: 1px solid var(--repo-edge);
+}
+
+.repo-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--vaadin-gap-l, var(--lumo-space-l));
+    align-items: start;
+    width: 100%;
+}
+
+@media (max-width: 900px) {
+    .repo-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.repo-main,
+.repo-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vaadin-gap-m, var(--lumo-space-m));
+    min-width: 0;
+}
+
+.repo-card {
+    background: var(--repo-surface);
+    border: 1px solid var(--repo-edge);
+    border-radius: var(--repo-radius);
+    overflow: hidden;
+}
+
+.repo-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+    padding: var(--vaadin-padding-s, var(--lumo-space-s)) var(--vaadin-padding-m, var(--lumo-space-m));
+    border-bottom: 1px solid var(--repo-edge);
+    font-weight: 600;
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+}
+
+.repo-card-body {
+    padding: var(--vaadin-padding-m, var(--lumo-space-m));
+    display: flex;
+    flex-direction: column;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+}
+
+.repo-readme-body {
+    padding: var(--vaadin-padding-l, var(--lumo-space-l));
+    line-height: 1.65;
+}
+
+.repo-readme-body h2,
+.repo-readme-body h3,
+.repo-readme-body h4 {
+    margin: 0 0 var(--vaadin-gap-s, var(--lumo-space-s)) 0;
+}
+
+.repo-readme-body h2 {
+    font-size: var(--aura-font-size-l, var(--lumo-font-size-l, 1.25rem));
+    padding-bottom: var(--vaadin-padding-xs, var(--lumo-space-xs));
+    border-bottom: 1px solid var(--repo-edge);
+}
+
+.repo-readme-body p {
+    margin: 0 0 var(--vaadin-gap-s, var(--lumo-space-s)) 0;
+}
+
+.repo-readme-body p:last-child {
+    margin-bottom: 0;
+}
+
+.repo-description {
+    margin: 0;
+    color: var(--repo-muted);
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+    line-height: 1.5;
+}
+
+.repo-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+}
+
+.repo-meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+}
+
+.repo-meta-row vaadin-icon,
+.repo-meta-row svg {
+    color: var(--repo-muted);
+    flex-shrink: 0;
+}
+
+.repo-meta-label {
+    color: var(--repo-muted);
+}
+
+.repo-meta-value {
+    margin-inline-start: auto;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.repo-branch-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.75rem));
+    padding: 1px var(--vaadin-padding-xs, var(--lumo-space-xs));
+    border-radius: var(--vaadin-radius-s, var(--lumo-border-radius-s, 4px));
+    border: 1px solid var(--repo-edge);
+}
+
+.repo-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--vaadin-gap-xs, var(--lumo-space-xs));
+    padding-top: var(--vaadin-padding-xs, var(--lumo-space-xs));
+}
+
+.repo-topic-tag {
+    padding: 2px var(--vaadin-padding-s, var(--lumo-space-s));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--repo-accent) 14%, transparent);
+    color: var(--repo-accent);
+    font-size: var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.75rem));
+    font-weight: 500;
+}
+
+.repo-file-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.repo-file-row {
+    display: flex;
+    align-items: center;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s));
+    padding: var(--vaadin-padding-s, var(--lumo-space-s)) var(--vaadin-padding-m, var(--lumo-space-m));
+    border-bottom: 1px solid var(--repo-edge);
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.repo-file-row:last-child {
+    border-bottom: none;
+}
+
+.repo-file-row:hover {
+    background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.repo-code-block {
+    margin: 0;
+    padding: var(--vaadin-padding-m, var(--lumo-space-m));
+    background: var(--repo-surface);
+    border: 1px solid var(--repo-edge);
+    border-radius: var(--repo-radius);
+    overflow: auto;
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+}

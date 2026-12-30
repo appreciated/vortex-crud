@@ -36,7 +36,9 @@ class VortexEditorTheme extends HTMLElement {
                 this.host.appendChild(probe);
                 const resolved = getComputedStyle(probe);
                 const pageBg = resolved.backgroundColor;
-                const inputBg = inputPart ? getComputedStyle(inputPart).backgroundColor : null;
+                const inputStyle = inputPart ? getComputedStyle(inputPart) : null;
+                const inputBg = inputStyle?.backgroundColor;
+                const inputBorder = inputStyle?.borderTopColor;
                 const fg = resolved.color;
                 const accent = resolved.borderTopColor;
                 const font = resolved.fontFamily;
@@ -45,7 +47,9 @@ class VortexEditorTheme extends HTMLElement {
                 const surface = (inputBg && inputBg !== "rgba(0, 0, 0, 0)" && inputBg !== "transparent") ? inputBg : pageBg;
                 if (surface && surface !== "rgba(0, 0, 0, 0)" && surface !== "transparent") {
                     this.host.style.setProperty("--editor-base", surface);
-                    canvas.style.setProperty("--editor-base", surface);
+                }
+                if (inputBorder && inputBorder !== "rgba(0, 0, 0, 0)" && inputBorder !== "transparent") {
+                    this.host.style.setProperty("--editor-line", inputBorder);
                 }
                 if (fg) {
                     canvas.style.setProperty("--editor-ink", fg);

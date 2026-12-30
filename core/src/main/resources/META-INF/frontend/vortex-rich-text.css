@@ -1,6 +1,7 @@
 vaadin-huge-rte {
     --editor-base: var(--vaadin-input-field-background, var(--vaadin-background-container, light-dark(#fff, #1d222b)));
-    --editor-toolbar: color-mix(in srgb, var(--editor-base) 88%, var(--vaadin-text-color, currentColor) 4%);
+    --editor-toolbar: color-mix(in srgb, transparent 96%, var(--editor-ink) 4%);
+    --editor-popup: var(--vaadin-background-container, light-dark(#fff, #1d222b));
     --editor-ink: var(--vaadin-text-color, light-dark(#19202a, #e8ebf2));
     --editor-muted: var(--vaadin-text-color-secondary, light-dark(#5b6574, #9aa4b5));
     --editor-line: var(--vaadin-input-field-border-color, var(--vaadin-border-color-secondary, light-dark(#dce2e9, #3a424e)));
@@ -9,18 +10,33 @@ vaadin-huge-rte {
     margin-top: 0;
     padding-top: 0;
 }
+vaadin-huge-rte::part(input-field) {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+vaadin-huge-rte .tox.tox-hugerte,
 vaadin-huge-rte .tox.tox-tinymce,
 vaadin-huge-rte .tox:has(.tox-edit-area) {
+    box-sizing: border-box !important;
+    height: 100% !important;
+    min-height: 0 !important;
     border: 1px solid var(--editor-line) !important;
     border-radius: var(--editor-radius) !important;
     overflow: hidden !important;
     background: var(--editor-base) !important;
     box-shadow: none !important;
 }
-vaadin-huge-rte .tox .tox-editor-container {
-    background: var(--editor-base) !important;
+vaadin-huge-rte .tox :is(.tox-editor-container, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-menubtn, .tox-edit-area, .tox-edit-area__iframe) {
+    background: transparent !important;
+    color: var(--editor-ink) !important;
+    box-shadow: none !important;
+    border-color: var(--editor-line) !important;
 }
-vaadin-huge-rte .tox :is(.tox-editor-header, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-statusbar, .tox-menubtn) {
+vaadin-huge-rte .tox :is(.tox-editor-header, .tox-statusbar) {
     background: var(--editor-toolbar) !important;
     color: var(--editor-ink) !important;
     box-shadow: none !important;
@@ -43,7 +59,6 @@ vaadin-huge-rte .tox .tox-statusbar__resize-handle svg {
 }
 vaadin-huge-rte .tox :is(.tox-edit-area__iframe, .tox-edit-area) {
     color-scheme: inherit !important;
-    background: var(--editor-base) !important;
 }
 vaadin-huge-rte .tox :is(.tox-tbtn, .tox-statusbar__path-item, .tox-mbtn) {
     color: var(--editor-ink) !important;
@@ -54,15 +69,15 @@ vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn) svg path:not([fill="none"]) {
 }
 vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn):hover,
 vaadin-huge-rte .tox .tox-tbtn--enabled {
-    background: color-mix(in srgb, var(--editor-accent) 16%, var(--editor-toolbar)) !important;
+    background: color-mix(in srgb, var(--editor-accent) 16%, transparent) !important;
     color: var(--editor-ink) !important;
 }
 vaadin-huge-rte .tox :is(.tox-menu, .tox-collection__item, .tox-dialog, .tox-dialog__header, .tox-dialog__footer) {
-    background: var(--editor-toolbar) !important;
+    background: var(--editor-popup) !important;
     color: var(--editor-ink) !important;
     border-color: var(--editor-line) !important;
 }
 vaadin-huge-rte .tox .tox-collection__item--active {
-    background: color-mix(in srgb, var(--editor-accent) 16%, var(--editor-toolbar)) !important;
+    background: color-mix(in srgb, var(--editor-accent) 16%, var(--editor-popup)) !important;
     color: var(--editor-ink) !important;
 }
