@@ -46,4 +46,58 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         waitForUrlToBe(getPath());
         waitForAnyElementContainingText("New Image");
     }
+
+    @Test
+    void testDockedSideFormOnDesktopAndDialogOnMobile() {
+        page.setViewportSize(1280, 800);
+        navigateTo("images-docked");
+        waitForAnyElementContainingText("Red");
+
+        waitForButton("Create").click();
+
+        Locator dock = page.locator("aside.vortex-right-dock");
+        assertThat(dock).isVisible();
+        assertThat(page.locator("body.vortex-right-dock-open")).isVisible();
+
+        dock.locator("vaadin-text-field input").fill("Docked Image");
+        dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save")).click();
+
+        assertThat(dock).isHidden();
+        waitForAnyElementContainingText("Docked Image");
+
+        // On mobile viewport, the same docked factory falls back to a modal Vaadin Dialog
+        page.setViewportSize(480, 800);
+        waitForButton("Create").click();
+
+        Locator dialogField = page.locator("vaadin-dialog[opened] vaadin-text-field input");
+        assertThat(dialogField).isVisible();
+        assertThat(dock).isHidden();
+
+        dialogField.fill("Mobile Dialog Image");
+        waitForButton("Save").click();
+        waitForAnyElementContainingText("Mobile Dialog Image");
+    }
+
+    @Test
+    void testFormContextualColumnLayoutAndSave() {
+        page.setViewportSize(1280, 800);
+        navigateTo("images-context");
+        waitForAnyElementContainingText("Red").click();
+
+        Locator mainCol = page.locator(".vortex-form-main-column");
+        Locator contextCol = page.locator("aside.vortex-form-context-column");
+        assertThat(mainCol).isVisible();
+        assertThat(contextCol).isVisible();
+
+        var mainBox = mainCol.boundingBox();
+        var contextBox = contextCol.boundingBox();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                contextBox.x >= mainBox.x + mainBox.width - 5,
+                "Expected contextual column to sit to the right of the main column on desktop");
+
+        mainCol.locator("vaadin-text-field input").fill("Updated Red");
+        waitForButton("Save").click();
+        waitForUrlToBe("images-context");
+        waitForAnyElementContainingText("Updated Red");
+    }
 }

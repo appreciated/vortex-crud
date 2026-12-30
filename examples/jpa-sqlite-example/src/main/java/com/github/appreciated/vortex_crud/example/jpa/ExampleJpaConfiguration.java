@@ -216,11 +216,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 ))
                 .fields(List.of(
                         JpaFormElement.builder("name", "route.projects.labels.name").build(),
-                        JpaFormElement.builder("budget", "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
                         JpaFormElement.builder("tagsMulti", "route.projects.labels.tags_multi").build(),
-                        JpaFormElement.builder("active", "route.projects.labels.active").build(),
-                        JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
-                        JpaFormElement.builder("endDate", "route.projects.labels.end_date").build(),
                         JpaFormElement.builder("description", "route.projects.labels.description").span(2).build(),
                         JpaCollectionElement.builder("route.projects.labels.tags_collection")
                                 .span(2)
@@ -239,6 +235,12 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                         .build())
                                 .build()
                 ))
+                .contextFields(List.of(
+                        JpaFormElement.builder("active", "route.projects.labels.active").build(),
+                        JpaFormElement.builder("budget", "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
+                        JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
+                        JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()
+                ))
                 .build();
 
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> imageForm = JpaFormRoute.builder()
@@ -251,7 +253,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
 
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> imageSlideForm = JpaFormRoute.builder()
                 .titleField("title")
-                .dialogFactory(new FormSlideFactory<>())
+                .dialogFactory(FormSlideFactory.docked())
                 .fields(List.of(
                         JpaFormElement.builder("title", "route.images.labels.title").build(),
                         JpaFormElement.builder("url", "route.images.labels.image").build()

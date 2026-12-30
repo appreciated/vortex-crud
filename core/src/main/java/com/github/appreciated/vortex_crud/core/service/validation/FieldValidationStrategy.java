@@ -78,7 +78,8 @@ public class FieldValidationStrategy implements ValidationStrategy {
                 if (item instanceof RouteFilter<?> filter) {
                     validateFieldExists(model, filter.field(), context);
                 } else if (item instanceof InternalFormElement<?> element && !(item instanceof CollectionConfiguration<?, ?, ?>)) {
-                    if ("fields".equals(property.getName()) && config.fields() != null && !config.fields().containsKey(element.field())) {
+                    if (("fields".equals(property.getName()) || "contextFields".equals(property.getName()))
+                            && config.fields() != null && !config.fields().containsKey(element.field())) {
                         errors.add("The form element '%s' in %s has no field configured in its datastore".formatted(element.field(), context));
                     } else {
                         validateFieldExists(model, element.field(), context);

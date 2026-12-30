@@ -88,6 +88,9 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     /** Cross-field, conditional, or uniqueness validators executed before saving. */
     private List<FormValidator<ModelClass, FieldType>> formValidators;
 
+    /** Optional elements rendered in a right-hand contextual column beside the main form on desktop. */
+    private List<InternalFormElement<FieldType>> contextFields;
+
     @Builder
     public FormRoute(
             boolean defaultRoute,
@@ -112,7 +115,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
             DynamicFieldsConfiguration<ModelClass, FieldType, RepositoryType> dynamicFields,
             SerializablePredicate<ModelClass> editableWhen,
             String helpText,
-            List<FormValidator<ModelClass, FieldType>> formValidators
+            List<FormValidator<ModelClass, FieldType>> formValidators,
+            List<InternalFormElement<FieldType>> contextFields
     ) {
         this.defaultRoute = defaultRoute;
         this.factory = factory != null ? factory : new FormRouteFactory<>();
@@ -137,6 +141,7 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
         this.editableWhen = editableWhen;
         this.helpText = helpText;
         this.formValidators = formValidators;
+        this.contextFields = contextFields;
     }
 
     @Override

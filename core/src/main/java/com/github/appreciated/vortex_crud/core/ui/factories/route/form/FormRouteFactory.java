@@ -17,7 +17,10 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Aside;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -31,6 +34,7 @@ import jakarta.annotation.Nullable;
  * such as saving and deleting entities.
  */
 
+@CssImport("./vortex-side-panel.css")
 public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements VortexCrudRouteFactory<ModelClass, FieldType, RepositoryType> {
 
     @Override
@@ -113,7 +117,18 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         boolean hasWriteAccess = context.canWrite(recordForm, entity);
         Runnable saveUpdate = creationMode || !hasWriteAccess ? null
                 : dataStore.guardFormUpdate(entity, context.transactions(), () -> dataStore.updateRecord(entity));
-        java.util.Map<FieldType, Component> components = formCreator.bindAndAddToLayout(table, recordForm, recordForm.fields(), entity, context, tables, binder, form);
+        java.util.Map<FieldType, Component> components = new java.util.HashMap<>(
+                formCreator.bindAndAddToLayout(table, recordForm, recordForm.fields(), entity, context, tables, binder, form));
+
+        java.util.List<InternalFormElement<FieldType>> contextElements = recordForm.contextFields();
+        boolean hasContextColumn = contextElements != null && !contextElements.isEmpty();
+        FormLayout contextForm = null;
+        if (hasContextColumn) {
+            contextForm = new FormLayout();
+            contextForm.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1, FormLayout.ResponsiveStep.LabelsPosition.TOP));
+            components.putAll(formCreator.bindAndAddToLayout(table, recordForm, contextElements, entity, context, tables, binder, contextForm));
+        }
+
         binder.setBean(entity);
         layout.trackChanges(binder, hasWriteAccess);
 
@@ -190,7 +205,8 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 titleComponent,
                 context.iconSet()
         );
-        headerBar.setMaxWidth("1000px");
+        String contentMaxWidth = hasContextColumn ? "1360px" : "1000px";
+        headerBar.setMaxWidth(contentMaxWidth);
         headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
         if (!creationMode) {
             headerBar.renderRecordActions(recordForm, entity, context, () -> UI.getCurrent().getPage().reload());
@@ -201,7 +217,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         if (recordForm instanceof FormRoute<?, ?, ?> fr && fr.helpText() != null && !fr.helpText().isBlank()) {
             com.vaadin.flow.component.html.Div helpBanner = new com.vaadin.flow.component.html.Div(layout.getTranslation(fr.helpText()));
             helpBanner.addClassName("vortex-form-help-banner");
-            helpBanner.setMaxWidth("1000px");
+            helpBanner.setMaxWidth(contentMaxWidth);
             helpBanner.setWidthFull();
             helpBanner.getStyle()
                     .set("padding", "var(--vaadin-padding-s, 10px) var(--vaadin-padding-m, 14px)")
@@ -213,7 +229,17 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                     .set("box-sizing", "border-box");
             layout.add(helpBanner);
         }
-        layout.add(form);
+        if (hasContextColumn) {
+            Div mainCol = new Div(form);
+            mainCol.addClassName("vortex-form-main-column");
+            Aside contextCol = new Aside(contextForm);
+            contextCol.addClassName("vortex-form-context-column");
+            Div twoColumn = new Div(mainCol, contextCol);
+            twoColumn.addClassName("vortex-form-two-column");
+            layout.add(twoColumn);
+        } else {
+            layout.add(form);
+        }
         layout.setPadding(true);
         return layout;
     }

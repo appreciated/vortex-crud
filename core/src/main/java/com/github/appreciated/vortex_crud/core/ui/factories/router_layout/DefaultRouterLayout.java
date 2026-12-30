@@ -11,8 +11,10 @@ import com.github.appreciated.vortex_crud.core.security.VortexCrudLogoutService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.NotificationPanel;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.RightSideDock;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
@@ -39,6 +41,7 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CE
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode.BETWEEN;
 
 @CssImport("./vortex-route-header.css")
+@CssImport("./vortex-side-panel.css")
 public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout implements AfterNavigationObserver {
 
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
@@ -166,7 +169,16 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
     }
 
     @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        RightSideDock.trackViewport(attachEvent.getUI());
+    }
+
+    @Override
     public void afterNavigation(AfterNavigationEvent event) {
+        UI ui = UI.getCurrent();
+        RightSideDock.trackViewport(ui);
+        RightSideDock.closeActive(ui);
         String path = event.getLocation().getPath();
         var application = configService.configuration();
         Map<String, RouteRenderer<?, ?, ?>> routes = application.routes();

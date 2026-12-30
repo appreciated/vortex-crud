@@ -159,7 +159,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             onCancelListener.onCancel();
             dialog.close();
         });
-        dialog.getFooter().add(cancelButton);
+        addToFooter(dialog, cancelButton);
         if (!canSave) {
             return;
         }
@@ -185,6 +185,14 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             }
         });
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        dialog.getFooter().add(saveButton);
+        addToFooter(dialog, saveButton);
+    }
+
+    private void addToFooter(Dialog dialog, Component... components) {
+        if (dialog instanceof DockedSideDialog docked) {
+            docked.addFooterComponents(components);
+        } else {
+            dialog.getFooter().add(components);
+        }
     }
 }

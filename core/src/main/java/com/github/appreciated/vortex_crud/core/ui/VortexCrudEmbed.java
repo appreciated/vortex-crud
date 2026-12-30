@@ -13,6 +13,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Aside;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -84,8 +85,17 @@ public final class VortexCrudEmbed {
         form.setMaxWidth("1000px");
         Binder<Object> binder = new Binder<>();
         FormCreator<ModelClass, FieldType, RepositoryType> formCreator = context.formCreator();
-        Map<FieldType, Component> components = formCreator.bindAndAddToLayout(
-                config.factory(), recordForm, recordForm.fields(), entity, context, config, binder, form);
+        Map<FieldType, Component> components = new java.util.HashMap<>(formCreator.bindAndAddToLayout(
+                config.factory(), recordForm, recordForm.fields(), entity, context, config, binder, form));
+        List<InternalFormElement<FieldType>> contextElements = recordForm.contextFields();
+        boolean hasContextColumn = contextElements != null && !contextElements.isEmpty();
+        FormLayout contextForm = null;
+        if (hasContextColumn) {
+            contextForm = new FormLayout();
+            contextForm.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1, FormLayout.ResponsiveStep.LabelsPosition.TOP));
+            components.putAll(formCreator.bindAndAddToLayout(
+                    config.factory(), recordForm, contextElements, entity, context, config, binder, contextForm));
+        }
         binder.setBean(entity);
 
         if (recordForm.dynamicFields() != null) {
@@ -96,7 +106,17 @@ public final class VortexCrudEmbed {
             recordForm.formLogic().init(binder, components, entity, context);
         }
 
-        container.add(form);
+        if (hasContextColumn) {
+            Div mainCol = new Div(form);
+            mainCol.addClassName("vortex-form-main-column");
+            Aside contextCol = new Aside(contextForm);
+            contextCol.addClassName("vortex-form-context-column");
+            Div twoColumn = new Div(mainCol, contextCol);
+            twoColumn.addClassName("vortex-form-two-column");
+            container.add(twoColumn);
+        } else {
+            container.add(form);
+        }
 
         if (canWrite) {
             Button save = new Button(container.getTranslation("button.save.title"), e -> {

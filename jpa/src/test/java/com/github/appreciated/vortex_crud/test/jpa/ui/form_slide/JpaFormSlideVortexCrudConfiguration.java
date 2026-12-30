@@ -52,6 +52,27 @@ public class JpaFormSlideVortexCrudConfiguration implements VortexCrudConfigurat
                 ))
                 .build();
 
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> dockedForm = JpaFormRoute.builder()
+                .dialogFactory(FormSlideFactory.docked())
+                .itemFactory(new CardFactory<>())
+                .titleField("title")
+                .fields(List.of(
+                        JpaFormElement.builder("title", "route.images.labels.title").build(),
+                        JpaFormElement.builder("url", "route.images.labels.image").build()
+                ))
+                .build();
+
+        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> contextColumnForm = JpaFormRoute.builder()
+                .itemFactory(new CardFactory<>())
+                .titleField("title")
+                .fields(List.of(
+                        JpaFormElement.builder("title", "route.images.labels.title").build()
+                ))
+                .contextFields(List.of(
+                        JpaFormElement.builder("url", "route.images.labels.image").build()
+                ))
+                .build();
+
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
         routes.put("images", JpaGridRoute.builder()
                 .dataStoreConfig(imageConfig)
@@ -60,6 +81,22 @@ public class JpaFormSlideVortexCrudConfiguration implements VortexCrudConfigurat
                 .imageField("url")
                 .resourceProvider(new LocalImageResourceProvider())
                 .form(imageForm)
+                .build());
+        routes.put("images-docked", JpaGridRoute.builder()
+                .dataStoreConfig(imageConfig)
+                .title("route.images-cards")
+                .titleField("title")
+                .imageField("url")
+                .resourceProvider(new LocalImageResourceProvider())
+                .form(dockedForm)
+                .build());
+        routes.put("images-context", JpaGridRoute.builder()
+                .dataStoreConfig(imageConfig)
+                .title("route.images-cards")
+                .titleField("title")
+                .imageField("url")
+                .resourceProvider(new LocalImageResourceProvider())
+                .form(contextColumnForm)
                 .build());
 
         return JpaApplication.builder()

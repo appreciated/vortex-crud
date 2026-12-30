@@ -20,6 +20,15 @@ public interface FormRouteProvider<ModelClass, FieldType, RepositoryType> extend
 
     List<InternalFormElement<FieldType>> fields();
 
+    /**
+     * Optional elements rendered in a right-hand contextual column beside the main form on desktop
+     * (e.g. metadata like status, assignee, priority, labels, or a comments/chat stream), stacking
+     * below the main form on mobile viewports.
+     */
+    default List<InternalFormElement<FieldType>> contextFields() {
+        return List.of();
+    }
+
     FormRouteProvider<ModelClass, FieldType, RepositoryType> dataStoreConfig(DataStoreConfig<ModelClass, FieldType, RepositoryType> config);
 
     FormRouteProvider<ModelClass, FieldType, RepositoryType> title(String title);

@@ -56,6 +56,25 @@ public class JooqFormSlideVortexCrudConfiguration implements VortexCrudConfigura
                 ))
                 .build();
 
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> formDockedDialog = JooqFormRoute.builder()
+                .dialogFactory(FormSlideFactory.docked())
+                .titleField(FROM_SLIDE_IMAGES.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(FROM_SLIDE_IMAGES.TITLE, "route.image.labels.title").build(),
+                        JooqFormElement.of(FROM_SLIDE_IMAGES.URL, "route.image.labels.image").build()
+                ))
+                .build();
+
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> formWithContextColumn = JooqFormRoute.builder()
+                .titleField(FROM_SLIDE_IMAGES.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(FROM_SLIDE_IMAGES.TITLE, "route.image.labels.title").build()
+                ))
+                .contextFields(List.of(
+                        JooqFormElement.of(FROM_SLIDE_IMAGES.URL, "route.image.labels.image").build()
+                ))
+                .build();
+
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
         routes.put("images", JooqGridRoute.builder()
                 .dataStoreConfig(config)
@@ -64,6 +83,22 @@ public class JooqFormSlideVortexCrudConfiguration implements VortexCrudConfigura
                 .imageField(FROM_SLIDE_IMAGES.URL)
                 .resourceProvider(new LocalImageResourceProvider())
                 .form(formSlideDialog)
+                .build());
+        routes.put("images-docked", JooqGridRoute.builder()
+                .dataStoreConfig(config)
+                .title("route.image-cards")
+                .titleField(FROM_SLIDE_IMAGES.TITLE)
+                .imageField(FROM_SLIDE_IMAGES.URL)
+                .resourceProvider(new LocalImageResourceProvider())
+                .form(formDockedDialog)
+                .build());
+        routes.put("images-context", JooqGridRoute.builder()
+                .dataStoreConfig(config)
+                .title("route.image-cards")
+                .titleField(FROM_SLIDE_IMAGES.TITLE)
+                .imageField(FROM_SLIDE_IMAGES.URL)
+                .resourceProvider(new LocalImageResourceProvider())
+                .form(formWithContextColumn)
                 .build());
 
         return JooqApplication.builder()

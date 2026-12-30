@@ -265,11 +265,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 ))
                 .fields(List.of(
                         JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECTS.BUDGET, "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
                         JooqFormElement.of(PROJECTS.TAGS_MULTI, "route.projects.labels.tags_multi").build(),
-                        JooqFormElement.of(PROJECTS.ACTIVE, "route.projects.labels.active").build(),
-                        JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
-                        JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build(),
                         JooqFormElement.of(PROJECTS.DESCRIPTION, "route.projects.labels.description").span(2).build(),
                         JooqCollection.builder()
                                 .span(2)
@@ -286,6 +282,12 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         .fields(List.of(JooqFormElement.of(PROJECT_TAGS.TAG, "route.projects.labels.tag").build()))
                                         .build())
                                 .build()
+                ))
+                .contextFields(List.of(
+                        JooqFormElement.of(PROJECTS.ACTIVE, "route.projects.labels.active").build(),
+                        JooqFormElement.of(PROJECTS.BUDGET, "route.projects.labels.budget").helperText("route.projects.labels.budget.helper").build(),
+                        JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
+                        JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build()
                 ))
                 .build();
 
@@ -306,7 +308,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .build();
 
         var imageSlideForm = JooqFormRoute.builder()
-                .dialogFactory(new FormSlideFactory<>())
+                .dialogFactory(FormSlideFactory.docked())
                 .titleField(IMAGES.TITLE)
                 .fields(List.of(
                                 JooqFormElement.of(IMAGES.TITLE, "route.images.labels.title").build(),
