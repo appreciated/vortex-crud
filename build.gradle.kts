@@ -46,9 +46,18 @@ dependencies {
     jacocoAggregation(project(":security:core"))
     jacocoAggregation(project(":security:userstore-local"))
     jacocoAggregation(project(":security:oidc"))
+    jacocoAggregation(project(":api:rest"))
+    jacocoAggregation(project(":api:graphql"))
+    jacocoAggregation(project(":charts:vega-lite"))
+    // Only the examples test the API and chart modules, so their tests count too
+    subprojects.filter { it.path.startsWith(":examples:") }.forEach { jacocoAggregation(it) }
 }
 
 tasks.named<JacocoReport>("testCodeCoverageReport") {
+    // The report covers the libraries, not the classes of the examples
+    val notExample = Spec<File> { !it.invariantSeparatorsPath.contains("/examples/") }
+    classDirectories.setFrom(files(classDirectories.from.toList()).filter(notExample))
+    sourceDirectories.setFrom(files(sourceDirectories.from.toList()).filter(notExample))
     reports {
         csv.required.set(true)
         xml.required.set(true)

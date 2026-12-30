@@ -60,11 +60,44 @@ jobs:
           chmod +x ./gradlew
           ./gradlew check testCodeCoverageReport -PrunUiTests=false --no-daemon
 
-      - name: Print Coverage CSV
+      - name: Summarize coverage
         if: success()
         run: |
-          echo "Printing build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.csv"
-          cat build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.csv
+          csv=build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.csv
+          # Ubuntu's awk is mawk, which can't sort, so sort the rows separately
+          rows=$(awk -F, 'NR > 1 {
+            p = $2; m = "core"
+            if (p ~ /\.core\.ui(\.|$)/) m = "core (ui)"
+            else if (p ~ /\.jooq(\.|$)/) m = "jooq"
+            else if (p ~ /\.jpa(\.|$)/) m = "jpa"
+            else if (p ~ /\.security\.oidc(\.|$)/) m = "security:oidc"
+            else if (p ~ /\.security(\.|$)/) m = "security:core + userstore-local"
+            else if (p ~ /\.api\.rest(\.|$)/) m = "api:rest"
+            else if (p ~ /\.api\.graphql(\.|$)/) m = "api:graphql"
+            else if (p ~ /\.charts(\.|$)/) m = "charts:vega-lite"
+            classes[m]++; lm[m] += $8; lc[m] += $9; bm[m] += $6; bc[m] += $7
+          }
+          function pct(miss, cov) { return (miss + cov) ? sprintf("%.1f%%", 100 * cov / (miss + cov)) : "-" }
+          END {
+            for (m in classes) printf "| %s | %d | %s | %s | %d |\n", m, classes[m], pct(lm[m], lc[m]), pct(bm[m], bc[m]), lm[m]
+          }' "$csv" | sort)
+          total=$(awk -F, 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7; c++ }
+            END { printf "| **Total** | %d | **%.1f%%** | **%.1f%%** | %d |", c, 100 * lc / (lm + lc), 100 * bc / (bm + bc), lm }' "$csv")
+          {
+            echo "## Coverage without browser tests"
+            echo
+            echo "| Module | Classes | Lines | Branches | Lines missed |"
+            echo "|---|---:|---:|---:|---:|"
+            echo "$rows"
+            echo "$total"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/reports/jacoco/testCodeCoverageReport/html
 
       - name: Upload Playwright Traces
         if: failure()
