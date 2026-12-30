@@ -8,8 +8,18 @@ plugins {
     alias(libs.plugins.jooq.codegen) apply false
 }
 
+/** Set by the release workflow from the tag, for example -PreleaseVersion=1.2.0 */
+val projectVersion = providers.gradleProperty("releaseVersion").getOrElse("1.0.0-SNAPSHOT")
+
+/** Modules that are published as libraries. Examples and the performance test are applications */
+val publishedModules = setOf(
+    ":core", ":jpa", ":jooq", ":ui-test-base",
+    ":security:core", ":security:userstore-local", ":security:oidc",
+    ":api:rest", ":api:graphql", ":charts:vega-lite",
+)
+
 group = "com.github.appreciated"
-version = "1.0.0-SNAPSHOT"
+version = projectVersion
 
 repositories {
     mavenCentral()
@@ -123,7 +133,7 @@ subprojects {
     } else {
         "com.github.appreciated.vortex-crud"
     }
-    version = "1.0.0-SNAPSHOT"
+    version = projectVersion
 
     // Without the path, :core and :security:core would both be core.jar and couldn't be packaged into one application
     if (!project.path.startsWith(":examples:")) {
@@ -174,6 +184,42 @@ subprojects {
             csv.required.set(true)
             xml.required.set(true)
             html.required.set(true)
+        }
+    }
+
+    if (project.path in publishedModules) {
+        apply(plugin = "maven-publish")
+
+        extensions.configure<JavaPluginExtension> {
+            withSourcesJar()
+        }
+
+        extensions.configure<PublishingExtension> {
+            publications {
+                create<MavenPublication>("maven") {
+                    from(components["java"])
+                    artifactId = "vortex-crud" + project.path.replace(':', '-')
+                    pom {
+                        name.set(artifactId)
+                        description.set("vortex-crud: declarative CRUD framework for Spring Boot and Vaadin Flow")
+                        url.set("https://github.com/appreciated/vortex-crud")
+                        scm {
+                            url.set("https://github.com/appreciated/vortex-crud")
+                            connection.set("scm:git:https://github.com/appreciated/vortex-crud.git")
+                        }
+                    }
+                }
+            }
+            repositories {
+                maven {
+                    name = "GitHubPackages"
+                    url = uri("https://maven.pkg.github.com/appreciated/vortex-crud")
+                    credentials {
+                        username = System.getenv("GITHUB_ACTOR")
+                        password = System.getenv("GITHUB_TOKEN")
+                    }
+                }
+            }
         }
     }
 

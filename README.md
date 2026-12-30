@@ -143,6 +143,32 @@ sh ./gradlew check -PrunUiTests=false
 
 On Windows, use `gradlew.bat`. For PostgreSQL demos, Gradle starts container `vortex-crud-postgres` on port `54320` (or set `POSTGRES_HOST` to use your own server).
 
+## Using the Released Jars
+
+Every tag `vX.Y.Z` publishes the library modules as version `X.Y.Z` to [GitHub Packages](https://github.com/appreciated/vortex-crud/packages) and attaches the jars to the GitHub release. GitHub Packages requires a token with `read:packages`, even for public packages:
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.pkg.github.com/appreciated/vortex-crud")
+        credentials {
+            username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+            password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
+        }
+    }
+}
+
+dependencies {
+    implementation("com.github.appreciated.vortex-crud:vortex-crud-jooq:X.Y.Z") // or vortex-crud-jpa
+    implementation("com.github.appreciated.vortex-crud.security:vortex-crud-security-userstore-local:X.Y.Z")
+}
+```
+
+Published artifacts: `vortex-crud-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-ui-test-base` (group `com.github.appreciated.vortex-crud`) and `vortex-crud-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-crud.security`).
+
+To release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The workflow runs the checks first and publishes only if they pass.
+
 ## Escape Hatches
 
 Generated forms and routes can be extended without dropping out of the framework:
