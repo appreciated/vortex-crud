@@ -22,8 +22,10 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
+          # Choosing the methods explicitly keeps initdb from warning about the default
+          POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 2s
           --health-retries 30
       mailpit:
@@ -39,6 +41,9 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends git openssh-client postgresql-client
+          # Liquibase probes for its lock table before creating it, which the server would log as an error
+          PGPASSWORD=postgres psql -h postgres -U postgres -c "ALTER SYSTEM SET log_min_messages = fatal"
+          PGPASSWORD=postgres psql -h postgres -U postgres -c "SELECT pg_reload_conf()"
           for database in mergeyard relayboard slotwell fader ridgeline; do
             PGPASSWORD=postgres createdb -h postgres -U postgres $database
           done
