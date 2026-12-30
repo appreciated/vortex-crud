@@ -93,7 +93,7 @@ final class DataImportDialog<ModelClass, FieldType, RepositoryType> extends Dial
         add(new VerticalLayout(upload, previewArea));
     }
 
-    private void showPreview(List<Map<String, String>> rows,
+    void showPreview(List<Map<String, String>> rows,
                              List<FieldType> mappableFields,
                              Map<FieldType, String> fieldLabels,
                              VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
@@ -156,7 +156,7 @@ final class DataImportDialog<ModelClass, FieldType, RepositoryType> extends Dial
         return null;
     }
 
-    private void runImport(ListRoute<ModelClass, FieldType, RepositoryType> route,
+    void runImport(ListRoute<ModelClass, FieldType, RepositoryType> route,
                            VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                            Runnable onComplete) {
         VortexCrudDataStore<FieldType, ModelClass> store = route.dataStoreInstance();
@@ -201,7 +201,7 @@ final class DataImportDialog<ModelClass, FieldType, RepositoryType> extends Dial
         }
     }
 
-    private static Object coerce(String raw, Class<?> type) {
+    static Object coerce(String raw, Class<?> type) {
         if (type == null || type == String.class) return raw;
         if (type == Integer.class || type == int.class) return Integer.parseInt(raw);
         if (type == Long.class || type == long.class) return Long.parseLong(raw);
