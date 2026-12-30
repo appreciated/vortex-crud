@@ -90,6 +90,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             FormLayout layout = new FormLayout();
             components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, formRouteRenderer.fields(), recordById,
                     context, tables, binder, layout));
+            if (formRouteRenderer.contextFields() != null && !formRouteRenderer.contextFields().isEmpty()) {
+                components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, formRouteRenderer, formRouteRenderer.contextFields(), recordById,
+                        context, tables, binder, layout));
+            }
             if (formRouteRenderer instanceof FormRoute<?, ?, ?>) {
                 @SuppressWarnings("unchecked")
                 FormRoute<ModelClass, FieldType, RepositoryType> formRoute =
@@ -103,6 +107,14 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         }
 
         binder.setBean(recordById);
+        if (formRouteRenderer instanceof FormRoute<?, ?, ?>) {
+            @SuppressWarnings("unchecked")
+            FormRoute<ModelClass, FieldType, RepositoryType> formRoute =
+                    (FormRoute<ModelClass, FieldType, RepositoryType>) formRouteRenderer;
+            if (formRoute.formLogic() != null) {
+                formRoute.formLogic().init(binder, components, recordById, context);
+            }
+        }
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
                 canSave, saveUpdate);
 

@@ -9,6 +9,7 @@ import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.IntegerNumberFieldFactory;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.ProductRecord;
@@ -64,20 +65,18 @@ final class ProductAdmin {
                 .itemFactory((route, product, maxWidth, context) -> card((ProductRecord) product))
                 .form(JooqFormRoute.builder()
                         .titleField(PRODUCT.NAME)
+                        .dialogFactory(FormSlideFactory.docked())
                         .fields(List.of(
-                                JooqFormElement.of(PRODUCT.NAME, "products.name").build(),
-                                JooqFormElement.of(PRODUCT.CATEGORY, "products.category").build(),
-                                JooqFormElement.of(PRODUCT.COLOR, "products.color").build(),
-                                JooqFormElement.of(PRODUCT.PRICE_CENTS, "products.price").build(),
-                                JooqFormElement.of(PRODUCT.DESCRIPTION, "products.description").build(),
-                                JooqFormElement.of(PRODUCT.PHOTO, "products.photo").build(),
-                                JooqFormElement.of(PRODUCT.OFFERED, "products.offered").build(),
+                                JooqFormElement.of(PRODUCT.NAME, "products.name").span(2).build(),
+                                JooqFormElement.of(PRODUCT.DESCRIPTION, "products.description").span(2).build(),
+                                JooqFormElement.of(PRODUCT.PHOTO, "products.photo").span(2).build(),
                                 JooqCollection.builder()
+                                        .span(2)
                                         .field(SKU.VARIANT)
                                         .label("products.options")
                                         .emptyMessage("products.no-options")
                                         .listFactory(new ListCollectionFactory<>())
-                                        .dialogFactory(new FormDialogFactory<>())
+                                        .dialogFactory(FormSlideFactory.docked())
                                         .dataStoreConfig(options(tables.variants.dataStoreInstance()))
                                         .oneToMany(new JooqOneToMany(SKU.PRODUCT_ID))
                                         .children(List.of(SKU.VARIANT, SKU.STOCK))
@@ -88,6 +87,11 @@ final class ProductAdmin {
                                                         JooqFormElement.of(SKU.STOCK, "products.stock").build()))
                                                 .build())
                                         .build()))
+                        .contextFields(List.of(
+                                JooqFormElement.of(PRODUCT.OFFERED, "products.offered").build(),
+                                JooqFormElement.of(PRODUCT.CATEGORY, "products.category").build(),
+                                JooqFormElement.of(PRODUCT.PRICE_CENTS, "products.price").build(),
+                                JooqFormElement.of(PRODUCT.COLOR, "products.color").build()))
                         .build())
                 .build();
     }

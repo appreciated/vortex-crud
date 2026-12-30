@@ -11,6 +11,7 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ChipCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
@@ -87,6 +88,7 @@ final class MergeyardForms {
 
         labelForm = JooqFormRoute.builder()
                 .titleField(LABEL.NAME)
+                .dialogFactory(FormSlideFactory.docked())
                 .fields(List.of(
                         JooqFormElement.of(LABEL.NAME, "route.labels.labels.name").build(),
                         JooqFormElement.of(LABEL.COLOR, "route.labels.labels.color").build(),
@@ -95,14 +97,31 @@ final class MergeyardForms {
 
         issueForm = JooqFormRoute.builder()
                 .titleField(ISSUE.TITLE)
+                .dialogFactory(FormSlideFactory.docked())
                 .fields(List.of(
-                        JooqFormElement.of(ISSUE.TITLE, "route.issues.labels.title").build(),
-                        JooqFormElement.of(ISSUE.REPOSITORY_ID, "route.issues.labels.repository").build(),
-                        JooqFormElement.of(ISSUE.DESCRIPTION, "route.issues.labels.description").build(),
+                        JooqFormElement.of(ISSUE.TITLE, "route.issues.labels.title").span(2).build(),
+                        JooqFormElement.of(ISSUE.DESCRIPTION, "route.issues.labels.description").span(2).build(),
+                        JooqCollection.builder()
+                                .span(2)
+                                .label("route.issues.labels.comments")
+                                .field(COMMENT.CONTENT)
+                                .listFactory(new CommentsCollectionFactory<>(COMMENT.CONTENT, COMMENT.AUTHOR_ID, COMMENT.CREATED_AT))
+                                .dataStoreConfig(issueCommentConfig)
+                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
+                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
+                                .emptyMessage("comments.empty-message")
+                                .form(JooqFormRoute.builder()
+                                        .titleField(COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
+                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
+                                        .build())
+                                .build()))
+                .contextFields(List.of(
                         JooqFormElement.of(ISSUE.STATE, "route.issues.labels.state").build(),
                         JooqFormElement.of(ISSUE.ISSUE_TYPE, "route.issues.labels.type").build(),
                         JooqFormElement.of(ISSUE.PRIORITY, "route.issues.labels.priority").build(),
                         JooqFormElement.of(ISSUE.ASSIGNEE_ID, "route.issues.labels.assignee").build(),
+                        JooqFormElement.of(ISSUE.REPOSITORY_ID, "route.issues.labels.repository").build(),
                         JooqFormElement.of(ISSUE.MILESTONE_ID, "route.issues.labels.milestone").build(),
                         JooqCollection.builder()
                                 .field(LABEL.NAME)
@@ -117,12 +136,21 @@ final class MergeyardForms {
                                 .children(List.of(LABEL.NAME, LABEL.COLOR))
                                 .emptyMessage("route.issues.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
-                                .build(),
+                                .build()))
+                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "issue", ISSUE.CUSTOM_FIELDS))
+                .build();
+
+        pullRequestForm = JooqFormRoute.builder()
+                .titleField(PULL_REQUEST.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(PULL_REQUEST.TITLE, "route.pull-requests.labels.title").span(2).build(),
+                        JooqFormElement.of(PULL_REQUEST.DESCRIPTION, "route.pull-requests.labels.description").span(2).build(),
                         JooqCollection.builder()
-                                .label("route.issues.labels.comments")
+                                .span(2)
+                                .label("route.pull-requests.labels.comments")
                                 .field(COMMENT.CONTENT)
                                 .listFactory(new CommentsCollectionFactory<>(COMMENT.CONTENT, COMMENT.AUTHOR_ID, COMMENT.CREATED_AT))
-                                .dataStoreConfig(issueCommentConfig)
+                                .dataStoreConfig(pullRequestCommentConfig)
                                 .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
                                 .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
                                 .emptyMessage("comments.empty-message")
@@ -132,20 +160,13 @@ final class MergeyardForms {
                                         .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
                                         .build())
                                 .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "issue", ISSUE.CUSTOM_FIELDS))
-                .build();
-
-        pullRequestForm = JooqFormRoute.builder()
-                .titleField(PULL_REQUEST.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(PULL_REQUEST.TITLE, "route.pull-requests.labels.title").build(),
-                        JooqFormElement.of(PULL_REQUEST.REPOSITORY_ID, "route.pull-requests.labels.repository").build(),
-                        JooqFormElement.of(PULL_REQUEST.DESCRIPTION, "route.pull-requests.labels.description").build(),
+                .contextFields(List.of(
                         JooqFormElement.of(PULL_REQUEST.STATE, "route.pull-requests.labels.state").build(),
+                        JooqFormElement.of(PULL_REQUEST.IS_DRAFT, "route.pull-requests.labels.is_draft").build(),
                         JooqFormElement.of(PULL_REQUEST.SOURCE_BRANCH, "route.pull-requests.labels.source_branch").build(),
                         JooqFormElement.of(PULL_REQUEST.TARGET_BRANCH, "route.pull-requests.labels.target_branch").build(),
                         JooqFormElement.of(PULL_REQUEST.ASSIGNEE_ID, "route.pull-requests.labels.assignee").build(),
-                        JooqFormElement.of(PULL_REQUEST.IS_DRAFT, "route.pull-requests.labels.is_draft").build(),
+                        JooqFormElement.of(PULL_REQUEST.REPOSITORY_ID, "route.pull-requests.labels.repository").build(),
                         JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.pull-requests.labels.labels")
@@ -159,20 +180,6 @@ final class MergeyardForms {
                                 .children(List.of(LABEL.NAME, LABEL.COLOR))
                                 .emptyMessage("route.pull-requests.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
-                                .build(),
-                        JooqCollection.builder()
-                                .label("route.pull-requests.labels.comments")
-                                .field(COMMENT.CONTENT)
-                                .listFactory(new CommentsCollectionFactory<>(COMMENT.CONTENT, COMMENT.AUTHOR_ID, COMMENT.CREATED_AT))
-                                .dataStoreConfig(pullRequestCommentConfig)
-                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
-                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
-                                .emptyMessage("comments.empty-message")
-                                .form(JooqFormRoute.builder()
-                                        .titleField(COMMENT.CONTENT)
-                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
-                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
-                                        .build())
                                 .build()))
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
                 .build();

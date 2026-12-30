@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.FormLogic;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
@@ -61,6 +62,7 @@ final class SlotwellForms {
 
         appointmentForm = JooqFormRoute.builder()
                 .titleField(APPOINTMENT.START_TIME)
+                .dialogFactory(FormSlideFactory.docked())
                 .actions(List.of(
                         statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK, ButtonVariant.LUMO_PRIMARY),
                         statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
@@ -71,13 +73,14 @@ final class SlotwellForms {
                         JooqFormElement.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "route.appointments.labels.type").build(),
                         JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
                         JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").build()))
+                .contextFields(List.of(
+                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
                         JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").build(),
                         JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").build(),
                         JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
-                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").build(),
                         JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
                     var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);

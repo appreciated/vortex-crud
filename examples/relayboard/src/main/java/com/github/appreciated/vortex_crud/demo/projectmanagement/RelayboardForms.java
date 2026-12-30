@@ -8,6 +8,7 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormSlideFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ChipCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
@@ -125,24 +126,16 @@ final class RelayboardForms {
 
         taskForm = JooqFormRoute.builder()
                 .titleField(TASK.TITLE)
+                .dialogFactory(FormSlideFactory.docked())
                 .fields(List.of(
-                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
-                        JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build(),
-                        JooqFormElement.of(TASK.DESCRIPTION, "route.tasks.labels.description").build(),
-                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
-                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
-                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
-                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").build(),
-                        JooqFormElement.of(TASK.ESTIMATED_HOURS, "route.tasks.labels.estimated_hours").build(),
-                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build(),
-                        JooqFormElement.of(TASK.PARENT_TASK_ID, "route.tasks.labels.parent_task").build(),
-                        JooqFormElement.of(TASK.MILESTONE_ID, "route.tasks.labels.milestone").build(),
-                        JooqFormElement.of(TASK.SPRINT_ID, "route.tasks.labels.sprint").build(),
+                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").span(2).build(),
+                        JooqFormElement.of(TASK.DESCRIPTION, "route.tasks.labels.description").span(2).build(),
                         JooqCollection.builder()
+                                .span(2)
                                 .label("route.tasks.labels.subtasks")
                                 .field(TASK.TITLE)
                                 .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
+                                .dialogFactory(FormSlideFactory.docked())
                                 .dataStoreConfig(taskConfig)
                                 .oneToMany(new JooqOneToMany(TASK.PARENT_TASK_ID))
                                 .children(List.of(TASK.TASK_NUMBER, TASK.TITLE, TASK.STATUS))
@@ -157,6 +150,7 @@ final class RelayboardForms {
                                         .build())
                                 .build(),
                         JooqCollection.builder()
+                                .span(2)
                                 .label("route.tasks.labels.time_entries")
                                 .field(TIME_ENTRY.HOURS_SPENT)
                                 .listFactory(new ListCollectionFactory<>())
@@ -175,6 +169,7 @@ final class RelayboardForms {
                                         .build())
                                 .build(),
                         JooqCollection.builder()
+                                .span(2)
                                 .label("route.tasks.labels.attachments")
                                 .field(ATTACHMENT.NAME)
                                 .listFactory(new ListCollectionFactory<>())
@@ -192,20 +187,7 @@ final class RelayboardForms {
                                         .build())
                                 .build(),
                         JooqCollection.builder()
-                                .label("route.tasks.labels.labels")
-                                .field(LABEL.NAME)
-                                .listFactory(new ChipCollectionFactory<>(LABEL.NAME, LABEL.COLOR))
-                                .dataStoreConfig(labelConfig)
-                                .manyToMany(new JooqManyToMany(
-                                        TASK_LABEL.TASK_ID,
-                                        TASK_LABEL.LABEL_ID,
-                                        LABEL.ID,
-                                        TASK_LABEL))
-                                .children(List.of(LABEL.NAME, LABEL.COLOR))
-                                .emptyMessage("route.tasks.labels.labels-empty-message")
-                                .titleField(LABEL.NAME)
-                                .build(),
-                        JooqCollection.builder()
+                                .span(2)
                                 .label("route.tasks.labels.comments")
                                 .field(TASK_COMMENT.CONTENT)
                                 .listFactory(new CommentsCollectionFactory<>(TASK_COMMENT.CONTENT, TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CREATED_AT))
@@ -219,6 +201,31 @@ final class RelayboardForms {
                                         .fields(List.of(
                                                 JooqFormElement.of(TASK_COMMENT.CONTENT, "route.tasks.labels.comment").build()))
                                         .build())
+                                .build()))
+                .contextFields(List.of(
+                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
+                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").build(),
+                        JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build(),
+                        JooqFormElement.of(TASK.SPRINT_ID, "route.tasks.labels.sprint").build(),
+                        JooqFormElement.of(TASK.MILESTONE_ID, "route.tasks.labels.milestone").build(),
+                        JooqFormElement.of(TASK.PARENT_TASK_ID, "route.tasks.labels.parent_task").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build(),
+                        JooqFormElement.of(TASK.ESTIMATED_HOURS, "route.tasks.labels.estimated_hours").build(),
+                        JooqCollection.builder()
+                                .label("route.tasks.labels.labels")
+                                .field(LABEL.NAME)
+                                .listFactory(new ChipCollectionFactory<>(LABEL.NAME, LABEL.COLOR))
+                                .dataStoreConfig(labelConfig)
+                                .manyToMany(new JooqManyToMany(
+                                        TASK_LABEL.TASK_ID,
+                                        TASK_LABEL.LABEL_ID,
+                                        LABEL.ID,
+                                        TASK_LABEL))
+                                .children(List.of(LABEL.NAME, LABEL.COLOR))
+                                .emptyMessage("route.tasks.labels.labels-empty-message")
+                                .titleField(LABEL.NAME)
                                 .build()))
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "task", TASK.CUSTOM_FIELDS))
                 .build();
