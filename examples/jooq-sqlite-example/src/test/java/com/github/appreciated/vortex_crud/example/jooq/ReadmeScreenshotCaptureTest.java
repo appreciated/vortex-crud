@@ -97,13 +97,15 @@ class ReadmeScreenshotCaptureTest {
             var inputRadius = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).borderRadius");
             var editorOutline = iframe.locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' tox ')][1]");
             assertEquals(inputRadius, editorOutline.evaluate("outline => getComputedStyle(outline).borderRadius"));
+            var inputBg = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).backgroundColor");
             var canvas = page.frameLocator(".tox-edit-area iframe").locator("html");
-            assertThat(canvas).hasCSS("background-color", "rgb(29, 34, 43)");
+            assertThat(canvas).hasCSS("background-color", String.valueOf(inputBg));
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-form-view.png")));
             var theme = page.locator("vaadin-button[title='Toggle dark mode']");
             theme.click();
-            assertThat(canvas).hasCSS("background-color", "rgb(255, 255, 255)");
+            var lightInputBg = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).backgroundColor");
+            assertThat(canvas).hasCSS("background-color", String.valueOf(lightInputBg));
         }
     }
 }

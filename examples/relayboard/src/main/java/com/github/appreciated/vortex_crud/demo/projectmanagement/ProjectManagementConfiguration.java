@@ -402,7 +402,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
         FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> taskForm = JooqFormRoute.builder()
                 .titleField(TASK.TITLE)
                 .actions(List.of(
-                        statusAction("in_progress", "route.tasks.actions.start", ButtonVariant.LUMO_PRIMARY),
+                        statusAction("in_progress", "route.tasks.actions.start", ButtonVariant.LUMO_CONTRAST),
                         statusAction("in_review", "route.tasks.actions.review", ButtonVariant.LUMO_CONTRAST),
                         statusAction("done", "route.tasks.actions.done", ButtonVariant.LUMO_SUCCESS)))
                 .fields(List.of(

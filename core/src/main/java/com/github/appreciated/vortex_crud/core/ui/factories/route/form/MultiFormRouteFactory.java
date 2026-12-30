@@ -158,6 +158,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 titleComponent,
                 context.iconSet()
         );
+        headerBar.setMaxWidth("1000px");
         headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
         if (!isHeaderHidden) {
             layout.add(headerBar);

@@ -1,23 +1,34 @@
 vaadin-huge-rte {
-    --editor-base: var(--vaadin-input-field-background, light-dark(#fff, #1d222b));
-    --editor-toolbar: var(--vaadin-background-container, light-dark(#f5f7fa, #262c36));
+    --editor-base: var(--vaadin-input-field-background, var(--vaadin-background-container, light-dark(#fff, #1d222b)));
+    --editor-toolbar: color-mix(in srgb, var(--editor-base) 88%, var(--vaadin-text-color, currentColor) 4%);
     --editor-ink: var(--vaadin-text-color, light-dark(#19202a, #e8ebf2));
     --editor-muted: var(--vaadin-text-color-secondary, light-dark(#5b6574, #9aa4b5));
-    --editor-line: var(--vaadin-border-color-secondary, light-dark(#dce2e9, #3a424e));
+    --editor-line: var(--vaadin-input-field-border-color, var(--vaadin-border-color-secondary, light-dark(#dce2e9, #3a424e)));
     --editor-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
+    --editor-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px)));
+    margin-top: 0;
+    padding-top: 0;
 }
-vaadin-huge-rte .tox-tinymce,
+vaadin-huge-rte .tox.tox-tinymce,
 vaadin-huge-rte .tox:has(.tox-edit-area) {
-    border: 1px solid var(--vaadin-input-field-border-color, var(--editor-line)) !important;
-    border-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px))) !important;
+    border: 1px solid var(--editor-line) !important;
+    border-radius: var(--editor-radius) !important;
     overflow: hidden !important;
+    background: var(--editor-base) !important;
     box-shadow: none !important;
+}
+vaadin-huge-rte .tox .tox-editor-container {
+    background: var(--editor-base) !important;
 }
 vaadin-huge-rte .tox :is(.tox-editor-header, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-statusbar, .tox-menubtn) {
     background: var(--editor-toolbar) !important;
     color: var(--editor-ink) !important;
     box-shadow: none !important;
     border-color: var(--editor-line) !important;
+}
+vaadin-huge-rte .tox .tox-editor-header {
+    border-bottom: 1px solid var(--editor-line) !important;
+    padding-bottom: 0 !important;
 }
 vaadin-huge-rte .tox .tox-toolbar__group:not(:last-of-type) {
     border-inline-end: 1px solid var(--editor-line) !important;

@@ -176,6 +176,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 titleComponent,
                 context.iconSet()
         );
+        headerBar.setMaxWidth("1000px");
         headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
         if (!creationMode) {
             headerBar.renderRecordActions(recordForm, entity, context, () -> UI.getCurrent().getPage().reload());
