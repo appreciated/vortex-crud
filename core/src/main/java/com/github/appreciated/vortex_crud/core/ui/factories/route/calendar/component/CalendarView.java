@@ -99,7 +99,8 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
         var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
                 showHeader && canCreate ? event -> onAdd(null) : null, null, null,
-                showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div());
+                showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div(),
+                context.iconSet());
         header.addClassName("calendar-heading");
         if (calendarRoute.searchField() != null) {
             SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());

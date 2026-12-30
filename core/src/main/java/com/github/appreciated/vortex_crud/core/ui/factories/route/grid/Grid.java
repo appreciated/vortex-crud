@@ -37,7 +37,8 @@ public class Grid<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                 context.creationForm(typedRouteRenderer) == null ? null : event -> onAdd(context, typedRouteRenderer, typedRouteRenderer.dataStoreInstance()),
                 null,
                 null,
-                routeHeader);
+                routeHeader,
+                context.iconSet());
 
         if (typedRouteRenderer.actions() != null && !typedRouteRenderer.actions().isEmpty()) {
             VortexCrudDataStore<FieldType, ModelClass> dataStore = typedRouteRenderer.dataStoreInstance();

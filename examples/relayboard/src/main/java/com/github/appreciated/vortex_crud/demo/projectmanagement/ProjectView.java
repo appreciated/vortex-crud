@@ -2,8 +2,9 @@ package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.ProjectRecord;
 import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Anchor;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import static io.github.dr0idbot.vlucide.LucideIcon.*;
 
 /** Leads to everything that belongs to a project. */
+@CssImport("./vortex-route-header.css")
 final class ProjectView extends VerticalLayout {
     private final int projectId;
 
@@ -34,7 +36,9 @@ final class ProjectView extends VerticalLayout {
                 page("edit", "route.projects.edit", PENCIL));
         pages.setFlexWrap(FlexLayout.FlexWrap.WRAP);
         pages.getStyle().setGap("var(--vaadin-gap-m)");
-        add(new H2(project.getName()), new Paragraph(Objects.requireNonNullElse(project.getDescription(), "")),
+        H1 heading = new H1(project.getName());
+        heading.addClassName("vortex-route-title");
+        add(heading, new Paragraph(Objects.requireNonNullElse(project.getDescription(), "")),
                 new Span(getTranslation("route.projects.labels.progress") + ": " + percent), progress, pages);
     }
 

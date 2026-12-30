@@ -76,7 +76,8 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                 },
                 null,
                 null,
-                routeHeader
+                routeHeader,
+                context.iconSet()
         );
 
         if (treeGridRoute.searchField() != null) {
@@ -127,7 +128,9 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
             treeGrid.addComponentColumn(item -> {
                 Button addChild = new Button(context.iconSet().create(VortexCrudIcon.ADD), e -> openQuickCreateDialog(dataStoreUtil.getId(item)));
                 addChild.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-                addChild.getElement().setProperty("title", getTranslation("button.create.title"));
+                String createLabel = getTranslation("button.create.title");
+                addChild.setAriaLabel(createLabel);
+                addChild.getElement().setProperty("title", createLabel);
                 return addChild;
             }).setWidth("60px").setFlexGrow(0);
         }

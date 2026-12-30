@@ -96,7 +96,8 @@ public class StoryMapView<ModelClass, FieldType, RepositoryType> extends Vertica
                 null,
                 null,
                 null,
-                routeHeader
+                routeHeader,
+                context.iconSet()
         );
         if (storyMapRoute.form() != null && context.canWrite(storyMapRoute.form())) {
             Button addStory = new Button(getTranslation("story-map.add"), event -> openCreateDialog());

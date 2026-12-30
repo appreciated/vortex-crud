@@ -10,6 +10,8 @@ import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
 import java.util.List;
@@ -23,6 +25,7 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CE
  * Header bar component for routes with standard buttons (save, delete, back)
  * and support for custom route actions.
  */
+@CssImport("./vortex-route-header.css")
 public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
 
@@ -44,13 +47,13 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                                             ComponentEventListener<ClickEvent<Button>> onBack,
                                             Component titleComponent,
                                             VortexCrudIconSet iconSet) {
+        addClassName("vortex-route-header-bar");
         VortexCrudIconSet icons = iconSet != null ? iconSet : VortexCrudIconSet.vaadinDefaults();
         if (onBack != null) {
             Button back = new Button(icons.create(VortexCrudIcon.PREVIOUS), onBack);
             back.addClassName("route-back-button");
-            back.getStyle().set("font-size", "1.6em")
-                    .set("border-radius", "100%")
-                    .set("box-sizing", "content-box");
+            back.addThemeVariants(ButtonVariant.LUMO_ICON);
+            back.setAriaLabel("Back");
 
             if (isWrapped) {
                 back.getStyle().set("display", "none");
@@ -76,6 +79,7 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
         if (!creationMode && onDelete != null) {
             Button delete = new Button(getTranslation("button.delete.title"), onDelete);
             delete.addThemeVariants(LUMO_ERROR);
+            delete.addClassName("vortex-delete-button");
             add(delete);
         }
         setAlignItems(CENTER);

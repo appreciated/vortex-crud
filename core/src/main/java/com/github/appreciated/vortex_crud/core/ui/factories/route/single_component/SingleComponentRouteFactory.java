@@ -16,6 +16,7 @@ import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.HasValueAndElement;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -47,6 +48,7 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
         return false;
     }
 
+    @CssImport("./vortex-route-header.css")
     private static class SingleComponentView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
         private final SingleComponentRoute<ModelClass, FieldType, RepositoryType> route;
         private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
@@ -116,16 +118,17 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
             header.setAlignItems(Alignment.CENTER);
             
             H1 title = new H1(route.title() != null ? getTranslation(route.title()) : "");
+            title.addClassName("vortex-route-title");
             header.add(title);
             header.expand(title);
 
             VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker = context.rbacPermissionChecker();
             boolean hasWriteAccess = permissionChecker == null || permissionChecker.hasUserWriteAccessToRoute(route, entity);
             
-            editButton = new Button(context.iconSet().create(VortexCrudIcon.EDIT), event -> setEditMode(true));
-            saveButton = new Button(context.iconSet().create(VortexCrudIcon.SAVE), event -> save());
+            editButton = new Button(getTranslation("button.edit.title"), context.iconSet().create(VortexCrudIcon.EDIT), event -> setEditMode(true));
+            saveButton = new Button(getTranslation("button.save.title"), context.iconSet().create(VortexCrudIcon.SAVE), event -> save());
             saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            cancelButton = new Button(context.iconSet().create(VortexCrudIcon.CANCEL), event -> cancel());
+            cancelButton = new Button(getTranslation("button.cancel.title"), context.iconSet().create(VortexCrudIcon.CANCEL), event -> cancel());
             
             editButton.setVisible(hasWriteAccess);
             saveButton.setVisible(false);

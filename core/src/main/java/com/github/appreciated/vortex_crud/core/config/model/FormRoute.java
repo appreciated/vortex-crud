@@ -29,6 +29,7 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     private DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig;
 
     @Setter
+    @With
     @I18nKey
     private String title;
 
@@ -60,6 +61,7 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     @lombok.NonNull
     private List<InternalFormElement<FieldType>> fields;
 
+    @With
     private SerializableSupplier<Component> iconFactory;
 
     @With

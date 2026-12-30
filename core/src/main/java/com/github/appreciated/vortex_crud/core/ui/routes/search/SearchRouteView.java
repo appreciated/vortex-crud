@@ -4,9 +4,12 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.SearchResult;
 import com.github.appreciated.vortex_crud.core.config.model.SearchRoute;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H4;
@@ -24,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 @Slf4j
+@CssImport("./vortex-route-header.css")
 public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
 
     private final VortexCrudContext<ModelClass, FieldType, RepositoryType> context;
@@ -39,11 +43,20 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
         setSpacing(true);
         setSizeFull();
 
-        add(new H1(getTranslation(searchRoute.title())));
+        H1 title = new H1(getTranslation(searchRoute.title()));
+        title.addClassName("vortex-route-title");
+        add(title);
 
         searchField = new TextField();
-        searchField.setPlaceholder(getTranslation("search.caption"));
+        String searchCaption = getTranslation("search.caption");
+        searchField.setPlaceholder(searchCaption);
+        searchField.setAriaLabel(searchCaption);
+        VortexCrudIconSet icons = context.iconSet() != null ? context.iconSet() : VortexCrudIconSet.vaadinDefaults();
+        var searchIcon = icons.create(VortexCrudIcon.SEARCH);
+        searchIcon.getElement().setAttribute("aria-hidden", "true");
+        searchField.setPrefixComponent(searchIcon);
         searchField.setWidthFull();
+        searchField.setMaxWidth("600px");
         searchField.setClearButtonVisible(true);
         searchField.addKeyPressListener(Key.ENTER, event -> performSearch(searchField.getValue()));
 
@@ -129,8 +142,10 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
         link.setRoute(com.github.appreciated.vortex_crud.core.ui.routes.InternalDynamicRoute.class, routeParameters);
         link.setText(result.title());
 
-        Span visualPath = new Span(result.routeTitle() + " > " + result.title());
-        visualPath.getStyle().set("font-size", "0.8em").set("color", "gray");
+        Span visualPath = new Span(getTranslation(result.routeTitle()) + " > " + result.title());
+        visualPath.getStyle()
+                .set("font-size", "var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.8125rem))")
+                .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
 
         VerticalLayout itemLayout = new VerticalLayout(link, visualPath);
         itemLayout.setPadding(false);

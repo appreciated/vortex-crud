@@ -555,6 +555,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .parentRouteName("projects")
                 .parentRouteField(TASK.PROJECT_ID)
                 .dataStoreConfig(taskConfig)
+                .iconFactory(LucideIcon.SQUARE_KANBAN::create)
                 .title("route.tasks.title")
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
@@ -568,6 +569,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .parentRouteName("projects")
                 .parentRouteField(SPRINT.PROJECT_ID)
                 .dataStoreConfig(sprintConfig)
+                .iconFactory(LucideIcon.REPEAT::create)
                 .title("route.sprints.title")
                 .searchField(SPRINT.NAME)
                 .columns(List.of(
@@ -582,6 +584,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .parentRouteName("projects")
                 .parentRouteField(MILESTONE.PROJECT_ID)
                 .dataStoreConfig(milestoneConfig)
+                .iconFactory(LucideIcon.FLAG::create)
                 .title("route.milestones.title")
                 .searchField(MILESTONE.TITLE)
                 .columns(List.of(
@@ -723,6 +726,16 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(projectForm)
                 .build());
 
+        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> projectChildRoutes = new LinkedHashMap<>();
+        projectChildRoutes.put("tasks", projectTasksRoute);
+        projectChildRoutes.put("story-map", projectStoryMapRoute);
+        projectChildRoutes.put("task-tree", projectTaskTreeRoute);
+        projectChildRoutes.put("sprints", projectSprintsRoute);
+        projectChildRoutes.put("milestones", projectMilestonesRoute);
+        projectChildRoutes.put("edit", projectForm
+                .withTitle("route.projects.edit")
+                .withIconFactory(LucideIcon.PENCIL::create));
+
         routes.put("projects", JooqGridRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .iconFactory(LucideIcon.LAYERS::create)
@@ -734,13 +747,9 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         .dataStoreConfig(projectConfig)
                         .viewFactory(record -> new ProjectView((ProjectRecord) record))
                         .title("route.projects.title")
-                        .routes(Map.of(
-                                "tasks", projectTasksRoute,
-                                "task-tree", projectTaskTreeRoute,
-                                "story-map", projectStoryMapRoute,
-                                "sprints", projectSprintsRoute,
-                                "milestones", projectMilestonesRoute,
-                                "edit", projectForm))
+                        .titleField(PROJECT.NAME)
+                        .scopedSidebar(true)
+                        .routes(projectChildRoutes)
                         .form(projectForm.withWriteRoles(List.of("admin", "manager")))
                         .build())
                 .build());

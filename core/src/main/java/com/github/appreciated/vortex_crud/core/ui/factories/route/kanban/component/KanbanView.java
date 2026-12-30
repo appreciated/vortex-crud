@@ -95,7 +95,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
                     entity,
                     null,
                     context));
-            cardWrapper.getStyle().set("margin", "5px 0");
+            cardWrapper.getStyle().set("margin", "var(--vaadin-gap-xs, var(--lumo-space-xs)) 0");
             cardWrapper.addClickListener(event -> {
                 String nextRoute = this.routeResolver.buildPathUpToIndex(this.routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
                 getUI().ifPresent(ui -> ui.navigate(nextRoute));
@@ -258,14 +258,19 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         wrapper.setWidth("300px");
         wrapper.getStyle()
                 .set("flex", "0 0 auto")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border-radius", "var(--lumo-border-radius-l)");
+                .set("background", "var(--vaadin-background-container, var(--lumo-contrast-5pct))")
+                .set("border-radius", "var(--vaadin-radius-m, var(--lumo-border-radius-l))")
+                .set("padding", "var(--vaadin-padding-s, var(--lumo-space-s))");
         wrapper.addClassNames("no-hover");
         wrapper.setSpacing(false);
         wrapper.setPadding(false);
 
-        Div titleLabel = new Div(new H4(title));
-        titleLabel.getStyle().set("font-weight", "bold").set("margin-bottom", "10px");
+        H4 heading = new H4(title);
+        heading.getStyle()
+                .set("margin", "0")
+                .set("font-size", "var(--aura-font-size-m, var(--lumo-font-size-m, 1rem))");
+        Div titleLabel = new Div(heading);
+        titleLabel.getStyle().set("margin-bottom", "var(--vaadin-gap-s, var(--lumo-space-s))");
         wrapper.add(titleLabel, grid);
         return wrapper;
     }

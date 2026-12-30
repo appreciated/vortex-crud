@@ -1,10 +1,16 @@
 package com.github.appreciated.vortex_crud.core.ui.components;
 
 import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.shared.Registration;
 
+@CssImport("./vortex-route-header.css")
 public class H1WithHasValue extends H1 implements HasValue<HasValue.ValueChangeEvent<String>, String> {
+
+    public H1WithHasValue() {
+        addClassName("vortex-route-title");
+    }
 
     @Override
     public void setValue(String value) {

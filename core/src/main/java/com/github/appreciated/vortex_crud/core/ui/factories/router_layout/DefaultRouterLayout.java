@@ -19,8 +19,8 @@ import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Hr;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.Scroller;
@@ -55,9 +55,12 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         DrawerToggle toggle = new DrawerToggle();
 
         String applicationNameKey = configService.applicationName();
-        H1 title = new H1(applicationNameKey != null ? getTranslation(applicationNameKey) : "");
+        Span title = new Span(applicationNameKey != null ? getTranslation(applicationNameKey) : "");
         title.addClassName("vortex-navbar-title");
-        title.getStyle().set("font-size", "var(--lumo-font-size-l)").set("margin", "0");
+        title.getStyle()
+                .set("font-size", "var(--aura-font-size-l, var(--lumo-font-size-l, 1.125rem))")
+                .set("font-weight", "600")
+                .set("margin", "0");
 
         drawerScroller = new Scroller(getSideNav());
         drawerScroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)");
@@ -80,7 +83,9 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         VortexCrudIconSet icons = context.iconSet();
         Button themeToggle = new Button(icons.create(VortexCrudIcon.THEME_DARK));
         themeToggle.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY_INLINE);
-        themeToggle.getElement().setProperty("title", getTranslation("theme.toggle"));
+        String themeToggleLabel = getTranslation("theme.toggle");
+        themeToggle.setAriaLabel(themeToggleLabel);
+        themeToggle.getElement().setProperty("title", themeToggleLabel);
         themeToggle.addClickListener(e -> {
             UI ui = UI.getCurrent();
             if (ui != null) {
@@ -124,9 +129,12 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
                     if (context.canOpen(searchRoute)) {
                         ComboBox<SearchResult> globalSearch = new ComboBox<>();
-                        globalSearch.setPlaceholder(getTranslation("search.caption"));
-                        globalSearch.setPrefixComponent(context.iconSet().create(VortexCrudIcon.SEARCH));
-                        globalSearch.setClearButtonVisible(true);
+                        String searchCaption = getTranslation("search.caption");
+                        globalSearch.setPlaceholder(searchCaption);
+                        globalSearch.setAriaLabel(searchCaption);
+                        var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
+                        searchIcon.getElement().setAttribute("aria-hidden", "true");
+                        globalSearch.setPrefixComponent(searchIcon);
                         globalSearch.setClearButtonVisible(true);
                         globalSearch.setItemLabelGenerator(result -> result.title() + " (" + getTranslation(result.routeTitle()) + ")");
 

@@ -19,7 +19,8 @@ import java.util.List;
 @AllArgsConstructor
 @Getter
 @Builder
-@UsesI18nKeys({"form.notification.successfully-saved", "form.notification.failed-to-save"})
+@UsesI18nKeys({"form.notification.successfully-saved", "form.notification.failed-to-save",
+        "button.edit.title", "button.save.title", "button.cancel.title"})
 public class SingleComponentRoute<ModelClass, FieldType, RepositoryType> implements RouteRenderer<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

@@ -2,22 +2,21 @@ package com.github.appreciated.vortex_crud.core.ui.components;
 
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
+@CssImport("./vortex-route-header.css")
 public class RouteHeader extends HorizontalLayout {
     public RouteHeader(RouteRenderer<?, ?, ?> config) {
+        addClassName("vortex-route-header");
         H1 h1 = new H1(config.title() != null ? getTranslation(config.title()) : "");
-        h1.getStyle()
-                .set("white-space", "nowrap")
-                .set("margin", "0");
+        h1.addClassName("vortex-route-title");
+        h1.getStyle().set("white-space", "nowrap");
         if (config.iconFactory() != null) {
             Component icon = config.iconFactory().get();
-            icon.getStyle()
-                    .set("color", "var(--lumo-primary-text-color)")
-                    .set("opacity", "0.5")
-                    .set("flex-shrink", "0");
+            icon.addClassName("vortex-route-header-icon");
+            icon.getElement().setAttribute("aria-hidden", "true");
             add(icon);
         }
         add(h1);

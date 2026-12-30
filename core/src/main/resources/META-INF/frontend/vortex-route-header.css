@@ -1,0 +1,26 @@
+.vortex-route-header {
+    gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
+}
+
+.vortex-route-title {
+    font-size: var(--aura-font-size-xl, var(--lumo-font-size-xl, 1.375rem));
+    line-height: 1.25;
+    margin: 0;
+}
+
+.vortex-route-header-icon {
+    width: var(--aura-icon-size-m, var(--lumo-icon-size-m, 1.375rem));
+    height: var(--aura-icon-size-m, var(--lumo-icon-size-m, 1.375rem));
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    flex-shrink: 0;
+}
+
+.vortex-route-header-bar {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
+}
+
+.vortex-route-header-bar .vortex-delete-button {
+    margin-inline-start: auto;
+}

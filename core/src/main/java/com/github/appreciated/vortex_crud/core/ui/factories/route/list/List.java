@@ -36,7 +36,8 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                 null,
                 routeRenderer.parentRouteField() == null ? null :
                         event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(currentPathIndex - 1, null)),
-                routeHeader);
+                routeHeader,
+                context.iconSet());
 
         if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             VortexCrudDataStore<FieldType, ModelClass> vortexDataStore = routeRenderer.dataStoreInstance();

@@ -71,7 +71,8 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
                 context.canWrite(routeRenderer.form()) ? event -> onAdd() : null,
                 null,
                 null,
-                routeHeader);
+                routeHeader,
+                context.iconSet());
 
         if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             headerBar.renderActions(routeRenderer.actions(), contextConsumer -> {

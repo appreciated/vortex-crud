@@ -5,10 +5,14 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
+import com.github.appreciated.vortex_crud.core.config.model.fields.BigDecimalField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.DoubleField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.ui.components.ImageDisplayComponent;
 import com.vaadin.flow.component.Unit;
+import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 
 public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType> implements VortexCrudListColumnCallback<ModelClass, FieldType, RepositoryType> {
@@ -46,10 +50,19 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
             if (grid instanceof GenericEntityGrid<?, ?, ?> pagedGrid) {
                 pagedGrid.addPageListener(page -> labels.load(page, field.field(), dataStoreField));
             }
-            grid.addColumn(entity -> labels.of(entity, field.field(), dataStoreField))
+            Grid.Column<Object> column = grid.addColumn(entity -> labels.of(entity, field.field(), dataStoreField))
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
                     .setAutoWidth(true);
+            if (isQuantityField(dataStoreField)) {
+                column.setTextAlign(ColumnTextAlign.END);
+            }
         }
+    }
+
+    private boolean isQuantityField(Field<ModelClass, FieldType, RepositoryType> field) {
+        return field instanceof IntegerField<?, ?, ?>
+                || field instanceof DoubleField<?, ?, ?>
+                || field instanceof BigDecimalField<?, ?, ?>;
     }
 }
