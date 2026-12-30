@@ -30,7 +30,7 @@ Back to the [main README](README.md).
 ## 4. Security, APIs & Integrations
 
 - **Security**: Field-level hiding (`Field` `writeRoles`/`readOnlyRoles`) and read-only overrides (`readOnlyForRoles`) are already implemented; still open: OIDC JWT bearer auth for APIs alongside API keys, API key expiry & scopes, SAML 2.0 / LDAP modules, MFA, and hierarchical role inheritance.
-- **API Enhancements**: Forms and [published resources](api/README.md) already share datastore field `required`/`validators` and roles; still open: sorting and non-equality filters, field-type changes between [API versions](api/README.md#api-versions), CORS, rate limiting, GraphQL reference traversal, and subscriptions.
+- **API Enhancements**: Forms and [published resources](api/README.md) already share datastore field `required`/`validators` and roles; still open: sorting and non-equality filters, field-type changes and resource renames between [API versions](api/README.md#api-versions), built-in per-API-key version usage statistics and deprecation notices, CORS, rate limiting, GraphQL reference traversal, and subscriptions.
 - **MCP Server & WebMCP**: Opt-in [Model Context Protocol](https://modelcontextprotocol.io) module generating search/CRUD/workflow tools directly from [published resources](api/README.md) under the caller's permissions, plus an experimental [WebMCP](https://github.com/webmachinelearning/webmcp) browser prototype once the spec stabilizes.
 - **Message Bus & Webhooks**: Outbox-backed record and workflow events (Kafka/RabbitMQ) shaped by [published resources](api/README.md) and [API versions](api/README.md#api-versions), with webhook delivery, retries, and signatures.
 

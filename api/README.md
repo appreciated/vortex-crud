@@ -48,3 +48,11 @@ Published resources describe the latest version. Declare breaking changes with `
 ```
 
 Verify OpenAPI snapshots in tests with `ApiContract.verifyJson(...)` from [ui-test-base](../ui-test-base/README.md) (update intended changes with `UPDATE_API_CONTRACT=true`; see [examples/jooq-sqlite-example/src/test/api](../examples/jooq-sqlite-example/src/test/api)).
+
+### Versioning & Deprecation Strategy
+
+- **Prefer additive changes**: Adding optional fields or new resources needs no version entry and does not break existing clients.
+- **Use `ApiVersions` for field-level changes**: `renameField`, `removeField` (with a fallback value callback), and `requireField` (with a default value for old clients) are translated in both directions for REST, OpenAPI, and GraphQL.
+- **Handle type changes and structural splits explicitly**: `ApiVersions` does not rewrite field types or split tables (especially relevant for strictly typed GraphQL schemas). During a transition, add a new field name or a second resource (for example `projects-v2`) alongside the old one, or back the legacy resource with a custom `VortexCrudDataStore` adapter.
+- **Track usage before retiring a version**: Log or aggregate the `Api-Version` header per API key and user (for example via a Spring filter or interceptor) so you can see which keys still call older versions.
+- **Notify affected API key owners**: Because every API key belongs to a user in your datastore, email owners of active legacy keys with a migration guide and sunset date before removing the oldest `startingWith(...)` version.
