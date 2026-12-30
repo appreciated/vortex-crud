@@ -7,8 +7,15 @@ vaadin-huge-rte {
     --editor-line: var(--vaadin-input-field-border-color, var(--vaadin-border-color-secondary, light-dark(#dce2e9, #3a424e)));
     --editor-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
     --editor-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px)));
-    margin-top: 0;
-    padding-top: var(--vaadin-padding-xs, 4px);
+    padding: 0;
+}
+vaadin-huge-rte::part(label) {
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+vaadin-huge-rte:not([has-helper])::part(helper-text),
+vaadin-huge-rte:not([invalid])::part(error-message) {
+    display: none;
 }
 vaadin-huge-rte::part(input-field) {
     padding: 0 !important;
