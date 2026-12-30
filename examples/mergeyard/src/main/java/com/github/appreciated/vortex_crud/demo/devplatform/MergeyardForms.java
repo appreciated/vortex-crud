@@ -11,6 +11,8 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ChipCollectionFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PipelineRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
@@ -104,8 +106,7 @@ final class MergeyardForms {
                         JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.issues.labels.labels")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
+                                .listFactory(new ChipCollectionFactory<>(LABEL.NAME, LABEL.COLOR))
                                 .dataStoreConfig(labelConfig)
                                 .manyToMany(new JooqManyToMany(
                                         ISSUE_LABEL.ISSUE_ID,
@@ -119,8 +120,7 @@ final class MergeyardForms {
                         JooqCollection.builder()
                                 .label("route.issues.labels.comments")
                                 .field(COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
+                                .listFactory(new CommentsCollectionFactory<>(COMMENT.AUTHOR_ID, COMMENT.CONTENT, COMMENT.CREATED_AT))
                                 .dataStoreConfig(issueCommentConfig)
                                 .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
                                 .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
@@ -146,25 +146,9 @@ final class MergeyardForms {
                         JooqFormElement.of(PULL_REQUEST.ASSIGNEE_ID, "route.pull-requests.labels.assignee").build(),
                         JooqFormElement.of(PULL_REQUEST.IS_DRAFT, "route.pull-requests.labels.is_draft").build(),
                         JooqCollection.builder()
-                                .label("route.pull-requests.labels.comments")
-                                .field(COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(pullRequestCommentConfig)
-                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
-                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
-                                .emptyMessage("comments.empty-message")
-                                .form(JooqFormRoute.builder()
-                                        .titleField(COMMENT.CONTENT)
-                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
-                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
                                 .field(LABEL.NAME)
                                 .label("route.pull-requests.labels.labels")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
+                                .listFactory(new ChipCollectionFactory<>(LABEL.NAME, LABEL.COLOR))
                                 .dataStoreConfig(labelConfig)
                                 .manyToMany(new JooqManyToMany(
                                         PULL_REQUEST_LABEL.PULL_REQUEST_ID,
@@ -174,6 +158,20 @@ final class MergeyardForms {
                                 .children(List.of(LABEL.NAME, LABEL.COLOR))
                                 .emptyMessage("route.pull-requests.labels.labels-empty-message")
                                 .titleField(LABEL.NAME)
+                                .build(),
+                        JooqCollection.builder()
+                                .label("route.pull-requests.labels.comments")
+                                .field(COMMENT.CONTENT)
+                                .listFactory(new CommentsCollectionFactory<>(COMMENT.AUTHOR_ID, COMMENT.CONTENT, COMMENT.CREATED_AT))
+                                .dataStoreConfig(pullRequestCommentConfig)
+                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
+                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
+                                .emptyMessage("comments.empty-message")
+                                .form(JooqFormRoute.builder()
+                                        .titleField(COMMENT.CONTENT)
+                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
+                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
+                                        .build())
                                 .build()))
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
                 .build();

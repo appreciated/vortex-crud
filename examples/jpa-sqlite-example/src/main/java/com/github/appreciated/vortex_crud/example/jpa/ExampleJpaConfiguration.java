@@ -307,6 +307,10 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                         JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()
                 ))
                 .writeRoles(roles(ADMIN, MANAGER, EDITOR))
+                .inlineEditable(true)
+                .exportEnabled(true)
+                .importEnabled(true)
+                .filterBuilderEnabled(true)
                 .form(projectForm)
                 .build()
                 .filterableColumns(List.of("name", "description"));

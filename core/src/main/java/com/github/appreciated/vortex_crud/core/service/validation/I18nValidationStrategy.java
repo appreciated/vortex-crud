@@ -38,7 +38,7 @@ public class I18nValidationStrategy implements ValidationStrategy {
         }
         validateUsedKeys(owner.getClass());
         validateUsedKeys(value instanceof Class<?> view ? view : value.getClass());
-        if (!(value instanceof Collection<?> items && items.isEmpty())) {
+        if (!(value instanceof Collection<?> items && items.isEmpty()) && !Boolean.FALSE.equals(value)) {
             validateUsedKeys(field);
         }
     }

@@ -12,6 +12,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.file_provider.LocalPdfResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.GlobalRouteAction;
+import com.github.appreciated.vortex_crud.core.ui.actions.MultiEntityRouteAction;
 import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.*;
 import com.vaadin.flow.component.button.Button;
@@ -92,6 +93,32 @@ public class JooqGlobalRouteActionVortexCrudConfiguration
                  GlobalRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                     .componentFactory(() -> new Button("Print", PRINT.create()))
                     .handler(ctx -> {})
+                    .build()
+            ))
+            .form(form)
+            .build());
+
+        routes.put("list-power-features", JooqListRoute.builder()
+            .dataStoreConfig(config)
+            .iconFactory(COG::create)
+            .title("route.missing.list")
+            .columns(List.of(
+                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NAME, "Name").build()
+            ))
+            .inlineEditable(true)
+            .exportEnabled(true)
+            .importEnabled(true)
+            .filterBuilderEnabled(true)
+            .actions(List.of(
+                 MultiEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                    .componentFactory(() -> new Button("Bulk Tag"))
+                    .confirmTitleKey("bulk.test.confirm.title")
+                    .confirmMessageKey("bulk.test.confirm.message")
+                    .eachEntity((record, ctx) -> {
+                        String current = record.get(GLOBAL_ROUTE_ACTION_TEST.NAME);
+                        record.set(GLOBAL_ROUTE_ACTION_TEST.NAME, current + " [tagged]");
+                        ctx.dataStore().updateRecordById(record);
+                    })
                     .build()
             ))
             .form(form)

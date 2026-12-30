@@ -4,23 +4,20 @@ Back to the [main README](README.md).
 
 `vortex-crud` prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features.
 
-## 1. High-Priority UI & Data Features
+## 1. Partial Adoption & Embedding
 
-- **<a name="bulk-operations--multi-select-actions">Bulk Operations & Multi-Select Actions</a>**: `MultiEntityRouteAction` exists in core, but built-in Grid/List views don't support row selection yet. Add multi-select checkboxes, batch execution, confirmation dialogs, and progress feedback.
-- **Inline Grid Editing**: Double-click cell editing with field-specific editors, validation, batch save, keyboard navigation, and undo/redo.
-- **Comments Component**: Dedicated chronological/threaded comment stream bound to a child datastore, with author/timestamps, optional Markdown, inline compose, role-based edit/delete, and notification integration.
-- **Labels / Tags Component**: Colored chip/pill input and rendering across grids, lists, Kanban cards, and forms, with searchable multi-select chip picker, color swatches from a color field, optional inline creation, and clickable filtering (for both many-to-many tables and multi-value fields).
-- **Export & Import**: CSV/Excel/PDF export respecting active filters and sorting (plus template-based PDF reports); bulk CSV/Excel/JSON import with field mapping, preview, validation, and conflict handling.
-- **Advanced Filter Builder**: Visual AND/OR filter builder with field-specific operators, saved presets, and shareable filter URLs.
-- **Declarative Charts**: [Vega-Lite](charts/vega-lite/README.md) charts and responsive dashboard layouts already exist; still open: bind charts directly to datastores with database-side aggregation, reusable templates, and renaming `demo-dashboard` styles into supported API.
+- **Scoped `Application.basePath(...)`**: Optional URL prefix (for example `admin`) that automatically scopes all generated CRUD routes and internal links under a subpath of an existing Spring Boot / Vaadin application.
+- **Embeddable CRUD Widgets**: Lightweight `VortexCrudEmbed` helpers to render a generated grid or form directly inside a tab, dialog, or custom `@Route` view without routing through `InternalDynamicRoute`.
 
 ## 2. Route, Field & Validation Enhancements
 
 - **Routes**: `TreeGridRoute` already supports hierarchical trees and per-row child creation. Still open: drag-and-drop reparenting, inline node editing, and breadcrumbs. Add `ReportRoute` for parameterized/scheduled reports, and count badges on prefiltered routes (`filters(...)` is already implemented).
 - **Settings Route**: Android Preference-style settings screen with categorized sections, title + summary rows, inline toggles/selects/inputs, instant save or section save, role-based visibility per setting, and nested sub-screens for application, user, or scoped settings (for example Mergeyard's repository settings).
+- **Form & Field Help Texts**: Optional i18n help text banner above forms (`FormRoute`) and per-field helper text / tooltip (`FormElement`) rendered through Vaadin's native helper-text slots.
 - **Validation**: Cross-field, conditional, dependent-field, and async (uniqueness/external) validation.
 - **Additional Field Types**: `TimeField`, `DurationField`, `CurrencyField`, `PhoneField`, `URLField`, `ColorField`, `JSONField`, `CodeField`, `RatingField`, `SliderField`.
 - **Collection Editing**: Spreadsheet-style editing, drag-and-drop reordering, bulk actions, filtering, and sorting inside collections.
+- **Export, Import & Filters (Next Tier)**: Template-based PDF reports, saved filter presets, OR-group filter trees, and clickable chip-to-filter in grids/Kanban cards.
 
 ## 3. Security, APIs & Integrations
 

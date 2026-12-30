@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 import java.util.Objects;
 import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
@@ -249,7 +250,40 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (filter instanceof JsonRouteFilter<TableField<ModelClass, ?>> json) {
             return conditionFor(json);
         }
+        if (filter instanceof ComparisonRouteFilter<TableField<ModelClass, ?>> cmp) {
+            return conditionFor(cmp);
+        }
         return ((Field<Object>) filter.field()).eq(filter.value());
+    }
+
+    @SuppressWarnings("unchecked")
+    private Condition conditionFor(ComparisonRouteFilter<TableField<ModelClass, ?>> cmp) {
+        Field<Object> field = (Field<Object>) cmp.field();
+        Object coerced = coerceForField(cmp.field(), cmp.value());
+        return switch (cmp.operator()) {
+            case EQUALS -> coerced == null ? field.isNull() : field.eq(coerced);
+            case NOT_EQUALS -> coerced == null ? field.isNotNull() : field.ne(coerced);
+            case CONTAINS -> cmp.field().cast(String.class).containsIgnoreCase(Objects.toString(cmp.value(), ""));
+            case GREATER_THAN -> field.gt(coerced);
+            case LESS_THAN -> field.lt(coerced);
+        };
+    }
+
+    private Object coerceForField(TableField<ModelClass, ?> field, Object value) {
+        if (value == null || field.getType().isInstance(value)) {
+            return value;
+        }
+        String text = value.toString().trim();
+        Class<?> target = field.getType();
+        if (target == Integer.class || target == int.class) return Integer.parseInt(text);
+        if (target == Long.class || target == long.class) return Long.parseLong(text);
+        if (target == Double.class || target == double.class) return Double.parseDouble(text);
+        if (target == Float.class || target == float.class) return Float.parseFloat(text);
+        if (target == java.math.BigDecimal.class) return new java.math.BigDecimal(text);
+        if (target == Boolean.class || target == boolean.class) return Boolean.parseBoolean(text);
+        if (target == java.time.LocalDate.class) return java.time.LocalDate.parse(text);
+        if (target == java.time.LocalDateTime.class) return java.time.LocalDateTime.parse(text);
+        return value;
     }
 
     private Condition conditionFor(JsonRouteFilter<TableField<ModelClass, ?>> json) {

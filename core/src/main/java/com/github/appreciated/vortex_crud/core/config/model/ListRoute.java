@@ -70,6 +70,18 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     @lombok.Singular
     private List<RouteFilter<FieldType>> filters;
 
+    @UsesI18nKeys({"button.save.title", "button.cancel.title", "grid.undo"})
+    private boolean inlineEditable;
+
+    @UsesI18nKeys({"list.export.csv", "list.export.json"})
+    private boolean exportEnabled;
+
+    @UsesI18nKeys({"list.import.title", "list.import.button", "list.import.completed"})
+    private boolean importEnabled;
+
+    @UsesI18nKeys({"list.filter.add", "list.filter.field", "list.filter.operator", "list.filter.value", "list.clear-filters"})
+    private boolean filterBuilderEnabled;
+
     /** Retain the constructor used by unscoped lists. */
     public ListRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
@@ -91,7 +103,7 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     ) {
         this(dataStoreConfig, title, defaultRoute, factory, dialogFactory, hiddenInMenu, itemFactory,
                 resourceProvider, searchField, null, null, iconFactory, writeRoles, readOnlyRoles,
-                form, columns, actions, filters);
+                form, columns, actions, filters, false, false, false, false);
     }
 
     @Builder
@@ -113,7 +125,11 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
             FormRouteProvider<ModelClass, FieldType, RepositoryType> form,
             @lombok.NonNull List<InternalFormElement<FieldType>> columns,
             List<RouteAction<FieldType, ModelClass>> actions,
-            @lombok.Singular List<RouteFilter<FieldType>> filters
+            @lombok.Singular List<RouteFilter<FieldType>> filters,
+            boolean inlineEditable,
+            boolean exportEnabled,
+            boolean importEnabled,
+            boolean filterBuilderEnabled
     ) {
         this.dataStoreConfig = dataStoreConfig;
         this.title = title;
@@ -135,6 +151,10 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.columns = columns;
         this.actions = actions;
         this.filters = filters;
+        this.inlineEditable = inlineEditable;
+        this.exportEnabled = exportEnabled;
+        this.importEnabled = importEnabled;
+        this.filterBuilderEnabled = filterBuilderEnabled;
 
         // Inject parent's dataStoreConfig and title into child form
         this.form = form != null ? form.inheritRoles(this) : null;

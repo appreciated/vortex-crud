@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
+import com.github.appreciated.vortex_crud.core.ui.actions.MultiEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
@@ -11,9 +12,11 @@ import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -29,6 +32,7 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CE
 public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
     private Button deleteButton;
+    private final List<Runnable> actionStateRefreshers = new ArrayList<>();
 
 
     public RouteHeaderBarWithSaveDeleteBack(boolean isWrapped,
@@ -139,12 +143,14 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
 
             if (component instanceof ClickNotifier) {
                 ((ClickNotifier<?>) component).addClickListener(event -> {
-                    contextProvider.accept(context -> run(action, context));
+                    contextProvider.accept(context -> executeWithOptionalConfirm(action, context));
                 });
             }
 
             if (component instanceof HasEnabled hasEnabled) {
-                contextProvider.accept(context -> hasEnabled.setEnabled(action.isEnabled(context)));
+                Runnable refreshState = () -> contextProvider.accept(context -> hasEnabled.setEnabled(action.isEnabled(context)));
+                actionStateRefreshers.add(refreshState);
+                refreshState.run();
             }
 
             if (deleteButton != null) {
@@ -153,6 +159,31 @@ public class RouteHeaderBarWithSaveDeleteBack extends HorizontalLayout {
                 add(component);
             }
         }
+    }
+
+    public void updateActionStates() {
+        actionStateRefreshers.forEach(Runnable::run);
+    }
+
+    private <FieldType, ModelClass> void executeWithOptionalConfirm(RouteAction<FieldType, ModelClass> action,
+                                                                    RouteActionContext<FieldType, ModelClass> context) {
+        if (action instanceof MultiEntityRouteAction<?, ?> multi && multi.confirmTitleKey() != null) {
+            ConfirmDialog dialog = new ConfirmDialog();
+            dialog.setHeader(getTranslation(multi.confirmTitleKey()));
+            if (multi.confirmMessageKey() != null) {
+                dialog.setText(getTranslation(multi.confirmMessageKey(), context.getSelectionCount()));
+            }
+            dialog.setCancelable(true);
+            dialog.setCancelText(getTranslation("button.cancel.title"));
+            dialog.setConfirmText(getTranslation("bulk.confirm"));
+            if (multi.confirmDestructive()) {
+                dialog.setConfirmButtonTheme("error primary");
+            }
+            dialog.addConfirmListener(e -> run(action, context));
+            dialog.open();
+            return;
+        }
+        run(action, context);
     }
 
     private <FieldType, ModelClass> void run(RouteAction<FieldType, ModelClass> action,

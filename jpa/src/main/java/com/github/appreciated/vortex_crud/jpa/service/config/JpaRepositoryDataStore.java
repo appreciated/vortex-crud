@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
@@ -645,9 +646,27 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             } else if (filter instanceof JsonRouteFilter<String> json) {
                 Specification<ModelClass> match = (record, query, builder) -> jsonMatch(json, record, builder);
                 conditions = conditions == null ? match : conditions.and(match);
+            } else if (filter instanceof ComparisonRouteFilter<String> cmp) {
+                Specification<ModelClass> match = (record, query, builder) -> comparisonMatch(cmp, record, builder);
+                conditions = conditions == null ? match : conditions.and(match);
             }
         }
         return conditions;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private Predicate comparisonMatch(ComparisonRouteFilter<String> cmp, Path<?> record, CriteriaBuilder builder) {
+        java.lang.reflect.Field field = requireField(cmp.field());
+        Path path = record.get(cmp.field());
+        Object coerced = convertToFieldType(cmp.value(), field.getType());
+        return switch (cmp.operator()) {
+            case EQUALS -> coerced == null ? builder.isNull(path) : builder.equal(path, coerced);
+            case NOT_EQUALS -> coerced == null ? builder.isNotNull(path) : builder.notEqual(path, coerced);
+            case CONTAINS -> builder.like(builder.lower(path.as(String.class)),
+                    "%" + Objects.toString(cmp.value(), "").toLowerCase(Locale.ROOT) + "%");
+            case GREATER_THAN -> builder.greaterThan(path, (Comparable) coerced);
+            case LESS_THAN -> builder.lessThan(path, (Comparable) coerced);
+        };
     }
 
     private Predicate jsonMatch(JsonRouteFilter<String> json, Path<?> record, CriteriaBuilder builder) {
@@ -724,7 +743,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
     /** Query by example skips null values, so such a filter would match every record. */
     private boolean hasFilterWithoutValue(List<RouteFilter<String>> filters) {
         return filters != null && filters.stream()
-                .filter(filter -> !(filter instanceof JsonRouteFilter<?>))
+                .filter(filter -> !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>))
                 .anyMatch(filter -> filter.value() == null);
     }
 
@@ -741,7 +760,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             }
             if (filters != null) {
                 for (RouteFilter<String> filter : filters) {
-                    if (filter instanceof PeriodRouteFilter<?> || filter instanceof JsonRouteFilter<?>) {
+                    if (filter instanceof PeriodRouteFilter<?> || filter instanceof JsonRouteFilter<?> || filter instanceof ComparisonRouteFilter<?>) {
                         continue;
                     }
                     java.lang.reflect.Field field = requireField(filter.field());
@@ -765,7 +784,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         searched.add(searchField);
         if (filters != null) {
             filters.stream()
-                    .filter(filter -> !(filter instanceof PeriodRouteFilter<?>) && !(filter instanceof JsonRouteFilter<?>))
+                    .filter(filter -> !(filter instanceof PeriodRouteFilter<?>) && !(filter instanceof JsonRouteFilter<?>) && !(filter instanceof ComparisonRouteFilter<?>))
                     .forEach(filter -> searched.add(filter.field()));
         }
         Set<String> names = propertyNames(getModelClass());

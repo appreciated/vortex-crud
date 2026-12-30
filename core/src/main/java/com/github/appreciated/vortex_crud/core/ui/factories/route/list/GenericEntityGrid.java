@@ -8,38 +8,49 @@ import com.github.appreciated.vortex_crud.core.data_provider.GenericFilterableDa
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
+import com.github.appreciated.vortex_crud.core.ui.actions.MultiEntityRouteAction;
+import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.grid.HeaderRow;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
 import com.vaadin.flow.data.value.ValueChangeMode;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A custom {@link Grid} component for displaying {@link Object} objects with lazy loading. This grid is
  * configured with a data provider that retrieves and counts records dynamically based on the specified table in the
- * {@link RouteRenderer}. It also supports click events for rows to navigate to a detailed view of each entity.
+ * {@link RouteRenderer}. It supports click navigation, multi-select bulk actions, inline editing,
+ * column filters, and visual filter builder rules.
  */
-
 @CssImport("./vortex-column-filters.css")
 public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Grid<Object> {
 
-    private final  VortexCrudPathToRouteResolver routeResolver;
+    private final VortexCrudPathToRouteResolver routeResolver;
     private final VortexCrudDataStoreUtilStrategy dataStoreUtil;
     private final java.util.List<Consumer<java.util.List<Object>>> pageListeners = new ArrayList<>();
     private final java.util.List<TextField> filterInputs = new ArrayList<>();
+    private final java.util.List<RouteFilter<FieldType>> baseFilters = new ArrayList<>();
+    private final java.util.List<RouteFilter<FieldType>> activeFilters = new ArrayList<>();
+    private final java.util.List<RouteFilter<FieldType>> builderFilters = new ArrayList<>();
+    private final Map<FieldType, String> columnFilterValues = new LinkedHashMap<>();
+    private final ConfigurableFilterDataProvider<Object, Void, String> configurableDataProvider;
     private IntConsumer filterCountListener = count -> {};
+    private Button undoButton;
 
-    public GenericEntityGrid( VortexCrudPathToRouteResolver routeResolver,
+    @SuppressWarnings("unchecked")
+    public GenericEntityGrid(VortexCrudPathToRouteResolver routeResolver,
                              ListRoute<?, ?, ?> routeRenderer,
-                             VortexCrudContext<ModelClass, FieldType, RepositoryType> context
-    ) {
+                             VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
         this.routeResolver = routeResolver;
         this.dataStoreUtil = context.dataStoreUtil();
         addThemeVariants(GridVariant.LUMO_NO_BORDER);
@@ -49,53 +60,52 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         RepositoryType table = tables.factory();
         VortexCrudDataStore<FieldType, ?> dataStore = (VortexCrudDataStore<FieldType, ?>) tables.dataStoreInstance();
 
-        var filters = new java.util.ArrayList<RouteFilter<FieldType>>();
-        if (typedRouteRenderer.filters() != null) filters.addAll(typedRouteRenderer.filters());
+        if (typedRouteRenderer.filters() != null) baseFilters.addAll(typedRouteRenderer.filters());
         if (typedRouteRenderer.parentRouteField() != null) {
             Object parentId = routeResolver.getRouteIdContext(routeResolver.determineViewIndex())
                     .getIdForRoute(typedRouteRenderer.parentRouteName());
-            filters.add(new StaticRouteFilter<>(typedRouteRenderer.parentRouteField(),
+            baseFilters.add(new StaticRouteFilter<>(typedRouteRenderer.parentRouteField(),
                     java.util.Objects.requireNonNull(parentId, "Missing list parent")));
         }
-        var activeFilters = new ArrayList<>(filters);
+        activeFilters.addAll(baseFilters);
         var columnFilters = typedRouteRenderer.filterableColumns();
-        var dataProvider = new GenericFilterableDataProvider<>(dataStore,
+        configurableDataProvider = new GenericFilterableDataProvider<>(dataStore,
                 columnFilters.isEmpty() ? typedRouteRenderer.searchField() : null, activeFilters)
                 .onPage(page -> pageListeners.forEach(listener -> listener.accept(page)))
                 .withConfigurableFilter();
 
         Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
         var inputs = new LinkedHashMap<Column<Object>, TextField>();
-        var values = new LinkedHashMap<FieldType, String>();
+        var fieldColumns = new LinkedHashMap<FieldType, Column<Object>>();
 
         for (InternalFormElement<FieldType> field : typedRouteRenderer.columns()) {
             FieldType fieldName = field.field();
             Field<ModelClass, FieldType, RepositoryType> dataStoreField = fieldsConfig.get(fieldName);
             int previousColumns = getColumns().size();
             context.columnCallbackRegistry().getCallback(typedRouteRenderer).addColumn(this, field, table, dataStoreField);
-            if (columnFilters.contains(fieldName) && getColumns().size() == previousColumns + 1) {
-                var input = new TextField();
-                input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
-                input.setPlaceholder(getTranslation("list.filter"));
-                var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
-                searchIcon.getElement().setAttribute("aria-hidden", "true");
-                input.setPrefixComponent(searchIcon);
-                input.addClassName("vortex-column-filter");
-                input.setClearButtonVisible(true);
-                input.setWidthFull();
-                input.setValueChangeMode(ValueChangeMode.LAZY);
-                input.addThemeName("small");
-                input.addValueChangeListener(event -> {
-                    if (event.getValue().isBlank()) values.remove(fieldName);
-                    else values.put(fieldName, event.getValue().strip());
-                    activeFilters.clear();
-                    activeFilters.addAll(filters);
-                    values.forEach((key, value) -> activeFilters.add(new ContainsRouteFilter<>(key, value)));
-                    filterCountListener.accept(values.size());
-                    dataProvider.refreshAll();
-                });
-                filterInputs.add(input);
-                inputs.put(getColumns().getLast(), input);
+            if (getColumns().size() == previousColumns + 1) {
+                Column<Object> added = getColumns().getLast();
+                fieldColumns.put(fieldName, added);
+                if (columnFilters.contains(fieldName)) {
+                    var input = new TextField();
+                    input.setAriaLabel(getTranslation("list.filter-by", getTranslation(field.label())));
+                    input.setPlaceholder(getTranslation("list.filter"));
+                    var searchIcon = context.iconSet().create(VortexCrudIcon.SEARCH);
+                    searchIcon.getElement().setAttribute("aria-hidden", "true");
+                    input.setPrefixComponent(searchIcon);
+                    input.addClassName("vortex-column-filter");
+                    input.setClearButtonVisible(true);
+                    input.setWidthFull();
+                    input.setValueChangeMode(ValueChangeMode.LAZY);
+                    input.addThemeName("small");
+                    input.addValueChangeListener(event -> {
+                        if (event.getValue().isBlank()) columnFilterValues.remove(fieldName);
+                        else columnFilterValues.put(fieldName, event.getValue().strip());
+                        rebuildActiveFilters();
+                    });
+                    filterInputs.add(input);
+                    inputs.put(added, input);
+                }
             }
         }
         if (!inputs.isEmpty()) {
@@ -104,12 +114,51 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
             inputs.forEach((column, input) -> row.getCell(column).setComponent(input));
         }
 
+        boolean multiSelect = typedRouteRenderer.actions() != null && typedRouteRenderer.actions().stream()
+                .anyMatch(a -> a instanceof MultiEntityRouteAction<?, ?> || a instanceof SingleEntityRouteAction<?, ?>);
+        if (multiSelect) {
+            setSelectionMode(SelectionMode.MULTI);
+        }
+
+        if (typedRouteRenderer.inlineEditable() && context.canWrite(typedRouteRenderer)) {
+            GridInlineEditor<ModelClass, FieldType, RepositoryType> inlineEditor =
+                    new GridInlineEditor<>(this, typedRouteRenderer, context, fieldColumns);
+            this.undoButton = inlineEditor.undoButton();
+        }
+
         setEmptyStateText(getTranslation("empty.no-items"));
-        setDataProvider(dataProvider);
+        setDataProvider(configurableDataProvider);
         setSizeFull();
         // In a layout without a fixed height, the list would otherwise grow and render every record
         setMaxHeight("100dvh");
-        addItemClickListener(event -> onItemClick(event.getItem()));
+        if (!typedRouteRenderer.inlineEditable()) {
+            addItemClickListener(event -> onItemClick(event.getItem()));
+        }
+    }
+
+    private void rebuildActiveFilters() {
+        activeFilters.clear();
+        activeFilters.addAll(baseFilters);
+        columnFilterValues.forEach((key, value) -> activeFilters.add(new ContainsRouteFilter<>(key, value)));
+        activeFilters.addAll(builderFilters);
+        filterCountListener.accept(columnFilterValues.size() + builderFilters.size());
+        configurableDataProvider.refreshAll();
+    }
+
+    public void setBuilderFilters(java.util.List<RouteFilter<FieldType>> filters) {
+        builderFilters.clear();
+        if (filters != null) {
+            builderFilters.addAll(filters);
+        }
+        rebuildActiveFilters();
+    }
+
+    public java.util.List<RouteFilter<FieldType>> activeFilters() {
+        return Collections.unmodifiableList(activeFilters);
+    }
+
+    public Optional<Button> undoButton() {
+        return Optional.ofNullable(undoButton);
     }
 
     /** Columns use it to load what they show for all records of a page at once. */
@@ -125,11 +174,6 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         filterInputs.forEach(TextField::clear);
     }
 
-    /**
-     * Handles click events for each entity row, navigating to the detailed view based on the entity's ID.
-     *
-     * @param entity the clicked Object
-     */
     private void onItemClick(Object entity) {
         String id = dataStoreUtil.getId(entity);
         String nextRoute = routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), id);

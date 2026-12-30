@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.actions;
 
+import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.notification.Notification;
@@ -9,6 +10,7 @@ import lombok.Getter;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +94,50 @@ public class RouteActionContext<FieldType, ModelClass> implements Serializable {
         change.accept(selected(type));
         dataStore.updateRecord(getFirstSelectedEntity());
         refreshCallback.run();
+    }
+
+    public record BatchResult(int succeeded, int failed, List<String> errors) {
+    }
+
+    /**
+     * Runs {@code operation} for every selected entity, capturing per-item validation/runtime errors
+     * so remaining records still process, showing a summary notification, and refreshing the view.
+     */
+    public BatchResult executeBatch(Consumer<ModelClass> operation) {
+        List<ModelClass> items = selectedEntities != null ? selectedEntities : List.of();
+        int succeeded = 0;
+        List<String> errors = new ArrayList<>();
+        for (ModelClass item : items) {
+            try {
+                operation.accept(item);
+                succeeded++;
+            } catch (HookValidationException e) {
+                errors.add(translateError(e));
+            } catch (RuntimeException e) {
+                errors.add(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            }
+        }
+        if (refreshCallback != null) {
+            refreshCallback.run();
+        }
+        if (com.vaadin.flow.component.UI.getCurrent() != null) {
+            if (errors.isEmpty()) {
+                String msg = viewComponent != null
+                        ? viewComponent.getTranslation("bulk.completed", succeeded)
+                        : succeeded + " updated";
+                showSuccessNotification(msg);
+            } else {
+                String msg = viewComponent != null
+                        ? viewComponent.getTranslation("bulk.completed-with-errors", succeeded, errors.size(), errors.getFirst())
+                        : succeeded + " updated, " + errors.size() + " failed: " + errors.getFirst();
+                showErrorNotification(msg);
+            }
+        }
+        return new BatchResult(succeeded, errors.size(), List.copyOf(errors));
+    }
+
+    private String translateError(HookValidationException e) {
+        return viewComponent != null ? e.getMessage(viewComponent) : e.getMessage();
     }
 
     /**

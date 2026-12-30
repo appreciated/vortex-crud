@@ -8,6 +8,8 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ChipCollectionFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.CommentsCollectionFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.TaskRecord;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
@@ -194,10 +196,23 @@ final class RelayboardForms {
                                         .build())
                                 .build(),
                         JooqCollection.builder()
+                                .label("route.tasks.labels.labels")
+                                .field(LABEL.NAME)
+                                .listFactory(new ChipCollectionFactory<>(LABEL.NAME, LABEL.COLOR))
+                                .dataStoreConfig(labelConfig)
+                                .manyToMany(new JooqManyToMany(
+                                        TASK_LABEL.TASK_ID,
+                                        TASK_LABEL.LABEL_ID,
+                                        LABEL.ID,
+                                        TASK_LABEL))
+                                .children(List.of(LABEL.NAME, LABEL.COLOR))
+                                .emptyMessage("route.tasks.labels.labels-empty-message")
+                                .titleField(LABEL.NAME)
+                                .build(),
+                        JooqCollection.builder()
                                 .label("route.tasks.labels.comments")
                                 .field(TASK_COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
+                                .listFactory(new CommentsCollectionFactory<>(TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CONTENT, TASK_COMMENT.CREATED_AT))
                                 .dataStoreConfig(taskCommentConfig)
                                 .oneToMany(new JooqOneToMany(TASK_COMMENT.TASK_ID))
                                 .children(List.of(TASK_COMMENT.AUTHOR_ID, TASK_COMMENT.CONTENT))
@@ -208,21 +223,6 @@ final class RelayboardForms {
                                         .fields(List.of(
                                                 JooqFormElement.of(TASK_COMMENT.CONTENT, "route.tasks.labels.comment").build()))
                                         .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .label("route.tasks.labels.labels")
-                                .field(LABEL.NAME)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
-                                .dataStoreConfig(labelConfig)
-                                .manyToMany(new JooqManyToMany(
-                                        TASK_LABEL.TASK_ID,
-                                        TASK_LABEL.LABEL_ID,
-                                        LABEL.ID,
-                                        TASK_LABEL))
-                                .children(List.of(LABEL.NAME, LABEL.COLOR))
-                                .emptyMessage("route.tasks.labels.labels-empty-message")
-                                .titleField(LABEL.NAME)
                                 .build()))
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "task", TASK.CUSTOM_FIELDS))
                 .build();

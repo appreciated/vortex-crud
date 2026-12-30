@@ -5,6 +5,7 @@ import java.util.Set;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
+import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -334,6 +335,26 @@ class JooqDataStoreTest {
                 JsonRouteFilter.equalsValue(TestTable.TEST_TABLE.NAME, "tier", "gold"),
                 new StaticRouteFilter<>(TestTable.TEST_TABLE.AGE, 30));
         assertEquals(List.of(30), dataStore.getRecordsFromTableWhereFiltersEqual(combined, 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+    }
+
+    @Test
+    void comparisonFilterMatchesAllOperators() {
+        insert("Alpha", 10);
+        insert("Beta", 20);
+        insert("Gamma", 30);
+
+        assertEquals(List.of(20, 30), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.AGE, ComparisonRouteFilter.Operator.GREATER_THAN, 10)), 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.AGE, ComparisonRouteFilter.Operator.LESS_THAN, 20)), 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(List.of(10, 30), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.NAME, ComparisonRouteFilter.Operator.NOT_EQUALS, "Beta")), 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.NAME, ComparisonRouteFilter.Operator.CONTAINS, "lph")), 0, 10)
                 .stream().map(TestTableRecord::getAge).toList());
     }
 

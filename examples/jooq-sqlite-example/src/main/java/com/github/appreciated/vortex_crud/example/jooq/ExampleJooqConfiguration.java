@@ -365,6 +365,10 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build()
                 ))
                 .writeRoles(roles(ADMIN, MANAGER, EDITOR))
+                .inlineEditable(true)
+                .exportEnabled(true)
+                .importEnabled(true)
+                .filterBuilderEnabled(true)
                 .form(projectForm)
                 .build()
                 .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION));

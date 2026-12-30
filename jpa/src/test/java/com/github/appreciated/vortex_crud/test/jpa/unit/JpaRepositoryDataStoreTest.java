@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.test.jpa.unit;
 
+import com.github.appreciated.vortex_crud.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import java.util.ArrayList;
@@ -420,6 +421,26 @@ class JpaRepositoryDataStoreTest {
                 JsonRouteFilter.equalsValue("name", "tier", "gold"),
                 new StaticRouteFilter<>("age", 30));
         assertEquals(List.of(30), dataStore.getRecordsFromTableWhereFiltersEqual(combined, 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+    }
+
+    @Test
+    void comparisonFilterMatchesAllOperators() {
+        insertTestRecord("Alpha", 10);
+        insertTestRecord("Beta", 20);
+        insertTestRecord("Gamma", 30);
+
+        assertEquals(List.of(20, 30), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>("age", ComparisonRouteFilter.Operator.GREATER_THAN, 10)), 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>("age", ComparisonRouteFilter.Operator.LESS_THAN, 20)), 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(List.of(10, 30), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>("name", ComparisonRouteFilter.Operator.NOT_EQUALS, "Beta")), 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(
+                List.of(new ComparisonRouteFilter<>("name", ComparisonRouteFilter.Operator.CONTAINS, "lph")), 0, 10)
                 .stream().map(TestEntity::getAge).toList());
     }
 

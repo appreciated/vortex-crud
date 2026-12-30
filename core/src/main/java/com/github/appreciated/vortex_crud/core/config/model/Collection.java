@@ -3,7 +3,7 @@ package com.github.appreciated.vortex_crud.core.config.model;
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.VortexCrudDialogFactory;
-import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.VortexCrudCollectionFactory;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -32,7 +32,7 @@ public class Collection<ModelClass, FieldType, RepositoryType> implements Intern
 
     private int span;
 
-    private ListCollectionFactory<ModelClass, FieldType, RepositoryType> listFactory;
+    private VortexCrudCollectionFactory<ModelClass, FieldType, RepositoryType> listFactory;
 
     private VortexCrudDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory;
 

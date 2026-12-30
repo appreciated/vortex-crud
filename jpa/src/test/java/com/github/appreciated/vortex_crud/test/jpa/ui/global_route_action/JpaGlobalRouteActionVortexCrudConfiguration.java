@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.actions.GlobalRouteAction;
+import com.github.appreciated.vortex_crud.core.ui.actions.MultiEntityRouteAction;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_crud.jpa.service.config.JpaRepositoryDataStore;
 import com.github.appreciated.vortex_crud.jpa.service.datastore.JpaFieldService;
@@ -88,6 +89,32 @@ public class JpaGlobalRouteActionVortexCrudConfiguration implements VortexCrudCo
                  GlobalRouteAction.<String, JpaRepository<?, ?>>builder()
                     .componentFactory(() -> new Button("Print", PRINT.create()))
                     .handler(ctx -> {})
+                    .build()
+            ))
+            .form(form)
+            .build());
+
+        routes.put("list-power-features", JpaListRoute.builder()
+            .dataStoreConfig(taskConfig)
+            .iconFactory(COG::create)
+            .title("route.missing.list")
+            .columns(List.of(
+                  JpaFormElement.builder("name", "Name").build()
+            ))
+            .inlineEditable(true)
+            .exportEnabled(true)
+            .importEnabled(true)
+            .filterBuilderEnabled(true)
+            .actions(List.of(
+                 MultiEntityRouteAction.<String, JpaRepository<?, ?>>builder()
+                    .componentFactory(() -> new Button("Bulk Tag"))
+                    .confirmTitleKey("bulk.test.confirm.title")
+                    .confirmMessageKey("bulk.test.confirm.message")
+                    .eachEntity((record, ctx) -> {
+                        JpaGlobalRouteActionEntity entity = (JpaGlobalRouteActionEntity) (Object) record;
+                        entity.setName(entity.getName() + " [tagged]");
+                        ctx.dataStore().updateRecordById(record);
+                    })
                     .build()
             ))
             .form(form)

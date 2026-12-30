@@ -9,23 +9,29 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteActionContext;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
 import com.vaadin.flow.data.provider.DataProvider;
+import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.flow.server.streams.DownloadResponse;
 
-import java.util.Collections;
+import java.util.ArrayList;
 
 public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout {
     private final GenericEntityGrid<ModelClass, FieldType, RepositoryType> entityGrid;
+    private String currentSearchText = "";
 
+    @SuppressWarnings("unchecked")
     public List(Integer currentPathIndex,
-                 VortexCrudPathToRouteResolver routeResolver,
-                VortexCrudContext<ModelClass, FieldType, RepositoryType> context
-    ) {
+                VortexCrudPathToRouteResolver routeResolver,
+                VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
         ListRoute<ModelClass, FieldType, RepositoryType> routeRenderer =
                 (ListRoute<ModelClass, FieldType, RepositoryType>) routeResolver.getRouteForIndex(currentPathIndex);
 
@@ -41,22 +47,63 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                 routeHeader,
                 context.iconSet());
 
+        SearchField textField = new SearchField(event -> {
+            currentSearchText = event.getValue() != null ? event.getValue() : "";
+            applyFilter(currentSearchText);
+        }, context.iconSet());
+        entityGrid = new GenericEntityGrid<>(routeResolver, routeRenderer, context);
+
         if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             VortexCrudDataStore<FieldType, ModelClass> vortexDataStore = routeRenderer.dataStoreInstance();
 
+            Span selectionBadge = new Span();
+            selectionBadge.getElement().getThemeList().addAll(java.util.List.of("badge", "pill", "contrast"));
+            selectionBadge.setVisible(false);
+            headerBar.add(selectionBadge);
+
             headerBar.renderActions(routeRenderer.actions(), contextConsumer -> {
+                java.util.List<ModelClass> selected = new ArrayList<>((java.util.Collection<ModelClass>) (java.util.Collection<?>) entityGrid.getSelectedItems());
                 RouteActionContext<FieldType, ModelClass> actionContext = RouteActionContext.<FieldType, ModelClass>builder()
-                    .dataStore(vortexDataStore)
-                    .selectedEntities(Collections.emptyList())  // No selection support yet
-                    .refreshCallback(() -> UI.getCurrent().getPage().reload())
-                    .viewComponent(this)
-                    .build();
+                        .dataStore(vortexDataStore)
+                        .selectedEntities(selected)
+                        .refreshCallback(() -> {
+                            entityGrid.deselectAll();
+                            entityGrid.getDataProvider().refreshAll();
+                        })
+                        .viewComponent(this)
+                        .build();
                 contextConsumer.accept(actionContext);
+            });
+
+            entityGrid.addSelectionListener(event -> {
+                int count = event.getAllSelectedItems().size();
+                selectionBadge.setVisible(count > 0);
+                if (count > 0) {
+                    selectionBadge.setText(getTranslation("bulk.selected", count));
+                }
+                headerBar.updateActionStates();
             });
         }
 
-        SearchField textField = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
-        entityGrid = new GenericEntityGrid<>(routeResolver, routeRenderer, context);
+        entityGrid.undoButton().ifPresent(headerBar::add);
+
+        if (routeRenderer.exportEnabled()) {
+            String baseName = routeRenderer.title().replaceAll("[^A-Za-z0-9_-]", "_");
+            headerBar.add(
+                    exportAnchor(getTranslation("list.export.csv"), baseName + ".csv", "text/csv;charset=UTF-8",
+                            () -> DataExportSupport.exportCsv(routeRenderer, entityGrid.activeFilters(), currentSearchText, context, this), context),
+                    exportAnchor(getTranslation("list.export.json"), baseName + ".json", "application/json;charset=UTF-8",
+                            () -> DataExportSupport.exportJson(routeRenderer, entityGrid.activeFilters(), currentSearchText, context), context)
+            );
+        }
+
+        if (routeRenderer.importEnabled() && context.canWrite(routeRenderer)) {
+            Button importBtn = new Button(getTranslation("list.import.button"), e ->
+                    new DataImportDialog<>(routeRenderer, context, () -> entityGrid.getDataProvider().refreshAll()).open());
+            importBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+            headerBar.add(importBtn);
+        }
+
         if (!routeRenderer.filterableColumns().isEmpty()) {
             Button clearFilters = new Button(getTranslation("list.clear-filters"), e -> entityGrid.clearColumnFilters());
             clearFilters.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
@@ -64,7 +111,11 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
             entityGrid.onActiveFilterCountChanged(count -> clearFilters.setVisible(count > 1));
             headerBar.add(clearFilters);
         }
+
         add(headerBar);
+        if (routeRenderer.filterBuilderEnabled()) {
+            add(new FilterBuilderBar<>(routeRenderer, context, entityGrid::setBuilderFilters));
+        }
         if (routeRenderer.searchField() != null && routeRenderer.filterableColumns().isEmpty()) {
             add(textField);
         }
@@ -74,12 +125,26 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         setSpacing(true);
     }
 
+    private Anchor exportAnchor(String label, String fileName, String contentType,
+                                java.util.function.Supplier<byte[]> supplier,
+                                VortexCrudContext<ModelClass, FieldType, RepositoryType> context) {
+        DownloadHandler handler = DownloadHandler.fromInputStream(event -> {
+            byte[] bytes = supplier.get();
+            return new DownloadResponse(DataExportSupport.streamOf(bytes), fileName, contentType, bytes.length);
+        });
+        Anchor anchor = new Anchor(handler, "");
+        anchor.getElement().setAttribute("download", true);
+        Button btn = new Button(label, context.iconSet().create(VortexCrudIcon.DOWNLOAD));
+        btn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+        anchor.add(btn);
+        return anchor;
+    }
+
+    @SuppressWarnings("unchecked")
     private void applyFilter(String filterText) {
         DataProvider<Object, ?> dataProvider = entityGrid.getDataProvider();
-        if (dataProvider != null) {
-            if (dataProvider instanceof ConfigurableFilterDataProvider) {
-                ((ConfigurableFilterDataProvider<?, Void, String>) dataProvider).setFilter(filterText);
-            }
+        if (dataProvider instanceof ConfigurableFilterDataProvider) {
+            ((ConfigurableFilterDataProvider<?, Void, String>) dataProvider).setFilter(filterText);
         }
     }
 
