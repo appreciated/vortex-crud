@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
+import com.github.appreciated.vortex_crud.core.service.RequestScopedCache;
 import com.github.appreciated.vortex_crud.core.workflow.StateWorkflow.Transition;
 import lombok.Builder;
 import lombok.NonNull;
@@ -66,6 +67,9 @@ public final class DynamicStateWorkflow {
                 HookValidationException.ofKey("workflow.unknown-rule", key));
     }
 
+    private record LookupKey(Object definitions, List<?> scopes, Object fromField, Object toField, Object from, Object to) {
+    }
+
     private record Lookup<State, FieldType, Definition>(VortexCrudDataStore<FieldType, Definition> definitions,
                                                         List<RouteFilter<FieldType>> scopes,
                                                         FieldType fromField, FieldType toField) {
@@ -73,10 +77,13 @@ public final class DynamicStateWorkflow {
             if (from == null || to == null) {
                 return Optional.empty();
             }
-            var filters = new ArrayList<>(scopes);
-            filters.add(new StaticRouteFilter<>(fromField, from));
-            filters.add(new StaticRouteFilter<>(toField, to));
-            return definitions.getRecordsFromTableWhereFiltersEqual(filters, 0, 1).stream().findFirst();
+            var cacheKey = new LookupKey(definitions, scopes, fromField, toField, from, to);
+            return RequestScopedCache.getOrCompute(cacheKey, () -> {
+                var filters = new ArrayList<>(scopes);
+                filters.add(new StaticRouteFilter<>(fromField, from));
+                filters.add(new StaticRouteFilter<>(toField, to));
+                return definitions.getRecordsFromTableWhereFiltersEqual(filters, 0, 1).stream().findFirst();
+            });
         }
 
         Definition require(Transition<State, ?> transition) {

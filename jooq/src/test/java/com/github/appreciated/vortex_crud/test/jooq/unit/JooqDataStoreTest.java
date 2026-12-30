@@ -5,8 +5,10 @@ import java.util.Set;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import com.github.appreciated.vortex_crud.jooq.models.tables.records.CalendarEventsRecord;
+import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ApiVersions;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
@@ -308,6 +310,31 @@ class JooqDataStoreTest {
 
     private static LocalDateTime day(int day) {
         return LocalDate.of(2026, 5, day).atTime(9, 0);
+    }
+
+    @Test
+    void jsonFilterMatchesInDatabase() {
+        insert("{\"team\":\"core\",\"tier\":\"gold\"}", 10);
+        insert("{\"team\":\"core-platform\",\"tier\":\"silver\"}", 20);
+        insert("{\"team\":\"mobile\",\"tier\":\"gold\"}", 30);
+
+        List<RouteFilter<TableField<TestTableRecord, ?>>> exact = List.of(
+                JsonRouteFilter.equalsValue(TestTable.TEST_TABLE.NAME, "team", "core"));
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(exact, 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(1, dataStore.countWhereFiltersEqual(exact));
+
+        List<RouteFilter<TableField<TestTableRecord, ?>>> contains = List.of(
+                JsonRouteFilter.containsValue(TestTable.TEST_TABLE.NAME, "team", "CORE"));
+        assertEquals(List.of(10, 20), dataStore.getRecordsFromTableWhereFiltersEqual(contains, 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
+        assertEquals(2, dataStore.countWhereFiltersEqual(contains));
+
+        List<RouteFilter<TableField<TestTableRecord, ?>>> combined = List.of(
+                JsonRouteFilter.equalsValue(TestTable.TEST_TABLE.NAME, "tier", "gold"),
+                new StaticRouteFilter<>(TestTable.TEST_TABLE.AGE, 30));
+        assertEquals(List.of(30), dataStore.getRecordsFromTableWhereFiltersEqual(combined, 0, 10)
+                .stream().map(TestTableRecord::getAge).toList());
     }
 
     String generatedId() {

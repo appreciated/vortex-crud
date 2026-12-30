@@ -141,6 +141,14 @@ sh ./gradlew check -PrunUiTests=false
 
 On Windows, use `gradlew.bat`. For PostgreSQL demos, Gradle starts container `vortex-crud-postgres` on port `54320` (or set `POSTGRES_HOST` to use your own server).
 
+## Escape Hatches
+
+Generated forms and routes can be extended without dropping out of the framework:
+
+- **`FormLogic` & `FormFields`**: Attach `FormLogic.typed((binder, fields, entity, context) -> ...)` to any `FormRoute` for type-safe component lookups (`fields.get(FIELD, DateTimePicker.class)`), change listeners (`fields.onChange(...)`), and visibility/read-only toggles. Type mismatches fail fast with a descriptive `IllegalStateException`.
+- **`CustomViewSupport` & `ContextualCustomViewFactory`**: Custom pages (`CustomRoute` and `CustomViewFactoryRoute`) can use `contextualViewFactory((record, support) -> ...)` or `context.viewSupport(route)` to reuse the route's datastore, permission checks (`canWrite`), i18n translations (`text`), transactions (`runInTransaction`), and navigation.
+- **Scale & Performance**: See [performance-test/README.md](performance-test/README.md) for the verified scale envelope (100/250/500 MB benchmarks, 10k+ records per grid/board, `JsonRouteFilter`, and per-request caching).
+
 ## Roadmap & Contributing
 
 Planned work (including bulk operations, inline grid editing, comments & labels components, MCP/event integrations, versioning, and audit logging) is tracked in [ROADMAP.md](ROADMAP.md).

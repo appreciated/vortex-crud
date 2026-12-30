@@ -11,6 +11,7 @@ import com.github.appreciated.vortex_crud.core.config.model.fields.TextAreaField
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.service.RequestScopedCache;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasLabel;
@@ -42,6 +43,9 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
     private static final Logger LOGGER = LoggerFactory.getLogger(DynamicFieldsRenderer.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private record DefinitionsCacheKey(Object store, Object entityTypeField, String entityType) {
+    }
+
     private final boolean readOnly;
 
     public DynamicFieldsRenderer(boolean readOnly) {
@@ -58,15 +62,17 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
         VortexCrudDataStore<FieldType, ModelClass> definitionsStore =
                 configuration.definitionsDataStoreConfig().dataStoreInstance();
 
-        List<ModelClass> definitions = definitionsStore.getRecordsFromTableWhereColumnEquals(
-                        configuration.entityTypeField(), configuration.entityType(), 0, Integer.MAX_VALUE)
-                .stream()
-                .filter(definition -> configuration.activeField() == null
-                        || isTruthy(reflectionService.getValue(definition, configuration.activeField())))
-                .sorted(Comparator.comparingInt(definition -> configuration.orderField() != null
-                        ? asInt(reflectionService.getValue(definition, configuration.orderField()))
-                        : 0))
-                .toList();
+        List<ModelClass> definitions = RequestScopedCache.getOrCompute(
+                new DefinitionsCacheKey(definitionsStore, configuration.entityTypeField(), configuration.entityType()),
+                () -> definitionsStore.getRecordsFromTableWhereColumnEquals(
+                                configuration.entityTypeField(), configuration.entityType(), 0, Integer.MAX_VALUE)
+                        .stream()
+                        .filter(definition -> configuration.activeField() == null
+                                || isTruthy(reflectionService.getValue(definition, configuration.activeField())))
+                        .sorted(Comparator.comparingInt(definition -> configuration.orderField() != null
+                                ? asInt(reflectionService.getValue(definition, configuration.orderField()))
+                                : 0))
+                        .toList());
 
         if (definitions.isEmpty()) {
             return;

@@ -233,173 +233,14 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .build();
 
         // Forms
-        var roomForm = JooqFormRoute.builder()
-                .titleField(ROOM.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").build(),
-                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").build(),
-                        JooqFormElement.of(ROOM.DESCRIPTION, "route.rooms.labels.description").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").build(),
-                        JooqFormElement.of(ROOM.IS_ACTIVE, "route.rooms.labels.active").build()))
-                .build();
-
-        var appointmentForm = JooqFormRoute.builder()
-                .titleField(APPOINTMENT.START_TIME)
-                .actions(List.of(
-                        statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK, ButtonVariant.LUMO_PRIMARY),
-                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
-                        statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X, ButtonVariant.LUMO_ERROR)))
-                .fields(List.of(
-                        JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
-                        JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
-                        JooqFormElement.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "route.appointments.labels.type").build(),
-                        JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
-                        JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
-                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").build(),
-                        JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()
-                ))
-                .formLogic((binder, components, entity, context) -> {
-                    Component typeComponent = components.get(APPOINTMENT.APPOINTMENT_TYPE_ID);
-                    Component startComponent = components.get(APPOINTMENT.START_TIME);
-                    Component endComponent = components.get(APPOINTMENT.END_TIME);
-                    Component roomComponent = components.get(APPOINTMENT.ROOM_ID);
-                    Component personComponent = components.get(APPOINTMENT.PERSON_ID);
-
-                    // Auto-calculation Logic
-                    if (typeComponent instanceof EntityComboBoxWrapper && startComponent instanceof DateTimePicker && endComponent instanceof DateTimePicker) {
-                        EntityComboBoxWrapper typeWrapper = (EntityComboBoxWrapper) typeComponent;
-                        DateTimePicker startDatePicker = (DateTimePicker) startComponent;
-                        DateTimePicker endDatePicker = (DateTimePicker) endComponent;
-
-                        com.vaadin.flow.component.HasValue.ValueChangeListener listener = event -> {
-                            Integer typeId = (Integer) typeWrapper.getValue();
-                            java.time.LocalDateTime start = startDatePicker.getValue();
-                            if (typeId != null && start != null) {
-                                var typeRecord = typeStore.getRecordById(typeId);
-                                if (typeRecord != null && typeRecord.getDurationMinutes() != null) {
-                                    endDatePicker.setValue(start.plusMinutes(typeRecord.getDurationMinutes()));
-                                }
-                            }
-                        };
-
-                        typeWrapper.addValueChangeListener(listener);
-                        startDatePicker.addValueChangeListener(listener);
-                    }
-
-                    // Dynamic Filtering Logic
-                    if (roomComponent instanceof EntityComboBoxWrapper && personComponent instanceof EntityComboBoxWrapper && startComponent instanceof DateTimePicker && endComponent instanceof DateTimePicker) {
-                        EntityComboBoxWrapper roomWrapper = (EntityComboBoxWrapper) roomComponent;
-                        EntityComboBoxWrapper personWrapper = (EntityComboBoxWrapper) personComponent;
-                        DateTimePicker startDatePicker = (DateTimePicker) startComponent;
-                        DateTimePicker endDatePicker = (DateTimePicker) endComponent;
-                        ComboBox<Object> personComboBox = (ComboBox<Object>) personWrapper.getComponent();
-
-                        Runnable updatePersons = () -> {
-                            Integer roomId = (Integer) roomWrapper.getValue();
-                            java.time.LocalDateTime start = startDatePicker.getValue();
-                            java.time.LocalDateTime end = endDatePicker.getValue();
-
-                            Condition available = PERSON.IS_ACTIVE.eq(true);
-                            if (roomId != null && start != null && end != null) {
-                                available = available.andNotExists(DSL.selectOne()
-                                        .from(APPOINTMENT)
-                                        .where(APPOINTMENT.PERSON_ID.eq(PERSON.ID))
-                                        .and(APPOINTMENT.START_TIME.lessThan(end))
-                                        .and(APPOINTMENT.END_TIME.greaterThan(start))
-                                        .and(APPOINTMENT.STATUS.ne("CANCELLED")));
-                            }
-                            Condition condition = available;
-                            personComboBox.setItems(query -> dsl.selectFrom(PERSON).where(condition)
-                                    .and(PERSON.NAME.containsIgnoreCase(query.getFilter().orElse("")))
-                                    .orderBy(PERSON.ID).offset(query.getOffset()).limit(query.getLimit())
-                                    .fetch().stream().map(Object.class::cast));
-                        };
-
-                        roomWrapper.addValueChangeListener(e -> updatePersons.run());
-                        startDatePicker.addValueChangeListener(e -> updatePersons.run());
-                        endDatePicker.addValueChangeListener(e -> updatePersons.run());
-                    }
-                })
-                .build();
-        // Room Detail (for Resource View)
-        var roomDetailForm = JooqFormRoute.builder()
-                .titleField(ROOM.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").readOnly(true).build(),
-                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").readOnly(true).build(),
-                        JooqCollection.builder()
-                                .label("route.rooms.labels.appointments")
-                                .field(APPOINTMENT.START_TIME)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dataStoreConfig(appointmentConfig)
-                                .form(appointmentForm)
-                                .oneToMany(new JooqOneToMany(APPOINTMENT.ROOM_ID))
-                                .children(List.of(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, APPOINTMENT.STATUS))
-                                .titleField(APPOINTMENT.START_TIME)
-                                .build()))
-                .build();
-
-        var personForm = JooqFormRoute.builder()
-                .titleField(PERSON.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").build(),
-                        JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
-                        JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
-                        JooqFormElement.of(PERSON.USER_ID, "route.persons.labels.user").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build(),
-                        JooqFormElement.of(PERSON.IS_ACTIVE, "route.persons.labels.active").build(),
-                        JooqCollection.builder()
-                                .label("route.persons.labels.services")
-                                .field(APPOINTMENT_TYPE.NAME)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dataStoreConfig(typeConfig)
-                                .manyToMany(new JooqManyToMany<>(
-                                        PERSON_APPOINTMENT_TYPE.PERSON_ID,
-                                        PERSON_APPOINTMENT_TYPE.APPOINTMENT_TYPE_ID,
-                                        APPOINTMENT_TYPE.ID,
-                                        PERSON_APPOINTMENT_TYPE))
-                                .children(List.of(APPOINTMENT_TYPE.NAME, APPOINTMENT_TYPE.DURATION_MINUTES))
-                                .emptyMessage("route.persons.labels.services-empty")
-                                .titleField(APPOINTMENT_TYPE.NAME)
-                                .build()))
-                .build();
-
-        var customerForm = JooqFormRoute.builder()
-                .titleField(CUSTOMER.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
-                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build(),
-                        JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
-                        JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build(),
-                        JooqFormElement.of(CUSTOMER.CREATED_AT, "route.customers.labels.created_at").readOnly(true).build()))
-                .build();
-
-        var typeForm = JooqFormRoute.builder()
-                .titleField(APPOINTMENT_TYPE.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(APPOINTMENT_TYPE.NAME, "route.types.labels.name").build(),
-                        JooqFormElement.of(APPOINTMENT_TYPE.DURATION_MINUTES, "route.types.labels.duration").build(),
-                        JooqFormElement.of(APPOINTMENT_TYPE.PRICE, "route.types.labels.price").build(),
-                        JooqFormElement.of(APPOINTMENT_TYPE.REQUIRES_ROOM, "route.types.labels.requires_room").build(),
-                        JooqFormElement.of(APPOINTMENT_TYPE.IS_ACTIVE, "route.types.labels.active").build()))
-                .build();
-
-
-        var emailTemplatesForm = JooqFormRoute.builder()
-                .titleField(EMAIL_TEMPLATES.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
-                        JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build(),
-                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").build()))
-                .build();
+        SlotwellForms forms = new SlotwellForms(dsl, typeStore, appointmentConfig, typeConfig);
+        var roomForm = forms.roomForm;
+        var appointmentForm = forms.appointmentForm;
+        var roomDetailForm = forms.roomDetailForm;
+        var personForm = forms.personForm;
+        var customerForm = forms.customerForm;
+        var typeForm = forms.typeForm;
+        var emailTemplatesForm = forms.emailTemplatesForm;
 
         // Routes
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
@@ -650,17 +491,5 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);
-    }
-
-    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, LucideIcon icon, ButtonVariant variant) {
-        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                .componentFactory(() -> {
-                    Button button = new Button(icon.create());
-                    button.setText(button.getTranslation(label));
-                    button.addThemeVariants(variant);
-                    return button;
-                })
-                .handler(context -> context.updateSelected(AppointmentRecord.class, appointment -> appointment.setStatus(status)))
-                .build();
     }
 }

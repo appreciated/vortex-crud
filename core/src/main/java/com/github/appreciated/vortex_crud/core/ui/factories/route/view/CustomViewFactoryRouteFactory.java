@@ -41,6 +41,10 @@ public class CustomViewFactoryRouteFactory<ModelClass, FieldType, RepositoryType
             }
         }
 
+        if (routeRenderer.contextualViewFactory() != null) {
+            return routeRenderer.contextualViewFactory().create(entity, CustomViewSupport.of(context, routeRenderer));
+        }
+
         @SuppressWarnings("unchecked")
         var factory = (com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewFactory<Object>) routeRenderer.viewFactory();
         return factory.create(entity);

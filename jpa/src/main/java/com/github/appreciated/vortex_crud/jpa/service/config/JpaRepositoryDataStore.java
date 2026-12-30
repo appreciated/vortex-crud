@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -28,9 +29,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaUpdate;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import org.hibernate.Session;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import java.lang.reflect.Modifier;
 
 import java.time.LocalDateTime;
@@ -637,9 +642,45 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             if (filter instanceof PeriodRouteFilter<String> period) {
                 Specification<ModelClass> within = (record, query, builder) -> within(period, record, builder);
                 conditions = conditions == null ? within : conditions.and(within);
+            } else if (filter instanceof JsonRouteFilter<String> json) {
+                Specification<ModelClass> match = (record, query, builder) -> jsonMatch(json, record, builder);
+                conditions = conditions == null ? match : conditions.and(match);
             }
         }
         return conditions;
+    }
+
+    private Predicate jsonMatch(JsonRouteFilter<String> json, Path<?> record, CriteriaBuilder builder) {
+        requireField(json.field());
+        Expression<String> extracted = jsonExtract(record.get(json.field()), json.jsonKey(), builder);
+        if (json.value() == null) {
+            return builder.isNull(extracted);
+        }
+        if (json.contains()) {
+            return builder.like(builder.lower(extracted), "%" + json.value().toLowerCase(Locale.ROOT) + "%");
+        }
+        return builder.equal(extracted, json.value());
+    }
+
+    private Expression<String> jsonExtract(Path<?> column, String key, CriteriaBuilder builder) {
+        if (isPostgres() && builder instanceof HibernateCriteriaBuilder hcb) {
+            return hcb.sql("((?)::jsonb ->> ?)", String.class, column, builder.literal(key));
+        }
+        return builder.function("json_extract", String.class, column, builder.literal("$." + key)).as(String.class);
+    }
+
+    private boolean isPostgres() {
+        EntityManager em = jpaFieldAnnotationRegistryService != null ? jpaFieldAnnotationRegistryService.entityManager() : null;
+        if (em == null) {
+            return false;
+        }
+        try {
+            var dialect = em.unwrap(Session.class).getSessionFactory().unwrap(SessionFactoryImplementor.class)
+                    .getJdbcServices().getDialect();
+            return dialect.getClass().getSimpleName().toLowerCase(Locale.ROOT).contains("postgres");
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private static Predicate within(PeriodRouteFilter<String> period, Path<?> record, CriteriaBuilder builder) {
@@ -682,7 +723,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
 
     /** Query by example skips null values, so such a filter would match every record. */
     private boolean hasFilterWithoutValue(List<RouteFilter<String>> filters) {
-        return filters != null && filters.stream().anyMatch(filter -> filter.value() == null);
+        return filters != null && filters.stream()
+                .filter(filter -> !(filter instanceof JsonRouteFilter<?>))
+                .anyMatch(filter -> filter.value() == null);
     }
 
     /** Only the search ignores the case. Comparing equal values that way could not use an index. */
@@ -698,7 +741,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
             }
             if (filters != null) {
                 for (RouteFilter<String> filter : filters) {
-                    if (filter instanceof PeriodRouteFilter<?>) {
+                    if (filter instanceof PeriodRouteFilter<?> || filter instanceof JsonRouteFilter<?>) {
                         continue;
                     }
                     java.lang.reflect.Field field = requireField(filter.field());
@@ -721,7 +764,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexCrudDataStore<S
         Set<String> searched = new HashSet<>();
         searched.add(searchField);
         if (filters != null) {
-            filters.stream().filter(filter -> !(filter instanceof PeriodRouteFilter<?>)).forEach(filter -> searched.add(filter.field()));
+            filters.stream()
+                    .filter(filter -> !(filter instanceof PeriodRouteFilter<?>) && !(filter instanceof JsonRouteFilter<?>))
+                    .forEach(filter -> searched.add(filter.field()));
         }
         Set<String> names = propertyNames(getModelClass());
         names.removeAll(searched);

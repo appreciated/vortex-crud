@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.config.model;
 
 import com.github.appreciated.vortex_crud.core.annotation.I18nKey;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.VortexCrudRouteFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.route.view.ContextualCustomViewFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewFactoryRouteFactory;
 import com.vaadin.flow.component.Component;
@@ -25,8 +26,9 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
     @lombok.NonNull
     private DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig;
 
-    @lombok.NonNull
     private CustomViewFactory<?> viewFactory;
+
+    private ContextualCustomViewFactory<ModelClass, FieldType, RepositoryType> contextualViewFactory;
 
     @Setter
     @I18nKey
@@ -57,7 +59,8 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
     @Builder
     public CustomViewFactoryRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
-            @lombok.NonNull CustomViewFactory<?> viewFactory,
+            CustomViewFactory<?> viewFactory,
+            ContextualCustomViewFactory<ModelClass, FieldType, RepositoryType> contextualViewFactory,
             String title,
             FieldType titleField,
             boolean scopedSidebar,
@@ -71,8 +74,12 @@ public class CustomViewFactoryRoute<ModelClass, FieldType, RepositoryType> imple
             java.util.Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes,
             boolean isDeleteButtonHidden
     ) {
+        if (viewFactory == null && contextualViewFactory == null) {
+            throw new NullPointerException("Either viewFactory or contextualViewFactory must be provided");
+        }
         this.dataStoreConfig = dataStoreConfig;
         this.viewFactory = viewFactory;
+        this.contextualViewFactory = contextualViewFactory;
         this.title = title;
         this.titleField = titleField;
         this.scopedSidebar = scopedSidebar;

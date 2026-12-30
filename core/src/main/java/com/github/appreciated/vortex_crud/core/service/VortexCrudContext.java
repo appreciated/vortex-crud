@@ -15,6 +15,7 @@ import com.github.appreciated.vortex_crud.core.entity.reflection.FieldTypeValida
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.security.VortexCrudRbacPermissionChecker;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.FormCreator;
+import com.github.appreciated.vortex_crud.core.ui.factories.route.view.CustomViewSupport;
 import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIconSet;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_crud.core.ui.factories.route.list.VortexCrudListColumnCallbackRegistry;
@@ -179,5 +180,9 @@ public class VortexCrudContext<ModelClass, FieldType, RepositoryType> {
 
     public VortexCrudTransactions transactions() {
         return transactions;
+    }
+
+    public CustomViewSupport<ModelClass, FieldType, RepositoryType> viewSupport(RouteRenderer<ModelClass, FieldType, RepositoryType> route) {
+        return CustomViewSupport.of(this, route);
     }
 }

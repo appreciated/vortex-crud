@@ -578,384 +578,26 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         PULL_REQUEST_LABEL.LABEL_ID, JooqReferenceField.builder().dataStore(labelStore).field(PULL_REQUEST_LABEL.LABEL_ID).searchField(LABEL.NAME).children(List.of(LABEL.NAME)).build()))
                 .build();
 
-        // Label Form Configuration
-        var labelForm = JooqFormRoute.builder()
-                .titleField(LABEL.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(LABEL.NAME, "route.labels.labels.name").build(),
-                        JooqFormElement.of(LABEL.COLOR, "route.labels.labels.color").build(),
-                        JooqFormElement.of(LABEL.DESCRIPTION, "route.labels.labels.description").build()))
-                .build();
-
-        // Issue Form Configuration
-        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> issueForm = JooqFormRoute.builder()
-                .titleField(ISSUE.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(ISSUE.TITLE, "route.issues.labels.title").build(),
-                        JooqFormElement.of(ISSUE.REPOSITORY_ID, "route.issues.labels.repository").build(),
-                        JooqFormElement.of(ISSUE.DESCRIPTION, "route.issues.labels.description").build(),
-                        JooqFormElement.of(ISSUE.STATE, "route.issues.labels.state").build(),
-                        JooqFormElement.of(ISSUE.ISSUE_TYPE, "route.issues.labels.type").build(),
-                        JooqFormElement.of(ISSUE.PRIORITY, "route.issues.labels.priority").build(),
-                        JooqFormElement.of(ISSUE.ASSIGNEE_ID, "route.issues.labels.assignee").build(),
-                        JooqFormElement.of(ISSUE.MILESTONE_ID, "route.issues.labels.milestone").build(),
-                        JooqCollection.builder()
-                                .field(LABEL.NAME)
-                                .label("route.issues.labels.labels")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
-                                .dataStoreConfig(labelConfig)
-                                .manyToMany(new JooqManyToMany(
-                                        ISSUE_LABEL.ISSUE_ID,
-                                        ISSUE_LABEL.LABEL_ID,
-                                        LABEL.ID,
-                                        ISSUE_LABEL))
-                                .children(List.of(LABEL.NAME, LABEL.COLOR))
-                                .emptyMessage("route.issues.labels.labels-empty-message")
-                                .titleField(LABEL.NAME)
-                                .build(),
-                        JooqCollection.builder()
-                                .label("route.issues.labels.comments")
-                                .field(COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(issueCommentConfig)
-                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
-                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
-                                .emptyMessage("comments.empty-message")
-                                .form(JooqFormRoute.builder()
-                                        .titleField(COMMENT.CONTENT)
-                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
-                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
-                                        .build())
-                                .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "issue", ISSUE.CUSTOM_FIELDS))
-                .build();
-
-        // Pull Request Form Configuration
-        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> pullRequestForm = JooqFormRoute.builder()
-                .titleField(PULL_REQUEST.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(PULL_REQUEST.TITLE, "route.pull-requests.labels.title").build(),
-                        JooqFormElement.of(PULL_REQUEST.REPOSITORY_ID, "route.pull-requests.labels.repository").build(),
-                        JooqFormElement.of(PULL_REQUEST.DESCRIPTION, "route.pull-requests.labels.description").build(),
-                        JooqFormElement.of(PULL_REQUEST.STATE, "route.pull-requests.labels.state").build(),
-                        JooqFormElement.of(PULL_REQUEST.SOURCE_BRANCH, "route.pull-requests.labels.source_branch").build(),
-                        JooqFormElement.of(PULL_REQUEST.TARGET_BRANCH, "route.pull-requests.labels.target_branch").build(),
-                        JooqFormElement.of(PULL_REQUEST.ASSIGNEE_ID, "route.pull-requests.labels.assignee").build(),
-                        JooqFormElement.of(PULL_REQUEST.IS_DRAFT, "route.pull-requests.labels.is_draft").build(),
-                        JooqCollection.builder()
-                                .label("route.pull-requests.labels.comments")
-                                .field(COMMENT.CONTENT)
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(pullRequestCommentConfig)
-                                .oneToMany(new JooqOneToMany(COMMENT.ENTITY_ID))
-                                .children(List.of(COMMENT.AUTHOR_ID, COMMENT.CONTENT))
-                                .emptyMessage("comments.empty-message")
-                                .form(JooqFormRoute.builder()
-                                        .titleField(COMMENT.CONTENT)
-                                        .editableWhen(comment -> Objects.equals(comment.get(COMMENT.AUTHOR_ID), currentUser.id()))
-                                        .fields(List.of(JooqFormElement.of(COMMENT.CONTENT, "comments.comment").build()))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(LABEL.NAME)
-                                .label("route.pull-requests.labels.labels")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
-                                .dataStoreConfig(labelConfig)
-                                .manyToMany(new JooqManyToMany(
-                                        PULL_REQUEST_LABEL.PULL_REQUEST_ID,
-                                        PULL_REQUEST_LABEL.LABEL_ID,
-                                        LABEL.ID,
-                                        PULL_REQUEST_LABEL))
-                                .children(List.of(LABEL.NAME, LABEL.COLOR))
-                                .emptyMessage("route.pull-requests.labels.labels-empty-message")
-                                .titleField(LABEL.NAME)
-                                .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
-                .build();
-
-        var pullRequestPage = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .dataStoreConfig(pullRequestConfig)
-                .viewFactory(record -> new PullRequestView((PullRequestRecord) record, dsl, pullRequests, pullRequestStore, reviewStore, pullRequestCommentConfig.dataStoreInstance()))
-                .title("route.pull-requests.title")
-                .routes(Map.of("edit", pullRequestForm))
-                .form(pullRequestForm)
-                .build();
-
-        // Repository Form Configuration
-        var repositoryForm = JooqFormRoute.builder()
-                .iconFactory(LucideIcon.SETTINGS::create)
-                .titleField(REPOSITORY.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(REPOSITORY.NAME, "route.repositories.labels.name").build(),
-                        JooqFormElement.of(REPOSITORY.SLUG, "route.repositories.labels.slug").build(),
-                        JooqFormElement.of(REPOSITORY.DESCRIPTION, "route.repositories.labels.description").build(),
-                        JooqFormElement.of(REPOSITORY.VISIBILITY, "route.repositories.labels.visibility").build(),
-                        JooqFormElement.of(REPOSITORY.DEFAULT_BRANCH, "route.repositories.labels.default_branch").build(),
-                        JooqFormElement.of(REPOSITORY.LANGUAGE, "route.repositories.labels.language").build(),
-                        JooqFormElement.of(REPOSITORY.TOPICS, "route.repositories.labels.topics").build(),
-                        JooqFormElement.of(REPOSITORY.README_CONTENT, "route.repositories.labels.readme").build(),
-                        JooqCollection.builder()
-                                .field(REPOSITORY_COLLABORATOR.USER_ID)
-                                .label("route.repositories.labels.collaborators")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(repositoryCollaboratorConfig)
-                                .oneToMany(new JooqOneToMany(REPOSITORY_COLLABORATOR.REPOSITORY_ID))
-                                .children(List.of(REPOSITORY_COLLABORATOR.USER_ID, REPOSITORY_COLLABORATOR.PERMISSION))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(REPOSITORY_COLLABORATOR.USER_ID)
-                                        .fields(List.of(
-                                                JooqFormElement.of(REPOSITORY_COLLABORATOR.USER_ID, "route.repository_collaborators.labels.user").build(),
-                                                JooqFormElement.of(REPOSITORY_COLLABORATOR.PERMISSION, "route.repository_collaborators.labels.permission").build()
-                                        ))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(WIKI_PAGE.TITLE)
-                                .label("route.wiki.title")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(wikiPageConfig)
-                                .oneToMany(new JooqOneToMany(WIKI_PAGE.REPOSITORY_ID))
-                                .children(List.of(WIKI_PAGE.TITLE, WIKI_PAGE.CREATED_AT))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(WIKI_PAGE.TITLE)
-                                        .fields(List.of(
-                                                JooqFormElement.of(WIKI_PAGE.TITLE, "route.wiki.labels.title").build(),
-                                                JooqFormElement.of(WIKI_PAGE.CONTENT, "route.wiki.labels.content").build()
-                                        ))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(GIT_COMMIT.HASH)
-                                .label("route.commits.title")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(gitCommitConfig)
-                                .oneToMany(new JooqOneToMany(GIT_COMMIT.REPOSITORY_ID))
-                                .children(List.of(GIT_COMMIT.HASH, GIT_COMMIT.MESSAGE, GIT_COMMIT.AUTHOR_NAME, GIT_COMMIT.CREATED_AT))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(GIT_COMMIT.HASH)
-                                        .fields(List.of(
-                                                JooqFormElement.of(GIT_COMMIT.HASH, "route.commits.labels.hash").build(),
-                                                JooqFormElement.of(GIT_COMMIT.MESSAGE, "route.commits.labels.message").build(),
-                                                JooqFormElement.of(GIT_COMMIT.AUTHOR_NAME, "route.commits.labels.author").build()
-                                        ))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(GIT_BRANCH.NAME)
-                                .label("route.branches.title")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(gitBranchConfig)
-                                .oneToMany(new JooqOneToMany(GIT_BRANCH.REPOSITORY_ID))
-                                .children(List.of(GIT_BRANCH.NAME))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(GIT_BRANCH.NAME)
-                                        .fields(List.of(
-                                                JooqFormElement.of(GIT_BRANCH.NAME, "route.branches.labels.name").build(),
-                                                JooqFormElement.of(GIT_BRANCH.HEAD_COMMIT_ID, "route.branches.labels.head_commit").build()
-                                        ))
-                                        .build())
-                                .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "repository", REPOSITORY.CUSTOM_FIELDS))
-                .build();
-
-        // Organization Form Configuration
-        var organizationForm = JooqFormRoute.builder()
-                .iconFactory(LucideIcon.SETTINGS::create)
-                .titleField(ORGANIZATION.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(ORGANIZATION.NAME, "route.organizations.labels.name").build(),
-                        JooqFormElement.of(ORGANIZATION.DISPLAY_NAME, "route.organizations.labels.display_name").build(),
-                        JooqFormElement.of(ORGANIZATION.DESCRIPTION, "route.organizations.labels.description").build(),
-                        JooqFormElement.of(ORGANIZATION.WEBSITE, "route.organizations.labels.website").build(),
-                        JooqCollection.builder()
-                                .field(ORGANIZATION_MEMBER.USER_ID)
-                                .label("route.organizations.labels.members")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(organizationMemberConfig)
-                                .oneToMany(new JooqOneToMany(ORGANIZATION_MEMBER.ORGANIZATION_ID))
-                                .children(List.of(ORGANIZATION_MEMBER.USER_ID, ORGANIZATION_MEMBER.ROLE))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(ORGANIZATION_MEMBER.USER_ID)
-                                        .fields(List.of(
-                                                JooqFormElement.of(ORGANIZATION_MEMBER.USER_ID, "route.organization_members.labels.user").build(),
-                                                JooqFormElement.of(ORGANIZATION_MEMBER.ROLE, "route.organization_members.labels.role").build()
-                                        ))
-                                        .build())
-                                .build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "organization", ORGANIZATION.CUSTOM_FIELDS))
-                .build();
-
-        // User Form Configuration
-        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> userForm = JooqFormRoute.builder()
-                .titleField(USERS.USERNAME)
-                .formLogic((binder, components, entity, context) -> {
-                    var user = (UsersRecord) entity;
-                    if (Boolean.TRUE.equals(user.getDisabled()) && components.get(USERS.DISABLED) instanceof Checkbox disabled) {
-                        disabled.addValueChangeListener(event -> {
-                            if (event.isFromClient() && !event.getValue()) {
-                                new EnableUserDialog(user.getUsername(), discardCredentials -> {
-                                    enableUser(usersStore, user.getId(), discardCredentials);
-                                    UI.getCurrent().getPage().reload();
-                                }, () -> disabled.setValue(true)).open();
-                            }
-                        });
-                    }
-                })
-                .fields(List.of(
-                        JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build(),
-                        JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build(),
-                        JooqFormElement.of(USERS.DISABLED, "route.users.labels.disabled").build(),
-                        JooqCollection.builder()
-                                .field(REPOSITORY_COLLABORATOR.REPOSITORY_ID)
-                                .label("route.users.labels.repositories")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(repositoryCollaboratorConfig)
-                                .oneToMany(new JooqOneToMany(REPOSITORY_COLLABORATOR.USER_ID))
-                                .children(List.of(REPOSITORY_COLLABORATOR.REPOSITORY_ID, REPOSITORY_COLLABORATOR.PERMISSION))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(REPOSITORY_COLLABORATOR.REPOSITORY_ID)
-                                        .fields(List.of(
-                                                JooqFormElement.of(REPOSITORY_COLLABORATOR.REPOSITORY_ID, "route.repository_collaborators.labels.repository").build(),
-                                                JooqFormElement.of(REPOSITORY_COLLABORATOR.PERMISSION, "route.repository_collaborators.labels.permission").build()
-                                        ))
-                                        .build())
-                                .build(),
-                        JooqCollection.builder()
-                                .field(ORGANIZATION_MEMBER.ORGANIZATION_ID)
-                                .label("route.users.labels.organizations")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(organizationMemberConfig)
-                                .oneToMany(new JooqOneToMany(ORGANIZATION_MEMBER.USER_ID))
-                                .children(List.of(ORGANIZATION_MEMBER.ORGANIZATION_ID, ORGANIZATION_MEMBER.ROLE))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(ORGANIZATION_MEMBER.ORGANIZATION_ID)
-                                        .fields(List.of(
-                                                JooqFormElement.of(ORGANIZATION_MEMBER.ORGANIZATION_ID, "route.organization_members.labels.organization").build(),
-                                                JooqFormElement.of(ORGANIZATION_MEMBER.ROLE, "route.organization_members.labels.role").build()
-                                        ))
-                                        .build())
-                                .build()))
-                .build();
-
-        // SSH Key Form Configuration
-        var userSshKeyForm = JooqFormRoute.builder()
-                .titleField(USER_SSH_KEY.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(USER_SSH_KEY.TITLE, "route.ssh-keys.labels.title").build(),
-                        JooqFormElement.of(USER_SSH_KEY.PUBLIC_KEY, "route.ssh-keys.labels.public_key").build(),
-                        JooqFormElement.of(USER_SSH_KEY.FINGERPRINT, "route.ssh-keys.labels.fingerprint").readOnly(true).build(),
-                        JooqFormElement.of(USER_SSH_KEY.CREATED_AT, "route.ssh-keys.labels.created_at").readOnly(true).build()))
-                .build();
-
-        // Pipeline Form Configuration
-        var pipelineForm = JooqFormRoute.builder()
-                .titleField(PIPELINE.NAME)
-                .actions(List.of(
-                        pipelineAction("route.pipelines.actions.run", LucideIcon.PLAY, ButtonVariant.LUMO_PRIMARY, pipelineExecutionService::executePipeline),
-                        pipelineAction("route.pipelines.actions.cancel", LucideIcon.SQUARE, ButtonVariant.LUMO_ERROR, pipelineExecutionService::cancelPipeline)))
-                .fields(List.of(
-                        JooqFormElement.of(PIPELINE.REPOSITORY_ID, "route.pipelines.labels.repository").build(),
-                        JooqFormElement.of(PIPELINE.NAME, "route.pipelines.labels.name").build(),
-                        JooqFormElement.of(PIPELINE.TRIGGER_BRANCH, "route.pipelines.labels.trigger_branch").build(),
-                        JooqFormElement.of(PIPELINE.COMMIT_HASH, "route.pipelines.labels.commit_hash").build(),
-                        JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").readOnly(true).build(),
-                        JooqFormElement.of(PIPELINE.TRIGGERED_BY, "route.pipelines.labels.triggered_by").build(),
-                        JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").readOnly(true).build(),
-                        JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").readOnly(true).build(),
-                        JooqFormElement.of(PIPELINE.DEFINITION_YAML, "route.pipelines.labels.definition_yaml").span(2).build(),
-                        JooqCollection.builder()
-                                .field(PIPELINE_JOB.NAME)
-                                .label("route.pipelines.labels.jobs")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(pipelineJobConfig)
-                                .oneToMany(new JooqOneToMany(PIPELINE_JOB.PIPELINE_ID))
-                                .children(List.of(PIPELINE_JOB.STEP_ORDER, PIPELINE_JOB.STAGE, PIPELINE_JOB.NAME, PIPELINE_JOB.STATUS, PIPELINE_JOB.DURATION_MS))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(PIPELINE_JOB.NAME)
-                                        .fields(List.of(
-                                                JooqFormElement.of(PIPELINE_JOB.STEP_ORDER, "route.pipeline_jobs.labels.step_order").build(),
-                                                JooqFormElement.of(PIPELINE_JOB.STAGE, "route.pipeline_jobs.labels.stage").build(),
-                                                JooqFormElement.of(PIPELINE_JOB.NAME, "route.pipeline_jobs.labels.name").build(),
-                                                JooqFormElement.of(PIPELINE_JOB.CONTAINER_IMAGE, "route.pipeline_jobs.labels.container_image").build(),
-                                                JooqFormElement.of(PIPELINE_JOB.COMMAND, "route.pipeline_jobs.labels.command").build(),
-                                                JooqFormElement.of(PIPELINE_JOB.STATUS, "route.pipeline_jobs.labels.status").readOnly(true).build(),
-                                                JooqFormElement.of(PIPELINE_JOB.EXIT_CODE, "route.pipeline_jobs.labels.exit_code").readOnly(true).build(),
-                                                JooqFormElement.of(PIPELINE_JOB.DURATION_MS, "route.pipeline_jobs.labels.duration_ms").readOnly(true).build(),
-                                                JooqFormElement.of(PIPELINE_JOB.LOG_OUTPUT, "route.pipeline_jobs.labels.log_output").readOnly(true).build()
-                                        ))
-                                        .build())
-                                .build()))
-                .build();
-
-        // Milestone Form Configuration
-        var milestoneForm = JooqFormRoute.builder()
-                .titleField(MILESTONE.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(MILESTONE.TITLE, "route.milestones.labels.title").build(),
-                        JooqFormElement.of(MILESTONE.DESCRIPTION, "route.milestones.labels.description").build(),
-                        JooqFormElement.of(MILESTONE.STATE, "route.milestones.labels.state").build(),
-                        JooqFormElement.of(MILESTONE.DUE_DATE, "route.milestones.labels.due_date").build()))
-                .dynamicFields(dynamicFields(customFieldDefinitionConfig, "milestone", MILESTONE.CUSTOM_FIELDS))
-                .build();
-
-        // Custom Field Definition Form Configuration
-        var customFieldDefinitionForm = JooqFormRoute.builder()
-                .titleField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
-                .fields(List.of(
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, "route.custom-fields.labels.is_required").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.DESCRIPTION, "route.custom-fields.labels.description").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
-                .build();
-
-        // Release Form Configuration
-        var releaseForm = JooqFormRoute.builder()
-                .titleField(RELEASE.NAME)
-                .fields(List.of(
-                        JooqFormElement.of(RELEASE.REPOSITORY_ID, "route.releases.labels.repository").build(),
-                        JooqFormElement.of(RELEASE.TAG_NAME, "route.releases.labels.tag_name").build(),
-                        JooqFormElement.of(RELEASE.NAME, "route.releases.labels.name").build(),
-                        JooqFormElement.of(RELEASE.TARGET_BRANCH, "route.releases.labels.target_branch").build(),
-                        JooqFormElement.of(RELEASE.BODY, "route.releases.labels.body").build(),
-                        JooqFormElement.of(RELEASE.IS_DRAFT, "route.releases.labels.is_draft").build(),
-                        JooqFormElement.of(RELEASE.IS_PRERELEASE, "route.releases.labels.is_prerelease").build(),
-                        JooqFormElement.of(RELEASE.AUTHOR_ID, "route.releases.labels.author").build(),
-                        JooqFormElement.of(RELEASE.PUBLISHED_AT, "route.releases.labels.published_at").build(),
-                        JooqCollection.builder()
-                                .field(RELEASE_ASSET.NAME)
-                                .label("route.releases.labels.assets")
-                                .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
-                                .dataStoreConfig(releaseAssetConfig)
-                                .oneToMany(new JooqOneToMany(RELEASE_ASSET.RELEASE_ID))
-                                .children(List.of(RELEASE_ASSET.NAME, RELEASE_ASSET.DOWNLOAD_COUNT))
-                                .form(JooqFormRoute.builder()
-                                        .titleField(RELEASE_ASSET.NAME)
-                                        .fields(List.of(
-                                                JooqFormElement.of(RELEASE_ASSET.NAME, "route.release_assets.labels.name").build(),
-                                                JooqFormElement.of(RELEASE_ASSET.FILE_PATH, "route.release_assets.labels.file").build(),
-                                                JooqFormElement.of(RELEASE_ASSET.DOWNLOAD_COUNT, "route.release_assets.labels.download_count").build()
-                                        ))
-                                        .build())
-                                .build()))
-                .build();
+        // Form Configurations
+        MergeyardForms forms = new MergeyardForms(
+                dsl, currentUser, pullRequests, pipelineExecutionService,
+                pullRequestStore, reviewStore,
+                labelConfig, issueCommentConfig, pullRequestCommentConfig, pullRequestConfig,
+                repositoryCollaboratorConfig, wikiPageConfig, gitCommitConfig, gitBranchConfig,
+                organizationMemberConfig, pipelineJobConfig, releaseAssetConfig, customFieldDefinitionConfig,
+                (userId, discardCredentials) -> enableUser(usersStore, userId, discardCredentials));
+        var labelForm = forms.labelForm;
+        var issueForm = forms.issueForm;
+        var pullRequestForm = forms.pullRequestForm;
+        var pullRequestPage = forms.pullRequestPage;
+        var repositoryForm = forms.repositoryForm;
+        var organizationForm = forms.organizationForm;
+        var userForm = forms.userForm;
+        var userSshKeyForm = forms.userSshKeyForm;
+        var pipelineForm = forms.pipelineForm;
+        var milestoneForm = forms.milestoneForm;
+        var customFieldDefinitionForm = forms.customFieldDefinitionForm;
+        var releaseForm = forms.releaseForm;
 
         // Repository Child Routes (project-scoped routes)
         var repositoryIssuesRoute = JooqKanbanRoute.builder()
@@ -1351,65 +993,10 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                     return panel;
                 }).build());
 
-        // Select Options
-        var repositoryVisibilities = Selects.fromEnum(RepositoryVisibility.class, "selects.repository-visibility");
-        var issueStates = Selects.fromEnum(IssueState.class, "selects.issue-state");
-        var pullRequestStates = Selects.fromEnum(PullRequestState.class, "selects.pull-request-state");
-        var priorities = Selects.fromEnum(Priority.class, "selects.priority");
-        var pipelineStatuses = Selects.fromEnum(PipelineStatus.class, "selects.pipeline-status");
-
-        LinkedHashMap<String, String> repositoryPermissions = new LinkedHashMap<>();
-        repositoryPermissions.put("admin", "selects.repository-permissions.admin");
-        repositoryPermissions.put("write", "selects.repository-permissions.write");
-        repositoryPermissions.put("read", "selects.repository-permissions.read");
-
-        LinkedHashMap<String, String> organizationRoles = new LinkedHashMap<>();
-        organizationRoles.put("owner", "selects.organization-roles.owner");
-        organizationRoles.put("admin", "selects.organization-roles.admin");
-        organizationRoles.put("member", "selects.organization-roles.member");
-
-        LinkedHashMap<Integer, String> yesNo = new LinkedHashMap<>();
-        yesNo.put(0, "selects.yes-no.no");
-        yesNo.put(1, "selects.yes-no.yes");
-
-        LinkedHashMap<String, String> customFieldEntityTypes = new LinkedHashMap<>();
-        customFieldEntityTypes.put("repository", "selects.custom-field-entity-types.repository");
-        customFieldEntityTypes.put("organization", "selects.custom-field-entity-types.organization");
-        customFieldEntityTypes.put("issue", "selects.custom-field-entity-types.issue");
-        customFieldEntityTypes.put("pull_request", "selects.custom-field-entity-types.pull_request");
-        customFieldEntityTypes.put("milestone", "selects.custom-field-entity-types.milestone");
-
-        LinkedHashMap<String, String> customFieldTypes = new LinkedHashMap<>();
-        customFieldTypes.put("text", "selects.custom-field-types.text");
-        customFieldTypes.put("textarea", "selects.custom-field-types.textarea");
-        customFieldTypes.put("number", "selects.custom-field-types.number");
-        customFieldTypes.put("date", "selects.custom-field-types.date");
-        customFieldTypes.put("select", "selects.custom-field-types.select");
-        customFieldTypes.put("multiselect", "selects.custom-field-types.multiselect");
-        customFieldTypes.put("checkbox", "selects.custom-field-types.checkbox");
-
         return JooqApplication.builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("dev_i18n")
-                .iconSet(icon -> switch (icon) {
-                    case SEARCH -> LucideIcon.SEARCH.create();
-                    case BELL -> LucideIcon.BELL.create();
-                    case THEME_DARK -> LucideIcon.MOON.create();
-                    case THEME_LIGHT -> LucideIcon.SUN.create();
-                    case BACK -> LucideIcon.ARROW_LEFT.create();
-                    case PREVIOUS -> LucideIcon.CHEVRON_LEFT.create();
-                    case NEXT -> LucideIcon.CHEVRON_RIGHT.create();
-                    case ADD -> LucideIcon.PLUS.create();
-                    case DELETE -> LucideIcon.TRASH_2.create();
-                    case PREVIEW -> LucideIcon.EYE.create();
-                    case PLAY -> LucideIcon.PLAY.create();
-                    case DOWNLOAD -> LucideIcon.DOWNLOAD.create();
-                    case EDIT -> LucideIcon.PENCIL.create();
-                    case SAVE -> LucideIcon.CHECK.create();
-                    case CANCEL -> LucideIcon.X.create();
-                    case ACCESS_DENIED -> LucideIcon.BAN.create();
-                    case HOME -> LucideIcon.HOUSE.create();
-                })
+                .iconSet(MergeyardSelects.iconSet())
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(usersConfig)
                         .roleResolutionStrategy(new ClassBasedRoleResolutionStrategy<>(
@@ -1497,17 +1084,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                                         ApiResourceField.of(PULL_REQUEST.AUTHOR_ID, "author")))
                                 .build()))
                 .selects(Selects.builder()
-                        .configs(Map.of(
-                                "repository-visibility", repositoryVisibilities,
-                                "issue-state", issueStates,
-                                "pull-request-state", pullRequestStates,
-                                "priority", priorities,
-                                "pipeline-status", pipelineStatuses,
-                                "repository-permissions", repositoryPermissions,
-                                "organization-roles", organizationRoles,
-                                "yes-no", yesNo,
-                                "custom-field-entity-types", customFieldEntityTypes,
-                                "custom-field-types", customFieldTypes))
+                        .configs(MergeyardSelects.selectOptions())
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
@@ -1519,25 +1096,6 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
                         .build())
-                .build();
-    }
-
-    private DynamicFieldsConfiguration<TableRecord<?>, TableField<?, ?>, TableImpl<?>> dynamicFields(
-            DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> definitionsConfig,
-            String entityType,
-            TableField<?, String> storageField) {
-        return DynamicFieldsConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .definitionsDataStoreConfig(definitionsConfig)
-                .entityType(entityType)
-                .entityTypeField(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE)
-                .fieldNameField(CUSTOM_FIELD_DEFINITION.FIELD_NAME)
-                .fieldLabelField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
-                .fieldTypeField(CUSTOM_FIELD_DEFINITION.FIELD_TYPE)
-                .optionsField(CUSTOM_FIELD_DEFINITION.OPTIONS)
-                .requiredField(CUSTOM_FIELD_DEFINITION.IS_REQUIRED)
-                .orderField(CUSTOM_FIELD_DEFINITION.FIELD_ORDER)
-                .activeField(CUSTOM_FIELD_DEFINITION.IS_ACTIVE)
-                .storageField(storageField)
                 .build();
     }
 
@@ -1668,20 +1226,5 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         if (record.getCreatedAt() == null) {
             record.setCreatedAt(java.time.LocalDateTime.now());
         }
-    }
-
-    private static RouteAction<TableField<?, ?>, TableRecord<?>> pipelineAction(String label, LucideIcon icon, ButtonVariant variant, Consumer<Integer> action) {
-        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
-                .componentFactory(() -> {
-                    Button button = new Button(icon.create());
-                    button.setText(button.getTranslation(label));
-                    button.addThemeVariants(variant);
-                    return button;
-                })
-                .handler(context -> {
-                    action.accept(context.getFirstSelectedEntity().get(PIPELINE.ID));
-                    context.refreshCallback().run();
-                })
-                .build();
     }
 }

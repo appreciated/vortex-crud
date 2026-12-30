@@ -11,6 +11,7 @@ import java.util.Objects;
 import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
@@ -245,7 +246,27 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (filter instanceof PeriodRouteFilter<TableField<ModelClass, ?>> period) {
             return conditionFor(period);
         }
+        if (filter instanceof JsonRouteFilter<TableField<ModelClass, ?>> json) {
+            return conditionFor(json);
+        }
         return ((Field<Object>) filter.field()).eq(filter.value());
+    }
+
+    private Condition conditionFor(JsonRouteFilter<TableField<ModelClass, ?>> json) {
+        Field<String> extracted = jsonExtract(json.field(), json.jsonKey());
+        if (json.value() == null) {
+            return extracted.isNull();
+        }
+        return json.contains()
+                ? extracted.containsIgnoreCase(json.value())
+                : extracted.eq(json.value());
+    }
+
+    private Field<String> jsonExtract(Field<?> column, String key) {
+        if (dslContext.family() == SQLDialect.POSTGRES) {
+            return DSL.field("(({0})::jsonb ->> {1})", String.class, column, DSL.inline(key));
+        }
+        return DSL.field("CAST(json_extract({0}, {1}) AS TEXT)", String.class, column, DSL.inline("$." + key));
     }
 
     private Condition conditionFor(PeriodRouteFilter<TableField<ModelClass, ?>> period) {

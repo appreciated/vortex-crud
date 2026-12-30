@@ -1,0 +1,218 @@
+package com.github.appreciated.vortex_crud.demo.resourceplanner;
+
+import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
+import com.github.appreciated.vortex_crud.core.config.model.FormLogic;
+import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
+import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentTypeRecord;
+import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
+import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCollection;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormRoute;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
+import io.github.dr0idbot.vlucide.LucideIcon;
+import org.jooq.Condition;
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.jooq.impl.DSL;
+import org.jooq.impl.TableImpl;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
+
+/** Form route definitions for Slotwell, separated from store and route wiring. */
+final class SlotwellForms {
+
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> roomForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> appointmentForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> roomDetailForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> personForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> customerForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> typeForm;
+    final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> emailTemplatesForm;
+
+    @SuppressWarnings("unchecked")
+    SlotwellForms(DSLContext dsl,
+                  JooqDataStore<AppointmentTypeRecord> typeStore,
+                  DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> appointmentConfig,
+                  DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> typeConfig) {
+        roomForm = JooqFormRoute.builder()
+                .titleField(ROOM.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").build(),
+                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").build(),
+                        JooqFormElement.of(ROOM.DESCRIPTION, "route.rooms.labels.description").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").build(),
+                        JooqFormElement.of(ROOM.IS_ACTIVE, "route.rooms.labels.active").build()))
+                .build();
+
+        appointmentForm = JooqFormRoute.builder()
+                .titleField(APPOINTMENT.START_TIME)
+                .actions(List.of(
+                        statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK, ButtonVariant.LUMO_PRIMARY),
+                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
+                        statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X, ButtonVariant.LUMO_ERROR)))
+                .fields(List.of(
+                        JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
+                        JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
+                        JooqFormElement.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "route.appointments.labels.type").build(),
+                        JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
+                        JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
+                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").build(),
+                        JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()))
+                .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
+                    var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);
+                    var startPicker = fields.get(APPOINTMENT.START_TIME, DateTimePicker.class);
+                    var endPicker = fields.get(APPOINTMENT.END_TIME, DateTimePicker.class);
+                    var roomWrapper = fields.get(APPOINTMENT.ROOM_ID, EntityComboBoxWrapper.class);
+                    var personWrapper = fields.get(APPOINTMENT.PERSON_ID, EntityComboBoxWrapper.class);
+
+                    // Auto-calculation Logic
+                    if (typeWrapper.isPresent() && startPicker.isPresent() && endPicker.isPresent()) {
+                        Runnable recalculateEnd = () -> {
+                            Integer typeId = (Integer) typeWrapper.get().getValue();
+                            LocalDateTime start = startPicker.get().getValue();
+                            if (typeId != null && start != null) {
+                                var typeRecord = typeStore.getRecordById(typeId);
+                                if (typeRecord != null && typeRecord.getDurationMinutes() != null) {
+                                    endPicker.get().setValue(start.plusMinutes(typeRecord.getDurationMinutes()));
+                                }
+                            }
+                        };
+                        fields.onChange(APPOINTMENT.APPOINTMENT_TYPE_ID, recalculateEnd);
+                        fields.onChange(APPOINTMENT.START_TIME, recalculateEnd);
+                    }
+
+                    // Dynamic Filtering Logic
+                    if (roomWrapper.isPresent() && personWrapper.isPresent() && startPicker.isPresent() && endPicker.isPresent()) {
+                        ComboBox<Object> personComboBox = (ComboBox<Object>) personWrapper.get().getComponent();
+                        Runnable updatePersons = () -> {
+                            Integer roomId = (Integer) roomWrapper.get().getValue();
+                            LocalDateTime start = startPicker.get().getValue();
+                            LocalDateTime end = endPicker.get().getValue();
+
+                            Condition available = PERSON.IS_ACTIVE.eq(true);
+                            if (roomId != null && start != null && end != null) {
+                                available = available.andNotExists(DSL.selectOne()
+                                        .from(APPOINTMENT)
+                                        .where(APPOINTMENT.PERSON_ID.eq(PERSON.ID))
+                                        .and(APPOINTMENT.START_TIME.lessThan(end))
+                                        .and(APPOINTMENT.END_TIME.greaterThan(start))
+                                        .and(APPOINTMENT.STATUS.ne("CANCELLED")));
+                            }
+                            Condition condition = available;
+                            personComboBox.setItems(query -> dsl.selectFrom(PERSON).where(condition)
+                                    .and(PERSON.NAME.containsIgnoreCase(query.getFilter().orElse("")))
+                                    .orderBy(PERSON.ID).offset(query.getOffset()).limit(query.getLimit())
+                                    .fetch().stream().map(Object.class::cast));
+                        };
+                        fields.onChange(APPOINTMENT.ROOM_ID, updatePersons);
+                        fields.onChange(APPOINTMENT.START_TIME, updatePersons);
+                        fields.onChange(APPOINTMENT.END_TIME, updatePersons);
+                    }
+                }))
+                .build();
+
+        roomDetailForm = JooqFormRoute.builder()
+                .titleField(ROOM.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").readOnly(true).build(),
+                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").readOnly(true).build(),
+                        JooqCollection.builder()
+                                .label("route.rooms.labels.appointments")
+                                .field(APPOINTMENT.START_TIME)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dataStoreConfig(appointmentConfig)
+                                .form(appointmentForm)
+                                .oneToMany(new JooqOneToMany(APPOINTMENT.ROOM_ID))
+                                .children(List.of(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, APPOINTMENT.STATUS))
+                                .titleField(APPOINTMENT.START_TIME)
+                                .build()))
+                .build();
+
+        personForm = JooqFormRoute.builder()
+                .titleField(PERSON.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").build(),
+                        JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
+                        JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
+                        JooqFormElement.of(PERSON.USER_ID, "route.persons.labels.user").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build(),
+                        JooqFormElement.of(PERSON.IS_ACTIVE, "route.persons.labels.active").build(),
+                        JooqCollection.builder()
+                                .label("route.persons.labels.services")
+                                .field(APPOINTMENT_TYPE.NAME)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dataStoreConfig(typeConfig)
+                                .manyToMany(new JooqManyToMany<>(
+                                        PERSON_APPOINTMENT_TYPE.PERSON_ID,
+                                        PERSON_APPOINTMENT_TYPE.APPOINTMENT_TYPE_ID,
+                                        APPOINTMENT_TYPE.ID,
+                                        PERSON_APPOINTMENT_TYPE))
+                                .children(List.of(APPOINTMENT_TYPE.NAME, APPOINTMENT_TYPE.DURATION_MINUTES))
+                                .emptyMessage("route.persons.labels.services-empty")
+                                .titleField(APPOINTMENT_TYPE.NAME)
+                                .build()))
+                .build();
+
+        customerForm = JooqFormRoute.builder()
+                .titleField(CUSTOMER.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
+                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build(),
+                        JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
+                        JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build(),
+                        JooqFormElement.of(CUSTOMER.CREATED_AT, "route.customers.labels.created_at").readOnly(true).build()))
+                .build();
+
+        typeForm = JooqFormRoute.builder()
+                .titleField(APPOINTMENT_TYPE.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(APPOINTMENT_TYPE.NAME, "route.types.labels.name").build(),
+                        JooqFormElement.of(APPOINTMENT_TYPE.DURATION_MINUTES, "route.types.labels.duration").build(),
+                        JooqFormElement.of(APPOINTMENT_TYPE.PRICE, "route.types.labels.price").build(),
+                        JooqFormElement.of(APPOINTMENT_TYPE.REQUIRES_ROOM, "route.types.labels.requires_room").build(),
+                        JooqFormElement.of(APPOINTMENT_TYPE.IS_ACTIVE, "route.types.labels.active").build()))
+                .build();
+
+        emailTemplatesForm = JooqFormRoute.builder()
+                .titleField(EMAIL_TEMPLATES.NAME)
+                .fields(List.of(
+                        JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").build()))
+                .build();
+    }
+
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, LucideIcon icon, ButtonVariant variant) {
+        return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .componentFactory(() -> {
+                    Button button = new Button(icon.create());
+                    button.setText(button.getTranslation(label));
+                    button.addThemeVariants(variant);
+                    return button;
+                })
+                .handler(context -> context.updateSelected(AppointmentRecord.class, appointment -> appointment.setStatus(status)))
+                .build();
+    }
+}

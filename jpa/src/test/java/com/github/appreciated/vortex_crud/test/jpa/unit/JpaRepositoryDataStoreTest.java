@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jpa.unit;
 
 import com.github.appreciated.vortex_crud.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.JsonRouteFilter;
 import java.util.ArrayList;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
@@ -397,6 +398,29 @@ class JpaRepositoryDataStoreTest {
         stale.setName("in_progress");
         assertFalse(workflowStore.updateRecordByIdIfUnchanged(stale, "name", "open"));
         assertEquals("in_progress", dataStore.getRecordById(1).getName());
+    }
+
+    @Test
+    void jsonFilterMatchesInDatabase() {
+        insertTestRecord("{\"team\":\"core\",\"tier\":\"gold\"}", 10);
+        insertTestRecord("{\"team\":\"core-platform\",\"tier\":\"silver\"}", 20);
+        insertTestRecord("{\"team\":\"mobile\",\"tier\":\"gold\"}", 30);
+
+        List<RouteFilter<String>> exact = List.of(JsonRouteFilter.equalsValue("name", "team", "core"));
+        assertEquals(List.of(10), dataStore.getRecordsFromTableWhereFiltersEqual(exact, 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(1, dataStore.countWhereFiltersEqual(exact));
+
+        List<RouteFilter<String>> contains = List.of(JsonRouteFilter.containsValue("name", "team", "CORE"));
+        assertEquals(List.of(10, 20), dataStore.getRecordsFromTableWhereFiltersEqual(contains, 0, 10)
+                .stream().map(TestEntity::getAge).toList());
+        assertEquals(2, dataStore.countWhereFiltersEqual(contains));
+
+        List<RouteFilter<String>> combined = List.of(
+                JsonRouteFilter.equalsValue("name", "tier", "gold"),
+                new StaticRouteFilter<>("age", 30));
+        assertEquals(List.of(30), dataStore.getRecordsFromTableWhereFiltersEqual(combined, 0, 10)
+                .stream().map(TestEntity::getAge).toList());
     }
 
     String generatedId() {
