@@ -4,43 +4,14 @@ Back to the [main README](README.md).
 
 `vortex-crud` prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features. Items are ordered by priority (**Now → Next → Later**) and scoped as single, self-contained deliverables.
 
-## Now — Adoption & Core Completeness
+## Now — Foundations for Large Applications
 
-### Developer Experience & Distribution
-- [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
+These come first and in this order. Large applications often need them, and they are hard to add later.
 
-### Core UI & Filtering
-- [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
-- [ ] Saved filter presets (per-user or shared) on `ListRoute`
-- [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
-- [ ] Mobile and tablet layout polish across all route types
-
-### Core Data & APIs
-- [ ] Soft delete with trash view, restore action, and scheduled auto-purge
-- [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
-- [ ] API CORS configuration and per-key rate limiting
-
-## Next — Power Features & Enterprise Readiness
-
-### History & Auditing
+### Audit Log, Soft Delete & API Permissions
 - [ ] Audit log (who, what, when, before/after diff) with retention policy and export
-- [ ] Entity version snapshots with diff viewer and rollback
-
-### Grids, Trees & Collections
-- `ListCollectionFactory`
-  - [ ] Inline / spreadsheet-style editing of collection rows
-  - [ ] Drag-and-drop row reordering
-  - [ ] Bulk actions on selected collection rows
-  - [ ] In-collection search, filtering, and sorting
-- `TreeGridRoute`
-  - [ ] Inline node editing
-  - [ ] Hierarchy breadcrumb bar for the selected node
-
-### Security & Identity
-- [ ] OIDC JWT bearer authentication for REST & GraphQL APIs alongside API keys
+- [ ] Soft delete with trash view, restore action, and scheduled auto-purge
 - [ ] API key expiration dates and per-key permission scopes
-- [ ] Hierarchical role inheritance
-- [ ] Multi-factor authentication (MFA) for local accounts
 
 ### Multi-Tenancy
 - [ ] `JooqTenantDataStore` / `JpaTenantDataStore`: datastores bound to a tenant column of a shared database
@@ -54,7 +25,41 @@ Back to the [main README](README.md).
 - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
 - [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
 - [ ] Show multi-tenancy in Slotwell: a tenant per business, each with its own public booking page, services, staff, settings and email templates; guests need no account, so the tenant comes from the URL alone
-- [ ] Optional stricter isolation with one schema or database per tenant, including Liquibase migrations for each
+
+## Now — Adoption & Core Completeness
+
+### Developer Experience & Distribution
+- [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
+
+### Core UI & Filtering
+- [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
+- [ ] Saved filter presets (per-user or shared) on `ListRoute`
+- [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
+
+### Core Data & APIs
+- [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
+- [ ] API CORS configuration and per-key rate limiting
+
+## Next — Power Features & Enterprise Readiness
+
+### History
+- [ ] Entity version snapshots with diff viewer and rollback
+
+### Grids, Trees & Collections
+- `ListCollectionFactory`
+  - [ ] Inline / spreadsheet-style editing of collection rows
+  - [ ] Drag-and-drop row reordering
+  - [ ] Bulk actions on selected collection rows
+  - [ ] In-collection search, filtering, and sorting
+- `TreeGridRoute`
+  - [ ] Inline node editing
+  - [ ] Hierarchy breadcrumb bar for the selected node
+
+### Security & Identity
+- [ ] Optional stricter isolation for multi-tenancy with one schema or database per tenant, including Liquibase migrations for each
+- [ ] OIDC JWT bearer authentication for REST & GraphQL APIs alongside API keys
+- [ ] Hierarchical role inheritance
+- [ ] Multi-factor authentication (MFA) for local accounts
 
 ### APIs, Events & Reporting
 - [API versioning](api/README.md#api-versions)
