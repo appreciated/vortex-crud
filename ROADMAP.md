@@ -50,7 +50,10 @@ Back to the [main README](README.md).
   - [ ] Build on `visibleRecords` for reads, updates and deletions, set the tenant on insert, and never let an update move a record to another tenant
   - [ ] Fail when no tenant is known instead of returning the records of all tenants; background tasks name their tenant explicitly
   - [ ] Reject references to records of other tenants, and work together with workflows, REST, GraphQL and uploaded files
-- [ ] `CurrentTenant` for the configuration, resolved from the signed-in user, the subdomain or an OIDC claim
+- [ ] Tenant in the URL as the first path segment, such as `/acme/customers/5`, for all routes, REST and GraphQL
+  - [ ] `CurrentTenant` for the configuration, taken from the URL per browser tab, so that two tabs can show different tenants
+  - [ ] The URL only selects the tenant: every request checks that the user or API key belongs to it, and unknown and foreign tenants get the same answer
+  - [ ] Navigation, redirects after login, and links in emails and notifications keep the tenant; reserved names such as `login` and `api` can't be tenants
 - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
 - [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
 - [ ] Optional stricter isolation with one schema or database per tenant, including Liquibase migrations for each
