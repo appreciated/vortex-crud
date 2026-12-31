@@ -57,6 +57,12 @@ Back to the [main README](README.md).
 - [ ] Template-based PDF report export
 - [ ] `ReportRoute` for parameterized and scheduled reports
 
+### Mobile Notifications
+- [ ] Push notifications to phones and desktops, even while the application is closed, through Vaadin's `flow-webpush` (needs an installable `@PWA`, HTTPS and VAPID keys; on iOS only after adding the application to the home screen)
+  - [ ] Users turn them on per device; subscriptions are stored through a configured datastore and removed once they expire
+  - [ ] Send the entries of the `NotificationPanel` as push messages too, translated for the recipient, with a link to the record
+  - [ ] Slotwell: tell specialists on their phone when an appointment has been booked, moved or cancelled
+
 ### Performance & Accessibility
 - [ ] DB-side sorting on JSON fields (and optional generated shadow columns)
 - [ ] Automatic index recommendations in [performance-test](performance-test/README.md) for filter, search, and order columns
