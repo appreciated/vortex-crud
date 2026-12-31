@@ -8,9 +8,6 @@ Back to the [main README](README.md).
 
 ### Developer Experience & Distribution
 - [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
-- [ ] Split reusable test helpers (`OwnDatabase`, `ApiContract`, `SourceTexts`, `BaseUITest`) out of `ui-test-base` into a small published `vortex-crud-test` module
-- [ ] `Jooq*` / `Jpa*` syntactic-sugar builders for remaining route types (`CustomRoute`, `CustomViewFactoryRoute`, `MultiFormRoute`, `PageRoute`, `SearchRoute`)
-- [ ] Configuration cookbook and Architecture Decision Records (ADRs)
 
 ### Core UI & Filtering
 - [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`

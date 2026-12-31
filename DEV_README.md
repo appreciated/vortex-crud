@@ -20,7 +20,8 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 | **security**                 | Security integration (`security:core`, `security:userstore-local`, `security:oidc`) for authentication and RBAC.                                                       |
 | **api**                      | Optional modules (`api:rest`, `api:graphql`) that serve published resources to other programs.                                                         |
 | **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
-| **ui-test-base**             | Shared Playwright Page Objects, base UI test classes, and i18n tuples.                                                                                |
+| **test**                     | Published helpers for the tests of applications, see [test/README.md](test/README.md).                                                                |
+| **ui-test-base**             | Browser tests that `jpa` and `jooq` share. Not published.                                                                                             |
 | **performance-test**         | Measures the pages, API and data access of the examples with different amounts of data, see [performance-test/README.md](performance-test/README.md). |
 
 ### Common Gradle Commands
@@ -65,21 +66,13 @@ Contains runnable demo applications illustrating how to configure `vortex-crud` 
 
 ### UI Tests
 
-UI tests are split across dedicated modules:
+UI tests are split across these modules:
 
-- `ui-test-base`: shared Page Objects, test scaffolding, and i18n tuples. Page
-  objects live in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/pages`,
-  abstract test classes in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/tests`,
-  and common configuration in `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/config`.
-- `jpa` and `jooq`: implementation-specific tests that extend the base
-  classes. Test classes are located under
-  `jpa/src/test/java/com/github/appreciated/vortex_crud/test/jpa/ui` and
-  `jooq/src/test/java/com/github/appreciated/vortex_crud/test/jooq/ui`.
-- **Data seeding**: each test suite loads its dataset from SQL files placed
-  next to the tests in
-  `jpa/src/test/resources/com/github/appreciated/vortex_crud/test/jpa/ui/*_test.sql`
-  and
-  `jooq/src/test/resources/com/github/appreciated/vortex_crud/test/jooq/ui/*_test.sql`.
+- `test`: `BaseUITest` and other helpers that applications can use too.
+- `ui-test-base`: abstract test classes in
+  `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/tests` and the texts they need.
+- `jpa` and `jooq`: extend the abstract tests with their configuration. The test data is in SQL files
+  next to the tests in `src/test/resources`.
 
 This layout centralizes shared UI test infrastructure while allowing each
 persistence module to define its own test cases and seed data.

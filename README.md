@@ -103,10 +103,10 @@ var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
 | **`security`** | `security:core`, `security:userstore-local`, `security:oidc`: IAM, role enums, OIDC/Keycloak, permissions | [security/README.md](security/README.md) |
 | **`api`** | `api:rest` and `api:graphql`: resource publishing, API keys, OpenAPI, GraphQL schema, API versioning | [api/README.md](api/README.md) |
 | **`charts:vega-lite`** | Opt-in Vega-Lite charts and dashboard layouts | [charts/vega-lite/README.md](charts/vega-lite/README.md) |
-| **`ui-test-base`** | Shared Playwright browser test base and API contract testing | [ui-test-base/README.md](ui-test-base/README.md) |
+| **`test`** | Helpers for the tests of your application: browser tests, own database, API contracts, missing texts | [test/README.md](test/README.md) |
 | **`performance-test`** | Automated 100 to 500 MB database benchmarks and SQL trace analysis | [performance-test/README.md](performance-test/README.md) |
 
-For repository layout and contributor guidelines, see [DEV_README.md](DEV_README.md).
+For common tasks, see the [configuration cookbook](docs/COOKBOOK.md). For repository layout and contributor guidelines, see [DEV_README.md](DEV_README.md), and for the reasons behind the design the [decision records](docs/adr/README.md).
 
 ## Examples & Demos
 
@@ -164,7 +164,7 @@ dependencies {
 }
 ```
 
-Published artifacts: `vortex-crud-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-ui-test-base` (group `com.github.appreciated.vortex-crud`) and `vortex-crud-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-crud.security`).
+Published artifacts: `vortex-crud-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-test` (group `com.github.appreciated.vortex-crud`) and `vortex-crud-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-crud.security`).
 
 To release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The workflow runs the checks first and publishes only if they pass.
 
@@ -180,6 +180,10 @@ Generated forms and routes can be extended without dropping out of the framework
 - **Rich Text**: `MarkDownField` renders a HugeRTE editor. Load your own plugins with `externalPlugins(Map.of("my_plugin", "/VAADIN/editor/my-plugin.js"))` and set built-in plugins, toolbar or raw options with `editorCustomizer`. Slotwell adds a menu with the placeholders of its email templates this way.
 - **Settings, Help Texts, Validation & Field Types**: Configure categorized Android Preference-style screens with `SettingsRoute` (title + summary rows, instant-save or explicit save, per-item roles, and nested sub-screens), form banners (`FormRoute.helpText`), native field helper texts (`FormElement.helperText`), cross-field/conditional/uniqueness validators (`FormValidator`), drag-and-drop reparenting in `TreeGridRoute`, and additional field types (`SwitchField`, `TimeField`, `DurationField`, `CurrencyField`, `PhoneField`, `UrlField`, `ColorField`, `CodeField` including `CodeField.json()`, `RatingField`, `SliderField`).
 - **Scale & Performance**: See [performance-test/README.md](performance-test/README.md) for the verified scale envelope (100/250/500 MB benchmarks, 10k+ records per grid/board, `JsonRouteFilter`, and per-request caching).
+
+## Background
+
+The original idea was inspired by [Directus](https://directus.io), which builds an admin interface and APIs on top of an existing SQL database. `vortex-crud` applies this to Java, with the configuration in code. If you prefer visual tools and a larger ecosystem, look at [Jmix](https://www.jmix.io), which is also based on Spring Boot and Vaadin.
 
 ## Roadmap & Contributing
 

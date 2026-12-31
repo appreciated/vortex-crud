@@ -2,7 +2,7 @@
 
 vortex-crud is a framework on Spring Boot and Vaadin Flow for CRUD applications with relational data. Applications describe routes, forms, tables, workflows and permissions in Java, and the framework renders the UI and serves the APIs. **It has its own patterns and is not a vanilla Spring Boot application.**
 
-This file is the only guide for agents; `CLAUDE.md` just imports it. For features and configuration see [README.md](README.md), for the developer introduction [DEV_README.md](DEV_README.md).
+This file is the only guide for agents; `CLAUDE.md` just imports it. For features and configuration see [README.md](README.md), for the developer introduction [DEV_README.md](DEV_README.md), for recipes [docs/COOKBOOK.md](docs/COOKBOOK.md), and for the reasons behind the design [docs/adr](docs/adr/README.md).
 
 ## DO NOT:
 - Create custom repository methods
@@ -81,7 +81,8 @@ vortex-crud-root/
 │   └── graphql/            # GraphQL endpoint for published resources
 ├── charts/
 │   └── vega-lite/          # Optional Vega-Lite charts
-├── ui-test-base/           # Shared Playwright test infrastructure, API contract tests
+├── test/                    # Published test helpers: browser tests, own database, API contracts, missing texts
+├── ui-test-base/           # Browser tests that jpa and jooq share, not published
 ├── performance-test/        # Measures the examples with 100, 250 and 500 MB of data, not part of check
 └── examples/
     ├── jpa-sqlite-example/     # All field and route types with JPA
@@ -163,7 +164,8 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 ## Tests
 
 - CI skips the browser tests to save budget, so run the full `check` locally before committing. Don't add costly jobs to CI.
-- Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both.
+- Browser tests use Playwright. The abstract test in `ui-test-base` holds the logic, and `jpa` and `jooq` each extend it with their configuration and SQL data. Test core features with both. Helpers that applications can use belong into `test`, which is published.
+- The recipes in `docs/COOKBOOK.md` are compiled in `CookbookRecipes` of the jOOQ example. Change both together.
 - The datastore tests also run on PostgreSQL when `POSTGRES_TEST_URL` is set. Run them locally after changing a datastore; CI skips them:
   ```bash
   sh ./gradlew postgres
@@ -190,5 +192,5 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 1. Update both `jpa-sqlite-example` and `jooq-sqlite-example` when adding features.
 2. Keep `vaadin { optimizeBundle = false }` in Vaadin app modules. Vaadin's static route scanner can't see dynamic routes.
-3. Update `README.md` for user-facing changes, and this file if you learned something universally valuable.
+3. Update `README.md` for user-facing changes, and this file if you learned something universally valuable. Add a record to `docs/adr` for decisions that are hard to change later.
 4. Leave a clean working tree and commit when done.
