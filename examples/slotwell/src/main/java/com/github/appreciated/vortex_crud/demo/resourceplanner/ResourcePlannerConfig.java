@@ -79,6 +79,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         DataStoreHooks<AppointmentRecord> appointmentHooks = new DataStoreHooks<>();
         appointmentHooks.beforeCreates().add(appointmentBusinessService::availabilityCheck);
         appointmentHooks.beforeCreates().add(appointmentBusinessService::addCancellationToken);
+        appointmentHooks.beforeUpdates().add(appointmentBusinessService::keepAcceptedTerms);
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::availabilityCheck);
         appointmentHooks.afterCreates().add(appointmentBusinessService::onAppointmentCreated);
         appointmentHooks.afterUpdates().add(appointmentBusinessService::sendEmailNotification);
@@ -188,7 +189,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_GROUP_ID, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().validators(List.of(new FieldValidator<Boolean>(accepted -> !Boolean.FALSE.equals(accepted), "validation.must-be-accepted"))).build())
+                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().build())
                 ))
                 .build();
 

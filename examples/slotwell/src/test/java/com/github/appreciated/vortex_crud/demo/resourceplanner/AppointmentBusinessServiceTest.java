@@ -4,12 +4,18 @@ import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
+import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentDataStore;
 import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.jooq.impl.TableImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
@@ -25,6 +31,40 @@ class AppointmentBusinessServiceTest {
 
     @Autowired
     private DSLContext dsl;
+
+    @Autowired
+    private VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configuration;
+
+    @Test
+    void onlyTheCustomerCanAcceptTheTerms() {
+        var store = (AppointmentDataStore) (Object) configuration.get().routes().get("appointments").dataStoreInstance();
+        var byStaff = dsl.newRecord(APPOINTMENT);
+        byStaff.setStartTime(LocalDateTime.of(2031, 5, 10, 10, 0));
+        byStaff.setEndTime(LocalDateTime.of(2031, 5, 10, 11, 0));
+        byStaff.setAppointmentTypeId(1);
+        byStaff.setCustomerName("Robin Hill");
+        byStaff.setStatus("SCHEDULED");
+        byStaff.setUserAgreementAccepted(true);
+        store.insertRecord(byStaff);
+        assertFalse(accepted(byStaff));
+
+        byStaff.setUserAgreementAccepted(true);
+        store.updateRecord(byStaff);
+        assertFalse(accepted(byStaff));
+
+        var person = businessService.specialists(1).getFirst();
+        var slot = businessService.availableSlots(1, person.getId(), LocalDate.now().plusDays(40)).getFirst();
+        var byCustomer = businessService.bookGuest(1, person.getId(), slot, "Robin Hill", "robin@example.org");
+        assertTrue(accepted(byCustomer));
+        byCustomer.setUserAgreementAccepted(false);
+        store.updateRecord(byCustomer);
+        assertTrue(accepted(byCustomer));
+    }
+
+    private boolean accepted(AppointmentRecord record) {
+        return dsl.select(APPOINTMENT.USER_AGREEMENT_ACCEPTED).from(APPOINTMENT)
+                .where(APPOINTMENT.ID.eq(record.getId())).fetchSingle().value1();
+    }
 
     @Test
     void rejectsEndTimeBeforeStartTime() {

@@ -93,7 +93,7 @@ final class SlotwellForms {
                                 JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper").build(),
                                 JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").helperText("route.appointments.labels.customer.helper").build(),
                                 JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
-                                JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()
+                                JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").readOnly(true).build()
                         )).build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
                     var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);

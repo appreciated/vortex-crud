@@ -148,8 +148,8 @@ public class AppointmentBusinessService {
             if (!availableSlots(typeId, personId, slot.start().toLocalDate()).contains(slot)) {
                 throw HookValidationException.ofKey("booking.errors.taken");
             }
-            var appointments = store("appointments");
-            var record = (AppointmentRecord) appointments.newInstance();
+            var appointments = (AppointmentDataStore) (Object) store("appointments");
+            var record = appointments.newInstance();
             record.setAppointmentTypeId(typeId);
             record.setPersonId(personId);
             record.setRoomId(slot.room());
@@ -157,13 +157,18 @@ public class AppointmentBusinessService {
             record.setEndTime(slot.end());
             record.setCustomerName(name.strip());
             record.setCustomerEmail(email.strip());
-            record.setUserAgreementAccepted(true);
             record.setStatus("CONFIRMED");
             record.setCreatedAt(LocalDateTime.now());
-            appointments.insertRecord(record);
+            appointments.insertAcceptedByCustomer(record);
             notifyStaff(record, text("mail.event.booked"), null);
             return record;
         });
+    }
+
+    /** Nobody can accept or withdraw the terms on behalf of the customer. */
+    public void keepAcceptedTerms(AppointmentRecord record) {
+        var stored = (AppointmentRecord) store("appointments").getRecordById(record.getId());
+        if (stored != null) record.setUserAgreementAccepted(stored.getUserAgreementAccepted());
     }
 
     public void addCancellationToken(AppointmentRecord record) {
