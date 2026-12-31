@@ -9,12 +9,12 @@ import com.vaadin.flow.function.SerializablePredicate;
 import java.util.function.BiFunction;
 
 /** Validator for {@link Field#validators()} whose message is a text key, translated for the user who entered the value. */
-public record I18nValidator<T>(SerializablePredicate<T> accepts, @I18nKey String key, Object... parameters)
+public record FieldValidator<T>(SerializablePredicate<T> accepts, @I18nKey String key, Object... parameters)
         implements Validator<T>, ValidatableConfiguration {
 
     /** Needs the text {@code validation.max-length} with the limit as {@code {0}}. */
-    public static I18nValidator<String> maxLength(int limit) {
-        return new I18nValidator<>(value -> value == null || value.length() <= limit, "validation.max-length", limit);
+    public static FieldValidator<String> maxLength(int limit) {
+        return new FieldValidator<>(value -> value == null || value.length() <= limit, "validation.max-length", limit);
     }
 
     @Override

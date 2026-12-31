@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.example.jooq;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import com.github.appreciated.vortex_crud.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
@@ -109,8 +109,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(projectsStore)
                 .fields(Map.of(
                         PROJECTS.ID, JooqNumericIdField.builder().build(),
-                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
-                        PROJECTS.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
+                        PROJECTS.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build(),
+                        PROJECTS.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
                         PROJECTS.BUDGET, JooqBigDecimalField.builder().build(),
                         PROJECTS.TAGS_MULTI, JooqMultiSelectValueField.builder().values("project-tags").build(),
                         PROJECTS.ACTIVE, JooqSwitchField.builder().build(),
@@ -131,7 +131,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.FIRST_NAME, JooqTextField.builder().build(),
                         USERS.LAST_NAME, JooqTextField.builder().build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
@@ -143,8 +143,8 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(tasksStore)
                 .fields(Map.of(
                         TASKS.ID, JooqNumericIdField.builder().build(),
-                        TASKS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
-                        TASKS.DESCRIPTION, JooqTextAreaField.builder().required(false).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        TASKS.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build(),
+                        TASKS.DESCRIPTION, JooqTextAreaField.builder().required(false).validators(List.of(FieldValidator.maxLength(255))).build(),
                         TASKS.ASSIGNED_TO, JooqReferenceField.builder().dataStore(usersStore).field(TASKS.ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         TASKS.STATUS, JooqSelectField.builder().values("task-status").build(),
                         TASKS.DUE_DATE, JooqDateField.builder().build(),
@@ -164,7 +164,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(commentsStore)
                 .fields(Map.of(
                         TASK_COMMENTS.ID, JooqNumericIdField.builder().build(),
-                        TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(I18nValidator.maxLength(1000))).build(),
+                        TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(FieldValidator.maxLength(1000))).build(),
                         TASK_COMMENTS.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK_COMMENTS.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
@@ -173,7 +173,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(imagesStore)
                 .fields(Map.of(
                         IMAGES.ID, JooqNumericIdField.builder().build(),
-                        IMAGES.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        IMAGES.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build(),
                         IMAGES.URL, JooqImageField.builder().resourceProvider(new LocalImageResourceProvider()).build()
                 ))
                 .build();
@@ -181,7 +181,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
         var videosConfig = JooqDataStoreConfig.typed(VIDEOS)
                 .dataStoreInstance(videosStore)
                 .field(VIDEOS.ID, JooqNumericIdField.builder().build())
-                .field(VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build())
+                .field(VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build())
                 .field(VIDEOS.URL, JooqVideoField.builder().resourceProvider(new LocalVideoResourceProvider()).build())
                 .build();
 

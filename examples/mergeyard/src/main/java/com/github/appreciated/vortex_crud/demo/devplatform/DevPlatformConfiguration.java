@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import java.util.function.Consumer;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
@@ -281,7 +281,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
                         USERS.DISABLED, JooqCheckboxField.builder().build()))
                 .build();
@@ -291,7 +291,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         USER_SSH_KEY.ID, JooqNumericIdField.builder().build(),
                         USER_SSH_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_SSH_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).required(true).build(),
-                        USER_SSH_KEY.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build(),
+                        USER_SSH_KEY.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
                         USER_SSH_KEY.PUBLIC_KEY, JooqTextAreaField.builder().required(true).build(),
                         USER_SSH_KEY.FINGERPRINT, JooqTextField.builder().build(),
                         USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
@@ -313,12 +313,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.ofEntries(
                         Map.entry(PIPELINE.ID, JooqNumericIdField.builder().build()),
                         Map.entry(PIPELINE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(PIPELINE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).required(true).build()),
-                        Map.entry(PIPELINE.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build()),
+                        Map.entry(PIPELINE.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build()),
                         Map.entry(PIPELINE.TRIGGER_BRANCH, JooqTextField.builder().build()),
                         Map.entry(PIPELINE.COMMIT_HASH, JooqTextField.builder().build()),
                         Map.entry(PIPELINE.STATUS, JooqSelectField.builder().values("pipeline-status").build()),
                         Map.entry(PIPELINE.TRIGGERED_BY, JooqReferenceField.builder().dataStore(usersStore).field(PIPELINE.TRIGGERED_BY).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
-                        Map.entry(PIPELINE.DEFINITION_YAML, JooqTextAreaField.builder().build()),
+                        Map.entry(PIPELINE.DEFINITION_YAML, com.github.appreciated.vortex_crud.core.config.model.fields.CodeField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().language("yaml").build()),
                         Map.entry(PIPELINE.STARTED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PIPELINE.FINISHED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PIPELINE.CREATED_AT, JooqDateTimePickerField.builder().build())))
@@ -347,7 +347,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         PIPELINE_SECRET.ID, JooqNumericIdField.builder().build(),
                         PIPELINE_SECRET.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(PIPELINE_SECRET.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).required(true).build(),
-                        PIPELINE_SECRET.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(128))).build(),
+                        PIPELINE_SECRET.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(128))).build(),
                         PIPELINE_SECRET.SECRET_VALUE, JooqPasswordField.builder().required(true).build(),
                         PIPELINE_SECRET.DESCRIPTION, JooqTextAreaField.builder().build(),
                         PIPELINE_SECRET.CREATED_AT, JooqDateTimePickerField.builder().build()))
@@ -418,12 +418,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(organizationStore)
                 .fields(Map.of(
                         ORGANIZATION.ID, JooqNumericIdField.builder().build(),
-                        ORGANIZATION.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build(),
-                        ORGANIZATION.DISPLAY_NAME, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(100))).build(),
-                        ORGANIZATION.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(1000))).build(),
-                        ORGANIZATION.WEBSITE, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(255))).build(),
+                        ORGANIZATION.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build(),
+                        ORGANIZATION.DISPLAY_NAME, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(100))).build(),
+                        ORGANIZATION.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
+                        ORGANIZATION.WEBSITE, com.github.appreciated.vortex_crud.core.config.model.fields.UrlField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().validators(List.of(FieldValidator.maxLength(255))).build(),
                         ORGANIZATION.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        ORGANIZATION.IS_ACTIVE, JooqCheckboxField.builder().build(),
+                        ORGANIZATION.IS_ACTIVE, JooqSwitchField.builder().build(),
                         ORGANIZATION.CUSTOM_FIELDS, JooqTextAreaField.builder().build()))
                 .build();
 
@@ -431,18 +431,18 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .dataStoreInstance(repositoryStore)
                 .fields(Map.ofEntries(
                         Map.entry(REPOSITORY.ID, JooqNumericIdField.builder().build()),
-                        Map.entry(REPOSITORY.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(REPOSITORY.SLUG, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100),
-                                new I18nValidator<String>(value -> value.matches("[a-z0-9][a-z0-9._-]*"), "route.repositories.errors.slug"))).build()),
-                        Map.entry(REPOSITORY.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(2000))).build()),
+                        Map.entry(REPOSITORY.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(REPOSITORY.SLUG, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100),
+                                new FieldValidator<String>(value -> value.matches("[a-z0-9][a-z0-9._-]*"), "route.repositories.errors.slug"))).build()),
+                        Map.entry(REPOSITORY.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(2000))).build()),
                         Map.entry(REPOSITORY.OWNER_ID, JooqReferenceField.builder().dataStore(usersStore).field(REPOSITORY.OWNER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(REPOSITORY.ORGANIZATION_ID, JooqReferenceField.builder().dataStore(organizationStore).field(REPOSITORY.ORGANIZATION_ID).searchField(ORGANIZATION.NAME).children(List.of(ORGANIZATION.NAME)).build()),
                         Map.entry(REPOSITORY.VISIBILITY, JooqSelectField.builder().values("repository-visibility").build()),
-                        Map.entry(REPOSITORY.DEFAULT_BRANCH, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(REPOSITORY.IS_ARCHIVED, JooqCheckboxField.builder().build()),
+                        Map.entry(REPOSITORY.DEFAULT_BRANCH, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(REPOSITORY.IS_ARCHIVED, JooqSwitchField.builder().build()),
                         Map.entry(REPOSITORY.STAR_COUNT, JooqIntegerField.builder().build()),
                         Map.entry(REPOSITORY.FORK_COUNT, JooqIntegerField.builder().build()),
-                        Map.entry(REPOSITORY.LANGUAGE, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(50))).build()),
+                        Map.entry(REPOSITORY.LANGUAGE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(50))).build()),
                         Map.entry(REPOSITORY.TOPICS, JooqTextAreaField.builder().build()),
                         Map.entry(REPOSITORY.README_CONTENT, JooqMarkDownField.builder().build()),
                         Map.entry(REPOSITORY.CREATED_AT, JooqDateTimePickerField.builder().build()),
@@ -455,9 +455,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         MILESTONE.ID, JooqNumericIdField.builder().build(),
                         MILESTONE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(MILESTONE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build(),
-                        MILESTONE.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build(),
-                        MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(1000))).build(),
-                        MILESTONE.STATE, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(20))).build(),
+                        MILESTONE.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
+                        MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
+                        MILESTONE.STATE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(20))).build(),
                         MILESTONE.DUE_DATE, JooqDateField.builder().build(),
                         MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().build(),
                         MILESTONE.CLOSED_AT, JooqDateTimePickerField.builder().build(),
@@ -470,10 +470,10 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(ISSUE.ID, JooqNumericIdField.builder().build()),
                         Map.entry(ISSUE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(ISSUE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build()),
                         Map.entry(ISSUE.ISSUE_NUMBER, JooqIntegerField.builder().required(true).build()),
-                        Map.entry(ISSUE.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(300))).build()),
-                        Map.entry(ISSUE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(5000))).build()),
+                        Map.entry(ISSUE.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(300))).build()),
+                        Map.entry(ISSUE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(5000))).build()),
                         Map.entry(ISSUE.STATE, JooqSelectField.builder().values("issue-state").build()),
-                        Map.entry(ISSUE.ISSUE_TYPE, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(50))).build()),
+                        Map.entry(ISSUE.ISSUE_TYPE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(50))).build()),
                         Map.entry(ISSUE.PRIORITY, JooqSelectField.builder().values("priority").build()),
                         Map.entry(ISSUE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(ISSUE.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
@@ -490,11 +490,11 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         Map.entry(PULL_REQUEST.ID, JooqNumericIdField.builder().build()),
                         Map.entry(PULL_REQUEST.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(PULL_REQUEST.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build()),
                         Map.entry(PULL_REQUEST.PR_NUMBER, JooqIntegerField.builder().required(true).build()),
-                        Map.entry(PULL_REQUEST.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(300))).build()),
-                        Map.entry(PULL_REQUEST.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(5000))).build()),
+                        Map.entry(PULL_REQUEST.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(300))).build()),
+                        Map.entry(PULL_REQUEST.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(5000))).build()),
                         Map.entry(PULL_REQUEST.STATE, JooqSelectField.builder().values("pull-request-state").build()),
-                        Map.entry(PULL_REQUEST.SOURCE_BRANCH, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build()),
-                        Map.entry(PULL_REQUEST.TARGET_BRANCH, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build()),
+                        Map.entry(PULL_REQUEST.SOURCE_BRANCH, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build()),
+                        Map.entry(PULL_REQUEST.TARGET_BRANCH, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build()),
                         Map.entry(PULL_REQUEST.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(PULL_REQUEST.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PULL_REQUEST.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(PULL_REQUEST.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PULL_REQUEST.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(PULL_REQUEST.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).dependsOn(PULL_REQUEST.REPOSITORY_ID).matching(MILESTONE.REPOSITORY_ID).build()),
@@ -511,9 +511,9 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         LABEL.ID, JooqNumericIdField.builder().build(),
                         LABEL.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(LABEL.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build(),
-                        LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(50))).build(),
-                        LABEL.COLOR, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(20))).build(),
-                        LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
+                        LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
+                        LABEL.COLOR, com.github.appreciated.vortex_crud.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().required(true).build(),
+                        LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
                         LABEL.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -522,14 +522,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.ofEntries(
                         Map.entry(CUSTOM_FIELD_DEFINITION.ID, JooqNumericIdField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, JooqSelectField.builder().required(true).values("custom-field-entity-types").build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, JooqSelectField.builder().required(true).values("custom-field-types").build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, JooqIntegerField.builder().build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, JooqCheckboxField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, JooqSwitchField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.OPTIONS, JooqTextAreaField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.DESCRIPTION, JooqTextAreaField.builder().build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqCheckboxField.builder().build())))
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqSwitchField.builder().build())))
                 .build();
 
         var releaseAssetConfig = JooqDataStoreConfig.of(RELEASE_ASSET)
@@ -537,7 +537,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.of(
                         RELEASE_ASSET.ID, JooqNumericIdField.builder().build(),
                         RELEASE_ASSET.RELEASE_ID, JooqReferenceField.builder().dataStore(releaseStore).field(RELEASE_ASSET.RELEASE_ID).searchField(RELEASE.NAME).children(List.of(RELEASE.NAME)).build(),
-                        RELEASE_ASSET.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
+                        RELEASE_ASSET.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build(),
                         RELEASE_ASSET.FILE_PATH, JooqFileField.builder().resourceProvider(createReleaseAssetResourceProvider()).build(),
                         RELEASE_ASSET.DOWNLOAD_COUNT, JooqIntegerField.builder().build(),
                         RELEASE_ASSET.UPLOADED_AT, JooqDateTimePickerField.builder().build()))
@@ -548,12 +548,12 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .fields(Map.ofEntries(
                         Map.entry(RELEASE.ID, JooqNumericIdField.builder().build()),
                         Map.entry(RELEASE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(RELEASE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build()),
-                        Map.entry(RELEASE.TAG_NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(RELEASE.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build()),
+                        Map.entry(RELEASE.TAG_NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(RELEASE.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build()),
                         Map.entry(RELEASE.BODY, JooqMarkDownField.builder().build()),
-                        Map.entry(RELEASE.TARGET_BRANCH, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(RELEASE.IS_DRAFT, JooqCheckboxField.builder().build()),
-                        Map.entry(RELEASE.IS_PRERELEASE, JooqCheckboxField.builder().build()),
+                        Map.entry(RELEASE.TARGET_BRANCH, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(RELEASE.IS_DRAFT, JooqSwitchField.builder().build()),
+                        Map.entry(RELEASE.IS_PRERELEASE, JooqSwitchField.builder().build()),
                         Map.entry(RELEASE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(RELEASE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(RELEASE.PUBLISHED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(RELEASE.CREATED_AT, JooqDateTimePickerField.builder().build())))
@@ -1249,7 +1249,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         COMMENT.ID, JooqNumericIdField.builder().build(),
                         COMMENT.ENTITY_ID, JooqIntegerField.builder().required(true).build(),
                         COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
-                        COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(I18nValidator.maxLength(5000))).build(),
+                        COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(FieldValidator.maxLength(5000))).build(),
                         COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
     }

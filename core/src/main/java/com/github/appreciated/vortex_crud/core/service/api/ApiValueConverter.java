@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service.api;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.config.model.fields.EmailField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.MultiSelectValueField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
@@ -128,7 +128,7 @@ class ApiValueConverter<ModelClass, FieldType, RepositoryType> {
         if (!result.isError()) {
             return Optional.empty();
         }
-        return Optional.of(!(validator instanceof I18nValidator<?> translated) ? result.getErrorMessage()
+        return Optional.of(!(validator instanceof FieldValidator<?> translated) ? result.getErrorMessage()
                 : translated.message((key, parameters) -> context.translationService().getTranslation(key, LocaleContextHolder.getLocale(), parameters)));
     }
 

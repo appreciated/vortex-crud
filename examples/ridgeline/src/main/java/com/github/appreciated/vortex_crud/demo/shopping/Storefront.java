@@ -119,6 +119,7 @@ public class Storefront extends Div implements RouterLayout {
         boolean signedIn = currentUser.id() != null;
         staff.setVisible(signedIn);
         shopperLinks.setVisible(!signedIn);
+        search.setVisible(!signedIn);
         staffSignIn.setVisible(!signedIn);
         updateCount();
     }
@@ -131,7 +132,7 @@ public class Storefront extends Div implements RouterLayout {
         updateCount();
         String term = query.getSingleParameter("q").orElse("");
         search.setValue("shop".equals(page) ? term : "");
-        return box("content", switch (page) {
+        return box("shop-content", switch (page) {
             case "product" -> detail(query.getSingleParameter("id").orElse(""));
             case "saved" -> box("section", new H1(text("saved.title")), catalog(
                     dsl.selectFrom(PRODUCT).where(OFFERED.and(PRODUCT.ID.in(shopper.saved()))).orderBy(PRODUCT.ID).fetch(),

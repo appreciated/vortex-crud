@@ -5,7 +5,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.dialog.FormDialogFactory;
@@ -46,13 +46,13 @@ final class ProductAdmin {
         products = JooqDataStoreConfig.of(PRODUCT)
                 .dataStoreInstance(tables.products.dataStoreInstance())
                 .fields(Map.of(
-                        PRODUCT.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build(),
+                        PRODUCT.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build(),
                         PRODUCT.CATEGORY, JooqSelectField.builder().required(true).values("category").build(),
-                        PRODUCT.DESCRIPTION, JooqTextAreaField.builder().required(true).validators(List.of(I18nValidator.maxLength(1000))).build(),
-                        PRODUCT.COLOR, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(50))).build(),
+                        PRODUCT.DESCRIPTION, JooqTextAreaField.builder().required(true).validators(List.of(FieldValidator.maxLength(1000))).build(),
+                        PRODUCT.COLOR, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
                         PRODUCT.PRICE_CENTS, JooqIntegerField.builder().required(true).validators(List.of(notNegative())).factory(editedWith(PriceField::new)).build(),
                         PRODUCT.PHOTO, JooqIntegerField.builder().required(true).factory(editedWith(ProductAdmin::photos)).build(),
-                        PRODUCT.OFFERED, JooqCheckboxField.builder().build()))
+                        PRODUCT.OFFERED, JooqSwitchField.builder().build()))
                 .build();
     }
 
@@ -105,6 +105,9 @@ final class ProductAdmin {
                 .title("route.low-stock")
                 .dataStoreConfig(options(new StockStore(dsl, () -> SKU.STOCK.le(StockStore.LOW)
                         .and(SKU.PRODUCT_ID.in(dsl.select(PRODUCT.ID).from(PRODUCT).where(PRODUCT.OFFERED))))))
+                .searchField(SKU.VARIANT)
+                .createButtonHidden(true)
+                .inlineEditable(true)
                 .columns(List.copyOf(fields))
                 .form(JooqFormRoute.builder().titleField(SKU.VARIANT).fields(List.copyOf(fields)).build())
                 .build();
@@ -116,13 +119,13 @@ final class ProductAdmin {
                 .fields(Map.of(
                         SKU.PRODUCT_ID, JooqReferenceField.builder().required(true).dataStore(products.dataStoreInstance()).field(SKU.PRODUCT_ID)
                                 .searchField(PRODUCT.NAME).children(List.of(PRODUCT.NAME)).build(),
-                        SKU.VARIANT, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(50))).build(),
+                        SKU.VARIANT, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
                         SKU.STOCK, JooqIntegerField.builder().required(true).validators(List.of(notNegative())).build()))
                 .build();
     }
 
-    private static I18nValidator<Integer> notNegative() {
-        return new I18nValidator<>(value -> value == null || value >= 0, "products.errors.negative");
+    private static FieldValidator<Integer> notNegative() {
+        return new FieldValidator<>(value -> value == null || value >= 0, "products.errors.negative");
     }
 
     private static IntegerNumberFieldFactory<TableRecord<?>, TableField<?, ?>, TableImpl<?>> editedWith(Supplier<Component> component) {

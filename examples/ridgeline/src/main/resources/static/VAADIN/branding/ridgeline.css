@@ -31,6 +31,7 @@ html, body { margin: 0; background: #f7f6f1; }
     gap: clamp(16px, 4vw, 64px);
 }
 .ridgeline .mast vaadin-text-field { width: 100%; max-width: 420px; }
+.ridgeline .mast > .links { grid-column: 3; justify-self: end; }
 .ridgeline .brand { display:flex; align-items:center; gap:8px; font-size: 1.38rem; font-weight: 850; letter-spacing: .1em; color: var(--green); }
 .ridgeline .brand img { display:block; width:37px; height:37px; }
 .ridgeline .links, .ridgeline .nav-link { display: flex; align-items: center; gap: 8px; }
@@ -38,7 +39,7 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .nav-link { font-weight: 600; white-space: nowrap; }
 .ridgeline .nav-icon { width: 18px; height: 18px; }
 .ridgeline .cart-count { background: #e9eee2; border-radius: 20px; padding: 1px 8px; }
-.ridgeline > .content { max-width: 1348px; padding: 24px 24px 60px; margin: auto; }
+.ridgeline > :not(.mast):not(.vortex-right-dock) { max-width: 1348px; padding: 24px 24px 60px; margin-inline: auto; box-sizing: border-box; }
 .ridgeline .hero {
     display: flex;
     align-items: center;
@@ -108,7 +109,7 @@ html, body { margin: 0; background: #f7f6f1; }
     .ridgeline .brand img { width: 31px; height: 31px; }
     .ridgeline .links { gap: 12px; }
     .ridgeline .nav-link > span:not(.cart-count) { display: none; }
-    .ridgeline > .content { padding: 12px 12px 35px; }
+    .ridgeline > :not(.mast):not(.vortex-right-dock) { padding: 12px 12px 35px; }
     .ridgeline .products { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .ridgeline .detail, .ridgeline .split { grid-template-columns: 1fr; }
 }

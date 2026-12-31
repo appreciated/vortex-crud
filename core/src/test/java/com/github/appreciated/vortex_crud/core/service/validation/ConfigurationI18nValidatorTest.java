@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.core.service.validation;
 
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.KanbanRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -48,9 +48,9 @@ class ConfigurationI18nValidatorTest {
     @Test
     void reportsTextsOfValidators() {
         var strategy = new I18nValidationStrategy(translations, List.of(Locale.ENGLISH));
-        TextField.builder().validators(List.of(I18nValidator.maxLength(5))).build().validateWith(strategy);
+        TextField.builder().validators(List.of(FieldValidator.maxLength(5))).build().validateWith(strategy);
 
-        assertEquals(List.of("Missing i18n key 'validation.max-length' for locale 'en' in context: I18nValidator.key"), strategy.errors());
+        assertEquals(List.of("Missing i18n key 'validation.max-length' for locale 'en' in context: FieldValidator.key"), strategy.errors());
     }
 
     private void translate(String... keys) {

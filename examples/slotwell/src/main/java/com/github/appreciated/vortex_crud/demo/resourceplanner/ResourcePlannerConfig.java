@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import org.jooq.impl.DSL;
 import org.jooq.Condition;
@@ -103,7 +103,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -116,7 +116,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         ROOM.DESCRIPTION, JooqTextAreaField.builder().build(),
                         ROOM.WORKING_HOURS_START, JooqTextField.builder().build(),
                         ROOM.WORKING_HOURS_END, JooqTextField.builder().build(),
-                        ROOM.IS_ACTIVE, JooqCheckboxField.builder().build()))
+                        ROOM.IS_ACTIVE, JooqSwitchField.builder().build()))
                 .build();
 
         var personConfig = JooqDataStoreConfig.of(PERSON)
@@ -129,7 +129,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         PERSON.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PERSON.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         PERSON.WORKING_HOURS_START, JooqTextField.builder().build(),
                         PERSON.WORKING_HOURS_END, JooqTextField.builder().build(),
-                        PERSON.IS_ACTIVE, JooqCheckboxField.builder().build()))
+                        PERSON.IS_ACTIVE, JooqSwitchField.builder().build()))
                 .build();
 
         var absenceConfig = JooqDataStoreConfig.of(ABSENCE)
@@ -139,7 +139,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         ABSENCE.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(ABSENCE.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build(),
                         ABSENCE.FIRST_DAY, JooqDateField.builder().required(true).build(),
                         ABSENCE.LAST_DAY, JooqDateField.builder().required(true).build(),
-                        ABSENCE.REASON, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()))
+                        ABSENCE.REASON, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()))
                 .build();
 
         var customerConfig = JooqDataStoreConfig.of(CUSTOMER)
@@ -148,7 +148,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         CUSTOMER.ID, JooqNumericIdField.builder().build(),
                         CUSTOMER.NAME, JooqTextField.builder().required(true).build(),
                         CUSTOMER.EMAIL, JooqEmailField.builder().build(),
-                        CUSTOMER.PHONE, JooqTextField.builder().build(),
+                        CUSTOMER.PHONE, com.github.appreciated.vortex_crud.core.config.model.fields.PhoneField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
                         CUSTOMER.NOTES, JooqTextAreaField.builder().build(),
                         CUSTOMER.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
@@ -161,8 +161,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         APPOINTMENT_TYPE.DESCRIPTION, JooqTextAreaField.builder().build(),
                         APPOINTMENT_TYPE.DURATION_MINUTES, com.github.appreciated.vortex_crud.core.config.model.fields.DurationField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().unit("min").build(),
                         APPOINTMENT_TYPE.PRICE, com.github.appreciated.vortex_crud.core.config.model.fields.CurrencyField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().symbol("€").build(),
-                        APPOINTMENT_TYPE.REQUIRES_ROOM, JooqCheckboxField.builder().build(),
-                        APPOINTMENT_TYPE.IS_ACTIVE, JooqCheckboxField.builder().build()))
+                        APPOINTMENT_TYPE.REQUIRES_ROOM, JooqSwitchField.builder().build(),
+                        APPOINTMENT_TYPE.IS_ACTIVE, JooqSwitchField.builder().build()))
                 .build();
 
         var appointmentConfig = JooqDataStoreConfig.of(APPOINTMENT)
@@ -176,14 +176,14 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         Map.entry(APPOINTMENT.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(APPOINTMENT.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME)).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_NAME, JooqTextField.builder().build()),
-                        Map.entry(APPOINTMENT.CUSTOMER_EMAIL, JooqTextField.builder().build()),
+                        Map.entry(APPOINTMENT.CUSTOMER_EMAIL, JooqEmailField.builder().build()),
                         Map.entry(APPOINTMENT.STATUS, JooqSelectField.builder().values("appointment-status").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_FREQUENCY, JooqSelectField.builder().values("recurrence-frequency").build()),
                         Map.entry(APPOINTMENT.RECURRENCE_INTERVAL, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_GROUP_ID, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().validators(List.of(new I18nValidator<Boolean>(accepted -> !Boolean.FALSE.equals(accepted), "validation.must-be-accepted"))).build())
+                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().validators(List.of(new FieldValidator<Boolean>(accepted -> !Boolean.FALSE.equals(accepted), "validation.must-be-accepted"))).build())
                 ))
                 .build();
 
@@ -268,19 +268,29 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                     }
                 });
 
-        var personsRoute = JooqGridRoute.builder()
+        var personsRoute = JooqListRoute.builder()
                 .dataStoreConfig(personConfig)
                 .iconFactory(LucideIcon.USER::create)
                 .title("route.persons.title")
-                .titleField(PERSON.NAME)
+                .searchField(PERSON.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PERSON.NAME, "route.persons.labels.name").avatar(true).build(),
+                        JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
+                        JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build()))
                 .form(personForm)
                 .build();
 
-        var customersRoute = JooqGridRoute.builder()
+        var customersRoute = JooqListRoute.builder()
                 .dataStoreConfig(customerConfig)
                 .iconFactory(LucideIcon.USERS::create)
                 .title("route.customers.title")
-                .titleField(CUSTOMER.NAME)
+                .searchField(CUSTOMER.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").avatar(true).build(),
+                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build(),
+                        JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build()))
                 .form(customerForm)
                 .build();
 
@@ -323,6 +333,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .iconFactory(LucideIcon.HOUSE::create)
                 .title("route.rooms.title")
                 .titleField(ROOM.NAME)
+                .descriptionField(ROOM.DESCRIPTION)
+                .searchField(ROOM.NAME)
                 .form(roomForm)
                 .build());
 
@@ -339,6 +351,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .iconFactory(LucideIcon.LIST::create)
                 .title("route.types.title")
                 .titleField(APPOINTMENT_TYPE.NAME)
+                .descriptionField(APPOINTMENT_TYPE.DESCRIPTION)
+                .searchField(APPOINTMENT_TYPE.NAME)
                 .form(typeForm)
                 .build());
 

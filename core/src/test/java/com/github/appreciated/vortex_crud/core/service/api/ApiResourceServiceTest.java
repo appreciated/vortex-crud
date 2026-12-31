@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.core.service.api;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.config.model.fields.PasswordField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.TextField;
@@ -155,7 +155,7 @@ class ApiResourceServiceTest {
     private ApiResourceService<Object, String, Object> service(RouteFilter<String> filter, String... fields) {
         var dataStore = DataStoreConfig.<Object, String, Object>builder()
                 .dataStoreInstance(store)
-                .fields(Map.of("title", TextField.<Object, String, Object>builder().validators(List.of(I18nValidator.maxLength(5))).build(),
+                .fields(Map.of("title", TextField.<Object, String, Object>builder().validators(List.of(FieldValidator.maxLength(5))).build(),
                         "secret", TextField.<Object, String, Object>builder().build(),
                         "password", PasswordField.<Object, String, Object>builder().build()))
                 .build();

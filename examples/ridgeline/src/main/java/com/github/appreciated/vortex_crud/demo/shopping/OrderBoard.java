@@ -52,7 +52,7 @@ final class OrderBoard {
 
     private static Component detail(CheckoutService.Receipt receipt) {
         var heading = new H1(text("orders.number", String.valueOf(receipt.id())));
-        return box("content section", link("staff", "← " + text("staff.back"), "back"), heading,
+        return box("shop-content section", link("staff", "← " + text("staff.back"), "back"), heading,
                 CheckoutView.receipt(receipt, CheckoutView.status(heading, receipt.status())));
     }
 }

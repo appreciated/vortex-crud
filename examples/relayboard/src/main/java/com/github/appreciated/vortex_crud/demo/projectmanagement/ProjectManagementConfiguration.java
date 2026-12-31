@@ -1,6 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -133,7 +133,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .fields(Map.of(
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
-                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(I18nValidator.maxLength(72))).build(),
+                        USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -151,18 +151,18 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreInstance(projectStore)
                 .fields(Map.ofEntries(
                         Map.entry(PROJECT.ID, JooqNumericIdField.builder().build()),
-                        Map.entry(PROJECT.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build()),
-                        Map.entry(PROJECT.CODE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(20))).build()),
-                        Map.entry(PROJECT.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(1000))).build()),
+                        Map.entry(PROJECT.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build()),
+                        Map.entry(PROJECT.CODE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(20))).build()),
+                        Map.entry(PROJECT.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build()),
                         Map.entry(PROJECT.STATUS, JooqSelectField.builder().values("project-status").build()),
                         Map.entry(PROJECT.PRIORITY, JooqSelectField.builder().values("priority").build()),
                         Map.entry(PROJECT.START_DATE, JooqDateField.builder().build()),
                         Map.entry(PROJECT.END_DATE, JooqDateField.builder().build()),
                         Map.entry(PROJECT.OWNER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PROJECT.OWNER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PROJECT.PARENT_PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(PROJECT.PARENT_PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build()),
-                        Map.entry(PROJECT.PROGRESS_PERCENTAGE, JooqIntegerField.builder().build()),
-                        Map.entry(PROJECT.COLOR, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(20))).build()),
-                        Map.entry(PROJECT.IS_ARCHIVED, JooqCheckboxField.builder().build()),
+                        Map.entry(PROJECT.PROGRESS_PERCENTAGE, com.github.appreciated.vortex_crud.core.config.model.fields.SliderField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().min(0).max(100).step(5).unit("%").build()),
+                        Map.entry(PROJECT.COLOR, com.github.appreciated.vortex_crud.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build()),
+                        Map.entry(PROJECT.IS_ARCHIVED, JooqSwitchField.builder().build()),
                         Map.entry(PROJECT.CREATED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PROJECT.UPDATED_AT, JooqDateTimePickerField.builder().build()),
                         Map.entry(PROJECT.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
@@ -173,8 +173,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .fields(Map.of(
                         SPRINT.ID, JooqNumericIdField.builder().build(),
                         SPRINT.PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(SPRINT.PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build(),
-                        SPRINT.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build(),
-                        SPRINT.GOAL, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(1000))).build(),
+                        SPRINT.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
+                        SPRINT.GOAL, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
                         SPRINT.START_DATE, JooqDateField.builder().build(),
                         SPRINT.END_DATE, JooqDateField.builder().build(),
                         SPRINT.STATUS, JooqSelectField.builder().values("sprint-status").build(),
@@ -186,11 +186,11 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .fields(Map.of(
                         MILESTONE.ID, JooqNumericIdField.builder().build(),
                         MILESTONE.PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(MILESTONE.PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build(),
-                        MILESTONE.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(200))).build(),
-                        MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(1000))).build(),
+                        MILESTONE.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
+                        MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
                         MILESTONE.DUE_DATE, JooqDateField.builder().build(),
-                        MILESTONE.STATUS, JooqTextField.builder().validators(List.of(I18nValidator.maxLength(50))).build(),
-                        MILESTONE.COMPLETION_PERCENTAGE, JooqIntegerField.builder().build(),
+                        MILESTONE.STATUS, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(50))).build(),
+                        MILESTONE.COMPLETION_PERCENTAGE, com.github.appreciated.vortex_crud.core.config.model.fields.SliderField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().min(0).max(100).step(5).unit("%").build(),
                         MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().build(),
                         MILESTONE.COMPLETED_AT, JooqDateTimePickerField.builder().build(),
                         MILESTONE.CUSTOM_FIELDS, JooqTextAreaField.builder().build()))
@@ -207,8 +207,8 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                                 .dependsOn(TASK.PROJECT_ID).matching(SPRINT.PROJECT_ID).build()),
                         Map.entry(TASK.PARENT_TASK_ID, JooqReferenceField.builder().dataStore(taskStore).field(TASK.PARENT_TASK_ID).searchField(TASK.TITLE).children(List.of(TASK.TITLE)).build()),
                         Map.entry(TASK.TASK_NUMBER, JooqIntegerField.builder().required(true).build()),
-                        Map.entry(TASK.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(300))).build()),
-                        Map.entry(TASK.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(I18nValidator.maxLength(2000))).build()),
+                        Map.entry(TASK.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(300))).build()),
+                        Map.entry(TASK.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(FieldValidator.maxLength(2000))).build()),
                         Map.entry(TASK.TASK_TYPE, JooqSelectField.builder().values("task-type").build()),
                         Map.entry(TASK.STATUS, JooqSelectField.builder().values("workflow-status").build()),
                         Map.entry(TASK.PRIORITY, JooqSelectField.builder().values("priority").build()),
@@ -225,9 +225,9 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .dataStoreInstance(labelStore)
                 .fields(Map.of(
                         LABEL.ID, JooqNumericIdField.builder().build(),
-                        LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(50))).build(),
-                        LABEL.COLOR, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(20))).build(),
-                        LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
+                        LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
+                        LABEL.COLOR, com.github.appreciated.vortex_crud.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().required(true).build(),
+                        LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
                         LABEL.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -237,7 +237,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         TASK_COMMENT.ID, JooqNumericIdField.builder().build(),
                         TASK_COMMENT.TASK_ID, JooqReferenceField.builder().dataStore(taskStore).field(TASK_COMMENT.TASK_ID).searchField(TASK.TITLE).children(List.of(TASK.TITLE)).build(),
                         TASK_COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK_COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
-                        TASK_COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(I18nValidator.maxLength(2000))).build(),
+                        TASK_COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(FieldValidator.maxLength(2000))).build(),
                         TASK_COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -277,14 +277,14 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .fields(Map.ofEntries(
                         Map.entry(CUSTOM_FIELD_DEFINITION.ID, JooqNumericIdField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, JooqSelectField.builder().values("custom-field-entity-type").required(true).build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_NAME, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(100))).build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, JooqSelectField.builder().values("custom-field-type").required(true).build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, JooqIntegerField.builder().build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, JooqCheckboxField.builder().build()),
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, JooqSwitchField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.OPTIONS, JooqTextAreaField.builder().build()),
                         Map.entry(CUSTOM_FIELD_DEFINITION.DESCRIPTION, JooqTextAreaField.builder().build()),
-                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqCheckboxField.builder().build())))
+                        Map.entry(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, JooqSwitchField.builder().build())))
                 .build();
 
         var workflowTransitionConfig = JooqDataStoreConfig.of(WORKFLOW_TRANSITION)
@@ -446,6 +446,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .title("route.projects.title")
                 .titleField(PROJECT.NAME)
                 .descriptionField(PROJECT.DESCRIPTION)
+                .searchField(PROJECT.NAME)
                 .writeRoles(List.of("admin", "owner"))
                 .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(projectConfig)

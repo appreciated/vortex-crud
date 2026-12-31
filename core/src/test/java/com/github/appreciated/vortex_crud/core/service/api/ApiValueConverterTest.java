@@ -2,7 +2,7 @@ package com.github.appreciated.vortex_crud.core.service.api;
 
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.Field;
-import com.github.appreciated.vortex_crud.core.config.model.I18nValidator;
+import com.github.appreciated.vortex_crud.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
 import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.DateField;
@@ -163,10 +163,10 @@ class ApiValueConverterTest {
         assertEquals(Optional.of("must be an email address"), converter.validate(emailAttr, "not-an-email", Object.class));
         assertTrue(converter.validate(emailAttr, "user@example.com", Object.class).isEmpty());
 
-        // Custom I18nValidator and plain Vaadin Validator
+        // Custom FieldValidator and plain Vaadin Validator
         when(translationService.getTranslation(eq("err.too.short"), any(Locale.class), any(Object[].class))).thenReturn("Translated error");
         TextField<Object, String, Object> withI18n = TextField.<Object, String, Object>builder()
-                .validators(List.of(new I18nValidator<String>(v -> v != null && v.startsWith("A"), "err.too.short")))
+                .validators(List.of(new FieldValidator<String>(v -> v != null && v.startsWith("A"), "err.too.short")))
                 .build();
         assertEquals(Optional.of("Translated error"), converter.validate(attr("x", ApiFieldType.TEXT, withI18n, String.class, false), "B", Object.class));
         assertTrue(converter.validate(attr("x", ApiFieldType.TEXT, withI18n, String.class, false), "Alpha", Object.class).isEmpty());

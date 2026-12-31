@@ -16,6 +16,8 @@ final class PriceField extends CustomField<Integer> {
         // As ShopUi.money shows it
         dollars.setLocale(Locale.US);
         dollars.setPrefixComponent(new Span("$"));
+        dollars.setWidthFull();
+        setWidthFull();
         add(dollars);
     }
 
