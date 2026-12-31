@@ -7,6 +7,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.DynamicFieldsRenderer;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.FormCreator;
+import com.github.appreciated.vortex_crud.core.ui.factories.route.form.FormRouteSupport;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -70,15 +71,7 @@ public final class VortexCrudEmbed {
         container.setWidthFull();
 
         if (recordForm.helpText() != null && !recordForm.helpText().isBlank()) {
-            Div help = new Div(container.getTranslation(recordForm.helpText()));
-            help.getStyle()
-                    .set("padding", "var(--vaadin-padding-s, 10px) var(--vaadin-padding-m, 14px)")
-                    .set("border-inline-start", "3px solid var(--aura-accent-text-color, var(--lumo-primary-color))")
-                    .set("background", "var(--vaadin-background-container, var(--lumo-contrast-5pct))")
-                    .set("border-radius", "var(--vaadin-radius-m, 8px)")
-                    .set("font-size", "var(--aura-font-size-s, 0.875rem)")
-                    .set("width", "100%");
-            container.add(help);
+            container.add(FormRouteSupport.createHelpBanner(container.getTranslation(recordForm.helpText())));
         }
 
         FormLayout form = new FormLayout();

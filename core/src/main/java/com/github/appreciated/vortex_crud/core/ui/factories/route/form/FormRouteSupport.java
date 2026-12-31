@@ -2,7 +2,10 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.form;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.BeforeLeaveEvent;
@@ -12,9 +15,18 @@ import com.vaadin.flow.router.BeforeLeaveObserver;
  * Shared UX plumbing for full-page form routes: delete confirmation, unsaved-changes indicator,
  * and navigation guard when leaving a form with unsaved client edits.
  */
-final class FormRouteSupport {
+public final class FormRouteSupport {
 
     private FormRouteSupport() {
+    }
+
+    public static Div createHelpBanner(String translatedText) {
+        Icon icon = VaadinIcon.INFO_CIRCLE_O.create();
+        icon.addClassName("vortex-form-help-banner-icon");
+        icon.getElement().setAttribute("aria-hidden", "true");
+        Div banner = new Div(icon, new Span(translatedText));
+        banner.addClassName("vortex-form-help-banner");
+        return banner;
     }
 
     static void confirmDelete(Component owner, Runnable onConfirm) {

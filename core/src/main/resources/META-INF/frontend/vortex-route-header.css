@@ -98,6 +98,29 @@
     padding-top: 0;
 }
 
+.vortex-form-help-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
+    width: 100%;
+    padding: var(--vaadin-padding-s, 0.625rem) var(--vaadin-padding-m, 0.875rem);
+    border-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m, 0.5rem));
+    border: 1px solid color-mix(in srgb, var(--aura-accent-text-color, var(--lumo-primary-color)) 24%, transparent);
+    background: color-mix(in srgb, var(--aura-accent-text-color, var(--lumo-primary-color)) 8%, transparent);
+    color: var(--vaadin-text-color, var(--lumo-body-text-color));
+    font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
+    line-height: 1.45;
+    box-sizing: border-box;
+}
+
+.vortex-form-help-banner-icon {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+    color: var(--aura-accent-text-color, var(--lumo-primary-color));
+}
+
 .vortex-chip {
     display: inline-flex;
     align-items: center;

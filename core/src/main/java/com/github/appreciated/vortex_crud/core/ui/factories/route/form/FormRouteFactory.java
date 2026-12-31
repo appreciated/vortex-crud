@@ -215,18 +215,8 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             layout.add(headerBar);
         }
         if (recordForm instanceof FormRoute<?, ?, ?> fr && fr.helpText() != null && !fr.helpText().isBlank()) {
-            com.vaadin.flow.component.html.Div helpBanner = new com.vaadin.flow.component.html.Div(layout.getTranslation(fr.helpText()));
-            helpBanner.addClassName("vortex-form-help-banner");
+            Div helpBanner = FormRouteSupport.createHelpBanner(layout.getTranslation(fr.helpText()));
             helpBanner.setMaxWidth(contentMaxWidth);
-            helpBanner.setWidthFull();
-            helpBanner.getStyle()
-                    .set("padding", "var(--vaadin-padding-s, 10px) var(--vaadin-padding-m, 14px)")
-                    .set("border-inline-start", "3px solid var(--aura-accent-text-color, var(--lumo-primary-color))")
-                    .set("background", "var(--vaadin-background-container, var(--lumo-contrast-5pct))")
-                    .set("border-radius", "var(--vaadin-radius-m, 8px)")
-                    .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))")
-                    .set("font-size", "var(--aura-font-size-s, 0.875rem)")
-                    .set("box-sizing", "border-box");
             layout.add(helpBanner);
         }
         if (hasContextColumn) {
