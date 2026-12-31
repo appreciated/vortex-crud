@@ -74,8 +74,9 @@ public class HookValidationException extends RuntimeException {
 
     /** Tells the user why the change was rejected. */
     public void show(com.vaadin.flow.component.Component view) {
-        com.vaadin.flow.component.notification.Notification.show(getMessage(view))
-                .addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
+        var notification = com.vaadin.flow.component.notification.Notification.show(getMessage(view));
+        notification.setPosition(com.vaadin.flow.component.notification.Notification.Position.TOP_CENTER);
+        notification.addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 
     private static String translate(String message, Object[] parameters, BiFunction<String, Object[], String> translator) {

@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
 import com.vaadin.flow.component.html.Span;
+import com.github.appreciated.vortex_crud.core.ui.components.FormError;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_crud.core.config.model.*;
 import com.github.appreciated.vortex_crud.core.entity.VortexCrudDataStoreUtilStrategy;
@@ -15,8 +16,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import jakarta.annotation.Nullable;
@@ -115,8 +114,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 formRoute.formLogic().init(binder, components, recordById, context);
             }
         }
+        FormError error = new FormError();
+        dialog.add(error);
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
-                canSave, saveUpdate);
+                canSave, saveUpdate, error);
 
         if (!creating && formRouteRenderer.actions() != null) {
             var actions = new RouteHeaderBarWithSaveDeleteBack(false, false, null, null, null, null, new Span());
@@ -165,7 +166,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                               VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                               VortexCrudDataStore<FieldType, ModelClass> dataStore,
                               java.util.Map<FieldType, Component> components,
-                              boolean canSave, Runnable saveUpdate) {
+                              boolean canSave, Runnable saveUpdate, FormError error) {
 
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
             onCancelListener.onCancel();
@@ -178,6 +179,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         Button saveButton = new Button(dialog.getTranslation("button.save.title"), event -> {
             try {
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
+                error.clear();
                 binder.writeBean(entity);
                 applyPayloadBeforeSave(payload, entity, dataStore, context);
 
@@ -189,11 +191,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 dialog.close();
                 listener.onStore();
             } catch (ValidationException e) {
-                Notification notification = Notification.show(cancelButton.getTranslation("form.notification.failed-to-save", e.getMessage()));
-                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+                error.show(dialog.getTranslation("form.notification.failed-to-save", e.getMessage()));
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
-                e.show(dialog);
+                error.show(e);
             }
         });
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);

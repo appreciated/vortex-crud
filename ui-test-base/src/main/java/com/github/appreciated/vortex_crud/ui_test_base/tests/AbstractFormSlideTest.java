@@ -65,6 +65,13 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         assertThat(dock).isHidden();
         waitForAnyElementContainingText("Docked Image");
 
+        // The reason for a rejected save is shown inside the form
+        waitForButton("Create").click();
+        dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save")).click();
+        assertThat(dock.getByRole(com.microsoft.playwright.options.AriaRole.ALERT)).containsText("Entry could not be saved");
+        dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancel").setExact(true)).last().click();
+        assertThat(dock).isHidden();
+
         // A dock that no longer fits becomes a dialog and keeps the input
         waitForButton("Create").click();
         dock.locator("vaadin-text-field input").fill("Unsaved");

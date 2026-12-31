@@ -93,3 +93,16 @@ body.vortex-right-dock-open vaadin-app-layout {
         border-top: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
     }
 }
+
+.vortex-form-error {
+    --_error: var(--aura-red-text, var(--lumo-error-text-color));
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1000px;
+    margin-block-end: var(--vaadin-gap-s, 8px);
+    padding: var(--vaadin-padding-s, 10px) var(--vaadin-padding-m, 14px);
+    border: 1px solid color-mix(in srgb, var(--_error) 40%, transparent);
+    border-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px));
+    background: color-mix(in srgb, var(--_error) 12%, transparent);
+    color: var(--_error);
+}

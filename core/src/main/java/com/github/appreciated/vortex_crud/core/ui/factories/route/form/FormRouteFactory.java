@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.form;
 
 import com.vaadin.flow.router.NotFoundException;
+import com.github.appreciated.vortex_crud.core.ui.components.FormError;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -155,9 +156,11 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
             }
         }
 
+        FormError error = new FormError();
         ComponentEventListener<ClickEvent<Button>> onSave = event -> {
             try {
                 com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException.clearComponentErrors(components);
+                error.clear();
                 binder.writeBean(entity);
                 if (recordForm instanceof FormRoute<ModelClass, FieldType, RepositoryType> fr && fr.formValidators() != null) {
                     for (var validator : fr.formValidators()) {
@@ -176,11 +179,10 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 UI.getCurrent().getPage().getHistory().back();
             } catch (ValidationException e) {
-                Notification notification = Notification.show(layout.getTranslation("form.notification.failed-to-save", e.getMessage()));
-                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+                error.show(layout.getTranslation("form.notification.failed-to-save", e.getMessage()));
             } catch (com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
-                e.show(layout);
+                error.show(e);
             }
         };
 
@@ -217,6 +219,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         if (!isHeaderHidden) {
             layout.add(headerBar);
         }
+        layout.add(error);
         if (recordForm instanceof FormRoute<?, ?, ?> fr && fr.helpText() != null && !fr.helpText().isBlank()) {
             Div helpBanner = FormRouteSupport.createHelpBanner(layout.getTranslation(fr.helpText()));
             helpBanner.setMaxWidth(contentMaxWidth);
