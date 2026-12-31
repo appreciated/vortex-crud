@@ -312,14 +312,14 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .form(customerForm)
                 .build();
 
-        routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")
                 .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)
                 .searchableRoutes(List.of(appointmentsRoute, personsRoute, customersRoute))
                 .build());
 
-        routes.put("load", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("load", JooqPageRoute.builder()
                 .defaultRoute(true)
                 .title("route.load.title")
                 .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)

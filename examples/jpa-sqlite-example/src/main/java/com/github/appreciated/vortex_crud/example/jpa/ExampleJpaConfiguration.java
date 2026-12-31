@@ -272,7 +272,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
-        routes.put("overview", PageRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+        routes.put("overview", JpaPageRoute.builder()
                 .title("route.overview.title")
                 .iconFactory(LAYOUT_DASHBOARD::create)
                 .section((context, query) -> new Div(new Anchor("projects-list",
@@ -280,12 +280,12 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .section((context, query) -> new Div(new Anchor("open-tasks",
                         UI.getCurrent().getTranslation("route.overview.tasks", taskConfig.dataStoreInstance().count()))))
                 .build());
-        routes.put("api-keys", PageRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+        routes.put("api-keys", JpaPageRoute.builder()
                 .title("api-keys.title")
                 .iconFactory(LucideIcon.KEY::create)
                 .section((context, query) -> new ApiKeysView<>(context))
                 .build());
-        routes.put("search", SearchRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+        routes.put("search", JpaSearchRoute.builder()
                 .title("route.search.title")
                 .iconFactory(SEARCH::create)
                 .build());
@@ -478,7 +478,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .descriptionField("description")
                 .build());
 
-        routes.put("custom", CustomRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+        routes.put("custom", JpaCustomRoute.builder()
                 .title("route.custom.title")
                 .iconFactory(CODE::create)
                 .componentClass(CustomView.class)

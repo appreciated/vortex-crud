@@ -1,18 +1,15 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
-import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.PurchaseRecord;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqDataStoreConfig;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqKanbanRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqSelectField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
-import org.jooq.TableField;
-import org.jooq.TableRecord;
-import org.jooq.impl.TableImpl;
 
 import java.util.Map;
 
@@ -35,7 +32,7 @@ final class OrderBoard {
                 .titleField(PURCHASE.CUSTOMER_NAME)
                 .searchField(PURCHASE.CUSTOMER_NAME)
                 .itemFactory((route, order, maxWidth, context) -> card((PurchaseRecord) order))
-                .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .form(JooqCustomViewFactoryRoute.builder()
                         .dataStoreConfig(config)
                         .title("route.staff")
                         .viewFactory(order -> detail(orders.receipt((PurchaseRecord) order)))

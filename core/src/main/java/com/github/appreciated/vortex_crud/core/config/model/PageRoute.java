@@ -7,8 +7,10 @@ import com.github.appreciated.vortex_crud.core.ui.factories.route.page.PageRoute
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.router.QueryParameters;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.Singular;
 import lombok.experimental.Accessors;
@@ -21,6 +23,8 @@ import java.util.List;
  * navigation, so the shared application config never holds live UI components.
  */
 @Getter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
 @Accessors(fluent = true)
 public class PageRoute<M, F, R> implements RouteRenderer<M, F, R> {

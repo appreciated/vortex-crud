@@ -424,7 +424,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .form(taskForm)
                 .build());
 
-        routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")
                 .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)  // Only accessible via search panel
@@ -448,7 +448,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .descriptionField(PROJECT.DESCRIPTION)
                 .searchField(PROJECT.NAME)
                 .writeRoles(List.of("admin", "owner"))
-                .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .form(JooqCustomViewFactoryRoute.builder()
                         .dataStoreConfig(projectConfig)
                         .viewFactory(record -> new ProjectView((ProjectRecord) record, dsl))
                         .title("route.projects.title")

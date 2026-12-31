@@ -1,9 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
-import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.core.ui.factories.router_layout.VortexCrudRouterLayoutFactory;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqPageRoute;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -72,13 +72,13 @@ public class Fader implements AppShellConfigurator {
                     case HOME -> io.github.dr0idbot.vlucide.LucideIcon.HOUSE.create();
                 })
                 .routes(Map.of(
-                        "discover", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                        "discover", JooqPageRoute.builder()
                                 .title("route.discover").defaultRoute(true)
                                 .section((ctx, query) -> shell.getObject().spotlight())
                                 .section((ctx, query) -> shell.getObject().releases())
                                 .section((ctx, query) -> shell.getObject().recent())
                                 .build(),
-                        "library", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                        "library", JooqPageRoute.builder()
                                 .title("route.library")
                                 .section((ctx, query) -> shell.getObject().library(query))
                                 .build()

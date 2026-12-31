@@ -2,7 +2,6 @@ package com.github.appreciated.vortex_crud.demo.shopping;
 
 import java.util.stream.Collectors;
 import java.util.Locale;
-import com.github.appreciated.vortex_crud.core.config.model.PageRoute;
 import com.github.appreciated.vortex_crud.core.config.model.Roles;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.Selects;
@@ -14,6 +13,7 @@ import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqDataStoreConfig;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqPageRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqEmailField;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqPasswordField;
 import com.github.appreciated.vortex_crud.security.core.view.LocalIdentityAndAccessManagement;
@@ -75,7 +75,7 @@ public class Ridgeline implements AppShellConfigurator {
         return () -> {
             var pages = new LinkedHashMap<String, RouteRenderer<?, ?, ?>>();
             for (String page : new String[]{"shop", "product", "saved", "cart", "checkout", "orders", "order"}) {
-                pages.put(page, PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                pages.put(page, JooqPageRoute.builder()
                         .title("route." + page)
                         .defaultRoute(page.equals("shop"))
                         .publicAccess(true)

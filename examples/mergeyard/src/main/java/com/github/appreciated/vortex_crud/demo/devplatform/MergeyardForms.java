@@ -28,6 +28,7 @@ import com.github.appreciated.vortex_crud.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_crud.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCollection;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormRoute;
 import com.vaadin.flow.component.UI;
@@ -184,7 +185,7 @@ final class MergeyardForms {
                 .dynamicFields(dynamicFields(customFieldDefinitionConfig, "pull_request", PULL_REQUEST.CUSTOM_FIELDS))
                 .build();
 
-        pullRequestPage = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        pullRequestPage = JooqCustomViewFactoryRoute.builder()
                 .dataStoreConfig(pullRequestConfig)
                 .viewFactory(record -> new PullRequestView((PullRequestRecord) record, dsl, pullRequests, pullRequestStore, reviewStore, pullRequestCommentConfig.dataStoreInstance()))
                 .title("route.pull-requests.title")

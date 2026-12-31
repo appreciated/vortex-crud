@@ -327,7 +327,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
 
         // Routes map can accept any RouteRenderer type (jOOQ, JPA, or custom)
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
-        routes.put("overview", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("overview", JooqPageRoute.builder()
                 .title("route.overview.title")
                 .iconFactory(LAYOUT_DASHBOARD::create)
                 .section((context, query) -> new Div(new Anchor("projects-list",
@@ -335,12 +335,12 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .section((context, query) -> new Div(new Anchor("open-tasks",
                         UI.getCurrent().getTranslation("route.overview.tasks", tasksConfig.dataStoreInstance().count()))))
                 .build());
-        routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("api-keys", JooqPageRoute.builder()
                 .title("api-keys.title")
                 .iconFactory(LucideIcon.KEY::create)
                 .section((context, query) -> new ApiKeysView<>(context))
                 .build());
-        routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")
                 .iconFactory(SEARCH::create)
                 .build());
@@ -539,7 +539,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         .build())
                 .build());
 
-        routes.put("custom", CustomRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("custom", JooqCustomRoute.builder()
                 .title("route.custom.title")
                 .iconFactory(CODE::create)
                 .componentClass(CustomView.class)

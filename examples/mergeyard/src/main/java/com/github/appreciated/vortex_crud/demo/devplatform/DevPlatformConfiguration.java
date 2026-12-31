@@ -722,14 +722,14 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         // Routes Configuration
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
 
-        routes.put("dashboard", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("dashboard", JooqPageRoute.builder()
                 .title("route.dashboard.title")
                         .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
                 .defaultRoute(true)
                 .section((context, query) -> new DashboardView(currentUser.id(), dsl, context.reflectionService()))
                 .build());
 
-        routes.put("search", SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")
                 .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)  // Only accessible via search panel
@@ -806,7 +806,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         repositoryChildRoutes.put("labels", repositoryLabelsRoute);
         repositoryChildRoutes.put("settings", repositorySettingsRoute);
 
-        var repositoryDetailRoute = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        var repositoryDetailRoute = JooqCustomViewFactoryRoute.builder()
                 .dataStoreConfig(repositoryConfig)
                 .viewFactory(new RepositoryDetailViewFactory(dsl, gitService, currentUser, repositoryStore, repositoryStarStore, cloneAddress))
                 .title("route.repositories.title")
@@ -836,7 +836,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
         organizationChildRoutes.put("repositories", organizationRepositoriesRoute);
         organizationChildRoutes.put("edit", organizationForm);
 
-        var organizationDetailRoute = CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        var organizationDetailRoute = JooqCustomViewFactoryRoute.builder()
                 .dataStoreConfig(organizationConfig)
                 .viewFactory(record -> new OrganizationDetailView((OrganizationRecord) record))
                 .title("route.organizations.title")
@@ -974,7 +974,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                 .form(userSshKeyForm)
                 .build());
 
-        routes.put("api-keys", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("api-keys", JooqPageRoute.builder()
                 .hiddenInMenu(true)
                 .iconFactory(LucideIcon.KEY::create)
                 .title("api-keys.title")
@@ -1022,7 +1022,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         JooqFormElement.of(USERS.CREATED_AT, "route.profile.labels.created_at").readOnly(true).build()))
                 .build());
 
-        routes.put("settings", PageRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("settings", JooqPageRoute.builder()
                 .title("route.settings.title")
                 .iconFactory(LucideIcon.SETTINGS::create)
                 .section((context, query) -> {
