@@ -91,6 +91,14 @@ class ReadmeScreenshotCaptureTest {
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-grid-view.png")));
 
+            page.navigate(base + "tasks-list");
+            page.locator("vaadin-button").filter(new Locator.FilterOptions().setHasText("Filter")).first().click();
+            page.locator("vaadin-popover vaadin-button").filter(new Locator.FilterOptions().setHasText("Status")).click();
+            page.locator("vaadin-popover vaadin-checkbox").filter(new Locator.FilterOptions().setHasText("In progress")).click();
+            assertThat(page.getByText("Results: ")).isVisible();
+            page.waitForTimeout(800);
+            page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-filter-view.png")));
+
             page.navigate(base + "projects-list/1");
             var iframe = page.locator(".tox-edit-area iframe");
             assertThat(iframe).isVisible();
