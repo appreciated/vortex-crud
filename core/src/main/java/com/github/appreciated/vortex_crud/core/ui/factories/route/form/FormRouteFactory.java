@@ -66,7 +66,8 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         form.setMaxWidth("1000px");
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP));
         String title = routeRenderer.title();
-        String prefix = !isWrapped ? (title != null ? layout.getTranslation(title) : "") + " / " : "";
+        String routeTitle = title != null ? layout.getTranslation(title) : "";
+        String prefix = !isWrapped ? routeTitle + " / " : "";
 
         ReflectionService<FieldType> reflectionService = context.reflectionService();
         FormCreator<ModelClass, FieldType, RepositoryType> formCreator = context.formCreator();
@@ -76,7 +77,9 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         if (!creationMode) {
             binder.bindReadOnly(
                     titleComponent,
-                    entity1 -> prefix + reflectionService.getString(entity1, routeRenderer.titleField())
+                    entity1 -> routeRenderer.titleField() == null
+                            ? routeTitle
+                            : prefix + reflectionService.getString(entity1, routeRenderer.titleField())
             );
         } else {
             titleComponent.setText(titleComponent.getTranslation("button.create.title"));

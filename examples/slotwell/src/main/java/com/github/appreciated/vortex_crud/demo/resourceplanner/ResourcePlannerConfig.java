@@ -398,7 +398,6 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .dataStoreConfig(settingsConfig)
                 .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
                 .title("route.settings.general")
-                .titleField(SETTINGS.ID)
                 .entityFilterField(SETTINGS.ID)
                 .entityFilterValueProvider(() -> 1)  // Always fetch the singleton settings record with ID 1
                 .fields(List.of(

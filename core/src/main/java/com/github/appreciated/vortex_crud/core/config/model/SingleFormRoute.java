@@ -51,6 +51,7 @@ public class SingleFormRoute<ModelClass, FieldType, RepositoryType> implements F
 
     private VortexCrudItemFactory<FieldType> itemFactory;
 
+    /** Field shown in the heading. Without it, the heading is the title of the route. */
     private FieldType titleField;
 
     private FieldType descriptionField;

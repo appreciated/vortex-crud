@@ -15,6 +15,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Aside;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
 import org.junit.jupiter.api.Test;
@@ -24,12 +25,45 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class FormContextColumnTest {
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void showsTheRouteTitleWithoutTitleField() {
+        try (VaadinTestEnv env = VaadinTestEnv.install()) {
+            Map<String, Object> record = new HashMap<>(Map.of("id", 1));
+            VortexCrudDataStore<String, Map<String, Object>> store = mock(VortexCrudDataStore.class);
+            when(store.getRecordsFromTableWhereColumnEquals("id", 1, 0, 1)).thenReturn(List.of(record));
+            when(store.guardFormUpdate(any(), any(), any())).thenAnswer(inv -> inv.getArgument(2));
+            SingleFormRoute<Map<String, Object>, String, Object> route = SingleFormRoute.<Map<String, Object>, String, Object>builder()
+                    .title("route.settings.general")
+                    .entityFilterField("id")
+                    .entityFilterValueProvider(() -> 1)
+                    .fields(List.of())
+                    .build();
+            route.dataStoreConfig(DataStoreConfig.<Map<String, Object>, String, Object>builder()
+                    .dataStoreInstance(store).fields(Map.of()).build());
+            VortexCrudPathToRouteResolver resolver = mock(VortexCrudPathToRouteResolver.class);
+
+            for (boolean wrapped : new boolean[]{true, false}) {
+                VerticalLayout rendered = new FormRouteFactory<Map<String, Object>, String, Object>()
+                        .getForm(mockContext(), resolver, wrapped, false, false, false, route);
+                H1 heading = headings(rendered).findFirst().orElseThrow();
+                assertEquals(heading.getTranslation("route.settings.general"), heading.getText());
+            }
+        }
+    }
+
+    private static Stream<H1> headings(Component component) {
+        return component instanceof H1 heading ? Stream.of(heading)
+                : component.getChildren().flatMap(FormContextColumnTest::headings);
+    }
 
     @Test
     @SuppressWarnings("unchecked")
