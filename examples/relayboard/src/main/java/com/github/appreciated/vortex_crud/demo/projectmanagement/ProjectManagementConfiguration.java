@@ -396,6 +396,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .parentRouteField(TASK.PROJECT_ID)
                 .columns(List.of(
                         JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").avatar(true).build(),
                         JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
                         JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
                         JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
@@ -518,6 +519,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                 .searchField(TASK.TITLE)
                 .columns(List.of(
                         JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").avatar(true).build(),
                         JooqFormElement.of(TASK.TASK_TYPE, "route.tasks.labels.task_type").build(),
                         JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
                         JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),

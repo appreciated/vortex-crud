@@ -165,7 +165,19 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                         .setFlexGrow(2);
             } else {
                 Field<ModelClass, FieldType, RepositoryType> fieldConfig = treeGridRoute.dataStoreConfig().fields().get(field);
-                if (fieldConfig instanceof SelectField<?, ?, ?> selectField) {
+                if (col.avatar() || col.avatarOnly() || col.avatarImageField() != null) {
+                    treeGrid.addComponentColumn(item -> {
+                                String name = formatCell(item, field);
+                                String imageUrl = col.avatarImageField() != null
+                                        ? reflectionService.getString(item, col.avatarImageField())
+                                        : null;
+                                return com.github.appreciated.vortex_crud.core.ui.factories.route.list.DefaultListColumnImplCallback
+                                        .createAvatarCell(name, imageUrl, null, col.avatarOnly());
+                            })
+                            .setHeader(header)
+                            .setAutoWidth(true)
+                            .setFlexGrow(1);
+                } else if (fieldConfig instanceof SelectField<?, ?, ?> selectField) {
                     Selects selects = context.configService() != null && context.configService().configuration() != null
                             ? context.configService().configuration().selects()
                             : null;

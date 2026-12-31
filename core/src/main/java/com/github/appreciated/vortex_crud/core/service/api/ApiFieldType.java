@@ -41,6 +41,7 @@ public enum ApiFieldType {
             case DoubleField<?, ?, ?> f -> DOUBLE;
             case BigDecimalField<?, ?, ?> f -> DECIMAL;
             case CheckboxField<?, ?, ?> f -> BOOLEAN;
+            case SwitchField<?, ?, ?> f -> BOOLEAN;
             case DateField<?, ?, ?> f -> DATE;
             case DateTimePickerField<?, ?, ?> f -> DATE_TIME;
             case SelectField<?, ?, ?> f -> SELECT;

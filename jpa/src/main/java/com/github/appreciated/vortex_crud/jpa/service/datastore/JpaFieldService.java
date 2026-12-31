@@ -154,6 +154,11 @@ public class JpaFieldService {
                                     .<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
                                     .required(required)
                                     .build()
+                    )).or(() -> getAnnotation(entityField, SwitchField.class).map(ann ->
+                            (com.github.appreciated.vortex_crud.core.config.model.Field<JpaRepository<?, ?>, String, JpaRepository<?, ?>>) com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField
+                                    .<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                                    .required(required)
+                                    .build()
                     )).or(() -> getAnnotation(entityField, DateField.class).map(ann ->
                             (com.github.appreciated.vortex_crud.core.config.model.Field<JpaRepository<?, ?>, String, JpaRepository<?, ?>>) com.github.appreciated.vortex_crud.core.config.model.fields.DateField
                                     .<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()

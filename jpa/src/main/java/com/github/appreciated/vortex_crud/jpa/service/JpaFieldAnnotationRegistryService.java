@@ -46,6 +46,7 @@ public class JpaFieldAnnotationRegistryService {
         this.transactionManager = transactionManager;
         register(BigDecimalNumberField.class);
         register(CheckboxField.class);
+        register(SwitchField.class);
         register(DateField.class);
         register(DateTimePickerField.class);
         register(DoubleNumberField.class);

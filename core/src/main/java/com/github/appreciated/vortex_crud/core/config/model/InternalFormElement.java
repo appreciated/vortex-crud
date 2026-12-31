@@ -18,4 +18,19 @@ public interface InternalFormElement<FieldType> extends ValidatableConfiguration
 
     int span();
 
+    /** Renders the column cell with a Vaadin {@code Avatar} beside the resolved text value. */
+    default boolean avatar() {
+        return false;
+    }
+
+    /** Renders only the Vaadin {@code Avatar} (with tooltip) instead of pairing it with text. */
+    default boolean avatarOnly() {
+        return false;
+    }
+
+    /** Optional field on the same entity holding an image URL/path for the column's {@code Avatar}. */
+    default FieldType avatarImageField() {
+        return null;
+    }
+
 }

@@ -35,7 +35,7 @@ public class Project {
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProjectTag> projectTags;
 
-    @CheckboxField
+    @SwitchField
     private Boolean active;
 
     @DateField

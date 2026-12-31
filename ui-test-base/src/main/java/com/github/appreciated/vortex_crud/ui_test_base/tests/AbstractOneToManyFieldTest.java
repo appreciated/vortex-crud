@@ -69,7 +69,7 @@ public abstract class AbstractOneToManyFieldTest extends BaseUITest {
         assertEquals(true, page.locator("vaadin-text-field").first().evaluate("field => field.readonly"));
         assertEquals(0, button("Save").count());
         assertEquals(0, button("Delete").count());
-        assertEquals(0, page.locator("vaadin-icon[icon='vaadin:plus'], vaadin-icon[icon='vaadin:trash']").count());
+        assertEquals(0, page.locator("vaadin-icon[icon='vaadin:plus'], vaadin-icon[icon='vaadin:close-small'], vaadin-icon[icon='vaadin:trash']").count());
 
         page.getByText("Child A1").click();
         page.locator("vaadin-dialog").getByText("Cancel").waitFor();

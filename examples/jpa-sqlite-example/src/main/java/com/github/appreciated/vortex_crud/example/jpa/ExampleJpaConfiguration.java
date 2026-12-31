@@ -308,7 +308,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .title("route.projects.title-list")
                 .searchField("name")
                 .columns(List.of(
-                        JpaFormElement.builder("name", "route.projects.labels.name").build(),
+                        JpaFormElement.builder("name", "route.projects.labels.name").avatar(true).build(),
                         JpaFormElement.builder("description", "route.projects.labels.description").build(),
                         JpaFormElement.builder("startDate", "route.projects.labels.start_date").build(),
                         JpaFormElement.builder("endDate", "route.projects.labels.end_date").build()

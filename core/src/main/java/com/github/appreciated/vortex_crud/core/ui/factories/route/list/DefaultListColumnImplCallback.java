@@ -14,13 +14,21 @@ import com.github.appreciated.vortex_crud.core.config.model.fields.DurationField
 import com.github.appreciated.vortex_crud.core.config.model.fields.ImageField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.ui.components.ImageDisplayComponent;
 import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Unit;
+import com.vaadin.flow.component.avatar.Avatar;
+import com.vaadin.flow.component.avatar.AvatarVariant;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.server.streams.DownloadHandler;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,6 +36,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Locale;
+import java.util.Objects;
 
 public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType> implements VortexCrudListColumnCallback<ModelClass, FieldType, RepositoryType> {
 
@@ -52,6 +61,11 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
 
     @Override
     public void addColumn(Grid<Object> grid, InternalFormElement<FieldType> field, Object table, Field<ModelClass, FieldType, RepositoryType> dataStoreField) {
+        boolean showAvatar = field.avatar() || field.avatarOnly() || field.avatarImageField() != null;
+        if (showAvatar) {
+            addAvatarColumn(grid, field, dataStoreField);
+            return;
+        }
         if (dataStoreField instanceof ImageField<?, ?, ?>) {
             ImageField<ModelClass, FieldType, RepositoryType> imageField = (ImageField<ModelClass, FieldType, RepositoryType>) dataStoreField;
             if (imageField.resourceProvider() == null) {
@@ -75,7 +89,7 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
                     .setAutoWidth(true);
-        } else if (dataStoreField instanceof CheckboxField<?, ?, ?>) {
+        } else if (dataStoreField instanceof CheckboxField<?, ?, ?> || dataStoreField instanceof SwitchField<?, ?, ?>) {
             grid.addComponentColumn(entity -> booleanChip(reflectionService.getValue(entity, field.field())))
                     .setHeader(grid.getTranslation(field.label()))
                     .setResizable(true)
@@ -93,6 +107,70 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
                 column.setTextAlign(ColumnTextAlign.END);
             }
         }
+    }
+
+    private void addAvatarColumn(Grid<Object> grid, InternalFormElement<FieldType> field,
+                                 Field<ModelClass, FieldType, RepositoryType> dataStoreField) {
+        if (dataStoreField instanceof ImageField<?, ?, ?> imageField) {
+            if (imageField.resourceProvider() == null) {
+                throw new IllegalArgumentException("The image field '" + field.field() + "' does not provide a resourceProvider");
+            }
+            grid.addComponentColumn(entity -> {
+                        String src = reflectionService.getString(entity, field.field());
+                        DownloadHandler handler = src != null && !src.isBlank()
+                                ? imageField.resourceProvider().getResource(src)
+                                : null;
+                        return createAvatarCell("", null, handler, true);
+                    }).setHeader(grid.getTranslation(field.label()))
+                    .setResizable(true)
+                    .setAutoWidth(true);
+            return;
+        }
+
+        var labels = new ReferenceLabels<>(reflectionService, references, dataStoreUtil);
+        if (grid instanceof GenericEntityGrid<?, ?, ?> pagedGrid) {
+            pagedGrid.addPageListener(page -> labels.load(page, field.field(), dataStoreField));
+        }
+        grid.addComponentColumn(entity -> {
+                    Object resolved = labels.of(entity, field.field(), dataStoreField);
+                    String name = resolved != null ? Objects.toString(formatValue(resolved, dataStoreField), "") : "";
+                    String imageUrl = field.avatarImageField() != null
+                            ? reflectionService.getString(entity, field.avatarImageField())
+                            : null;
+                    return createAvatarCell(name, imageUrl, null, field.avatarOnly());
+                }).setHeader(grid.getTranslation(field.label()))
+                .setResizable(true)
+                .setAutoWidth(true);
+    }
+
+    public static Component createAvatarCell(String name, String imageUrl, DownloadHandler imageHandler, boolean avatarOnly) {
+        boolean hasName = name != null && !name.isBlank();
+        boolean hasImage = (imageUrl != null && !imageUrl.isBlank()) || imageHandler != null;
+        if (!hasName && !hasImage) {
+            Span empty = new Span("\u2014");
+            empty.getStyle().set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
+            return empty;
+        }
+        Avatar avatar = new Avatar(hasName ? name : "");
+        avatar.addThemeVariants(avatarOnly ? AvatarVariant.LUMO_SMALL : AvatarVariant.LUMO_XSMALL);
+        if (hasName) {
+            avatar.setColorIndex(Math.abs(name.hashCode()) % 7);
+        }
+        if (imageHandler != null) {
+            avatar.setImageHandler(imageHandler);
+        } else if (imageUrl != null && !imageUrl.isBlank()) {
+            avatar.setImage(imageUrl);
+        }
+        if (avatarOnly) {
+            avatar.setTooltipEnabled(true);
+            return avatar;
+        }
+        HorizontalLayout cell = new HorizontalLayout(avatar, new Span(name));
+        cell.setAlignItems(FlexComponent.Alignment.CENTER);
+        cell.setPadding(false);
+        cell.setSpacing(false);
+        cell.getStyle().set("gap", "var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem))");
+        return cell;
     }
 
     public static Object formatValue(Object value, Field<?, ?, ?> field) {

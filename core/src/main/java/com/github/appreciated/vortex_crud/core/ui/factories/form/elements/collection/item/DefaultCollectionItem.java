@@ -16,7 +16,7 @@ public class DefaultCollectionItem extends Card {
     public DefaultCollectionItem() {
         setWidthFull();
         addClassNames("hoverable");
-        getStyle().set("--vaadin-card-padding", "var(--lumo-space-s)");
+        getStyle().set("--vaadin-card-padding", "var(--vaadin-padding-xs, 4px) var(--vaadin-padding-s, 8px)");
 
         contentLayout = new VerticalLayout();
         contentLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
@@ -24,7 +24,10 @@ public class DefaultCollectionItem extends Card {
         contentLayout.setSpacing(false);
         actionsLayout = new VerticalLayout();
         actionsLayout.setPadding(false);
-        actionsLayout.getElement().getStyle().set("flex", "0 0 28px");
+        actionsLayout.setSpacing(false);
+        actionsLayout.setAlignItems(FlexComponent.Alignment.CENTER);
+        actionsLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
+        actionsLayout.getElement().getStyle().set("flex", "0 0 24px");
 
         contentLayout.addClassName("content");
         actionsLayout.addClassName("actions");
@@ -32,8 +35,9 @@ public class DefaultCollectionItem extends Card {
         HorizontalLayout horizontalLayout = new HorizontalLayout(contentLayout, actionsLayout);
         horizontalLayout.setWidthFull();
         horizontalLayout.setAlignItems(FlexComponent.Alignment.CENTER);
+        horizontalLayout.setPadding(false);
         horizontalLayout.expand(contentLayout);
-        horizontalLayout.getStyle().setPaddingLeft("var(--vaadin-padding-s)");
+        horizontalLayout.getStyle().setPaddingLeft("var(--vaadin-padding-xs, 4px)");
         add(horizontalLayout);
     }
 

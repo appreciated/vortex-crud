@@ -34,4 +34,10 @@ public class FormElement<ModelClass, FieldType, RepositoryType> implements Valid
     private String helperText;
 
     private int span;
+
+    private boolean avatar;
+
+    private boolean avatarOnly;
+
+    private FieldType avatarImageField;
 }

@@ -159,3 +159,49 @@
 vaadin-combo-box.vortex-global-search::part(toggle-button) {
     display: none;
 }
+
+.vortex-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 40px;
+    height: 22px;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--vaadin-border-color, var(--lumo-contrast-30pct));
+    background: var(--vaadin-background-container, var(--lumo-contrast-20pct));
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+    box-sizing: border-box;
+    margin-top: 4px;
+}
+
+.vortex-switch:focus-visible {
+    outline: 2px solid var(--vaadin-focus-ring-color, var(--lumo-primary-color));
+    outline-offset: 2px;
+}
+
+.vortex-switch.vortex-switch-checked {
+    background: var(--aura-accent-color, var(--lumo-primary-color));
+    border-color: var(--aura-accent-color, var(--lumo-primary-color));
+}
+
+.vortex-switch-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transform: translateX(0);
+    transition: transform 150ms ease;
+}
+
+.vortex-switch.vortex-switch-checked .vortex-switch-thumb {
+    transform: translateX(18px);
+}
+
+.vortex-switch.vortex-switch-readonly,
+.vortex-switch:disabled {
+    opacity: 0.55;
+    cursor: default;
+}

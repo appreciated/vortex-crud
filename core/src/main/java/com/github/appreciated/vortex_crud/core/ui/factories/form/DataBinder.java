@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.components.NumericIdTextField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasValue;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.data.binder.Binder;
@@ -84,7 +85,7 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                     (entity1, o) -> {
                     } // Read-only, no need to set
             );
-        } else if (component instanceof Checkbox && (modelFieldType == Integer.class || modelFieldType == int.class)) {
+        } else if ((component instanceof Checkbox || component instanceof SwitchField.SwitchComponent) && (modelFieldType == Integer.class || modelFieldType == int.class)) {
             Binder.BindingBuilder<Object, Boolean> builder = binder.forField((HasValue<?, Boolean>) hasValue);
             if (field.required()) {
                 builder = builder.asRequired();

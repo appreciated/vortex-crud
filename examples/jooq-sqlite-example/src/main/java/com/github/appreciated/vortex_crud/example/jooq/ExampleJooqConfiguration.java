@@ -113,7 +113,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                         PROJECTS.DESCRIPTION, JooqMarkDownField.builder().validators(List.of(I18nValidator.maxLength(500))).build(),
                         PROJECTS.BUDGET, JooqBigDecimalField.builder().build(),
                         PROJECTS.TAGS_MULTI, JooqMultiSelectValueField.builder().values("project-tags").build(),
-                        PROJECTS.ACTIVE, JooqCheckboxField.builder().build(),
+                        PROJECTS.ACTIVE, JooqSwitchField.builder().build(),
                         PROJECTS.START_DATE, JooqDateField.builder().build(),
                         PROJECTS.END_DATE, JooqDateField.builder().build(),
                         PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().build(),
@@ -366,7 +366,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .title("route.projects.title-list")
                 .searchField(PROJECTS.NAME)
                 .columns(List.of(
-                        JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build(),
+                        JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").avatar(true).build(),
                         JooqFormElement.of(PROJECTS.DESCRIPTION, "route.projects.labels.description").build(),
                         JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build(),
                         JooqFormElement.of(PROJECTS.END_DATE, "route.projects.labels.end_date").build()

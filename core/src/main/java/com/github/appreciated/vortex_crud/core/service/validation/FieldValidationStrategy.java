@@ -84,6 +84,9 @@ public class FieldValidationStrategy implements ValidationStrategy {
                     } else {
                         validateFieldExists(model, element.field(), context);
                     }
+                    if (element.avatarImageField() != null) {
+                        validateFieldExists(model, element.avatarImageField(), context);
+                    }
                 }
             }
         }

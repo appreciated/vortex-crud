@@ -126,8 +126,9 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         renderItemFields(item, record, collection, context, labels);
 
         if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
-            Button remove = new Button(context.iconSet().create(VortexCrudIcon.DELETE));
-            remove.addThemeVariants(LUMO_TERTIARY, LUMO_SMALL, LUMO_ERROR);
+            Button remove = new Button(context.iconSet().create(VortexCrudIcon.CANCEL));
+            remove.addThemeVariants(LUMO_TERTIARY_INLINE, LUMO_SMALL, LUMO_ICON);
+            remove.getStyle().set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
             remove.setAriaLabel(item.getTranslation("button.delete.title"));
             remove.addClickListener(event -> {
                 try {
@@ -142,7 +143,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         // The list doesn't take margins into account
         Div spaced = new Div(item);
         spaced.setWidthFull();
-        spaced.getStyle().setPaddingBottom("var(--vaadin-padding-s)");
+        spaced.getStyle().setPaddingBottom("var(--vaadin-padding-xs, 4px)");
         return spaced;
     }
 

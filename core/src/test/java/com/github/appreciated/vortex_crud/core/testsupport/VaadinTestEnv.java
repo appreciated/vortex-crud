@@ -5,6 +5,7 @@ import com.vaadin.flow.di.Instantiator;
 import com.vaadin.flow.function.DeploymentConfiguration;
 import com.vaadin.flow.i18n.I18NProvider;
 import com.vaadin.flow.server.Command;
+import com.vaadin.flow.server.StreamResourceRegistry;
 import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinSession;
 
@@ -55,6 +56,7 @@ public final class VaadinTestEnv implements AutoCloseable {
         when(session.hasLock()).thenReturn(true);
         when(session.getService()).thenReturn(service);
         when(session.getConfiguration()).thenReturn(deploymentConfig);
+        when(session.getResourceRegistry()).thenReturn(new StreamResourceRegistry(session));
         when(session.getLocale()).thenReturn(Locale.ENGLISH);
         doAnswer(inv -> {
             ((Command) inv.getArgument(0)).execute();
