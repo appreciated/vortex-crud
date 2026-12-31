@@ -54,7 +54,7 @@ final class RelayboardForms {
                 .titleField(PROJECT.NAME)
                 .fields(List.of(
                         JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
-                        JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
+                        JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").helperText("route.projects.labels.code.helper").build(),
                         JooqFormElement.of(PROJECT.DESCRIPTION, "route.projects.labels.description").build(),
                         JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
                         JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
@@ -252,12 +252,12 @@ final class RelayboardForms {
                 .titleField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
                 .fields(List.of(
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").helperText("route.custom-fields.labels.field_name.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").helperText("route.custom-fields.labels.field_order.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, "route.custom-fields.labels.is_required").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").helperText("route.custom-fields.labels.options.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.DESCRIPTION, "route.custom-fields.labels.description").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .build();

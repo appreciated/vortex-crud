@@ -197,12 +197,12 @@ final class MergeyardForms {
                 .titleField(REPOSITORY.NAME)
                 .fields(List.of(
                         JooqFormElement.of(REPOSITORY.NAME, "route.repositories.labels.name").build(),
-                        JooqFormElement.of(REPOSITORY.SLUG, "route.repositories.labels.slug").build(),
+                        JooqFormElement.of(REPOSITORY.SLUG, "route.repositories.labels.slug").helperText("route.repositories.labels.slug.helper").build(),
                         JooqFormElement.of(REPOSITORY.DESCRIPTION, "route.repositories.labels.description").build(),
                         JooqFormElement.of(REPOSITORY.VISIBILITY, "route.repositories.labels.visibility").build(),
                         JooqFormElement.of(REPOSITORY.DEFAULT_BRANCH, "route.repositories.labels.default_branch").build(),
                         JooqFormElement.of(REPOSITORY.LANGUAGE, "route.repositories.labels.language").build(),
-                        JooqFormElement.of(REPOSITORY.TOPICS, "route.repositories.labels.topics").build(),
+                        JooqFormElement.of(REPOSITORY.TOPICS, "route.repositories.labels.topics").helperText("route.repositories.labels.topics.helper").build(),
                         JooqFormElement.of(REPOSITORY.README_CONTENT, "route.repositories.labels.readme").build(),
                         JooqCollection.builder()
                                 .field(REPOSITORY_COLLABORATOR.USER_ID)
@@ -420,12 +420,12 @@ final class MergeyardForms {
                 .titleField(CUSTOM_FIELD_DEFINITION.FIELD_LABEL)
                 .fields(List.of(
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.ENTITY_TYPE, "route.custom-fields.labels.entity_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_NAME, "route.custom-fields.labels.field_name").helperText("route.custom-fields.labels.field_name.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_LABEL, "route.custom-fields.labels.field_label").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_ORDER, "route.custom-fields.labels.field_order").helperText("route.custom-fields.labels.field_order.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_REQUIRED, "route.custom-fields.labels.is_required").build(),
-                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").build(),
+                        JooqFormElement.of(CUSTOM_FIELD_DEFINITION.OPTIONS, "route.custom-fields.labels.options").helperText("route.custom-fields.labels.options.helper").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.DESCRIPTION, "route.custom-fields.labels.description").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .build();

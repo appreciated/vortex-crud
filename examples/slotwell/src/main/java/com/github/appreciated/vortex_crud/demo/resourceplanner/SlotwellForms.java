@@ -20,6 +20,9 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.textfield.IntegerField;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
@@ -55,8 +58,8 @@ final class SlotwellForms {
                         JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").build(),
                         JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").build(),
                         JooqFormElement.of(ROOM.DESCRIPTION, "route.rooms.labels.description").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").helperText("route.working_hours.helper.start").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").helperText("route.working_hours.helper.end").build(),
                         JooqFormElement.of(ROOM.IS_ACTIVE, "route.rooms.labels.active").build()))
                 .build();
 
@@ -74,12 +77,12 @@ final class SlotwellForms {
                         JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
                         JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
                         JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").build()))
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").helperText("route.appointments.labels.recurrence_interval.helper").build(),
+                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").helperText("route.appointments.labels.recurrence_end_date.helper").build()))
                 .contextFields(List.of(
                         JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper").build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").helperText("route.appointments.labels.customer.helper").build(),
                         JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
                         JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
@@ -132,6 +135,36 @@ final class SlotwellForms {
                         fields.onChange(APPOINTMENT.START_TIME, updatePersons);
                         fields.onChange(APPOINTMENT.END_TIME, updatePersons);
                     }
+
+                    // Show recurrence interval & end date only when the appointment repeats, with matching unit suffix
+                    var freqSelect = fields.get(APPOINTMENT.RECURRENCE_FREQUENCY, Select.class);
+                    var intervalField = fields.get(APPOINTMENT.RECURRENCE_INTERVAL, IntegerField.class);
+                    var recurrenceEndPicker = fields.get(APPOINTMENT.RECURRENCE_END_DATE, DateTimePicker.class);
+                    if (freqSelect.isPresent() && intervalField.isPresent() && recurrenceEndPicker.isPresent()) {
+                        Runnable updateRecurrence = () -> {
+                            Object freq = freqSelect.get().getValue();
+                            boolean repeats = freq != null && !"NONE".equals(freq.toString());
+                            intervalField.get().setVisible(repeats);
+                            recurrenceEndPicker.get().setVisible(repeats);
+                            if (repeats) {
+                                String unitKey = switch (freq.toString()) {
+                                    case "DAILY" -> "route.appointments.recurrence.unit.daily";
+                                    case "WEEKLY" -> "route.appointments.recurrence.unit.weekly";
+                                    case "MONTHLY" -> "route.appointments.recurrence.unit.monthly";
+                                    case "YEARLY" -> "route.appointments.recurrence.unit.yearly";
+                                    default -> null;
+                                };
+                                intervalField.get().setSuffixComponent(unitKey != null
+                                        ? new Span(intervalField.get().getTranslation(unitKey)) : null);
+                                if (intervalField.get().getValue() == null || intervalField.get().getValue() < 1) {
+                                    intervalField.get().setValue(1);
+                                }
+                            }
+                        };
+                        intervalField.get().setMin(1);
+                        fields.onChange(APPOINTMENT.RECURRENCE_FREQUENCY, updateRecurrence);
+                        updateRecurrence.run();
+                    }
                 }))
                 .build();
 
@@ -159,8 +192,8 @@ final class SlotwellForms {
                         JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
                         JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
                         JooqFormElement.of(PERSON.USER_ID, "route.persons.labels.user").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").helperText("route.working_hours.helper.start").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").helperText("route.working_hours.helper.end").build(),
                         JooqFormElement.of(PERSON.IS_ACTIVE, "route.persons.labels.active").build(),
                         JooqCollection.builder()
                                 .label("route.persons.labels.services")
@@ -204,7 +237,7 @@ final class SlotwellForms {
                 .fields(List.of(
                         JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
                         JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build(),
-                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").build()))
+                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").helperText("route.email_templates.labels.body.helper").build()))
                 .build();
     }
 

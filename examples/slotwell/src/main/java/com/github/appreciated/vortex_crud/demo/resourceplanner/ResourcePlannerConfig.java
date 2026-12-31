@@ -314,7 +314,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         List<InternalFormElement<TableField<?, ?>>> absenceFields = List.of(
                 JooqFormElement.of(ABSENCE.REASON, "route.absences.labels.reason").build(),
-                JooqFormElement.of(ABSENCE.PERSON_ID, "route.absences.labels.person").build(),
+                JooqFormElement.of(ABSENCE.PERSON_ID, "route.absences.labels.person").helperText("route.absences.labels.person.helper").build(),
                 JooqFormElement.of(ABSENCE.FIRST_DAY, "route.absences.labels.first_day").build(),
                 JooqFormElement.of(ABSENCE.LAST_DAY, "route.absences.labels.last_day").build());
         routes.put("absences", JooqListRoute.builder()
@@ -384,7 +384,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         JooqFormElement.of(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text").build(),
                         JooqFormElement.of(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, "route.settings.labels.default_email_template").build(),
                         JooqFormElement.of(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template").build(),
-                        JooqFormElement.of(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template").build()))
+                        JooqFormElement.of(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template").helperText("route.settings.labels.staff_email_template.helper").build()))
                 .build();
 
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> settingsSubroutes = new LinkedHashMap<>();
