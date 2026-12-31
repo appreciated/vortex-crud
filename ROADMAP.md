@@ -14,7 +14,13 @@ These come first and in this order. Large applications often need them.
 - [ ] API key expiration dates and per-key permission scopes
 
 ### Filtering
-- [ ] Filter builder for all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
+- [ ] Filter sidebar with facets, as in online shops: the available values of each configured field with the number of matching records, for grids, lists and other routes with several records
+  - [ ] Checkboxes for select values, references, tags and yes/no (several values of a field are alternatives, different fields narrow the result), ranges with minimum and maximum for numbers, prices and dates
+  - [ ] Counts follow the other active filters, respect `visibleRecords`, and are computed in the database with one grouped query per field, never by loading records
+  - [ ] Long value lists show the most frequent values first and can be searched and expanded; groups can be collapsed
+  - [ ] Active filters as removable chips above the results with the total number, and a full-screen dialog instead of the sidebar on phones
+  - [ ] Show it in the shop of Ridgeline, and measure it with `performance-test`
+- [ ] Filter builder for complex rules on all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
 - [ ] Inputs that match the field: date picker, number, yes/no, choice of select values, and a record picker for references instead of free text
 - [ ] Only the operators that fit the field, and more of them: is empty, starts with, between, at least / at most, is one of, is none of
 - [ ] Relative dates such as today, this week, last 30 days and overdue, and "me" for the signed-in user
