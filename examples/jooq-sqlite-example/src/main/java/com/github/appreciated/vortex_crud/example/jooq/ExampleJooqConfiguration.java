@@ -614,7 +614,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                                         USERS.ID
                                 ))
                                 .availableRoles(Roles.builder().roles(roles(ADMIN, MANAGER, EDITOR, VIEWER, GUEST)).build())
-                                .defaultReadRoles(roles(VIEWER))
+                                .defaultReadRoles(roles(ADMIN, MANAGER, EDITOR, VIEWER))
                                 .defaultWriteRoles(roles(ADMIN))
                                 .signUpEnabled(true)
                                 .signUpRole(VIEWER.roleName())

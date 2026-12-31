@@ -19,10 +19,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @StyleSheet("VAADIN/branding/relayboard.css")
 @ColorScheme(ColorScheme.Value.DARK)
 @Push
-public class Application implements AppShellConfigurator {
+public class Relayboard implements AppShellConfigurator {
 
     public static void main(String[] args) {
-        SpringApplication.run(Application.class, args);
+        SpringApplication.run(Relayboard.class, args);
     }
 
     @Override

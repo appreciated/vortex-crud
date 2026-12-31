@@ -253,6 +253,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .searchField(APPOINTMENT.CUSTOMER_NAME)
                 .startDateField(APPOINTMENT.START_TIME)
                 .endDateField(APPOINTMENT.END_TIME)
+                .writeRoles(List.of("admin", "manager", "staff"))
                 .form(appointmentForm)
                 .build()
                 .entryCustomizer((entry, row, fields) -> {
@@ -322,6 +323,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .iconFactory(LucideIcon.CALENDAR_OFF::create)
                 .title("route.absences.title")
                 .searchField(ABSENCE.REASON)
+                .writeRoles(List.of("admin", "manager", "staff"))
                 .columns(absenceFields)
                 .form(JooqFormRoute.builder().titleField(ABSENCE.REASON).fields(absenceFields).build())
                 .build());
@@ -413,6 +415,7 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
 
         return JooqApplication.builder()
                 .applicationName("application.name")
+                .applicationLogo("VAADIN/branding/logo.png")
                 .publicViews(java.util.Set.of(BookingView.class, MyAppointmentView.class))
                 .i18nBundlePrefix("rp_i18n")
                 .iconSet(icon -> switch (icon) {
@@ -444,10 +447,10 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                                 ROLES.NAME,
                                 USERS.ID
                         ))
-                        .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "user")).build())
-                        .defaultReadRoles(List.of("user"))
-                        .defaultWriteRoles(List.of("admin"))
-                        .loginView(LoginView.class)
+                        .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "manager", "staff")).build())
+                        .defaultReadRoles(List.of("admin", "manager", "staff"))
+                        .defaultWriteRoles(List.of("admin", "manager"))
+                        .loginView(DemoLoginView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())
                         .build())

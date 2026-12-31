@@ -536,7 +536,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                                 .dataStoreConfig(userConfig)
                                 .roleResolutionStrategy(new FieldBasedRoleResolutionStrategy<>("roles", createStore(roleRepository), "name"))
                                 .availableRoles(Roles.builder().roles(roles(ADMIN, MANAGER, EDITOR, VIEWER, GUEST)).build())
-                                .defaultReadRoles(roles(VIEWER))
+                                .defaultReadRoles(roles(ADMIN, MANAGER, EDITOR, VIEWER))
                                 .defaultWriteRoles(roles(ADMIN))
                                 .signUpEnabled(true)
                                 .signUpRole(VIEWER.roleName())

@@ -10,10 +10,12 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.VaadinServletRequest;
@@ -70,12 +72,50 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
         });
 
         String applicationName = configuration.applicationName();
-        add(new H1(applicationName != null ? getTranslation(applicationName) : ""), login);
+        String titleText = applicationName != null ? getTranslation(applicationName) : "";
+        add(createHeader(titleText, configuration.applicationLogo()), login);
 
         if (userManagement.isSignUpEnabled()) {
             Button signUpButton = new Button(getTranslation("button.sign-up.title"), event -> UI.getCurrent().navigate(SignUpView.class));
             add(signUpButton);
         }
+    }
+
+    /** Builds the branding header above the login form; subclasses may override to customize it. */
+    protected com.vaadin.flow.component.Component createHeader(String titleText, String logoPath) {
+        H1 heading = new H1(titleText);
+        heading.getStyle().set("margin", "0");
+        if (logoPath != null && !logoPath.isBlank()) {
+            Image logo = new Image(logoPath, titleText);
+            logo.setWidth("44px");
+            logo.setHeight("44px");
+            logo.getStyle().set("border-radius", "10px").set("object-fit", "contain");
+            HorizontalLayout header = new HorizontalLayout(logo, heading);
+            header.setAlignItems(Alignment.CENTER);
+            header.setSpacing(true);
+            return header;
+        }
+        return heading;
+    }
+
+    protected LoginForm loginForm() {
+        return login;
+    }
+
+    /** Fills the username and password inputs in the rendered {@link LoginForm} and clicks its submit button. */
+    protected void submitCredentials(String username, String password) {
+        login.getElement().executeJs(
+                "const form = $0;"
+                        + "const u = form.querySelector('input[name=\"username\"]');"
+                        + "const p = form.querySelector('input[name=\"password\"]');"
+                        + "if (u && p) {"
+                        + "  u.value = $1; u.dispatchEvent(new Event('input', {bubbles:true})); u.dispatchEvent(new Event('change', {bubbles:true}));"
+                        + "  p.value = $2; p.dispatchEvent(new Event('input', {bubbles:true})); p.dispatchEvent(new Event('change', {bubbles:true}));"
+                        + "  const btn = form.querySelector('vaadin-button[theme~=\"submit\"], button[type=\"submit\"], [slot=\"submit\"]');"
+                        + "  if (btn) btn.click();"
+                        + "}",
+                login.getElement(), username, password
+        );
     }
 
     /** Signs the user in and opens the default route, or shows why that isn't possible. */
@@ -130,17 +170,12 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
 
         Notification.show(getTranslation("login.successful")).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
-        // Use getUI() instead of getCurrent() for better reliability in async contexts
         getUI().ifPresent(ui -> {
-            // Navigate after a small delay to ensure security context is fully propagated
-            ui.access(() -> {
-                try {
-                    ui.navigate("/");
-                } catch (Exception e) {
-                    log.error("Navigation to root failed after login, staying on current page", e);
-                    // If navigation fails, at least the user is logged in and can manually navigate
-                }
-            });
+            try {
+                ui.navigate("");
+            } catch (Exception e) {
+                log.error("Navigation to root failed after login, staying on current page", e);
+            }
         });
     }
 }

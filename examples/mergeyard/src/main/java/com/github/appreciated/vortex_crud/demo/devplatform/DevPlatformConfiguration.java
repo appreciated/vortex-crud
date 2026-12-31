@@ -1041,6 +1041,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
 
         return JooqApplication.builder()
                 .applicationName("application.name")
+                .applicationLogo("VAADIN/branding/logo.png")
                 .i18nBundlePrefix("dev_i18n")
                 .iconSet(MergeyardSelects.iconSet())
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
@@ -1076,7 +1077,7 @@ public class DevPlatformConfiguration implements VortexCrudConfigurationProvider
                         ))
                         .availableRoles(Roles.builder().roles(List.of("admin", "developer", "contributor", "viewer"))
                                 .contextualRoles(List.of("owner", "write")).build())
-                        .defaultReadRoles(List.of("viewer"))
+                        .defaultReadRoles(List.of("admin", "developer", "contributor", "viewer"))
                         .defaultWriteRoles(List.of("admin", "developer"))
                         .externalLogin(keycloakLogin
                                 ? new ExternalLogin<>(USERS.EXTERNAL_ID, USERS.EXTERNAL_ROLES, USERS.LAST_SIGN_IN_AT, RepositoryAccess.ACCESS_AFTER_SIGN_IN,

@@ -708,6 +708,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
 
         return JooqApplication.builder()
                 .applicationName("application.name")
+                .applicationLogo("VAADIN/branding/logo.png")
                 .i18nBundlePrefix("pm_i18n")
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();
@@ -753,7 +754,7 @@ public class ProjectManagementConfiguration implements VortexCrudConfigurationPr
                         ))
                         .availableRoles(com.github.appreciated.vortex_crud.core.config.model.Roles.builder().roles(List.of("admin", "manager", "developer", "viewer"))
                                 .contextualRoles(List.of("owner")).build())
-                        .defaultReadRoles(List.of("viewer"))
+                        .defaultReadRoles(List.of("admin", "manager", "developer", "viewer"))
                         .defaultWriteRoles(List.of("admin", "manager"))
                         .signUpEnabled(true)
                         .loginView(DemoLoginView.class)

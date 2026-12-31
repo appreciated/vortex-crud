@@ -23,6 +23,9 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
     @lombok.NonNull
     private String applicationName;
 
+    /** Optional URL/path to the application logo (e.g. {@code "VAADIN/branding/logo.png"}), shown on login pages. */
+    private String applicationLogo;
+
     private String i18nBundlePrefix;
 
     private IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement;
@@ -69,7 +72,7 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        Selects selects,
                        Map<String, RouteRenderer<?, ?, ?>> routes,
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
-        this(applicationName, i18nBundlePrefix, identityAndAccessManagement, selects,
+        this(applicationName, null, i18nBundlePrefix, identityAndAccessManagement, selects,
                 routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"),
                 VortexCrudIconSet.vaadinDefaults(), null);
     }

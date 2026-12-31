@@ -87,6 +87,7 @@ public class Ridgeline implements AppShellConfigurator {
             pages.put("products", productAdmin.productRoute());
             pages.put("low-stock", productAdmin.lowStockRoute());
             return JooqApplication.builder().applicationName("application.name")
+                    .applicationLogo("VAADIN/branding/logo.png")
                     .i18nBundlePrefix("shop")
                     .iconSet(icon -> switch (icon) {
                         case SEARCH -> io.github.dr0idbot.vlucide.LucideIcon.SEARCH.create();
@@ -135,7 +136,7 @@ public class Ridgeline implements AppShellConfigurator {
                 .availableRoles(Roles.builder().roles(List.of("staff")).build())
                 .defaultReadRoles(List.of("staff"))
                 .defaultWriteRoles(List.of("staff"))
-                .loginView(LoginView.class)
+                .loginView(DemoLoginView.class)
                 .build();
     }
 }

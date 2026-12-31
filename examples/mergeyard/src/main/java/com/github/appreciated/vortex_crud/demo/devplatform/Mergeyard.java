@@ -27,10 +27,10 @@ import static com.github.appreciated.vortex_crud.demo.devplatform.jooq.Tables.RE
 @StyleSheet("VAADIN/branding/mergeyard.css")
 @ColorScheme(ColorScheme.Value.DARK)
 @Push
-public class Application implements AppShellConfigurator {
+public class Mergeyard implements AppShellConfigurator {
 
     public static void main(String[] args) {
-        SpringApplication.run(Application.class, args);
+        SpringApplication.run(Mergeyard.class, args);
     }
 
     @Bean
