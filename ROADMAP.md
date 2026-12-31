@@ -46,11 +46,13 @@ Back to the [main README](README.md).
 - [ ] Multi-factor authentication (MFA) for local accounts
 
 ### Multi-Tenancy
-- [ ] Multi-tenancy with a shared database and a tenant column, for both JPA and jOOQ
-  - [ ] `CurrentTenant` for the configuration, resolved from the signed-in user, the subdomain or an OIDC claim
-  - [ ] Datastores filter every read by tenant, set the tenant on insert and reject writes to records of other tenants, including references, REST, GraphQL and uploaded files
-  - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
-  - [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
+- [ ] `JooqTenantDataStore` / `JpaTenantDataStore`: datastores bound to a tenant column of a shared database
+  - [ ] Build on `visibleRecords` for reads, updates and deletions, set the tenant on insert, and never let an update move a record to another tenant
+  - [ ] Fail when no tenant is known instead of returning the records of all tenants; background tasks name their tenant explicitly
+  - [ ] Reject references to records of other tenants, and work together with workflows, REST, GraphQL and uploaded files
+- [ ] `CurrentTenant` for the configuration, resolved from the signed-in user, the subdomain or an OIDC claim
+- [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
+- [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
 - [ ] Optional stricter isolation with one schema or database per tenant, including Liquibase migrations for each
 
 ### APIs, Events & Reporting
