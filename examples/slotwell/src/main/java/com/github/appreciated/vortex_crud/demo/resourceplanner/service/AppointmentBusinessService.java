@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner.service;
 
+import jakarta.mail.MessagingException;
 import java.util.Locale;
 import com.vaadin.flow.i18n.I18NProvider;
 import java.util.Optional;
@@ -20,9 +21,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -354,13 +356,12 @@ public class AppointmentBusinessService {
         String recipient = customer == null ? record.getCustomerEmail() : customer.getEmail();
         if (recipient == null || recipient.isBlank()) return;
 
-        var message = message(recipient);
-        message.setSubject(text("mail.update.subject"));
-        message.setText(text("mail.update.text", record.getStartTime().toString(), record.getStatus()));
         var template = template("CANCELLED".equals(record.getStatus())
                 ? SettingsRecord::getCancellationEmailTemplateId : SettingsRecord::getDefaultEmailTemplateId);
-        if (template != null) fill(message, template, placeholders(record, customer));
-        transactions.afterCommit(() -> send(message));
+        var mail = new Mail(recipient, text("mail.update.subject"),
+                "<p>" + escape(text("mail.update.text", record.getStartTime().toString(), record.getStatus())) + "</p>");
+        var filled = template == null ? mail : fill(mail, template, placeholders(record, customer));
+        transactions.afterCommit(() -> send(filled));
     }
 
     /** Tells the specialist what a guest did. Staff who change the calendar themselves get no email. */
@@ -375,9 +376,8 @@ public class AppointmentBusinessService {
         var values = placeholders(record, customer);
         values.put("event", event);
         values.put("previous_time", previousTime == null ? null : text("mail.time", previousTime.toLocalDate().toString(), previousTime.toLocalTime().toString()));
-        var message = message(person.getEmail());
-        fill(message, template, values);
-        transactions.afterCommit(() -> send(message));
+        var mail = fill(new Mail(person.getEmail(), "", ""), template, values);
+        transactions.afterCommit(() -> send(mail));
     }
 
     /** Others read the emails, so they don't use the language of the current user. */
@@ -385,27 +385,37 @@ public class AppointmentBusinessService {
         return translations.getObject().getTranslation(key, Locale.ENGLISH, parameters);
     }
 
-    private SimpleMailMessage message(String recipient) {
-        var message = new SimpleMailMessage();
-        message.setFrom(sender);
-        message.setTo(recipient);
-        return message;
+    private record Mail(String recipient, String subject, String html) {}
+
+    /** The subject is plain text and the body HTML, so that values of guests must not add markup to it. */
+    private static Mail fill(Mail mail, EmailTemplatesRecord template, Map<String, Object> values) {
+        var htmlValues = new HashMap<String, Object>();
+        values.forEach((name, value) -> htmlValues.put(name, value == null ? null : escape(value.toString())));
+        htmlValues.computeIfPresent("manage_url", (name, url) -> "<a href=\"" + url + "\">" + url + "</a>");
+        return new Mail(mail.recipient(),
+                template.getSubject() == null ? mail.subject() : replacePlaceholders(template.getSubject(), values),
+                template.getBody() == null ? mail.html() : replacePlaceholders(template.getBody(), htmlValues));
     }
 
-    private static void fill(SimpleMailMessage message, EmailTemplatesRecord template, Map<String, Object> values) {
-        if (template.getSubject() != null) message.setSubject(replacePlaceholders(template.getSubject(), values));
-        if (template.getBody() != null) message.setText(replacePlaceholders(template.getBody(), values));
+    private static String escape(String text) {
+        return HtmlUtils.htmlEscape(text, "UTF-8");
     }
 
-    private void send(SimpleMailMessage message) {
+    private void send(Mail mail) {
         try {
             var mailServer = emailSender.getIfAvailable();
             if (mailServer != null) {
+                var message = mailServer.createMimeMessage();
+                var content = new MimeMessageHelper(message, "UTF-8");
+                content.setFrom(sender);
+                content.setTo(mail.recipient());
+                content.setSubject(mail.subject());
+                content.setText(mail.html(), true);
                 mailServer.send(message);
             } else {
-                log.info("Mock appointment email: {}", message.getSubject());
+                log.info("Mock appointment email: {}", mail.subject());
             }
-        } catch (RuntimeException failure) {
+        } catch (MessagingException | RuntimeException failure) {
             log.error("Failed to send appointment email", failure);
         }
     }

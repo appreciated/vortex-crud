@@ -436,3 +436,10 @@ ALTER TABLE room ALTER COLUMN working_hours_start TYPE TIME USING working_hours_
 ALTER TABLE room ALTER COLUMN working_hours_end TYPE TIME USING working_hours_end::time;
 ALTER TABLE person ALTER COLUMN working_hours_start TYPE TIME USING working_hours_start::time;
 ALTER TABLE person ALTER COLUMN working_hours_end TYPE TIME USING working_hours_end::time;
+
+-- changeset slotwell:html-email-templates splitStatements:false
+-- Emails are HTML, as the editor saves it. Templates that were never saved there are still plain text
+UPDATE email_templates SET body = '<p>' || replace(regexp_replace(
+    replace(replace(replace(btrim(replace(body, E'\r', ''), E' \n'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'),
+    E'\n{2,}', '</p><p>', 'g'), E'\n', '<br>') || '</p>'
+WHERE body !~* '<(p|div|br|h[1-6]|ul|ol|table)[ />]';

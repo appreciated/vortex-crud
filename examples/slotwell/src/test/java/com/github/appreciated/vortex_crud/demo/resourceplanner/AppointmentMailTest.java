@@ -4,6 +4,7 @@ import org.jooq.DSLContext;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
 import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
 import com.jayway.jsonpath.JsonPath;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.web.client.RestClient;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -38,18 +40,21 @@ class AppointmentMailTest {
         String staff = UUID.randomUUID() + "@example.org";
         dsl.update(PERSON).set(PERSON.EMAIL, staff).where(PERSON.ID.eq(person.getId())).execute();
         var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
-        bookings.bookGuest(1, person.getId(), slot, "Robin Hill", guest);
+        bookings.bookGuest(1, person.getId(), slot, "Robin <i>Hill</i>", guest);
 
         assertEquals(List.of("Appointment Confirmed - " + date + " at " + slot.start().toLocalTime()), subjects(guest));
         String confirmation = newestText(guest);
-        assertTrue(confirmation.contains("Dear Robin Hill"), confirmation);
+        assertTrue(confirmation.contains("Dear Robin <i>Hill</i>"), confirmation);
         assertTrue(confirmation.contains("with " + person.getName()), confirmation);
         assertFalse(confirmation.contains("{{"), confirmation);
 
-        String token = confirmation.replaceAll("(?s).*/my-appointment\\?token=(\\S+).*", "$1");
+        assertTrue(newestHtml(guest).startsWith("<p>Dear "), newestHtml(guest));
+        assertTrue(newestHtml(guest).contains("<br>- Type: Initial Consultation"), newestHtml(guest));
+
+        String token = URI.create(Jsoup.parse(newestHtml(guest)).selectFirst("a").attr("href")).getQuery().replace("token=", "");
         String when = date + " at " + slot.start().toLocalTime();
         assertEquals("New booking: Initial Consultation on " + when, subjects(staff).getFirst());
-        assertTrue(newestText(staff).contains("Robin Hill (" + guest + ")"), newestText(staff));
+        assertTrue(newestText(staff).contains("Robin <i>Hill</i> (" + guest + ")"), newestText(staff));
 
         var later = bookings.otherSlots(bookings.changeable(token).orElseThrow(), date.plusDays(1)).getLast();
         bookings.reschedule(token, later);
@@ -71,8 +76,12 @@ class AppointmentMailTest {
     }
 
     private String newestText(String recipient) {
+        return Jsoup.parse(newestHtml(recipient)).text();
+    }
+
+    private String newestHtml(String recipient) {
         String id = JsonPath.read(get("search?query=to:" + recipient), "$.messages[0].ID");
-        return JsonPath.read(get("message/" + id), "$.Text");
+        return JsonPath.read(get("message/" + id), "$.HTML");
     }
 
     private String get(String path) {
