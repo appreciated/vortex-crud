@@ -35,6 +35,10 @@ Open [staff login](http://localhost:8083/login) with the local demo account `max
 
 ![Staff calendar](../../img/screenshot-calendar-view.png)
 
+Clicking any calendar entry opens the appointment form docked beside the calendar on desktop (and as a dialog on mobile), with quick status actions and auto-calculated end times.
+
+![Docked appointment form beside the staff calendar](../../img/screenshot-slotwell-appointment-form.png)
+
 Open **Appointment load** to compare daily appointment counts and scheduled hours. Changing the week updates both charts and the totals.
 
 ![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)

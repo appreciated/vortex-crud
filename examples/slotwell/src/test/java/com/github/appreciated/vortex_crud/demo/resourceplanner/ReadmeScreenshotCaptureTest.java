@@ -27,6 +27,15 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureCalendarEntryFormScreenshot() {
+        capture("appointments", "screenshot-slotwell-appointment-form.png", ".fc-event", true, page -> {
+            page.locator(".fc-event").first().click();
+            page.locator("aside.vortex-right-dock").waitFor();
+            page.waitForTimeout(300);
+        });
+    }
+
+    @Test
     void captureStaffPages() {
         capture("persons/1", "screenshot-slotwell-person.png", "h4:has-text('Services')", true);
         capture("email-templates/1", "screenshot-slotwell-email-template.png", "vaadin-button:has-text('Save')", true, page -> page.waitForTimeout(1500));
