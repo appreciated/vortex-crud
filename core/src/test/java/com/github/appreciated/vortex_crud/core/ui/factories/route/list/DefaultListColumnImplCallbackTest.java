@@ -74,10 +74,13 @@ class DefaultListColumnImplCallbackTest {
 
             Grid<Object> grid = new Grid<>();
 
-            // Text field with avatar(true) and avatarImageField
+            // Text field with avatar(true), avatarImageField, and VortexCrudResourceProvider
+            VortexCrudResourceProvider avatarProvider = mock(VortexCrudResourceProvider.class);
+            when(avatarProvider.getResource("jane.png")).thenReturn(mock(DownloadHandler.class));
             callback.addColumn(grid,
                     FormElement.<Map<String, Object>, String, Object>builder()
-                            .field("name").label("col.name").avatar(true).avatarImageField("avatarUrl").build(),
+                            .field("name").label("col.name").avatar(true)
+                            .avatarImageField("avatarUrl").avatarResourceProvider(avatarProvider).build(),
                     "users",
                     TextField.<Map<String, Object>, String, Object>builder().build());
 

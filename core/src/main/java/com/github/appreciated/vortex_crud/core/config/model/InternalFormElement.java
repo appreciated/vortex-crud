@@ -28,8 +28,13 @@ public interface InternalFormElement<FieldType> extends ValidatableConfiguration
         return false;
     }
 
-    /** Optional field on the same entity holding an image URL/path for the column's {@code Avatar}. */
+    /** Optional field on the same entity holding an image key/URL for the column's {@code Avatar}. */
     default FieldType avatarImageField() {
+        return null;
+    }
+
+    /** Optional {@code VortexCrudResourceProvider} for loading {@link #avatarImageField()} images. */
+    default com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider avatarResourceProvider() {
         return null;
     }
 

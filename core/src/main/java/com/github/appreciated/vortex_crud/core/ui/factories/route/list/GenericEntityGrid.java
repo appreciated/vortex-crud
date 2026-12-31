@@ -48,6 +48,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     private final java.util.List<RouteFilter<FieldType>> activeFilters = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> builderFilters = new ArrayList<>();
     private final Map<FieldType, RouteFilter<FieldType>> columnFilterValues = new LinkedHashMap<>();
+    private final Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig;
     private final ConfigurableFilterDataProvider<Object, Void, String> configurableDataProvider;
     private IntConsumer filterCountListener = count -> {};
     private Button undoButton;
@@ -79,7 +80,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                 .onPage(page -> pageListeners.forEach(listener -> listener.accept(page)))
                 .withConfigurableFilter();
 
-        Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = tables.fields();
+        this.fieldsConfig = tables.fields();
         var inputs = new LinkedHashMap<Column<Object>, Component>();
         var fieldColumns = new LinkedHashMap<FieldType, Column<Object>>();
 
@@ -192,6 +193,10 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     }
 
     /** Columns use it to load what they show for all records of a page at once. */
+    Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig() {
+        return fieldsConfig;
+    }
+
     public void addPageListener(Consumer<java.util.List<Object>> listener) {
         pageListeners.add(listener);
     }

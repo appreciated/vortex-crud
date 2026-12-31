@@ -40,4 +40,6 @@ public class FormElement<ModelClass, FieldType, RepositoryType> implements Valid
     private boolean avatarOnly;
 
     private FieldType avatarImageField;
+
+    private com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider avatarResourceProvider;
 }

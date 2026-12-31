@@ -166,13 +166,24 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
             } else {
                 Field<ModelClass, FieldType, RepositoryType> fieldConfig = treeGridRoute.dataStoreConfig().fields().get(field);
                 if (col.avatar() || col.avatarOnly() || col.avatarImageField() != null) {
+                    var provider = col.avatarResourceProvider();
+                    if (provider == null && col.avatarImageField() != null) {
+                        var imgField = treeGridRoute.dataStoreConfig().fields().get(col.avatarImageField());
+                        if (imgField instanceof com.github.appreciated.vortex_crud.core.config.model.fields.ImageField<?, ?, ?> imageField) {
+                            provider = imageField.resourceProvider();
+                        }
+                    }
+                    final var avatarProvider = provider;
                     treeGrid.addComponentColumn(item -> {
                                 String name = formatCell(item, field);
-                                String imageUrl = col.avatarImageField() != null
+                                String imageSrc = col.avatarImageField() != null
                                         ? reflectionService.getString(item, col.avatarImageField())
                                         : null;
+                                var handler = (avatarProvider != null && imageSrc != null && !imageSrc.isBlank())
+                                        ? avatarProvider.getResource(imageSrc)
+                                        : null;
                                 return com.github.appreciated.vortex_crud.core.ui.factories.route.list.DefaultListColumnImplCallback
-                                        .createAvatarCell(name, imageUrl, null, col.avatarOnly());
+                                        .createAvatarCell(name, handler == null ? imageSrc : null, handler, col.avatarOnly());
                             })
                             .setHeader(header)
                             .setAutoWidth(true)

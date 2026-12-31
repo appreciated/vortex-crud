@@ -16,6 +16,7 @@ import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.ui.components.ImageDisplayComponent;
 import com.github.appreciated.vortex_crud.core.ui.components.SelectChip;
@@ -131,16 +132,34 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
         if (grid instanceof GenericEntityGrid<?, ?, ?> pagedGrid) {
             pagedGrid.addPageListener(page -> labels.load(page, field.field(), dataStoreField));
         }
+        VortexCrudResourceProvider avatarProvider = resolveAvatarResourceProvider(grid, field);
         grid.addComponentColumn(entity -> {
                     Object resolved = labels.of(entity, field.field(), dataStoreField);
                     String name = resolved != null ? Objects.toString(formatValue(resolved, dataStoreField), "") : "";
-                    String imageUrl = field.avatarImageField() != null
+                    String imageSrc = field.avatarImageField() != null
                             ? reflectionService.getString(entity, field.avatarImageField())
                             : null;
-                    return createAvatarCell(name, imageUrl, null, field.avatarOnly());
+                    DownloadHandler handler = (avatarProvider != null && imageSrc != null && !imageSrc.isBlank())
+                            ? avatarProvider.getResource(imageSrc)
+                            : null;
+                    String directUrl = handler == null ? imageSrc : null;
+                    return createAvatarCell(name, directUrl, handler, field.avatarOnly());
                 }).setHeader(grid.getTranslation(field.label()))
                 .setResizable(true)
                 .setAutoWidth(true);
+    }
+
+    private VortexCrudResourceProvider resolveAvatarResourceProvider(Grid<Object> grid, InternalFormElement<FieldType> field) {
+        if (field.avatarResourceProvider() != null) {
+            return field.avatarResourceProvider();
+        }
+        if (field.avatarImageField() != null && grid instanceof GenericEntityGrid<?, ?, ?> entityGrid) {
+            Field<?, ?, ?> imgField = entityGrid.fieldsConfig().get(field.avatarImageField());
+            if (imgField instanceof ImageField<?, ?, ?> imageField) {
+                return imageField.resourceProvider();
+            }
+        }
+        return null;
     }
 
     public static Component createAvatarCell(String name, String imageUrl, DownloadHandler imageHandler, boolean avatarOnly) {
