@@ -46,9 +46,10 @@ class ReadmeScreenshotCaptureTest {
                     .setColorScheme(ColorScheme.LIGHT));
             Page page = context.newPage();
 
-            // Trigger auto-login via /login
             page.navigate("http://localhost:" + port + "/login");
-            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.locator("input[name=username]").fill("max@mustermann.de");
+            page.locator("input[name=password]").fill("password");
+            page.locator("input[name=password]").press("Enter");
             page.waitForSelector("vaadin-app-layout", new Page.WaitForSelectorOptions().setTimeout(30_000));
             page.waitForTimeout(1000);
 
@@ -70,6 +71,9 @@ class ReadmeScreenshotCaptureTest {
             Page page = browser.newPage(new Browser.NewPageOptions().setViewportSize(1440, 960).setLocale("en-US"));
             String base = "http://localhost:" + port + "/";
             page.navigate(base + "login");
+            page.locator("input[name=username]").fill("max@mustermann.de");
+            page.locator("input[name=password]").fill("password");
+            page.locator("input[name=password]").press("Enter");
             page.waitForSelector("vaadin-app-layout");
             page.navigate(base + "projects-list");
             var name = page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Filter Name"));

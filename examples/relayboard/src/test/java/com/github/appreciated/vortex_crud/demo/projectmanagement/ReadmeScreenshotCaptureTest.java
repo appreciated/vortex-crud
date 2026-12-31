@@ -51,7 +51,9 @@ class ReadmeScreenshotCaptureTest {
             Page page = context.newPage();
 
             page.navigate("http://localhost:" + port + "/login");
-            page.waitForLoadState(LoadState.NETWORKIDLE);
+            page.locator("input[name=username]").fill("max@mustermann.de");
+            page.locator("input[name=password]").fill("password");
+            page.locator("input[name=password]").press("Enter");
             page.waitForSelector("vaadin-app-layout", new Page.WaitForSelectorOptions().setTimeout(30_000));
             page.waitForTimeout(1000);
 

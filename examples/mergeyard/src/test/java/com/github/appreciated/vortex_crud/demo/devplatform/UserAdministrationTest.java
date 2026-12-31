@@ -46,6 +46,9 @@ class UserAdministrationTest extends BaseUITest {
         dsl.insertInto(USER_SSH_KEY).set(USER_SSH_KEY.USER_ID, ERIKA).set(USER_SSH_KEY.TITLE, "Test").set(USER_SSH_KEY.PUBLIC_KEY, "key").execute();
         dsl.update(USERS).set(USERS.DISABLED, true).set(USERS.PASSWORD_HASH, "old hash").where(USERS.ID.eq(ERIKA)).execute();
         page.navigate("http://127.0.0.1:" + port + "/login");
+        page.locator("input[name=username]").fill("max@mustermann.de");
+        page.locator("input[name=password]").fill("password");
+        page.locator("input[name=password]").press("Enter");
         page.waitForURL(url -> !url.endsWith("/login"));
         navigateTo("users/" + ERIKA);
         page.locator("vaadin-password-field").waitFor();

@@ -35,7 +35,7 @@ public abstract class AbstractApiTest {
 
     protected static final String ADMIN = "max@mustermann.de";
     private static final String VIEWER = "viewer@example.com";
-    private static final String GUEST = "john@doe.com";
+    private static final String GUEST = "guest@example.com";
     private static final String PROJECTS = "/api/rest/projects";
 
     private static final String OLDEST = "2026-12-01";
@@ -57,9 +57,11 @@ public abstract class AbstractApiTest {
     }
 
     @BeforeEach
-    void addViewerAndKeys() {
-        jdbc.update("insert or ignore into users (username, password_hash) select ?, password_hash from users where username = ?", VIEWER, ADMIN);
-        jdbc.update("insert or ignore into user_roles (user_id, role_id) select u.id, r.id from users u, roles r where u.username = ? and r.name = 'viewer'", VIEWER);
+    void addUsersAndKeys() {
+        Map.of(VIEWER, "viewer", GUEST, "guest").forEach((user, role) -> {
+            jdbc.update("insert or ignore into users (username, password_hash) select ?, password_hash from users where username = ?", user, ADMIN);
+            jdbc.update("insert or ignore into user_roles (user_id, role_id) select u.id, r.id from users u, roles r where u.username = ? and r.name = ?", user, role);
+        });
         for (String user : List.of(ADMIN, VIEWER, GUEST)) {
             jdbc.update("insert or ignore into user_api_key (user_id, title, key_hash, created_at) select id, 'Test', ?, '2026-01-01 00:00:00.000' from users where username = ?",
                     ApiKey.hash(user), user);
