@@ -216,11 +216,15 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
         var taskForm = JooqFormRoute.builder()
                 .titleField(TASKS.TITLE)
                 .fields(List.of(
-                        JooqFormElement.of(TASKS.TITLE, "route.tasks.labels.title").build(),
-                        JooqFormElement.of(TASKS.DESCRIPTION, "route.tasks.labels.description").build(),
-                        JooqFormElement.of(TASKS.STATUS, "route.tasks.labels.status").build(),
-                        JooqFormElement.of(TASKS.DUE_DATE, "route.tasks.labels.due_date").build(),
-                        JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to").build(),
+                        JooqFormSection.of("route.tasks.sections.details", List.of(
+                                JooqFormElement.of(TASKS.TITLE, "route.tasks.labels.title").build(),
+                                JooqFormElement.of(TASKS.DESCRIPTION, "route.tasks.labels.description").build()
+                        )).build(),
+                        JooqFormSection.of("route.tasks.sections.planning", List.of(
+                                JooqFormElement.of(TASKS.STATUS, "route.tasks.labels.status").build(),
+                                JooqFormElement.of(TASKS.DUE_DATE, "route.tasks.labels.due_date").build(),
+                                JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to").build()
+                        )).build(),
                         JooqCollection.builder()
                                 .label("route.tasks.labels.comments")
                                 .field(TASK_COMMENTS.COMMENT_TEXT)

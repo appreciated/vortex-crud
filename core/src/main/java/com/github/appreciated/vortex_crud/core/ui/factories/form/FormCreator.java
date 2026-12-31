@@ -9,7 +9,11 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.binder.Binder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -78,8 +82,47 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
         Map<FieldType, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig = dataStoreConfig.fields();
         Map<FieldType, Component> createdComponents = new java.util.HashMap<>();
 
+        addElementsToLayout(dataStoreKey, routeRenderer, fieldsViewConfig, entity, context, dataStoreConfig, binder, form, permissionChecker, fieldsConfig, createdComponents);
+        createdComponents.forEach((fieldName, component) -> {
+            if (fieldsConfig.get(fieldName) instanceof ReferenceField<ModelClass, FieldType, RepositoryType> reference && reference.dependsOn() != null
+                    && createdComponents.get(reference.dependsOn()) instanceof HasValue<?, ?> other
+                    && component instanceof EntityComboBoxWrapper<?, ?, ?>) {
+                ((EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType>) component).dependOn(other, reference.matching());
+            }
+        });
+        return createdComponents;
+    }
+
+    private int addElementsToLayout(RepositoryType dataStoreKey,
+                                    FormRouteProvider<ModelClass, FieldType, RepositoryType> routeRenderer,
+                                    List<InternalFormElement<FieldType>> fieldsViewConfig,
+                                    Object entity,
+                                    VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
+                                    DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
+                                    Binder<Object> binder,
+                                    FormLayout form,
+                                    VortexCrudRbacPermissionChecker<ModelClass, FieldType, RepositoryType> permissionChecker,
+                                    Map<FieldType, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig,
+                                    Map<FieldType, Component> createdComponents) {
+        int addedCount = 0;
         for (InternalFormElement<FieldType> element : fieldsViewConfig) {
-            if (!(element instanceof Collection)) {
+            if (element instanceof FormSection<FieldType> section) {
+                FormLayout innerForm = new FormLayout();
+                innerForm.setWidthFull();
+                innerForm.setResponsiveSteps(
+                        new FormLayout.ResponsiveStep("0", 1),
+                        new FormLayout.ResponsiveStep("500px", 2)
+                );
+                int sectionChildren = addElementsToLayout(dataStoreKey, routeRenderer, section.elements(),
+                        entity, context, dataStoreConfig, binder, innerForm, permissionChecker, fieldsConfig, createdComponents);
+                if (sectionChildren == 0) {
+                    continue;
+                }
+                Component wrapper = createSectionWrapper(section, innerForm);
+                form.add(wrapper);
+                form.setColspan(wrapper, Math.max(2, section.span()));
+                addedCount++;
+            } else if (!(element instanceof Collection)) {
                 FieldType fieldName = element.field();
                 Field<ModelClass, FieldType, RepositoryType> field = fieldsConfig.get(fieldName);
                 if (field == null) {
@@ -123,18 +166,45 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 }
 
                 formBuilder.addComponentToForm(component, element, form);
+                addedCount++;
             } else {
                 formBuilder.createAndAddCollectionToForm(routeRenderer, (Collection<ModelClass, FieldType, RepositoryType>) element, entity, context, form);
+                addedCount++;
             }
         }
-        createdComponents.forEach((fieldName, component) -> {
-            if (fieldsConfig.get(fieldName) instanceof ReferenceField<ModelClass, FieldType, RepositoryType> reference && reference.dependsOn() != null
-                    && createdComponents.get(reference.dependsOn()) instanceof HasValue<?, ?> other
-                    && component instanceof EntityComboBoxWrapper<?, ?, ?>) {
-                ((EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType>) component).dependOn(other, reference.matching());
+        return addedCount;
+    }
+
+    private Component createSectionWrapper(FormSection<FieldType> section, FormLayout innerForm) {
+        if (section.collapsible()) {
+            Div body = new Div();
+            body.setWidthFull();
+            if (section.description() != null && !section.description().isBlank()) {
+                Span desc = new Span(body.getTranslation(section.description()));
+                desc.addClassName("vortex-form-section-description");
+                body.add(desc);
             }
-        });
-        return createdComponents;
+            body.add(innerForm);
+            Details details = new Details(body.getTranslation(section.title()), body);
+            details.setOpened(section.opened());
+            details.setWidthFull();
+            details.addClassNames("vortex-form-section", "vortex-form-section--collapsible");
+            return details;
+        }
+        Div wrapper = new Div();
+        wrapper.addClassName("vortex-form-section");
+        Div header = new Div();
+        header.addClassName("vortex-form-section-header");
+        H4 title = new H4(wrapper.getTranslation(section.title()));
+        title.addClassName("vortex-form-section-title");
+        header.add(title);
+        if (section.description() != null && !section.description().isBlank()) {
+            Span desc = new Span(wrapper.getTranslation(section.description()));
+            desc.addClassName("vortex-form-section-description");
+            header.add(desc);
+        }
+        wrapper.add(header, innerForm);
+        return wrapper;
     }
 
     private boolean isUserPassword(VortexCrudContext<ModelClass, FieldType, RepositoryType> context,

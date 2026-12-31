@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.DynamicFieldsConfigu
 import com.github.appreciated.vortex_crud.core.config.model.FormElement;
 import com.github.appreciated.vortex_crud.core.config.model.FormLogic;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormSection;
 import com.github.appreciated.vortex_crud.core.config.model.FormValidator;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -133,6 +134,13 @@ public class JooqFormRoute extends FormRoute<TableRecord<?>, TableField<?, ?>, T
             return this;
         }
 
+        public TypedBuilder<R> section(String title, Consumer<SectionBuilder<R>> customizer) {
+            SectionBuilder<R> section = new SectionBuilder<>(title);
+            customizer.accept(section);
+            this.fields.add(section.build());
+            return this;
+        }
+
         public TypedBuilder<R> contextField(TableField<R, ?> field, String label) {
             this.contextFields.add(JooqFormElement.of(field, label).build());
             return this;
@@ -217,6 +225,50 @@ public class JooqFormRoute extends FormRoute<TableRecord<?>, TableField<?, ?>, T
                 delegate.formValidators(List.copyOf(formValidators));
             }
             return new TypedJooqFormRoute<>(table, delegate.build());
+        }
+    }
+
+    public static class SectionBuilder<R extends TableRecord<R>> {
+        private final FormSection.FormSectionBuilder<TableField<?, ?>> delegate;
+        private final List<InternalFormElement<TableField<?, ?>>> elements = new ArrayList<>();
+
+        private SectionBuilder(String title) {
+            this.delegate = FormSection.<TableField<?, ?>>builder().title(title);
+        }
+
+        public SectionBuilder<R> description(String description) {
+            delegate.description(description);
+            return this;
+        }
+
+        public SectionBuilder<R> collapsible(boolean collapsible) {
+            delegate.collapsible(collapsible);
+            return this;
+        }
+
+        public SectionBuilder<R> opened(boolean opened) {
+            delegate.opened(opened);
+            return this;
+        }
+
+        public SectionBuilder<R> field(TableField<R, ?> field, String label) {
+            this.elements.add(JooqFormElement.of(field, label).build());
+            return this;
+        }
+
+        public SectionBuilder<R> field(
+                TableField<R, ?> field,
+                String label,
+                Consumer<FormElement.FormElementBuilder<TableRecord<?>, TableField<?, ?>, TableImpl<?>, ?, ?>> customizer
+        ) {
+            var elementBuilder = JooqFormElement.of(field, label);
+            customizer.accept(elementBuilder);
+            this.elements.add(elementBuilder.build());
+            return this;
+        }
+
+        private FormSection<TableField<?, ?>> build() {
+            return delegate.elements(List.copyOf(elements)).build();
         }
     }
 }

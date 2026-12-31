@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.DynamicFieldsConfigu
 import com.github.appreciated.vortex_crud.core.config.model.FormElement;
 import com.github.appreciated.vortex_crud.core.config.model.FormLogic;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
+import com.github.appreciated.vortex_crud.core.config.model.FormSection;
 import com.github.appreciated.vortex_crud.core.config.model.FormValidator;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
@@ -131,6 +132,13 @@ public class JpaFormRoute extends FormRoute<JpaRepository<?, ?>, String, JpaRepo
             return this;
         }
 
+        public TypedBuilder<T> section(String title, Consumer<SectionBuilder<T>> customizer) {
+            SectionBuilder<T> section = new SectionBuilder<>(title);
+            customizer.accept(section);
+            this.fields.add(section.build());
+            return this;
+        }
+
         public TypedBuilder<T> contextField(String field, String label) {
             this.contextFields.add(JpaFormElement.builder(field, label).build());
             return this;
@@ -219,6 +227,50 @@ public class JpaFormRoute extends FormRoute<JpaRepository<?, ?>, String, JpaRepo
                 delegate.formValidators(List.copyOf(formValidators));
             }
             return new TypedJpaFormRoute<>(entityType, delegate.build());
+        }
+    }
+
+    public static class SectionBuilder<T> {
+        private final FormSection.FormSectionBuilder<String> delegate;
+        private final List<InternalFormElement<String>> elements = new ArrayList<>();
+
+        private SectionBuilder(String title) {
+            this.delegate = FormSection.<String>builder().title(title);
+        }
+
+        public SectionBuilder<T> description(String description) {
+            delegate.description(description);
+            return this;
+        }
+
+        public SectionBuilder<T> collapsible(boolean collapsible) {
+            delegate.collapsible(collapsible);
+            return this;
+        }
+
+        public SectionBuilder<T> opened(boolean opened) {
+            delegate.opened(opened);
+            return this;
+        }
+
+        public SectionBuilder<T> field(String field, String label) {
+            this.elements.add(JpaFormElement.builder(field, label).build());
+            return this;
+        }
+
+        public SectionBuilder<T> field(
+                String field,
+                String label,
+                Consumer<FormElement.FormElementBuilder<JpaRepository<?, ?>, String, JpaRepository<?, ?>, ?, ?>> customizer
+        ) {
+            var elementBuilder = JpaFormElement.builder(field, label);
+            customizer.accept(elementBuilder);
+            this.elements.add(elementBuilder.build());
+            return this;
+        }
+
+        private FormSection<String> build() {
+            return delegate.elements(List.copyOf(elements)).build();
         }
     }
 }

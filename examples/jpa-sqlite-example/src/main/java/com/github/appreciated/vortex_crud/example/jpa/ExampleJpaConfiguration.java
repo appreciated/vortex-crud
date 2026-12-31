@@ -199,11 +199,15 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> taskForm = JpaFormRoute.builder()
                 .titleField("title")
                 .fields(List.of(
-                        JpaFormElement.builder("title", "route.tasks.labels.title").build(),
-                        JpaFormElement.builder("description", "route.tasks.labels.description").build(),
-                        JpaFormElement.builder("status", "route.tasks.labels.status").build(),
-                        JpaFormElement.builder("dueDate", "route.tasks.labels.due_date").build(),
-                        JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to").build(),
+                        JpaFormSection.of("route.tasks.sections.details", List.of(
+                                JpaFormElement.builder("title", "route.tasks.labels.title").build(),
+                                JpaFormElement.builder("description", "route.tasks.labels.description").build()
+                        )).build(),
+                        JpaFormSection.of("route.tasks.sections.planning", List.of(
+                                JpaFormElement.builder("status", "route.tasks.labels.status").build(),
+                                JpaFormElement.builder("dueDate", "route.tasks.labels.due_date").build(),
+                                JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to").build()
+                        )).build(),
                         build,
                         build1
                 ))

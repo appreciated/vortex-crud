@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_crud.core.service.validation;
 import com.github.appreciated.vortex_crud.core.config.model.StoryMapRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_crud.core.config.model.FormSection;
 import com.github.appreciated.vortex_crud.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_crud.core.config.model.CollectionConfiguration;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
@@ -74,19 +75,27 @@ public class FieldValidationStrategy implements ValidationStrategy {
         if ("FieldType".equals(property.getGenericType().getTypeName())) {
             validateFieldExists(model, value, context);
         } else if (value instanceof Collection<?> items) {
-            for (Object item : items) {
-                if (item instanceof RouteFilter<?> filter) {
-                    validateFieldExists(model, filter.field(), context);
-                } else if (item instanceof InternalFormElement<?> element && !(item instanceof CollectionConfiguration<?, ?, ?>)) {
-                    if (("fields".equals(property.getName()) || "contextFields".equals(property.getName()))
-                            && config.fields() != null && !config.fields().containsKey(element.field())) {
-                        errors.add("The form element '%s' in %s has no field configured in its datastore".formatted(element.field(), context));
-                    } else {
-                        validateFieldExists(model, element.field(), context);
-                    }
-                    if (element.avatarImageField() != null) {
-                        validateFieldExists(model, element.avatarImageField(), context);
-                    }
+            validateElementCollection(config, model, property.getName(), items, context);
+        }
+    }
+
+    private void validateElementCollection(DataStoreConfig<?, ?, ?> config, Class<?> model, String propertyName, Collection<?> items, String context) {
+        for (Object item : items) {
+            if (item instanceof RouteFilter<?> filter) {
+                validateFieldExists(model, filter.field(), context);
+            } else if (item instanceof FormSection<?> section) {
+                if (section.elements() != null) {
+                    validateElementCollection(config, model, propertyName, section.elements(), context);
+                }
+            } else if (item instanceof InternalFormElement<?> element && !(item instanceof CollectionConfiguration<?, ?, ?>)) {
+                if (("fields".equals(propertyName) || "contextFields".equals(propertyName))
+                        && config.fields() != null && !config.fields().containsKey(element.field())) {
+                    errors.add("The form element '%s' in %s has no field configured in its datastore".formatted(element.field(), context));
+                } else {
+                    validateFieldExists(model, element.field(), context);
+                }
+                if (element.avatarImageField() != null) {
+                    validateFieldExists(model, element.avatarImageField(), context);
                 }
             }
         }

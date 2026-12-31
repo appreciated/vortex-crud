@@ -16,6 +16,7 @@ import com.github.appreciated.vortex_crud.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCollection;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormRoute;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormSection;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -71,20 +72,26 @@ final class SlotwellForms {
                         statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
                         statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X, ButtonVariant.LUMO_ERROR)))
                 .fields(List.of(
-                        JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
-                        JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
-                        JooqFormElement.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "route.appointments.labels.type").build(),
-                        JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
-                        JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").helperText("route.appointments.labels.recurrence_interval.helper").build(),
-                        JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").helperText("route.appointments.labels.recurrence_end_date.helper").build()))
+                        JooqFormSection.of("route.appointments.sections.schedule", List.of(
+                                JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
+                                JooqFormElement.of(APPOINTMENT.END_TIME, "route.appointments.labels.end").build(),
+                                JooqFormElement.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "route.appointments.labels.type").build(),
+                                JooqFormElement.of(APPOINTMENT.ROOM_ID, "route.appointments.labels.room").build(),
+                                JooqFormElement.of(APPOINTMENT.PERSON_ID, "route.appointments.labels.person").build()
+                        )).build(),
+                        JooqFormSection.of("route.appointments.sections.recurrence", List.of(
+                                JooqFormElement.of(APPOINTMENT.RECURRENCE_FREQUENCY, "route.appointments.labels.recurrence_frequency").build(),
+                                JooqFormElement.of(APPOINTMENT.RECURRENCE_INTERVAL, "route.appointments.labels.recurrence_interval").helperText("route.appointments.labels.recurrence_interval.helper").build(),
+                                JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").helperText("route.appointments.labels.recurrence_end_date.helper").build()
+                        )).collapsible(true).opened(true).build()))
                 .contextFields(List.of(
-                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").helperText("route.appointments.labels.customer.helper").build(),
-                        JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
-                        JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()))
+                        JooqFormSection.of("route.appointments.sections.customer", List.of(
+                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
+                                JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper").build(),
+                                JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").helperText("route.appointments.labels.customer.helper").build(),
+                                JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
+                                JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").build()
+                        )).build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
                     var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);
                     var startPicker = fields.get(APPOINTMENT.START_TIME, DateTimePicker.class);

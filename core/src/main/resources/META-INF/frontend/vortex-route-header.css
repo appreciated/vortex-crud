@@ -205,3 +205,34 @@ vaadin-combo-box.vortex-global-search::part(toggle-button) {
     opacity: 0.55;
     cursor: default;
 }
+
+.vortex-form-section {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: var(--lumo-space-s, 0.5rem);
+    padding: var(--lumo-space-m, 1rem);
+    border: 1px solid var(--aura-border-color, var(--lumo-contrast-10pct, rgba(128, 128, 128, 0.16)));
+    border-radius: var(--lumo-border-radius-l, 0.75rem);
+    background: var(--aura-surface-color, var(--lumo-contrast-5pct, rgba(128, 128, 128, 0.03)));
+}
+
+.vortex-form-section--collapsible {
+    padding: var(--lumo-space-xs, 0.25rem) var(--lumo-space-m, 1rem) var(--lumo-space-m, 1rem);
+}
+
+.vortex-form-section-header {
+    margin-bottom: var(--lumo-space-s, 0.5rem);
+}
+
+.vortex-form-section-title {
+    margin: 0;
+    font-size: var(--lumo-font-size-m, 1rem);
+    font-weight: 600;
+}
+
+.vortex-form-section-description {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: var(--lumo-font-size-s, 0.875rem);
+    color: var(--lumo-secondary-text-color, rgba(128, 128, 128, 0.85));
+}

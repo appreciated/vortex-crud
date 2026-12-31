@@ -87,7 +87,7 @@ var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
 
 ## What You Get Out of the Box
 
-- **Declarative UI, custom Vaadin whenever needed**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms, multi-forms, slide panels, scoped sidebars, submenus, and search. Mix in custom Vaadin views via `CustomRoute`, `CustomViewFactoryRoute`, or `PageRoute`.
+- **Declarative UI, custom Vaadin whenever needed**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms with field sections, multi-forms, slide panels, scoped sidebars, submenus, and search. Mix in custom Vaadin views via `CustomRoute`, `CustomViewFactoryRoute`, or `PageRoute`.
 - **Equal JPA & jOOQ backends**: Both implement `VortexCrudDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
 - **Fail-fast configuration**: Compile-time builders and `ApplicationRole` enums, startup checks for unknown fields, field/input type mismatches, undeclared roles/selects, and workflow stores, plus descriptive runtime errors.
 - **Security & APIs**: Optional local user store, OpenID Connect (Keycloak, Entra ID, Okta, Authentik), granular route/field/form/record permissions, plus REST and GraphQL publishing with API keys, OpenAPI, and API versioning.
