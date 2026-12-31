@@ -2,24 +2,72 @@
 
 Back to the [main README](README.md).
 
-`vortex-crud` prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features.
+`vortex-crud` prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features. Each item below is scoped as a single, self-contained deliverable.
 
-## 1. Route, Collection & Reporting Enhancements
+## Routes, Grids & Collections
 
-- **Routes**: `TreeGridRoute` supports hierarchical trees, per-row child creation, and drag-and-drop reparenting; still open: inline node editing and hierarchy breadcrumbs. Add `ReportRoute` for parameterized/scheduled reports.
-- **Collection Editing**: Spreadsheet-style editing, drag-and-drop reordering, bulk actions, filtering, and sorting inside collections.
-- **Export, Import & Filters (Next Tier)**: Template-based PDF reports, saved filter presets, and clickable chip-to-filter in grids/Kanban cards (`OrRouteFilter` and `ComparisonRouteFilter` are already implemented).
+- [ ] `TreeGridRoute`: inline node editing
+- [ ] `TreeGridRoute`: hierarchy breadcrumb bar for the selected node
+- [ ] `ListCollectionFactory`: inline / spreadsheet-style editing of collection rows
+- [ ] `ListCollectionFactory`: drag-and-drop row reordering
+- [ ] `ListCollectionFactory`: bulk actions on selected collection rows
+- [ ] `ListCollectionFactory`: in-collection search, filtering, and sorting
+- [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
 
-## 2. Security, APIs & Integrations
+## Filtering, Export & Reporting
 
-- **Security**: Field-level hiding (`Field` `writeRoles`/`readOnlyRoles`) and read-only overrides (`readOnlyForRoles`) are already implemented; still open: OIDC JWT bearer auth for APIs alongside API keys, API key expiry & scopes, SAML 2.0 / LDAP modules, MFA, and hierarchical role inheritance.
-- **API Enhancements**: Forms and [published resources](api/README.md) already share datastore field `required`/`validators` and roles; still open: sorting and non-equality filters, field-type changes and resource renames between [API versions](api/README.md#api-versions), built-in per-API-key version usage statistics and deprecation notices, CORS, rate limiting, GraphQL reference traversal, and subscriptions.
-- **MCP Server & WebMCP**: Opt-in [Model Context Protocol](https://modelcontextprotocol.io) module generating search/CRUD/workflow tools directly from [published resources](api/README.md) under the caller's permissions, plus an experimental [WebMCP](https://github.com/webmachinelearning/webmcp) browser prototype once the spec stabilizes.
-- **Message Bus & Webhooks**: Outbox-backed record and workflow events (Kafka/RabbitMQ) shaped by [published resources](api/README.md) and [API versions](api/README.md#api-versions), with webhook delivery, retries, and signatures.
+- [ ] Saved filter presets (per-user or shared) on `ListRoute`
+- [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
+- [ ] Template-based PDF report export
+- [ ] `ReportRoute` for parameterized and scheduled reports
 
-## 3. History, Performance & Developer Experience
+## Security & Identity
 
-- **Entity Versioning, Audit Logging & Soft Delete**: Automatic version snapshots with diff/rollback; full audit log (who/what/when/before-after) with retention and export; soft delete with trash/restore and auto-purge.
-- **Performance**: [performance-test](performance-test/README.md) already detects repeated SQL (N+1), slow queries, and unindexed foreign keys, and `JsonRouteFilter` + `RequestScopedCache` handle DB-side JSON filtering and per-request caching. Still open: DB-side sorting on JSON fields / optional shadow columns, index recommendations for filter/search/order columns, query result caching, smaller Vaadin production bundles (removing `optimizeBundle = false`), and lazy-loaded form sections.
-- **UI/UX**: Light/dark mode toggle already exists; still open: optional right-hand Context Zone / Inspector Rail for detail forms (metadata like status, priority, assignee, milestone, labels alongside the main content and bottom comments, low priority), white-label theming, mobile/tablet polish, WCAG 2.1 AA accessibility, and email/push notification preferences.
-- **Developer Experience**: Add `Jooq*`/`Jpa*` syntactic-sugar wrappers for the remaining route types (`CustomRoute`, `CustomViewFactoryRoute`, `MultiFormRoute`, `PageRoute`, `SearchRoute`); configuration cookbook & ADRs; ready-made non-DB `VortexCrudDataStore` adapters (REST, filesystem, in-memory).
+- [ ] OIDC JWT bearer authentication for REST & GraphQL APIs alongside API keys
+- [ ] API key expiration dates and per-key permission scopes
+- [ ] Hierarchical role inheritance
+- [ ] Multi-factor authentication (MFA) for local accounts
+- [ ] SAML 2.0 authentication module
+- [ ] LDAP / Active Directory authentication module
+
+## REST, GraphQL & Integrations
+
+- [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
+- [ ] API versioning: field-type changes and resource renames between [API versions](api/README.md#api-versions)
+- [ ] API versioning: per-API-key version usage statistics and deprecation response headers
+- [ ] API CORS configuration and per-key rate limiting
+- [ ] GraphQL reference traversal (nested related objects)
+- [ ] GraphQL subscriptions for record and workflow changes
+- [ ] Outbox-backed domain events (Kafka / RabbitMQ) shaped by [published resources](api/README.md) and API versions
+- [ ] Outgoing webhooks with retries and HMAC signatures
+- [ ] Opt-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server module generating CRUD/search/workflow tools from published resources under caller permissions
+- [ ] Experimental [WebMCP](https://github.com/webmachinelearning/webmcp) browser integration once the spec stabilizes
+
+## History & Auditing
+
+- [ ] Soft delete with trash view, restore action, and scheduled auto-purge
+- [ ] Audit log (who, what, when, before/after diff) with retention policy and export
+- [ ] Entity version snapshots with diff viewer and rollback
+
+## Performance & Packaging
+
+- [ ] DB-side sorting on JSON fields (and optional generated shadow columns)
+- [ ] Automatic index recommendations in [performance-test](performance-test/README.md) for filter, search, and order columns
+- [ ] Optional query result caching
+- [ ] Lazy-loaded form sections for very large forms
+- [ ] Smaller Vaadin production bundles (remove `optimizeBundle = false` once dynamic routes are registered for the scanner)
+
+## UI/UX & Accessibility
+
+- [ ] White-label theming guide and starter token presets
+- [ ] Mobile and tablet layout polish across all route types
+- [ ] WCAG 2.1 AA accessibility audit and fixes
+- [ ] Per-user email and push notification preferences
+
+## Developer Experience
+
+- [ ] `Jooq*` / `Jpa*` syntactic-sugar builders for remaining route types (`CustomRoute`, `CustomViewFactoryRoute`, `MultiFormRoute`, `PageRoute`, `SearchRoute`)
+- [ ] Configuration cookbook and Architecture Decision Records (ADRs)
+- [ ] Ready-made non-DB `VortexCrudDataStore` adapters (in-memory, filesystem, REST)
+- [ ] Split reusable test helpers (`OwnDatabase`, `ApiContract`, `SourceTexts`, `BaseUITest`) out of `ui-test-base` into a small published `vortex-crud-test` module
+- [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
