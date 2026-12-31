@@ -92,7 +92,7 @@ var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
 - **Equal JPA & jOOQ backends**: Both implement `VortexCrudDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
 - **Fail-fast configuration**: Compile-time builders and `ApplicationRole` enums, startup checks for unknown fields, field/input type mismatches, undeclared roles/selects, and workflow stores, plus descriptive runtime errors.
 - **Security & APIs**: Optional local user store, OpenID Connect (Keycloak, Entra ID, Okta, Authentik), granular route/field/form/record permissions, plus REST and GraphQL publishing with API keys, OpenAPI, and API versioning.
-- **Extensible**: JSON-backed dynamic fields, runtime-editable state workflows, opt-in Vega-Lite charts, shared Playwright UI tests, and OpenTelemetry performance benchmarks.
+- **Extensible**: JSON-backed dynamic fields, runtime-editable state workflows, database BLOB storage (`DataStoreResourceProvider`), opt-in Vega-Lite charts, shared Playwright UI tests, and OpenTelemetry performance benchmarks.
 
 ## Modules & Documentation
 

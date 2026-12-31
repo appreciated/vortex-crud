@@ -16,6 +16,7 @@ import com.github.appreciated.vortex_crud.core.config.model.fields.IntegerField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
+import com.github.appreciated.vortex_crud.core.file_provider.DataStoreResourceProvider;
 import com.github.appreciated.vortex_crud.core.file_provider.VortexCrudResourceProvider;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.ui.components.ImageDisplayComponent;
@@ -136,13 +137,23 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
         grid.addComponentColumn(entity -> {
                     Object resolved = labels.of(entity, field.field(), dataStoreField);
                     String name = resolved != null ? Objects.toString(formatValue(resolved, dataStoreField), "") : "";
-                    String imageSrc = field.avatarImageField() != null
-                            ? reflectionService.getString(entity, field.avatarImageField())
-                            : null;
-                    DownloadHandler handler = (avatarProvider != null && imageSrc != null && !imageSrc.isBlank())
-                            ? avatarProvider.getResource(imageSrc)
-                            : null;
-                    String directUrl = handler == null ? imageSrc : null;
+                    DownloadHandler handler = null;
+                    String directUrl = null;
+                    if (field.avatarImageField() != null) {
+                        Object rawImg = reflectionService.getValue(entity, field.avatarImageField());
+                        if (rawImg instanceof byte[] bytes && bytes.length > 0) {
+                            handler = DataStoreResourceProvider.fromBytes(bytes, name.isBlank() ? "avatar" : name, null);
+                        } else if (rawImg != null) {
+                            String imageSrc = rawImg.toString();
+                            if (!imageSrc.isBlank()) {
+                                if (avatarProvider != null) {
+                                    handler = avatarProvider.getResource(imageSrc);
+                                } else {
+                                    directUrl = imageSrc;
+                                }
+                            }
+                        }
+                    }
                     return createAvatarCell(name, directUrl, handler, field.avatarOnly());
                 }).setHeader(grid.getTranslation(field.label()))
                 .setResizable(true)

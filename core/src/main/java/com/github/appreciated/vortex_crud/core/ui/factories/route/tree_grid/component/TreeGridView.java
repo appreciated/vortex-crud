@@ -176,14 +176,26 @@ public class TreeGridView<ModelClass, FieldType, RepositoryType> extends Vertica
                     final var avatarProvider = provider;
                     treeGrid.addComponentColumn(item -> {
                                 String name = formatCell(item, field);
-                                String imageSrc = col.avatarImageField() != null
-                                        ? reflectionService.getString(item, col.avatarImageField())
-                                        : null;
-                                var handler = (avatarProvider != null && imageSrc != null && !imageSrc.isBlank())
-                                        ? avatarProvider.getResource(imageSrc)
-                                        : null;
+                                com.vaadin.flow.server.streams.DownloadHandler handler = null;
+                                String directUrl = null;
+                                if (col.avatarImageField() != null) {
+                                    Object rawImg = reflectionService.getValue(item, col.avatarImageField());
+                                    if (rawImg instanceof byte[] bytes && bytes.length > 0) {
+                                        handler = com.github.appreciated.vortex_crud.core.file_provider.DataStoreResourceProvider
+                                                .fromBytes(bytes, name.isBlank() ? "avatar" : name, null);
+                                    } else if (rawImg != null) {
+                                        String imageSrc = rawImg.toString();
+                                        if (!imageSrc.isBlank()) {
+                                            if (avatarProvider != null) {
+                                                handler = avatarProvider.getResource(imageSrc);
+                                            } else {
+                                                directUrl = imageSrc;
+                                            }
+                                        }
+                                    }
+                                }
                                 return com.github.appreciated.vortex_crud.core.ui.factories.route.list.DefaultListColumnImplCallback
-                                        .createAvatarCell(name, handler == null ? imageSrc : null, handler, col.avatarOnly());
+                                        .createAvatarCell(name, directUrl, handler, col.avatarOnly());
                             })
                             .setHeader(header)
                             .setAutoWidth(true)
