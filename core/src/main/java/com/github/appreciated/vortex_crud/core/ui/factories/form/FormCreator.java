@@ -10,6 +10,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.details.DetailsVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -185,7 +186,10 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                 body.add(desc);
             }
             body.add(innerForm);
-            Details details = new Details(body.getTranslation(section.title()), body);
+            H4 title = new H4(body.getTranslation(section.title()));
+            title.addClassName("vortex-form-section-title");
+            Details details = new Details(title, body);
+            details.addThemeVariants(DetailsVariant.REVERSE);
             details.setOpened(section.opened());
             details.setWidthFull();
             details.addClassNames("vortex-form-section", "vortex-form-section--collapsible");

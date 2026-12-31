@@ -223,6 +223,15 @@ vaadin-combo-box.vortex-global-search::part(toggle-button) {
     background: var(--aura-surface-color, var(--lumo-contrast-5pct, rgba(128, 128, 128, 0.03)));
 }
 
+vaadin-details.vortex-form-section--collapsible > vaadin-details-summary {
+    width: 100%;
+    justify-content: space-between;
+}
+
+vaadin-details.vortex-form-section--collapsible::part(content) {
+    padding-inline: 0;
+}
+
 .vortex-form-section-header {
     margin-bottom: var(--lumo-space-s, 0.5rem);
 }
