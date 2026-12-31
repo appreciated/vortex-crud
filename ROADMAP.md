@@ -45,6 +45,14 @@ Back to the [main README](README.md).
 - [ ] Hierarchical role inheritance
 - [ ] Multi-factor authentication (MFA) for local accounts
 
+### Multi-Tenancy
+- [ ] Multi-tenancy with a shared database and a tenant column, for both JPA and jOOQ
+  - [ ] `CurrentTenant` for the configuration, resolved from the signed-in user, the subdomain or an OIDC claim
+  - [ ] Datastores filter every read by tenant, set the tenant on insert and reject writes to records of other tenants, including references, REST, GraphQL and uploaded files
+  - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
+  - [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
+- [ ] Optional stricter isolation with one schema or database per tenant, including Liquibase migrations for each
+
 ### APIs, Events & Reporting
 - [API versioning](api/README.md#api-versions)
   - [ ] Field-type changes and resource renames between versions
