@@ -125,6 +125,20 @@ val mailpit = tasks.register<StartContainer>("mailpit") {
     databases = listOf()
 }
 
+val scannedLibraries = configurations.create("scannedLibraries") {
+    isCanBeConsumed = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+}
+dependencies { publishedModules.forEach { scannedLibraries(project(it)) } }
+
+/** Trivy only recognizes the libraries of a Gradle project by their jars */
+tasks.register<Sync>("dependencyJars") {
+    group = "verification"
+    description = "Collects the libraries that applications get with the published modules, to scan them for vulnerabilities"
+    from(scannedLibraries.incoming.artifactView { componentFilter { it is ModuleComponentIdentifier } }.files)
+    into(layout.buildDirectory.dir("dependency-jars"))
+}
+
 val libsCatalog = libs
 
 subprojects {

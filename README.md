@@ -1,5 +1,7 @@
 # Vortex Forge
 
+[![Build](https://github.com/appreciated/vortex-forge/actions/workflows/gradle.yml/badge.svg?branch=main)](https://github.com/appreciated/vortex-forge/actions/workflows/gradle.yml) [![Security](https://github.com/appreciated/vortex-forge/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/appreciated/vortex-forge/actions/workflows/security.yml)
+
 <img width="120px" alt="Vortex Forge logo" src="vortex-forge.png"/>
 
 Vortex Forge simplifies editing relational data. It is a declarative framework for **Spring Boot** and **Vaadin Flow** with equal support for **JPA** and **jOOQ**, from simple forms to boards, calendars, workflows and APIs. Describe your datastores, routes, forms, workflows, and permissions in Java. It validates the configuration at startup, renders the UI, and publishes REST & GraphQL APIs under the same rules.

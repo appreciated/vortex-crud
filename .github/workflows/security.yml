@@ -1,0 +1,43 @@
+name: Security
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  # New vulnerabilities also turn up while nothing changes
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    env:
+      # Fixed by its digest, because a tag could later point to another image
+      TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Collect the libraries of the published modules
+        run: sh ./gradlew dependencyJars --no-daemon
+
+      - name: Scan the libraries for known vulnerabilities
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY" rootfs --scanners vuln
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src/build/dependency-jars
+
+      - name: Scan the repository for secrets
+        if: always()
+        run: docker run --rm -v "$PWD:/src:ro" "$TRIVY" fs --scanners secret --exit-code 1 /src
