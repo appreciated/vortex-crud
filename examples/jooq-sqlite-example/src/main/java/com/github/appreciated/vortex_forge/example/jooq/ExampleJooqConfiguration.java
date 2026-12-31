@@ -375,7 +375,6 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                 .inlineEditable(true)
                 .exportEnabled(true)
                 .importEnabled(true)
-                .filterBuilderEnabled(true)
                 .showCountBadge(true)
                 .form(projectForm)
                 .build()
@@ -404,6 +403,19 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                                 ))
                                 .build()
                 ))
+                .build());
+        routes.put("tasks-list", JooqListRoute.builder()
+                .title("route.tasks.title-list")
+                .dataStoreConfig(tasksConfig)
+                .iconFactory(LucideIcon.LIST_FILTER::create)
+                .columns(List.of(
+                        JooqFormElement.of(TASKS.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASKS.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to").build(),
+                        JooqFormElement.of(TASKS.DUE_DATE, "route.tasks.labels.due_date").build()
+                ))
+                .filterBuilderEnabled(true)
+                .form(taskForm)
                 .build());
         routes.put("open-tasks", JooqKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)

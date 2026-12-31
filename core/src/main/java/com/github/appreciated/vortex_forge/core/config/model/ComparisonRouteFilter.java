@@ -13,7 +13,11 @@ public final class ComparisonRouteFilter<FieldType> implements RouteFilter<Field
         NOT_EQUALS,
         CONTAINS,
         GREATER_THAN,
-        LESS_THAN
+        LESS_THAN,
+        AT_LEAST,
+        AT_MOST,
+        /** Neither has a value nor, for texts, an empty one. The value of the filter is ignored. */
+        IS_EMPTY
     }
 
     private final FieldType field;

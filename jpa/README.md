@@ -78,4 +78,4 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
 - **APIs**: Publish resources with `JpaApiResource` and property names (see [api/README.md](../api/README.md)).
 - **Tips**:
   - Set `spring.jpa.properties.hibernate.default_batch_fetch_size=50` to avoid N+1 relation queries in lists.
-  - For `CalendarRoute`, repositories must extend `JpaSpecificationExecutor`; on SQLite add `?date_class=TEXT` to the JDBC URL so dates/times are stored as text.
+  - For `CalendarRoute` and filters on dates with SQLite, add `?date_class=TEXT` to the JDBC URL so dates/times are stored as text.

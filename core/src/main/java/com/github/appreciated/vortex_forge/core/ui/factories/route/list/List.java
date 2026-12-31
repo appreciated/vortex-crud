@@ -104,7 +104,8 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
             headerBar.add(importBtn);
         }
 
-        if (!routeRenderer.filterableColumns().isEmpty()) {
+        // The filter bar has its own button, which also clears the filters of the columns
+        if (!routeRenderer.filterableColumns().isEmpty() && !routeRenderer.filterBuilderEnabled()) {
             Button clearFilters = new Button(getTranslation("list.clear-filters"), e -> entityGrid.clearColumnFilters());
             clearFilters.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             clearFilters.setVisible(false);
@@ -114,7 +115,8 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
 
         add(headerBar);
         if (routeRenderer.filterBuilderEnabled()) {
-            add(new FilterBuilderBar<>(routeRenderer, context, entityGrid::setBuilderFilters));
+            add(new FilterBar<>(routeRenderer, context, entityGrid, () -> currentSearchText,
+                    routeResolver.getQueryParameters().getParameters("f")));
         }
         if (routeRenderer.searchField() != null && routeRenderer.filterableColumns().isEmpty()) {
             add(textField);

@@ -446,6 +446,21 @@ class JpaRepositoryDataStoreTest {
     }
 
     @Test
+    void countsRecordsForEachValue() {
+        insertTestRecord("Alpha", 10);
+        insertTestRecord("Beta", 20);
+        insertTestRecord("Beta", 30);
+        insertTestRecord("", 30);
+
+        assertEquals(java.util.Map.of("Beta", 2L), dataStore.countValues("name", null, null, List.of(), 1));
+        assertEquals(java.util.Map.of("Beta", 1L, "", 1L), dataStore.countValues("name", null, null,
+                List.of(new ComparisonRouteFilter<>("age", ComparisonRouteFilter.Operator.AT_LEAST, "30")), 10));
+        assertEquals(java.util.Map.of(20, 1L, 30, 1L), dataStore.countValues("age", "name", "bet", List.of(), 10));
+        assertEquals(2, dataStore.countWhereFiltersEqual(List.of(new ComparisonRouteFilter<>("age", ComparisonRouteFilter.Operator.AT_MOST, 20))));
+        assertEquals(1, dataStore.countWhereFiltersEqual(List.of(new ComparisonRouteFilter<>("name", ComparisonRouteFilter.Operator.IS_EMPTY, null))));
+    }
+
+    @Test
     void orRouteFilterMatchesInDatabase() {
         insertTestRecord("Alpha", 10);
         insertTestRecord("Beta", 20);

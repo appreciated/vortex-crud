@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.function.Supplier;
 import java.util.Objects;
 import org.jooq.exception.DataTypeException;
@@ -276,6 +277,10 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
             case CONTAINS -> cmp.field().cast(String.class).containsIgnoreCase(Objects.toString(cmp.value(), ""));
             case GREATER_THAN -> field.gt(coerced);
             case LESS_THAN -> field.lt(coerced);
+            case AT_LEAST -> field.ge(coerced);
+            case AT_MOST -> field.le(coerced);
+            case IS_EMPTY -> cmp.field().getType() == String.class
+                    ? field.isNull().or(field.cast(String.class).eq("")) : field.isNull();
         };
     }
 
@@ -283,8 +288,14 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         if (value == null || field.getType().isInstance(value)) {
             return value;
         }
-        String text = value.toString().trim();
         Class<?> target = field.getType();
+        if (value instanceof LocalDateTime time) {
+            return PeriodRouteFilter.as(target, time);
+        }
+        if (target.isEnum()) {
+            return DSL.val(value, field).getValue();
+        }
+        String text = value.toString().trim();
         if (target == Integer.class || target == int.class) return Integer.parseInt(text);
         if (target == Long.class || target == long.class) return Long.parseLong(text);
         if (target == Double.class || target == double.class) return Double.parseDouble(text);
@@ -355,6 +366,24 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     public List<ModelClass> getRecordsFromTableWhereColumnLikeAndFiltersEqual(TableField<ModelClass, ?> searchField, Object searchValue, java.util.List<RouteFilter<TableField<ModelClass, ?>>> filters, int offset, int limit) {
         Condition condition = searchField.likeIgnoreCase("%" + searchValue + "%").and(conditionFor(filters));
         return fetch(condition, List.of(), offset, limit);
+    }
+
+    @Override
+    public Map<Object, Long> countValues(TableField<ModelClass, ?> field, TableField<ModelClass, ?> searchField, String searchValue, List<RouteFilter<TableField<ModelClass, ?>>> filters, int limit) {
+        Condition condition = conditionFor(filters);
+        if (searchField != null && searchValue != null && !searchValue.isEmpty()) {
+            condition = condition.and(searchField.likeIgnoreCase("%" + searchValue + "%"));
+        }
+        Field<Integer> count = DSL.count();
+        Map<Object, Long> counts = new LinkedHashMap<>();
+        dslContext.select(field, count)
+                .from(getTable())
+                .where(visible(condition))
+                .groupBy(field)
+                .orderBy(count.desc(), field)
+                .limit(limit)
+                .forEach(row -> counts.put(row.value1(), row.value2().longValue()));
+        return counts;
     }
 
     @Override

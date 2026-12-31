@@ -54,6 +54,14 @@ public class JpaGlobalRouteActionVortexConfiguration implements VortexConfigurat
         Map<String, LinkedHashMap<?, String>> selectsConfig = new HashMap<>();
         selectsConfig.put("tags", tagOptions);
 
+        LinkedHashMap<String, String> statusOptions = new LinkedHashMap<>();
+        statusOptions.put("open", "filter.status.open");
+        statusOptions.put("done", "filter.status.done");
+        for (int step = 1; step <= 8; step++) {
+            statusOptions.put("step" + step, "filter.status.step" + step);
+        }
+        selectsConfig.put("status", statusOptions);
+
         Selects selects = Selects.builder()
             .configs(selectsConfig)
             .build();
@@ -106,7 +114,10 @@ public class JpaGlobalRouteActionVortexConfiguration implements VortexConfigurat
             .iconFactory(COG::create)
             .title("route.missing.list")
             .columns(List.of(
-                  JpaFormElement.builder("name", "Name").build()
+                  JpaFormElement.builder("name", "Name").build(),
+                  JpaFormElement.builder("status", "filter.status").build(),
+                  JpaFormElement.builder("dueDate", "filter.due").build(),
+                  JpaFormElement.builder("amount", "filter.amount").build()
             ))
             .inlineEditable(true)
             .exportEnabled(true)

@@ -501,3 +501,8 @@ CREATE TABLE select_validation_test
     image_field    VARCHAR(255),
     PRIMARY KEY (id)
 );
+
+-- changeset Add fields to filter by to global_route_action_test:46
+ALTER TABLE global_route_action_test ADD COLUMN status VARCHAR(255);
+ALTER TABLE global_route_action_test ADD COLUMN due_date DATE;
+ALTER TABLE global_route_action_test ADD COLUMN amount INTEGER;

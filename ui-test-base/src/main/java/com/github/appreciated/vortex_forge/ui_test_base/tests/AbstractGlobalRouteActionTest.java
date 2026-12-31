@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_forge.ui_test_base.tests;
 
 import com.github.appreciated.vortex_forge.test.BaseUITest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +10,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 /**
  * Base test for global route actions and list power features (multi-select bulk actions,
- * inline grid editing with undo, CSV/JSON export & import, and visual filter builder).
+ * inline grid editing with undo, CSV/JSON export & import, and the filter bar).
  */
 public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
 
@@ -68,7 +69,7 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
     }
 
     @Test
-    void testExportImportAndFilterBuilder() {
+    void testExportAndImport() {
         navigateTo("list-power-features");
         assertThat(page.locator("a[download] vaadin-button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("Export CSV"))).isVisible();
         assertThat(page.locator("a[download] vaadin-button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("Export JSON"))).isVisible();
@@ -78,17 +79,108 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
         importBtn.click();
         assertThat(page.locator("vaadin-upload")).isVisible();
         page.getByRole(AriaRole.BUTTON, new com.microsoft.playwright.Page.GetByRoleOptions().setName("Cancel")).click();
+    }
 
-        Locator valueInput = page.locator("vaadin-text-field input[placeholder='Value']");
-        assertThat(valueInput).isVisible();
-        valueInput.fill("NoSuchRecordXYZ");
-        page.locator("vaadin-button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("Add filter")).click();
+    @Test
+    void filtersByValuesWithCountsAndRestoresThemFromTheLink() {
+        navigateTo("list-power-features");
+        openFilter("Status");
+        assertThat(filterValue("Open")).containsText("2");
+        // Only the most frequent values show at first
+        assertThat(filterValue("Step 8")).isHidden();
+        popover().getByText("Show all").click();
+        assertThat(filterValue("Step 8")).isVisible();
 
-        waitForAnyElementContainingText("Name ~ NoSuchRecordXYZ");
-        waitForAnyElementContainingText("No items found");
+        filterValue("Open").click();
+        assertThat(cell("Open today")).isVisible();
+        assertThat(cell("Done today")).isHidden();
+        filterValue("Done").click();
+        assertThat(cell("Done today")).isVisible();
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 3");
+        page.keyboard().press("Escape");
 
-        page.locator("vaadin-button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("Clear filters")).click();
-        waitForAnyElementContainingText("Test Entity 1");
+        // The other field only offers what is left, and both have to match
+        openFilter("Due");
+        popover().getByText("Today", new Locator.GetByTextOptions().setExact(true)).click();
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 2");
+        assertThat(cell("Open yesterday")).isHidden();
+
+        page.reload();
+        assertThat(page.locator(".vortex-filter-chip")).hasCount(2);
+        assertThat(chip("Status: Open, Done")).isVisible();
+        assertThat(chip("Due: Today")).isVisible();
+        assertThat(cell("Open today")).isVisible();
+        assertThat(cell("Open yesterday")).isHidden();
+
+        // A chip opens its input again
+        chip("Status").click();
+        assertThat(filterValue("Open")).containsText("1");
+        filterValue("Open").click();
+        assertThat(cell("Open today")).isHidden();
+        page.keyboard().press("Escape");
+
+        page.locator(".vortex-filter-bar vaadin-button", new Page.LocatorOptions().setHasText("Clear filters")).click();
+        assertThat(page.locator(".vortex-filter-chip")).hasCount(0);
+        assertThat(cell("Test Entity 1")).isVisible();
+        org.junit.jupiter.api.Assertions.assertFalse(page.url().contains("f="), page.url());
+    }
+
+    @Test
+    void filtersByTextNumberAndMissingValues() {
+        navigateTo("list-power-features");
+        openFilter("Name");
+        popover().locator("input").first().fill("today");
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 2");
+        page.keyboard().press("Escape");
+
+        openFilter("Amount");
+        popover().locator("vaadin-big-decimal-field input").first().fill("1.5");
+        assertThat(popover().getByText("Enter a whole number").first()).isVisible();
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 2");
+        popover().locator("vaadin-big-decimal-field input").first().fill("15");
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 1");
+        assertThat(chip("Amount: from 15")).isVisible();
+        page.keyboard().press("Escape");
+        page.locator(".vortex-filter-bar vaadin-button", new Page.LocatorOptions().setHasText("Clear filters")).click();
+
+        openFilter("Due");
+        assertThat(popover().getByText("No value")).isHidden();
+        popover().getByText("More options").click();
+        popover().getByText("No value").click();
+        assertThat(page.locator(".vortex-filter-results")).hasText("Results: 9");
+        assertThat(cell("Test Entity 1")).isVisible();
+        assertThat(cell("Open today")).isHidden();
+    }
+
+    @Test
+    void linksWithUnusableFiltersSaySoAndShowTheRest() {
+        navigateTo("list-power-features?f=status:in:nonsense&f=amount:num:abc..&f=status:in:done");
+        waitForAnyElementContainingText("Some filters in this link no longer work");
+        assertThat(page.locator(".vortex-filter-chip")).hasCount(1);
+        assertThat(cell("Done today")).isVisible();
+        assertThat(cell("Open today")).isHidden();
+    }
+
+    private void openFilter(String field) {
+        page.locator(".vortex-filter-add").click();
+        popover().locator(".vortex-filter-fields vaadin-button", new Locator.LocatorOptions().setHasText(field)).click();
+        assertThat(popover().locator(".vortex-filter-editor")).isVisible();
+    }
+
+    private Locator popover() {
+        return page.locator("vaadin-popover[opened]");
+    }
+
+    private Locator filterValue(String label) {
+        return popover().locator("vaadin-checkbox", new Locator.LocatorOptions().setHasText(label));
+    }
+
+    private Locator chip(String text) {
+        return page.locator(".vortex-filter-chip > vaadin-button", new Page.LocatorOptions().setHasText(text));
+    }
+
+    private Locator cell(String text) {
+        return page.locator("vaadin-grid-cell-content", new Page.LocatorOptions().setHasText(text)).first();
     }
 
     @Test

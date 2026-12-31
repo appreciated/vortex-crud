@@ -35,7 +35,7 @@ import java.util.Optional;
  * A custom {@link Grid} component for displaying {@link Object} objects with lazy loading. This grid is
  * configured with a data provider that retrieves and counts records dynamically based on the specified table in the
  * {@link RouteRenderer}. It supports click navigation, multi-select bulk actions, inline editing,
- * column filters, and visual filter builder rules.
+ * column filters, and the filters of a {@link FilterBar}.
  */
 @CssImport("./vortex-column-filters.css")
 public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Grid<Object> {
@@ -46,7 +46,9 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
     private final java.util.List<HasValue<?, ?>> filterInputs = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> baseFilters = new ArrayList<>();
     private final java.util.List<RouteFilter<FieldType>> activeFilters = new ArrayList<>();
-    private final java.util.List<RouteFilter<FieldType>> builderFilters = new ArrayList<>();
+    private final Map<FieldType, java.util.List<RouteFilter<FieldType>>> barFilters = new LinkedHashMap<>();
+    private final VortexDataStore<FieldType, ?> dataStore;
+    private final FieldType searchField;
     private final Map<FieldType, RouteFilter<FieldType>> columnFilterValues = new LinkedHashMap<>();
     private final Map<?, Field<ModelClass, FieldType, RepositoryType>> fieldsConfig;
     private final ConfigurableFilterDataProvider<Object, Void, String> configurableDataProvider;
@@ -64,7 +66,7 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                 (ListRoute<ModelClass, FieldType, RepositoryType>) routeRenderer;
         DataStoreConfig<ModelClass, FieldType, RepositoryType> tables = typedRouteRenderer.dataStoreConfig();
         RepositoryType table = tables.factory();
-        VortexDataStore<FieldType, ?> dataStore = (VortexDataStore<FieldType, ?>) tables.dataStoreInstance();
+        dataStore = (VortexDataStore<FieldType, ?>) tables.dataStoreInstance();
 
         if (typedRouteRenderer.filters() != null) baseFilters.addAll(typedRouteRenderer.filters());
         if (typedRouteRenderer.parentRouteField() != null) {
@@ -75,8 +77,8 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         }
         activeFilters.addAll(baseFilters);
         var columnFilters = typedRouteRenderer.filterableColumns();
-        configurableDataProvider = new GenericFilterableDataProvider<>(dataStore,
-                columnFilters.isEmpty() ? typedRouteRenderer.searchField() : null, activeFilters)
+        searchField = columnFilters.isEmpty() ? typedRouteRenderer.searchField() : null;
+        configurableDataProvider = new GenericFilterableDataProvider<>(dataStore, searchField, activeFilters)
                 .onPage(page -> pageListeners.forEach(listener -> listener.accept(page)))
                 .withConfigurableFilter();
 
@@ -171,17 +173,25 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
         activeFilters.clear();
         activeFilters.addAll(baseFilters);
         activeFilters.addAll(columnFilterValues.values());
-        activeFilters.addAll(builderFilters);
-        filterCountListener.accept(columnFilterValues.size() + builderFilters.size());
+        barFilters.values().forEach(activeFilters::addAll);
+        filterCountListener.accept(columnFilterValues.size() + barFilters.size());
         configurableDataProvider.refreshAll();
     }
 
-    public void setBuilderFilters(java.util.List<RouteFilter<FieldType>> filters) {
-        builderFilters.clear();
-        if (filters != null) {
-            builderFilters.addAll(filters);
-        }
+    void setBarFilters(Map<FieldType, java.util.List<RouteFilter<FieldType>>> filters) {
+        barFilters.clear();
+        barFilters.putAll(filters);
         rebuildActiveFilters();
+    }
+
+    /** How many records each value of a field would show. The filter of the field itself doesn't count, because it is about to change. */
+    Map<Object, Long> countValues(FieldType field, String searchText, int limit) {
+        java.util.List<RouteFilter<FieldType>> others = new ArrayList<>(baseFilters);
+        others.addAll(columnFilterValues.values());
+        barFilters.forEach((other, filters) -> {
+            if (!other.equals(field)) others.addAll(filters);
+        });
+        return dataStore.countValues(field, searchField, searchText, others, limit);
     }
 
     public java.util.List<RouteFilter<FieldType>> activeFilters() {

@@ -79,7 +79,13 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
     @UsesI18nKeys({"list.import.title", "list.import.button", "list.import.completed"})
     private boolean importEnabled;
 
-    @UsesI18nKeys({"list.filter.add", "list.filter.field", "list.filter.operator", "list.filter.value", "list.clear-filters"})
+    /** Lets users filter by the fields of the columns, each with an input that suits it, and share the result as a link. */
+    @UsesI18nKeys({"list.filter.add", "list.filter.back", "list.filter.contains", "list.filter.empty", "list.filter.exact",
+            "list.filter.exactly", "list.filter.from", "list.filter.invalid", "list.filter.last-30-days", "list.filter.more",
+            "list.filter.next-30-days", "list.filter.no", "list.filter.past", "list.filter.remove", "list.filter.results",
+            "list.filter.search", "list.filter.show-all", "list.filter.starting-from", "list.filter.this-week", "list.filter.to",
+            "list.filter.today", "list.filter.truncated", "list.filter.up-to", "list.filter.whole-number", "list.filter.yes",
+            "list.filter-by", "list.clear-filters"})
     private boolean filterBuilderEnabled;
 
     private boolean showCountBadge;

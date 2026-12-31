@@ -14,23 +14,17 @@ These come first and in this order. Large applications often need them.
 - [ ] API key expiration dates and per-key permission scopes
 
 ### Filtering
-- [ ] Two modes, chosen per route, on one shared filter model, so that links, presets and exports work the same in both
-  - [ ] **In the table:** a filter per column in its header, extending `filterableColumns`: a popup with the values and their counts, a range for numbers and dates, or a text search, depending on the field; filtered columns are marked
-  - [ ] **Sidebar:** facets beside the results, as in online shops, also for routes without columns such as grids of cards and Kanban boards
-- [ ] Facets for both modes: the available values of a field with the number of matching records
-  - [ ] Checkboxes for select values, references, tags and yes/no (several values of a field are alternatives, different fields narrow the result), ranges with minimum and maximum for numbers, prices and dates
-  - [ ] Counts follow the other active filters, respect `visibleRecords`, and are computed in the database with one grouped query per field, never by loading records
-  - [ ] Long value lists show the most frequent values first and can be searched and expanded; groups can be collapsed
-  - [ ] Active filters as removable chips above the results with the total number, and a full-screen dialog instead of the sidebar or column filters on phones
-  - [ ] Show it in the shop of Ridgeline, and measure it with `performance-test`
-- [ ] Existing filter builder as an optional addition for complex rules, on all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
-- [ ] Inputs that match the field: date picker, number, yes/no, choice of select values, and a record picker for references instead of free text
-- [ ] Only the operators that fit the field, and more of them: is empty, starts with, between, at least / at most, is one of, is none of
-- [ ] Relative dates such as today, this week, last 30 days and overdue, and "me" for the signed-in user
-- [ ] Combine rules with AND / OR in nested groups, and edit a rule without adding it again
+Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, counts, removable chips and shareable links. Everything below builds on its filter model.
+- [ ] Two more modes, chosen per route, with the same inputs
+  - [ ] **In the table:** a filter per column in its header, replacing the text inputs of `filterableColumns`; filtered columns are marked
+  - [ ] **Sidebar:** facets beside the results, as in online shops, also for routes without columns such as grids of cards and Kanban boards; a full-screen dialog on phones
+  - [ ] Show the sidebar in the shop of Ridgeline, and measure it with `performance-test`
+- [ ] The filter bar on all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
+- [ ] Filter by tags and other values in a table of their own
+- [ ] Search all values of a field in the database, not only the 300 most frequent ones
+- [ ] "Me" for the signed-in user, and is none of
+- [ ] Combine rules with AND / OR in nested groups as an advanced option
 - [ ] Filter by fields of related records, such as tasks whose project is archived, and by custom fields
-- [ ] Shared links restore the filters when they are opened; so far they are only written to the URL
-- [ ] Values that don't fit the field, such as text for a number, show a message instead of an error
 - [ ] Saved filter presets (per-user or shared)
 - [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
 - [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)

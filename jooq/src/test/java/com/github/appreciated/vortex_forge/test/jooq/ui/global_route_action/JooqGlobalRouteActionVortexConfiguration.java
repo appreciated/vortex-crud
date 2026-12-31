@@ -8,6 +8,9 @@ import com.github.appreciated.vortex_forge.core.config.model.Selects;
 import com.github.appreciated.vortex_forge.core.config.model.SettingsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.fields.NumericIdField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.PdfField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.DateField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.IntegerField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.SelectField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextAreaField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextField;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
@@ -53,6 +56,14 @@ public class JooqGlobalRouteActionVortexConfiguration
         Map<String, LinkedHashMap<?, String>> selectsConfig = new HashMap<>();
         selectsConfig.put("tags", tagOptions);
 
+        LinkedHashMap<String, String> statusOptions = new LinkedHashMap<>();
+        statusOptions.put("open", "filter.status.open");
+        statusOptions.put("done", "filter.status.done");
+        for (int step = 1; step <= 8; step++) {
+            statusOptions.put("step" + step, "filter.status.step" + step);
+        }
+        selectsConfig.put("status", statusOptions);
+
         Selects selects = Selects.builder()
             .configs(selectsConfig)
             .build();
@@ -66,7 +77,10 @@ public class JooqGlobalRouteActionVortexConfiguration
                         GLOBAL_ROUTE_ACTION_TEST.PDF_DOC, PdfField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                                 .resourceProvider(new LocalPdfResourceProvider())
                                 .build(),
-                        GLOBAL_ROUTE_ACTION_TEST.NOTES, TextAreaField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build()
+                        GLOBAL_ROUTE_ACTION_TEST.NOTES, TextAreaField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
+                        GLOBAL_ROUTE_ACTION_TEST.STATUS, SelectField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().values("status").build(),
+                        GLOBAL_ROUTE_ACTION_TEST.DUE_DATE, DateField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
+                        GLOBAL_ROUTE_ACTION_TEST.AMOUNT, IntegerField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build()
                 ))
                 .build();
 
@@ -109,7 +123,10 @@ public class JooqGlobalRouteActionVortexConfiguration
             .iconFactory(COG::create)
             .title("route.missing.list")
             .columns(List.of(
-                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NAME, "Name").build()
+                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.NAME, "Name").build(),
+                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.STATUS, "filter.status").build(),
+                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.DUE_DATE, "filter.due").build(),
+                  JooqFormElement.of(GLOBAL_ROUTE_ACTION_TEST.AMOUNT, "filter.amount").build()
             ))
             .inlineEditable(true)
             .exportEnabled(true)

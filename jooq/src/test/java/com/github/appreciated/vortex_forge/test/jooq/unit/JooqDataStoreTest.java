@@ -360,6 +360,21 @@ class JooqDataStoreTest {
     }
 
     @Test
+    void countsRecordsForEachValue() {
+        insert("Alpha", 10);
+        insert("Beta", 20);
+        insert("Beta", 30);
+        insert("", 30);
+
+        assertEquals(new java.util.LinkedHashMap<>(Map.of("Beta", 2L)), dataStore.countValues(TestTable.TEST_TABLE.NAME, null, null, List.of(), 1));
+        assertEquals(Map.of("Beta", 1L, "", 1L), dataStore.countValues(TestTable.TEST_TABLE.NAME, null, null,
+                List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.AGE, ComparisonRouteFilter.Operator.AT_LEAST, "30")), 10));
+        assertEquals(Map.of(20, 1L, 30, 1L), dataStore.countValues(TestTable.TEST_TABLE.AGE, TestTable.TEST_TABLE.NAME, "bet", List.of(), 10));
+        assertEquals(2, dataStore.countWhereFiltersEqual(List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.AGE, ComparisonRouteFilter.Operator.AT_MOST, 20))));
+        assertEquals(1, dataStore.countWhereFiltersEqual(List.of(new ComparisonRouteFilter<>(TestTable.TEST_TABLE.NAME, ComparisonRouteFilter.Operator.IS_EMPTY, null))));
+    }
+
+    @Test
     void orRouteFilterMatchesInDatabase() {
         insert("Alpha", 10);
         insert("Beta", 20);

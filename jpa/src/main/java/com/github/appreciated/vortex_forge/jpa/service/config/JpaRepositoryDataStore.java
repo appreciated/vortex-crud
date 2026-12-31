@@ -326,6 +326,16 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
             return value;
         }
 
+        if (value instanceof LocalDateTime time && (java.time.temporal.Temporal.class.isAssignableFrom(targetType) || Date.class.isAssignableFrom(targetType))) {
+            return PeriodRouteFilter.as(targetType, time);
+        }
+        if (targetType.isEnum()) {
+            return Arrays.stream(targetType.getEnumConstants())
+                    .filter(constant -> ((Enum<?>) constant).name().equalsIgnoreCase(value.toString()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(value + " is not a " + targetType.getSimpleName()));
+        }
+
         if (targetType == String.class) {
             return value.toString();
         } else if (targetType == Integer.class || targetType == int.class) {
@@ -693,9 +703,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private Predicate comparisonMatch(ComparisonRouteFilter<String> cmp, Path<?> record, CriteriaBuilder builder) {
-        java.lang.reflect.Field field = requireField(cmp.field());
-        Path path = record.get(cmp.field());
-        Object coerced = convertToFieldType(cmp.value(), field.getType());
+        Path path = valuePath(cmp.field(), record);
+        Object coerced = cmp.operator() == ComparisonRouteFilter.Operator.IS_EMPTY ? null : convertToFieldType(cmp.value(), path.getJavaType());
         return switch (cmp.operator()) {
             case EQUALS -> coerced == null ? builder.isNull(path) : builder.equal(path, coerced);
             case NOT_EQUALS -> coerced == null ? builder.isNotNull(path) : builder.notEqual(path, coerced);
@@ -703,7 +712,46 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
                     "%" + Objects.toString(cmp.value(), "").toLowerCase(Locale.ROOT) + "%");
             case GREATER_THAN -> builder.greaterThan(path, (Comparable) coerced);
             case LESS_THAN -> builder.lessThan(path, (Comparable) coerced);
+            case AT_LEAST -> builder.greaterThanOrEqualTo(path, (Comparable) coerced);
+            case AT_MOST -> builder.lessThanOrEqualTo(path, (Comparable) coerced);
+            case IS_EMPTY -> path.getJavaType() == String.class
+                    ? builder.or(builder.isNull(path), builder.equal(path, "")) : builder.isNull(path);
         };
+    }
+
+    /** References are compared by their ID, so that the database doesn't need to load or join the other entity. */
+    private Path<?> valuePath(String name, Path<?> record) {
+        Class<?> type = requireField(name).getType();
+        return type.isAnnotationPresent(jakarta.persistence.Entity.class) ? record.get(name).get(findIdField(type).getName()) : record.get(name);
+    }
+
+    @Override
+    public Map<Object, Long> countValues(String field, String searchField, String searchValue, List<RouteFilter<String>> filters, int limit) {
+        if (hasFilterWithoutValue(filters)) {
+            return Map.of();
+        }
+        boolean search = searchField != null && searchValue != null && !searchValue.isEmpty();
+        ModelClass probe = newInstance();
+        ExampleMatcher matcher = configureProbeAndMatcher(probe, ExampleMatcher.matchingAll(), search ? searchField : null, search ? searchValue : null, filters);
+        Example<ModelClass> example = Example.of(probe, matcher);
+        Specification<ModelClass> conditions = conditions(filters);
+
+        EntityManager entityManager = jpaFieldAnnotationRegistryService.entityManager();
+        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
+        var query = builder.createTupleQuery();
+        var record = query.from(repositoryModelClass);
+        Path<?> value = valuePath(field, record);
+        Expression<Long> count = builder.count(record);
+        Predicate matches = QueryByExamplePredicateBuilder.getPredicate(record, builder, example);
+        Predicate restricted = conditions == null ? null : conditions.toPredicate(record, query, builder);
+        query.multiselect(value, count)
+                .where(java.util.stream.Stream.of(matches, restricted).filter(Objects::nonNull).toArray(Predicate[]::new))
+                .groupBy(value)
+                .orderBy(builder.desc(count), builder.asc(value));
+        Map<Object, Long> counts = new LinkedHashMap<>();
+        entityManager.createQuery(query).setMaxResults(limit).getResultList()
+                .forEach(row -> counts.put(row.get(0), row.get(1, Long.class)));
+        return counts;
     }
 
     private Predicate jsonMatch(JsonRouteFilter<String> json, Path<?> record, CriteriaBuilder builder) {
@@ -757,13 +805,18 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         return builder.lessThanOrEqualTo(field, (Comparable) PeriodRouteFilter.as(field.getJavaType(), time));
     }
 
+    /** Repositories don't need to extend {@link JpaSpecificationExecutor}, because Spring Data's own implementation works for every entity. */
     @SuppressWarnings("unchecked")
     private JpaSpecificationExecutor<ModelClass> filtered() {
-        if (!(repository instanceof JpaSpecificationExecutor<?>)) {
-            throw new IllegalStateException("The repository of " + repositoryModelClass.getSimpleName()
-                    + " has to extend JpaSpecificationExecutor to be shown in a calendar");
+        if (repository instanceof JpaSpecificationExecutor<?>) {
+            return (JpaSpecificationExecutor<ModelClass>) repository;
         }
-        return (JpaSpecificationExecutor<ModelClass>) repository;
+        EntityManager entityManager = jpaFieldAnnotationRegistryService == null ? null : jpaFieldAnnotationRegistryService.entityManager();
+        if (entityManager == null) {
+            throw new IllegalStateException("The repository of " + repositoryModelClass.getSimpleName()
+                    + " has to extend JpaSpecificationExecutor to be filtered without an EntityManager");
+        }
+        return new org.springframework.data.jpa.repository.support.SimpleJpaRepository<>(repositoryModelClass, entityManager);
     }
 
     /** Always sorted by the ID in the end. Otherwise records could be missing or appear twice when paging. */

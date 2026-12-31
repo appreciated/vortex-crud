@@ -320,7 +320,6 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                 .inlineEditable(true)
                 .exportEnabled(true)
                 .importEnabled(true)
-                .filterBuilderEnabled(true)
                 .showCountBadge(true)
                 .form(projectForm)
                 .build()
@@ -349,6 +348,19 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                                 ))
                                 .build()
                 ))
+                .build());
+        routes.put("tasks-list", JpaListRoute.builder()
+                .title("route.tasks.title-list")
+                .dataStoreConfig(taskConfig)
+                .iconFactory(LucideIcon.LIST_FILTER::create)
+                .columns(List.of(
+                        JpaFormElement.builder("title", "route.tasks.labels.title").build(),
+                        JpaFormElement.builder("status", "route.tasks.labels.status").build(),
+                        JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to").build(),
+                        JpaFormElement.builder("dueDate", "route.tasks.labels.due_date").build()
+                ))
+                .filterBuilderEnabled(true)
+                .form(taskForm)
                 .build());
         routes.put("open-tasks", JpaKanbanRoute.builder()
                 .iconFactory(CLIPBOARD_LIST::create)

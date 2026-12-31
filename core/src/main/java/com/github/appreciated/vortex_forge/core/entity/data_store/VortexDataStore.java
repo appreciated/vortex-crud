@@ -171,5 +171,16 @@ public interface VortexDataStore<FieldType, ModelClass> extends VortexBaseDataSt
      * @param filters     The filters to apply (AND logic)
      * @return The number of records matching the criteria
      */
+    /**
+     * Counts the matching records for each value of a field, for filters that show how many records they would find.
+     *
+     * @param searchField field the search text has to occur in, or null
+     * @return the most frequent values first. References are given by the ID of the record they refer to, and records
+     * without a value are counted under null.
+     */
+    default java.util.Map<Object, Long> countValues(FieldType field, FieldType searchField, String searchValue, java.util.List<RouteFilter<FieldType>> filters, int limit) {
+        throw new UnsupportedOperationException("This datastore does not support counting values");
+    }
+
     int countWhereColumnLikeAndFiltersEqual(FieldType searchField, String searchValue, java.util.List<RouteFilter<FieldType>> filters);
 }
