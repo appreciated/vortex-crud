@@ -6,12 +6,25 @@ Back to the [main README](README.md).
 
 ## Now — Foundations for Large Applications
 
-These come first and in this order. Large applications often need them, and they are hard to add later.
+These come first and in this order. Large applications often need them.
 
 ### Audit Log, Soft Delete & API Permissions
 - [ ] Audit log (who, what, when, before/after diff) with retention policy and export
 - [ ] Soft delete with trash view, restore action, and scheduled auto-purge
 - [ ] API key expiration dates and per-key permission scopes
+
+### Filtering
+- [ ] Filter builder for all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
+- [ ] Inputs that match the field: date picker, number, yes/no, choice of select values, and a record picker for references instead of free text
+- [ ] Only the operators that fit the field, and more of them: is empty, starts with, between, at least / at most, is one of, is none of
+- [ ] Relative dates such as today, this week, last 30 days and overdue, and "me" for the signed-in user
+- [ ] Combine rules with AND / OR in nested groups, and edit a rule without adding it again
+- [ ] Filter by fields of related records, such as tasks whose project is archived, and by custom fields
+- [ ] Shared links restore the filters when they are opened; so far they are only written to the URL
+- [ ] Values that don't fit the field, such as text for a number, show a message instead of an error
+- [ ] Saved filter presets (per-user or shared)
+- [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
+- [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
 
 ### Multi-Tenancy
 - [ ] `JooqTenantDataStore` / `JpaTenantDataStore`: datastores bound to a tenant column of a shared database
@@ -31,13 +44,10 @@ These come first and in this order. Large applications often need them, and they
 ### Developer Experience & Distribution
 - [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
 
-### Core UI & Filtering
+### Core UI
 - [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
-- [ ] Saved filter presets (per-user or shared) on `ListRoute`
-- [ ] Clickable chips in grids and Kanban cards that toggle a filter for that value
 
 ### Core Data & APIs
-- [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
 - [ ] API CORS configuration and per-key rate limiting
 
 ## Next — Power Features & Enterprise Readiness
