@@ -1,0 +1,31 @@
+package com.github.appreciated.vortex_forge.core.file_provider;
+
+import com.vaadin.flow.server.streams.DownloadHandler;
+
+import java.nio.file.Path;
+
+/**
+ * This is the default image provider
+ */
+public class LocalImageResourceProvider implements VortexResourceProvider {
+
+    private final String basePath;
+
+    public LocalImageResourceProvider(String basePath) {
+        this.basePath = basePath;
+    }
+
+    public LocalImageResourceProvider() {
+        this("images");
+    }
+
+    @Override
+    public DownloadHandler getResource(String src) {
+        return DownloadHandler.forFile(getPathForFile(src).toFile());
+    }
+
+    @Override
+    public Path getPathForFile(String fileName) {
+        return Path.of(basePath, fileName);
+    }
+}

@@ -68,7 +68,7 @@ jooq {
                 excludes = "databasechangelog.*"
             }
             target {
-                packageName = "com.github.appreciated.vortex_crud.demo.resourceplanner.jooq"
+                packageName = "com.github.appreciated.vortex_forge.demo.resourceplanner.jooq"
                 directory = generatedSourcesDir.get().asFile.absolutePath
             }
         }

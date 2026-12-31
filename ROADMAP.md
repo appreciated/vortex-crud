@@ -2,7 +2,7 @@
 
 Back to the [main README](README.md).
 
-`vortex-crud` prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features. Items are ordered by priority (**Now → Next → Later**) and scoped as single, self-contained deliverables.
+Vortex Forge prioritizes a solid, predictable core with equal **JPA** and **jOOQ** support over adding half-finished features. Items are ordered by priority (**Now → Next → Later**) and scoped as single, self-contained deliverables.
 
 ## Now — Foundations for Large Applications
 
@@ -118,4 +118,4 @@ These come first and in this order. Large applications often need them.
 - [ ] Feedback bubble: an optional floating button on every page where users send feedback, stored through a datastore of the application instead of an external service
   - [ ] Text, category and optional screenshot; page, user and application version are added automatically, and the user sees what is sent
   - [ ] Configured like the `NotificationPanel`; the feedback is handled with normal routes, such as a Kanban board with a `StateWorkflow`
-- [ ] Ready-made non-DB `VortexCrudDataStore` adapters (in-memory, filesystem, REST)
+- [ ] Ready-made non-DB `VortexDataStore` adapters (in-memory, filesystem, REST)

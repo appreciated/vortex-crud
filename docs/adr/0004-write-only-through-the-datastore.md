@@ -8,7 +8,7 @@ Rules in a view don't protect against another view, an action or an API that cha
 
 ## Decision
 
-All writes go through `VortexCrudDataStore`, where hooks, workflows and `visibleRecords` are enforced. Custom pages may read with jOOQ or JPA directly when they need joins or aggregates.
+All writes go through `VortexDataStore`, where hooks, workflows and `visibleRecords` are enforced. Custom pages may read with jOOQ or JPA directly when they need joins or aggregates.
 
 ## Consequences
 

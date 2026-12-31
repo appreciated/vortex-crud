@@ -1,0 +1,102 @@
+package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component;
+
+import com.github.appreciated.vortex_forge.core.data_provider.GenericFilterableDataProvider;
+import com.github.appreciated.vortex_forge.core.config.model.Field;
+import com.github.appreciated.vortex_forge.core.config.model.fields.MultiSelectField;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStoreFieldNameResolver;
+import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
+import com.vaadin.flow.component.HasLabel;
+import com.vaadin.flow.component.HasValue;
+import com.vaadin.flow.component.HasValue.ValueChangeEvent;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.shared.Registration;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+public class EntityMultiSelectComboBoxWrapper<ModelClass, FieldType, RepositoryType> extends HorizontalLayout implements HasValue<ValueChangeEvent<Set<Object>>, Set<Object>>, HasLabel {
+
+    private final MultiSelectComboBox<Object> multiSelectComboBox;
+    private final VortexDataStore<FieldType, ?> dataStore;
+
+    public EntityMultiSelectComboBoxWrapper(VortexDataStoreFieldNameResolver<FieldType> resolver,
+                                            Field<ModelClass, FieldType, RepositoryType> dataStoreField,
+                                            ReflectionService<FieldType> reflectionService
+    ) {
+        MultiSelectField<ModelClass, FieldType, RepositoryType> multiSelectField = (MultiSelectField<ModelClass, FieldType, RepositoryType>) dataStoreField;
+        this.dataStore = (VortexDataStore<FieldType, ?>) multiSelectField.dataStore();
+        this.multiSelectComboBox = new MultiSelectComboBox<>();
+
+        multiSelectComboBox.setItems(new GenericFilterableDataProvider<>(dataStore, multiSelectField.searchField(), List.of()));
+
+        multiSelectComboBox.setItemLabelGenerator(item -> multiSelectField.children().stream()
+                .map(fieldId -> reflectionService.getString(item, fieldId))
+                .reduce((o, o2) -> o + ", " + o2)
+                .orElse("")
+        );
+
+        multiSelectComboBox.setWidthFull();
+        add(multiSelectComboBox);
+    }
+
+    @Override
+    public Set<Object> getValue() {
+        return multiSelectComboBox.getValue();
+    }
+
+    @Override
+    public Registration addValueChangeListener(ValueChangeListener<? super ValueChangeEvent<Set<Object>>> listener) {
+        return multiSelectComboBox.addValueChangeListener(listener);
+    }
+
+    @Override
+    public void setValue(Set<Object> values) {
+        if (values == null || values.isEmpty()) {
+            multiSelectComboBox.clear();
+            return;
+        }
+
+        Object firstItem = values.iterator().next();
+        if (firstItem instanceof Number) {
+            Set<Object> entities = values.stream()
+                    .map(dataStore::getRecordById)
+                    .collect(Collectors.toSet());
+            multiSelectComboBox.setValue(entities);
+        } else {
+            multiSelectComboBox.setValue(values);
+        }
+    }
+
+    @Override
+    public void setReadOnly(boolean readOnly) {
+        multiSelectComboBox.setReadOnly(readOnly);
+    }
+
+    @Override
+    public boolean isReadOnly() {
+        return multiSelectComboBox.isReadOnly();
+    }
+
+    @Override
+    public void setRequiredIndicatorVisible(boolean requiredIndicatorVisible) {
+        multiSelectComboBox.setRequiredIndicatorVisible(requiredIndicatorVisible);
+    }
+
+    @Override
+    public boolean isRequiredIndicatorVisible() {
+        return multiSelectComboBox.isRequiredIndicatorVisible();
+    }
+
+    @Override
+    public void setLabel(String label) {
+        multiSelectComboBox.setLabel(label);
+    }
+
+    @Override
+    public String getLabel() {
+        return multiSelectComboBox.getLabel();
+    }
+}

@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Mergeyard logo">
 
-A simplified GitHub/GitLab-style platform demo built with Vortex CRUD and jOOQ, showcasing custom fields support.
+A simplified GitHub/GitLab-style platform demo built with Vortex Forge and jOOQ, showcasing custom fields support.
 
 The dashboard shows issues you reported or were assigned, and pull requests you opened. Hover over the bars for counts, or open a table row to see the issue or pull request.
 

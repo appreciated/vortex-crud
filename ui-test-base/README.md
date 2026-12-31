@@ -5,7 +5,7 @@ The browser tests of core. The abstract tests hold the logic, and [jpa](../jpa/R
 - `tests`: the abstract tests, one per route or field type
 - `ReadmeScreenshots`: takes the screenshots of the READMEs
 
-`BaseUITest` and other helpers for your own application are in [vortex-crud-test](../test/README.md).
+`BaseUITest` and other helpers for your own application are in [vortex-forge-test](../test/README.md).
 
 ```bash
 sh ./gradlew :jooq:test --tests '*JooqGridTest'

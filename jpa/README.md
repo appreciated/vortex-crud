@@ -1,6 +1,6 @@
-# vortex-crud JPA
+# Vortex Forge JPA
 
-Spring Data JPA backend for `vortex-crud` using entity annotations to declare UI field types.
+Spring Data JPA backend for Vortex Forge using entity annotations to declare UI field types.
 
 Back to the [main README](../README.md). Full runnable reference: [examples/jpa-sqlite-example](../examples/jpa-sqlite-example).
 
@@ -30,7 +30,7 @@ public class Project {
 
 ```java
 @Service
-public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
+public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
     private final ProjectRepository projectRepository;
     private final JpaFieldAnnotationRegistryService annotations;
     private final JpaFieldService fieldService;

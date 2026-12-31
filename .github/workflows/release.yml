@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes \
-            $(find . -path ./examples -prune -o -path ./performance-test -prune -o -path '*/build/libs/vortex-crud-*.jar' -print)
+            $(find . -path ./examples -prune -o -path ./performance-test -prune -o -path '*/build/libs/vortex-forge-*.jar' -print)

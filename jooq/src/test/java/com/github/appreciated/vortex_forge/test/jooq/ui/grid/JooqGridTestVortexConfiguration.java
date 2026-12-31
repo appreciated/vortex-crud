@@ -1,0 +1,89 @@
+package com.github.appreciated.vortex_forge.test.jooq.ui.grid;
+
+import com.github.appreciated.vortex_forge.core.config.model.*;
+import com.github.appreciated.vortex_forge.core.config.model.fields.ImageField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.NumericIdField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.TextField;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.file_provider.LocalImageResourceProvider;
+import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
+import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.jooq.impl.TableImpl;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.github.appreciated.vortex_forge.jooq.models.Tables.GRID_IMAGES;
+
+@Service
+public class JooqGridTestVortexConfiguration
+        implements VortexConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
+
+    private final DSLContext dsl;
+
+    public JooqGridTestVortexConfiguration(DSLContext dsl) {
+        this.dsl = dsl;
+    }
+
+    @Override
+    public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
+        var store = new JooqDataStore<>(GRID_IMAGES.getRecordType(), dsl);
+        var config = JooqDataStoreConfig.of(GRID_IMAGES)
+                        .dataStoreInstance(store)
+                        .fields(Map.of(
+                                GRID_IMAGES.ID, NumericIdField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
+                                GRID_IMAGES.TITLE, TextField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
+                                GRID_IMAGES.URL, ImageField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                                        .resourceProvider(new LocalImageResourceProvider())
+                                        .build()
+                        ))
+                        .build();
+
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> imageForm = JooqFormRoute.builder()
+                .titleField(GRID_IMAGES.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(GRID_IMAGES.TITLE, "route.images.labels.title").build(),
+                        JooqFormElement.of(GRID_IMAGES.URL, "route.images.labels.image").build()
+                ))
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
+        routes.put("images-grid", JooqGridRoute.builder()
+                .dataStoreConfig(config)
+                .title("route.images-cards")
+                .titleField(GRID_IMAGES.TITLE)
+                .imageField(GRID_IMAGES.URL)
+                .resourceProvider(new LocalImageResourceProvider())
+                .form(imageForm)
+                .build());
+
+        routes.put("filtered-grid", JooqGridRoute.builder()
+                .dataStoreConfig(config)
+                .title("Filtered Grid")
+                .titleField(GRID_IMAGES.TITLE)
+                .imageField(GRID_IMAGES.URL)
+                .resourceProvider(new LocalImageResourceProvider())
+                .filter(StaticRouteFilter.<TableField<?, ?>>builder()
+                        .field(GRID_IMAGES.TITLE)
+                        .filterValue("ItemOne")
+                        .build())
+                .filter(StaticRouteFilter.<TableField<?, ?>>builder()
+                        .field(GRID_IMAGES.URL)
+                        .filterValue("./red.png")
+                        .build())
+                .form(imageForm)
+                .build());
+
+        return JooqApplication.builder()
+                .applicationName("application.name")
+                .i18nBundlePrefix("ui_test_i18n")
+                .routes(routes)
+                .build();
+    }
+}

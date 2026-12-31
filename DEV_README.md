@@ -2,8 +2,8 @@
 
 ## Overview
 
-`vortex-crud` is a modular framework built on top of Vaadin Flow and Spring Boot. It simplifies the creation of CRUD
-applications by letting developers declare routes, UI components, entities, and data bindings. These declarations are
+Vortex Forge is a modular framework built on top of Vaadin Flow and Spring Boot. It simplifies editing relational data
+by letting developers declare routes, UI components, entities, and data bindings. These declarations are
 registered automatically at runtime, so most of the heavy lifting is handled by the framework.
 
 The stack includes Spring Boot and Vaadin Flow, with optional jOOQ or JPA implementations for data access.
@@ -15,8 +15,8 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 | Module                       | Purpose                                                                                                                                               |
 |------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **core**                     | Core framework functionality such as configuration, UI factories, and data store interfaces.                                                          |
-| **jpa**                      | `VortexCrud` implementation using JPA and helper classes for configuration. Also contains the UI test implementations based on `ui-test-base`.        |
-| **jooq**                     | `VortexCrud` implementation using jOOQ and related helpers. Also contains the UI test implementations based on `ui-test-base`.                        |
+| **jpa**                      | Datastore implementation using JPA and helper classes for configuration. Also contains the UI test implementations based on `ui-test-base`.        |
+| **jooq**                     | Datastore implementation using jOOQ and related helpers. Also contains the UI test implementations based on `ui-test-base`.                        |
 | **security**                 | Security integration (`security:core`, `security:userstore-local`, `security:oidc`) for authentication and RBAC.                                                       |
 | **api**                      | Optional modules (`api:rest`, `api:graphql`) that serve published resources to other programs.                                                         |
 | **examples**                 | Ready-to-run example applications for both jOOQ and JPA.                                                                                              |
@@ -49,9 +49,9 @@ The root Gradle multi-project build (`settings.gradle.kts` + `gradle/libs.versio
 
 The `core` module contains the building blocks of the framework. Important packages include:
 
-- `config`: Interfaces for declarative configuration (e.g., `VortexCrudConfigurationProvider`).
+- `config`: Interfaces for declarative configuration (e.g., `VortexConfigurationProvider`).
 - `service`: Services that orchestrate runtime behavior such as `DynamicRouteGenerator`.
-- `data_provider`: Defines the `VortexCrudDataStore` interface with CRUD and filtering methods.
+- `data_provider`: Defines the `VortexDataStore` interface with CRUD and filtering methods.
 - `ui`: Factories and renderers for dynamic UI generation, including `InternalDynamicRoute` that resolves the correct
   view based on URL paths.
 
@@ -62,7 +62,7 @@ the database.
 
 ### examples Module
 
-Contains runnable demo applications illustrating how to configure `vortex-crud` with jOOQ or JPA.
+Contains runnable demo applications illustrating how to configure Vortex Forge with jOOQ or JPA.
 
 ### UI Tests
 
@@ -70,7 +70,7 @@ UI tests are split across these modules:
 
 - `test`: `BaseUITest` and other helpers that applications can use too.
 - `ui-test-base`: abstract test classes in
-  `ui-test-base/src/main/java/com/github/appreciated/vortex_crud/ui_test_base/tests` and the texts they need.
+  `ui-test-base/src/main/java/com/github/appreciated/vortex_forge/ui_test_base/tests` and the texts they need.
 - `jpa` and `jooq`: extend the abstract tests with their configuration. The test data is in SQL files
   next to the tests in `src/test/resources`.
 
@@ -81,11 +81,11 @@ persistence module to define its own test cases and seed data.
 
 1. **Configuration Objects**  
    Understand `Application`, `DataStoreConfig`, and `RouteRenderer`. Your application implements
-   `VortexCrudConfigurationProvider` to supply these objects.
+   `VortexConfigurationProvider` to supply these objects.
 
 2. **Routing and UI Factories**  
    Route factories generate UI components dynamically. Components such as `DetailRouteSetting` and
-   `VortexCrudRouteFactoryRegistry` help build navigation hierarchies.
+   `VortexRouteFactoryRegistry` help build navigation hierarchies.
 
 3. **Data Modeling**  
    A `DataStore` represents a table or entity. Fields and relations are described declaratively, and the jpa/jooq

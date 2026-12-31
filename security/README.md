@@ -1,4 +1,4 @@
-# vortex-crud Security & Authentication
+# Vortex Forge Security & Authentication
 
 Optional security modules: `security:core` (login/sign-up views, password hashing, API keys), `security:userstore-local` (users and roles in your DB), and `security:oidc` (OpenID Connect providers).
 
@@ -42,7 +42,7 @@ Enum names default to lowercase strings (`admin`), matching string configs and s
 
 ## <a name="sign-in-with-openid-connect">Sign in with OpenID Connect</a>
 
-Add `implementation(project(":security:oidc"))`, configure the Spring OAuth2 client (`vortex-crud.oidc.registration`, optional `roles-claim` and `username-claim`), and wire `externalLogin(...)`:
+Add `implementation(project(":security:oidc"))`, configure the Spring OAuth2 client (`vortex-forge.oidc.registration`, optional `roles-claim` and `username-claim`), and wire `externalLogin(...)`:
 
 ```java
 LocalIdentityAndAccessManagement.builder()
@@ -61,4 +61,4 @@ Users are provisioned on first sign-in and matched by external ID; roles come fr
 - **Record**: Pass a `visibleRecords` condition to [JooqDataStore](../jooq/README.md) or [JpaRepositoryDataStore](../jpa/README.md). Background tasks need a separate datastore without it.
 - **Public views**: Standalone guest views need `@AnonymousAllowed` and `Application.publicViews`; `PageRoute` uses `publicAccess(true)`.
 
-> **Note:** User management writes through `VortexCrudDataStore` (see `SignUpView` in `security:core`). Do not implement `UserDetailsService` or custom Spring Data repository methods.
+> **Note:** User management writes through `VortexDataStore` (see `SignUpView` in `security:core`). Do not implement `UserDetailsService` or custom Spring Data repository methods.

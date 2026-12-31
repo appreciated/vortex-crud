@@ -1,0 +1,48 @@
+package com.github.appreciated.vortex_forge.demo.resourceplanner;
+
+import org.springframework.test.context.ContextConfiguration;
+import com.github.appreciated.vortex_forge.test.OwnDatabase;
+import com.github.appreciated.vortex_forge.ui_test_base.ReadmeScreenshots;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "vaadin.productionMode=true"
+        }
+)
+@EnabledIfSystemProperty(named = "captureScreenshots", matches = "true")
+class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
+    @Test
+    void captureBooking() {
+        capture("booking?service=1", "screenshot-booking.png", "vaadin-button:has-text('09:00')", false);
+    }
+
+    @Test
+    void captureCalendarScreenshot() {
+        capture("appointments", "screenshot-calendar-view.png", ".calendar-period:not(:empty)", true);
+    }
+
+    @Test
+    void captureCalendarEntryFormScreenshot() {
+        capture("appointments", "screenshot-slotwell-appointment-form.png", ".fc-event", true, page -> {
+            page.locator(".fc-event").first().click();
+            page.locator("aside.vortex-right-dock").waitFor();
+            page.waitForTimeout(300);
+        });
+    }
+
+    @Test
+    void captureStaffPages() {
+        capture("persons/1", "screenshot-slotwell-person.png", "h4:has-text('Services')", true);
+        capture("email-templates/1", "screenshot-slotwell-email-template.png", "vaadin-button:has-text('Save')", true, page -> page.waitForTimeout(1500));
+    }
+
+    @Test
+    void captureLoadDashboard() {
+        capture("load", "screenshot-slotwell-dashboard.png", "demo-vega-chart svg.marks", true);
+    }
+}

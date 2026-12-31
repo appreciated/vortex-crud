@@ -2,7 +2,7 @@
 
 Short recipes for common tasks. Back to the [main README](../README.md).
 
-The recipes use the tables of the [jOOQ example](../examples/jooq-sqlite-example), and its tests compile them. `CookbookTest` fails when this page and [CookbookRecipes.java](../examples/jooq-sqlite-example/src/test/java/com/github/appreciated/vortex_crud/example/jooq/CookbookRecipes.java) differ, so change both. For [JPA](#the-same-with-jpa), only names change.
+The recipes use the tables of the [jOOQ example](../examples/jooq-sqlite-example), and its tests compile them. `CookbookTest` fails when this page and [CookbookRecipes.java](../examples/jooq-sqlite-example/src/test/java/com/github/appreciated/vortex_forge/example/jooq/CookbookRecipes.java) differ, so change both. For [JPA](#the-same-with-jpa), only names change.
 
 - [Show users only their own records](#show-users-only-their-own-records)
 - [Add a "my tasks" page](#add-a-my-tasks-page)
@@ -301,7 +301,7 @@ Put it into the `routes` of the record's `CustomViewFactoryRoute`, whose own rou
 
 ## Change several tables together
 
-Inject `VortexCrudTransactions` and write through the datastores. Either everything is saved or nothing.
+Inject `VortexTransactions` and write through the datastores. Either everything is saved or nothing.
 
 ```java
 transactions.executeWithoutResult(() -> {
@@ -330,7 +330,7 @@ If two users could take the last item at the same time, use `updateRecordByIdIfU
 | `() -> TASKS.ASSIGNED_TO.eq(currentUser.id())` | `(task, query, builder) -> builder.equal(task.get("assignedTo"), currentUser.id())` |
 | `JooqWorkflowDataStore.of(store, TASKS.STATUS, workflow, transactions)` | `JpaWorkflowDataStore.of(store, "status", Task::getStatus, workflow, transactions)` |
 
-[ExampleJpaConfiguration](../examples/jpa-sqlite-example/src/main/java/com/github/appreciated/vortex_crud/example/jpa/ExampleJpaConfiguration.java) configures the same application as the jOOQ example.
+[ExampleJpaConfiguration](../examples/jpa-sqlite-example/src/main/java/com/github/appreciated/vortex_forge/example/jpa/ExampleJpaConfiguration.java) configures the same application as the jOOQ example.
 
 ## Publish an API, sign in users, write tests
 

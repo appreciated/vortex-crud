@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/logo.png" width="72" alt="Fader logo">
 
-A music library built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL. Discover four fictional artists, play an original instrumental preview, then browse the catalog while the player keeps running.
+A music library built with Vortex Forge, Vaadin, jOOQ and PostgreSQL. Discover four fictional artists, play an original instrumental preview, then browse the catalog while the player keeps running.
 
 ![Discover with featured track, four releases and the persistent player](../../img/screenshot-fader.png)
 

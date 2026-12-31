@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Slotwell logo">
 
-A resource planning application built with Vortex CRUD and jOOQ, managing appointments, rooms, and personnel.
+A resource planning application built with Vortex Forge and jOOQ, managing appointments, rooms, and personnel.
 
 ## Public appointments
 
@@ -68,7 +68,7 @@ Core tables: `appointment`, `appointment_type`, `room`, `person`, `person_appoin
 
 ## Missing Features in Core
 
-The following features are currently missing in the Vortex CRUD core but would greatly benefit this demo:
+The following features are currently missing in the Vortex Forge core but would greatly benefit this demo:
 
 - **Calendar Resource View**: Support for "Scheduler" views (Timeline with resources on Y-axis) to easily visualize Room or Person availability side-by-side.
 - **Field Dependency/Calculation**: Native support for auto-calculating field values (e.g., updating 'End Time' automatically based on 'Start Time' and selected 'Service Duration').

@@ -1,0 +1,114 @@
+package com.github.appreciated.vortex_forge.demo.devplatform.service.pipeline;
+
+import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static com.github.appreciated.vortex_forge.demo.devplatform.jooq.Tables.PIPELINE;
+
+/**
+ * Parser for <a href="https://woodpecker-ci.org/docs/usage/workflow-syntax">Woodpecker CI</a>
+ * workflow YAML ({@code .woodpecker.yml}).
+ * <p>
+ * Supports both Woodpecker v2/v3 list-style {@code steps:} and v1 map-style {@code steps:},
+ * extracting each step's {@code name}, OCI {@code image}, optional {@code group}/{@code stage},
+ * and {@code commands}.
+ */
+public final class WoodpeckerPipelineParser {
+
+    public record ParsedStep(int stepOrder, String stage, String name, String containerImage, String command) {
+    }
+
+    private WoodpeckerPipelineParser() {
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<ParsedStep> parse(String yamlContent) {
+        if (yamlContent == null || yamlContent.isBlank()) {
+            return List.of();
+        }
+
+        Object loaded;
+        try {
+            loaded = new Yaml().load(yamlContent);
+        } catch (YAMLException e) {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.invalid-yaml", e.getMessage());
+        }
+
+        if (!(loaded instanceof Map<?, ?> root)) {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-mapping");
+        }
+
+        Object stepsObj = root.get("steps");
+        if (stepsObj == null) {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-steps");
+        }
+
+        List<ParsedStep> result = new ArrayList<>();
+        int order = 1;
+
+        if (stepsObj instanceof List<?> stepList) {
+            for (Object entry : stepList) {
+                if (!(entry instanceof Map<?, ?> stepMap)) {
+                    throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.entry-no-mapping");
+                }
+                String name = stringOrDefault(stepMap.get("name"), "step-" + order);
+                result.add(parseStepMap(order++, name, (Map<String, Object>) stepMap));
+            }
+        } else if (stepsObj instanceof Map<?, ?> stepMapByName) {
+            for (Map.Entry<?, ?> entry : stepMapByName.entrySet()) {
+                String name = String.valueOf(entry.getKey());
+                if (!(entry.getValue() instanceof Map<?, ?> stepMap)) {
+                    throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.step-no-mapping", name);
+                }
+                result.add(parseStepMap(order++, name, (Map<String, Object>) stepMap));
+            }
+        } else {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.steps-type");
+        }
+
+        if (result.isEmpty()) {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.steps-empty");
+        }
+
+        return result;
+    }
+
+    private static ParsedStep parseStepMap(int order, String name, Map<String, Object> stepMap) {
+        String image = stringOrDefault(stepMap.get("image"), null);
+        String stage = stringOrDefault(stepMap.get("group"),
+                stringOrDefault(stepMap.get("stage"), name));
+
+        Object commandsObj = stepMap.get("commands");
+        String command;
+        if (commandsObj instanceof List<?> cmdList) {
+            List<String> lines = cmdList.stream()
+                    .filter(c -> c != null && !c.toString().isBlank())
+                    .map(Object::toString)
+                    .toList();
+            command = String.join(" && ", lines);
+        } else if (commandsObj instanceof String s) {
+            command = s.trim();
+        } else {
+            command = "";
+        }
+
+        if (command.isBlank()) {
+            throw HookValidationException.forFieldKey(PIPELINE.DEFINITION_YAML, "route.pipelines.errors.no-command", name);
+        }
+
+        return new ParsedStep(order, stage, name, image, command);
+    }
+
+    private static String stringOrDefault(Object value, String fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        String s = value.toString().trim();
+        return s.isEmpty() ? fallback : s;
+    }
+}

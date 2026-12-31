@@ -1,6 +1,6 @@
 ⚠️ **Disclaimer:** This document is stale and has drifted significantly from the current state of the project.
 
-**Detailed Concept for a vortex-crud**
+**Detailed Concept for vortex-crud, now Vortex Forge**
 
 1. **Overview**
 

@@ -6,7 +6,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = "vortex-crud"
+rootProject.name = "vortex-forge"
 
 include(
     ":core",

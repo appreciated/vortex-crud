@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Relayboard logo">
 
-A simplified project management platform demo built with Vortex CRUD and jOOQ, showcasing dynamic (custom) fields and a database-defined kanban workflow.
+A simplified project management platform demo built with Vortex Forge and jOOQ, showcasing dynamic (custom) fields and a database-defined kanban workflow.
 
 ![Shopper journey with activities across the top and stories grouped into releases](../../img/screenshot-story-map-view.png)
 
@@ -80,7 +80,7 @@ Access: http://localhost:8081
 
 ## Missing Features in Core
 
-The following features are currently missing in the Vortex CRUD core but would greatly benefit this demo:
+The following features are currently missing in the Vortex Forge core but would greatly benefit this demo:
 
 - **Gantt Chart**: A dedicated Gantt chart component for visualizing project timelines and dependencies.
 - **Rich Comment Component**: A specialized timeline/chat UI component for comments, replacing the basic list view.

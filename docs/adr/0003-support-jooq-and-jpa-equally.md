@@ -8,7 +8,7 @@ Projects have usually settled on one of the two. The core should not depend on e
 
 ## Decision
 
-`core` only knows `VortexCrudDataStore`. The modules `jooq` and `jpa` implement it and add builders. Features of the core work with both.
+`core` only knows `VortexDataStore`. The modules `jooq` and `jpa` implement it and add builders. Features of the core work with both.
 
 ## Consequences
 

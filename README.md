@@ -1,8 +1,8 @@
-# vortex-crud
+# Vortex Forge
 
-<img width="120px" alt="vortex-crud Logo" src="vortex-crud.png"/>
+<img width="120px" alt="Vortex Forge logo" src="vortex-forge.png"/>
 
-A declarative CRUD framework for **Spring Boot** and **Vaadin Flow** with equal support for **JPA** and **jOOQ**. Describe your datastores, routes, forms, workflows, and permissions in Java. `vortex-crud` validates the configuration at startup, renders the UI, and publishes REST & GraphQL APIs under the same rules.
+Vortex Forge simplifies editing relational data. It is a declarative framework for **Spring Boot** and **Vaadin Flow** with equal support for **JPA** and **jOOQ**, from simple forms to boards, calendars, workflows and APIs. Describe your datastores, routes, forms, workflows, and permissions in Java. It validates the configuration at startup, renders the UI, and publishes REST & GraphQL APIs under the same rules.
 
 | Kanban & Workflows | Forms & Relations |
 | --- | --- |
@@ -14,7 +14,7 @@ A declarative CRUD framework for **Spring Boot** and **Vaadin Flow** with equal 
 
 ## How It Works in Java
 
-You keep full Java control and your own database schema. Define one `VortexCrudConfigurationProvider` bean and wire your datastores, routes, and optional API resources.
+You keep full Java control and your own database schema. Define one `VortexConfigurationProvider` bean and wire your datastores, routes, and optional API resources.
 
 ### Example with jOOQ
 
@@ -88,7 +88,7 @@ var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
 ## What You Get Out of the Box
 
 - **Declarative UI, custom Vaadin whenever needed**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms with field sections, multi-forms, slide panels, scoped sidebars, submenus, and search. Mix in custom Vaadin views via `CustomRoute`, `CustomViewFactoryRoute`, or `PageRoute`.
-- **Equal JPA & jOOQ backends**: Both implement `VortexCrudDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
+- **Equal JPA & jOOQ backends**: Both implement `VortexDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
 - **Fail-fast configuration**: Compile-time builders and `ApplicationRole` enums, startup checks for unknown fields, field/input type mismatches, undeclared roles/selects, and workflow stores, plus descriptive runtime errors.
 - **Security & APIs**: Optional local user store, OpenID Connect (Keycloak, Entra ID, Okta, Authentik), granular route/field/form/record permissions, plus REST and GraphQL publishing with API keys, OpenAPI, and API versioning.
 - **Extensible**: JSON-backed dynamic fields, runtime-editable state workflows, database BLOB storage (`DataStoreResourceProvider`), opt-in Vega-Lite charts, shared Playwright UI tests, and OpenTelemetry performance benchmarks.
@@ -140,17 +140,17 @@ sh ./gradlew check
 sh ./gradlew check -PrunUiTests=false
 ```
 
-On Windows, use `gradlew.bat`. For PostgreSQL demos, Gradle starts container `vortex-crud-postgres` on port `54320` (or set `POSTGRES_HOST` to use your own server).
+On Windows, use `gradlew.bat`. For PostgreSQL demos, Gradle starts container `vortex-forge-postgres` on port `54320` (or set `POSTGRES_HOST` to use your own server).
 
 ## Using the Released Jars
 
-Every tag `vX.Y.Z` publishes the library modules as version `X.Y.Z` to [GitHub Packages](https://github.com/appreciated/vortex-crud/packages) and attaches the jars to the GitHub release. GitHub Packages requires a token with `read:packages`, even for public packages:
+Every tag `vX.Y.Z` publishes the library modules as version `X.Y.Z` to [GitHub Packages](https://github.com/appreciated/vortex-forge/packages) and attaches the jars to the GitHub release. GitHub Packages requires a token with `read:packages`, even for public packages:
 
 ```kotlin
 repositories {
     mavenCentral()
     maven {
-        url = uri("https://maven.pkg.github.com/appreciated/vortex-crud")
+        url = uri("https://maven.pkg.github.com/appreciated/vortex-forge")
         credentials {
             username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
             password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
@@ -159,12 +159,14 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.appreciated.vortex-crud:vortex-crud-jooq:X.Y.Z") // or vortex-crud-jpa
-    implementation("com.github.appreciated.vortex-crud.security:vortex-crud-security-userstore-local:X.Y.Z")
+    implementation("com.github.appreciated.vortex-forge:vortex-forge-jooq:X.Y.Z") // or vortex-forge-jpa
+    implementation("com.github.appreciated.vortex-forge.security:vortex-forge-security-userstore-local:X.Y.Z")
 }
 ```
 
-Published artifacts: `vortex-crud-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-test` (group `com.github.appreciated.vortex-crud`) and `vortex-crud-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-crud.security`).
+Up to version 0.7.1, the project was called vortex-crud, and its artifacts are published under that name.
+
+Published artifacts: `vortex-forge-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-test` (group `com.github.appreciated.vortex-forge`) and `vortex-forge-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-forge.security`).
 
 To release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The workflow runs the checks first and publishes only if they pass.
 
@@ -175,7 +177,7 @@ Generated forms and routes can be extended without dropping out of the framework
 - **`FormLogic` & `FormFields`**: Attach `FormLogic.typed((binder, fields, entity, context) -> ...)` to any `FormRoute` for type-safe component lookups (`fields.get(FIELD, DateTimePicker.class)`), change listeners (`fields.onChange(...)`), and visibility/read-only toggles. Type mismatches fail fast with a descriptive `IllegalStateException`.
 - **`CustomViewSupport` & `ContextualCustomViewFactory`**: Custom pages (`CustomRoute` and `CustomViewFactoryRoute`) can use `contextualViewFactory((record, support) -> ...)` or `context.viewSupport(route)` to reuse the route's datastore, permission checks (`canWrite`), i18n translations (`text`), transactions (`runInTransaction`), and navigation.
 - **Built-in List & Collection Power Features**: `ListRoute` supports multi-select bulk actions (`MultiEntityRouteAction` with confirmation dialogs and `executeBatch`), opt-in inline grid editing with undo (`inlineEditable(true)`), paginated CSV/JSON export & mapped import (`exportEnabled(true)`, `importEnabled(true)`), Vaadin `Avatar` table columns (`.avatar(true)`, `.avatarOnly(true)`, `.avatarImageField(...)` on `FormElement`), count badges (`showCountBadge(true)`), and a visual filter builder with shareable URLs (`filterBuilderEnabled(true)`, `ComparisonRouteFilter`, and `OrRouteFilter`). Collections support dedicated chronological comment streams (`CommentsCollectionFactory`) and colored chip pickers (`ChipCollectionFactory`).
-- **Partial Adoption & Embedding**: Scope all generated CRUD routes and internal links under an optional URL prefix via `Application.basePath("admin")`, or embed generated forms and grids directly inside existing tabs, dialogs, or custom `@Route` views via `VortexCrudEmbed.form(...)` and `VortexCrudEmbed.grid(...)`.
+- **Partial Adoption & Embedding**: Scope all generated CRUD routes and internal links under an optional URL prefix via `Application.basePath("admin")`, or embed generated forms and grids directly inside existing tabs, dialogs, or custom `@Route` views via `VortexEmbed.form(...)` and `VortexEmbed.grid(...)`.
 - **Docked Side Forms & Contextual Form Column**: Use `FormSlideFactory.docked()` on any route or collection to dock the form beside the entire application while the window is at least `800px` plus the dock width wide (`1220px` by default), and to show a modal `Dialog` below that. Set another breakpoint with `FormSlideFactory.docked("420px", 1000)`. Configure `FormRoute.contextFields(...)` to add a responsive right-hand contextual column beside the main form (for metadata like status, assignee, labels, or a comments/chat stream), sharing the same binder, validators, and permissions.
 - **Phones & Tablets**: All route types adapt to small screens: forms use one column, dialogs fit the screen, and the global search becomes a button that opens the page of the `SearchRoute`.
 - **Rich Text**: `MarkDownField` renders a HugeRTE editor. Load your own plugins with `externalPlugins(Map.of("my_plugin", "/VAADIN/editor/my-plugin.js"))` and set built-in plugins, toolbar or raw options with `editorCustomizer`. Slotwell adds a menu with the placeholders of its email templates this way.
@@ -184,7 +186,7 @@ Generated forms and routes can be extended without dropping out of the framework
 
 ## Background
 
-The original idea was inspired by [Directus](https://directus.io), which builds an admin interface and APIs on top of an existing SQL database. `vortex-crud` applies this to Java, with the configuration in code. If you prefer visual tools and a larger ecosystem, look at [Jmix](https://www.jmix.io), which is also based on Spring Boot and Vaadin.
+The original idea was inspired by [Directus](https://directus.io), which builds an admin interface and APIs on top of an existing SQL database. Vortex Forge applies this to Java, with the configuration in code. If you prefer visual tools and a larger ecosystem, look at [Jmix](https://www.jmix.io), which is also based on Spring Boot and Vaadin.
 
 ## Roadmap & Contributing
 

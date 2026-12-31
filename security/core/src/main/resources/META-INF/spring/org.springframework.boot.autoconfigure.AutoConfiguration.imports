@@ -1,1 +1,1 @@
-com.github.appreciated.vortex_crud.security.core.config.VortexCrudSecurityAutoConfiguration
+com.github.appreciated.vortex_forge.security.core.config.VortexSecurityAutoConfiguration

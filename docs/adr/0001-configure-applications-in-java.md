@@ -8,7 +8,7 @@ Early versions described applications in HOCON files, and the first concept also
 
 ## Decision
 
-Applications are configured in Java with builders. A `VortexCrudConfigurationProvider` returns the `Application`, which is built once at startup.
+Applications are configured in Java with builders. A `VortexConfigurationProvider` returns the `Application`, which is built once at startup.
 
 ## Consequences
 

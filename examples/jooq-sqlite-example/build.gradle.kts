@@ -61,21 +61,21 @@ jooq {
                 name = "org.jooq.meta.sqlite.SQLiteDatabase"
                 forcedTypes {
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.example.jooq.Status"
+                        userType = "com.github.appreciated.vortex_forge.example.jooq.Status"
                         converter = "org.jooq.impl.EnumConverter"
                         includeExpression = "tasks.status"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
                         userType = "java.util.Set"
-                        converter = "com.github.appreciated.vortex_crud.example.jooq.converter.TagsConverter"
+                        converter = "com.github.appreciated.vortex_forge.example.jooq.converter.TagsConverter"
                         includeExpression = "projects.tags_multi"
                         includeTypes = "VARCHAR"
                     }
                 }
             }
             target {
-                packageName = "com.github.appreciated.vortex_crud.jooq.models"
+                packageName = "com.github.appreciated.vortex_forge.jooq.models"
                 directory = generatedSourcesDir.get().asFile.absolutePath
             }
         }

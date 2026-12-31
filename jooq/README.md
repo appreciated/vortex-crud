@@ -1,6 +1,6 @@
-# vortex-crud jOOQ
+# Vortex Forge jOOQ
 
-Type-safe jOOQ backend for `vortex-crud` using generated table and record classes.
+Type-safe jOOQ backend for Vortex Forge using generated table and record classes.
 
 Back to the [main README](../README.md). Full runnable reference: [examples/jooq-sqlite-example](../examples/jooq-sqlite-example).
 
@@ -8,7 +8,7 @@ Back to the [main README](../README.md). Full runnable reference: [examples/jooq
 
 ```java
 @Service
-public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
+public class ExampleJooqConfiguration implements VortexConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
     private final DSLContext dsl;
 
     public ExampleJooqConfiguration(DSLContext dsl) { this.dsl = dsl; }
@@ -56,4 +56,4 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
   ```
 - **Lowercase Enums**: Use `LowerCaseEnumConverter` when enums are stored in lowercase (jOOQ's built-in `EnumConverter` reads lowercase values as empty).
 - **APIs**: Publish resources with `JooqApiResource` (see [api/README.md](../api/README.md)).
-- **Schema**: Define your own tables (e.g. Liquibase) and run jOOQ codegen; `vortex-crud` imposes no fixed schema.
+- **Schema**: Define your own tables (e.g. Liquibase) and run jOOQ codegen; Vortex Forge imposes no fixed schema.

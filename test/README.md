@@ -1,9 +1,9 @@
 # Test helpers
 
-`vortex-crud-test` contains helpers for the tests of your application. Back to the [main README](../README.md).
+`vortex-forge-test` contains helpers for the tests of your application. Back to the [main README](../README.md).
 
 ```kotlin
-testImplementation("com.github.appreciated.vortex-crud:vortex-crud-test:X.Y.Z")
+testImplementation("com.github.appreciated.vortex-forge:vortex-forge-test:X.Y.Z")
 ```
 
 | Helper | Purpose |

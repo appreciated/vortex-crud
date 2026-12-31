@@ -1,0 +1,81 @@
+package com.github.appreciated.vortex_forge.test.jpa.ui.single_form_route;
+
+import com.github.appreciated.vortex_forge.core.config.model.Application;
+import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_forge.core.config.model.Selects;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
+import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
+import com.github.appreciated.vortex_forge.jpa.service.config.JpaRepositoryDataStore;
+import com.github.appreciated.vortex_forge.jpa.service.datastore.JpaFieldService;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaApplication;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaDataStoreConfig;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaFormElement;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaSingleFormRoute;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class JpaSingleFormRouteVortexConfiguration implements VortexConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
+
+    private final JpaSingleFormRouteRepository repository;
+    private final JpaFieldAnnotationRegistryService annotationRegistryService;
+    private final JpaFieldService fieldService;
+
+    public JpaSingleFormRouteVortexConfiguration(JpaSingleFormRouteRepository repository, JpaFieldAnnotationRegistryService annotationRegistryService, JpaFieldService fieldService) {
+        this.repository = repository;
+        this.annotationRegistryService = annotationRegistryService;
+        this.fieldService = fieldService;
+    }
+
+    @Override
+    public Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
+        // Selects config with explicit typing
+        LinkedHashMap<String, String> tagOptions = new LinkedHashMap<>();
+        tagOptions.put("tag1", "Tag 1");
+        tagOptions.put("tag2", "Tag 2");
+
+        Map<String, LinkedHashMap<?, String>> selectsConfig = new HashMap<>();
+        selectsConfig.put("tags", tagOptions);
+
+        Selects selects = Selects.builder()
+            .configs(selectsConfig)
+            .build();
+
+
+        var taskStore = new JpaRepositoryDataStore<>(repository, annotationRegistryService);
+        Map<Class<?>, VortexDataStore> storeMap = Map.of(taskStore.getModelClass(), taskStore);
+
+        var taskConfig = JpaDataStoreConfig.builder(repository, taskStore)
+                .withServices(fieldService, storeMap)
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
+
+        // Single Form Route
+        routes.put("single-form-test", JpaSingleFormRoute.builder()
+             .dataStoreConfig(taskConfig)
+             .title("Single Form")
+             .entityFilterField("id")
+             .entityFilterValueProvider(() -> 1L)
+             .titleField("name")
+             .fields(List.of(
+                 JpaFormElement.builder("name", "Name").build(),
+                 JpaFormElement.builder("tags", "Tags").build(),
+                 JpaFormElement.builder("pdfDoc", "PDF").build()
+             ))
+             .build());
+
+        return JpaApplication.builder()
+            .applicationName("application.name")
+            .i18nBundlePrefix("ui_test_i18n")
+            .routes(routes)
+            .selects(selects)
+            .build();
+    }
+}

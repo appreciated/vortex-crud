@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Ridgeline logo">
 
-An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL.
+An outdoor gear shop built with Vortex Forge, Vaadin, jOOQ and PostgreSQL.
 
 ![Ridgeline storefront showing product categories and gear](../../img/screenshot-ridgeline.png)
 
@@ -56,7 +56,7 @@ Shoppers get an email when they place an order, when staff mark it as ready for 
 - `ProductAdmin` configures the product and stock pages with a `GridRoute`, a `ListRoute` and a form with a collection. `PriceField` edits cents as dollars. The low stock list is the same datastore with a `visibleRecords` condition.
 - `StockStore` only saves a stock if nobody changed the one staff saw, so an order that arrives in the meantime isn't overwritten.
 - `CheckoutService` handles cart changes, pickup rules, and order placement through configured datastores. It loads the variants and products for a cart in two batch reads and snapshots the items and prices shown for review.
-- Order placement uses `VortexCrudTransactions` to commit inventory, receipt rows and cart removal together. The simulated payment runs last in the same transaction, so a declined card rolls everything back. Each stock update checks the previously read quantity in the same SQL statement. The database also enforces nonnegative stock and a unique request key per shopper.
+- Order placement uses `VortexTransactions` to commit inventory, receipt rows and cart removal together. The simulated payment runs last in the same transaction, so a declined card rolls everything back. Each stock update checks the previously read quantity in the same SQL statement. The database also enforces nonnegative stock and a unique request key per shopper.
 - The checkout tests run two competing shoppers through one app instance, verify rollback for the losing cart, and retry the winning submission key. A separate test checks that a stale stock update leaves the newer value intact.
 - The catalog filters, searches and sorts with a direct jOOQ query. All writes go through the datastores. A cookie that is valid for a year and that scripts can't read connects a browser with its cart and orders. Another browser or deleted cookies start with an empty cart. Saved gear is only kept until the session ends. Pickup and payment are simulated.
 

@@ -108,7 +108,7 @@ val postgres = tasks.register<StartContainer>("postgres") {
     group = "application"
     description = "Starts the PostgreSQL server of the demos in Podman or Docker"
     onlyIf("POSTGRES_HOST isn't set") { System.getenv("POSTGRES_HOST") == null }
-    container = "vortex-crud-postgres"
+    container = "vortex-forge-postgres"
     options = listOf("-e", "POSTGRES_PASSWORD=postgres", "-p", "127.0.0.1:54320:5432", "docker.io/library/postgres:18")
     // During its setup the server only listens on a socket, so ask over the network
     readyCommand = listOf("pg_isready", "-h", "127.0.0.1")
@@ -119,7 +119,7 @@ val mailpit = tasks.register<StartContainer>("mailpit") {
     group = "application"
     description = "Starts Mailpit in Podman or Docker, which receives the emails of tests and shows them on http://localhost:54326"
     onlyIf("MAILPIT_HOST isn't set") { System.getenv("MAILPIT_HOST") == null }
-    container = "vortex-crud-mailpit"
+    container = "vortex-forge-mailpit"
     options = listOf("-p", "127.0.0.1:54325:1025", "-p", "127.0.0.1:54326:8025", "docker.io/axllent/mailpit:v1.35.1")
     readyCommand = listOf("/mailpit", "readyz")
     databases = listOf()
@@ -138,16 +138,16 @@ subprojects {
     apply(plugin = "jacoco")
 
     group = if (project.path.startsWith(":security:")) {
-        "com.github.appreciated.vortex-crud.security"
+        "com.github.appreciated.vortex-forge.security"
     } else {
-        "com.github.appreciated.vortex-crud"
+        "com.github.appreciated.vortex-forge"
     }
     version = projectVersion
 
     // Without the path, :core and :security:core would both be core.jar and couldn't be packaged into one application
     if (!project.path.startsWith(":examples:")) {
         extensions.configure<BasePluginExtension> {
-            archivesName.set("vortex-crud" + project.path.replace(':', '-'))
+            archivesName.set("vortex-forge" + project.path.replace(':', '-'))
         }
     }
 
@@ -207,14 +207,14 @@ subprojects {
             publications {
                 create<MavenPublication>("maven") {
                     from(components["java"])
-                    artifactId = "vortex-crud" + project.path.replace(':', '-')
+                    artifactId = "vortex-forge" + project.path.replace(':', '-')
                     pom {
                         name.set(artifactId)
-                        description.set("vortex-crud: declarative CRUD framework for Spring Boot and Vaadin Flow")
-                        url.set("https://github.com/appreciated/vortex-crud")
+                        description.set("Vortex Forge simplifies editing relational data with Spring Boot and Vaadin Flow")
+                        url.set("https://github.com/appreciated/vortex-forge")
                         scm {
-                            url.set("https://github.com/appreciated/vortex-crud")
-                            connection.set("scm:git:https://github.com/appreciated/vortex-crud.git")
+                            url.set("https://github.com/appreciated/vortex-forge")
+                            connection.set("scm:git:https://github.com/appreciated/vortex-forge.git")
                         }
                     }
                 }
@@ -222,7 +222,7 @@ subprojects {
             repositories {
                 maven {
                     name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/appreciated/vortex-crud")
+                    url = uri("https://maven.pkg.github.com/appreciated/vortex-forge")
                     credentials {
                         username = System.getenv("GITHUB_ACTOR")
                         password = System.getenv("GITHUB_TOKEN")

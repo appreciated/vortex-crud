@@ -34,7 +34,7 @@ rootProject.subprojects.filter { it.path.startsWith(":examples:") }.forEach { ex
         // Starts the packaged example with this module added to it. The demos use the PostgreSQL server of the Gradle task postgres
         classpath = files(example.layout.buildDirectory.file("libs/${example.name}-${version}.jar"))
         mainClass = "org.springframework.boot.loader.launch.PropertiesLauncher"
-        systemProperty("loader.main", "com.github.appreciated.vortex_crud.performance.PerformanceTest")
+        systemProperty("loader.main", "com.github.appreciated.vortex_forge.performance.PerformanceTest")
         workingDir = workingFolder.get().asFile
         args(
             example.name,

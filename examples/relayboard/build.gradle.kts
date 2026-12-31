@@ -67,33 +67,33 @@ jooq {
                 excludes = "databasechangelog.*"
                 forcedTypes {
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.ProjectStatus.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.projectmanagement.enums.ProjectStatus"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.projectmanagement.enums.ProjectStatus.class)"
                         includeExpression = "project.status"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.TaskType.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.projectmanagement.enums.TaskType"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.projectmanagement.enums.TaskType.class)"
                         includeExpression = "task.task_type"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintStatus"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.SprintStatus.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.projectmanagement.enums.SprintStatus"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.projectmanagement.enums.SprintStatus.class)"
                         includeExpression = "sprint.status"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.projectmanagement.enums.Priority"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.projectmanagement.enums.Priority.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.projectmanagement.enums.Priority"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.projectmanagement.enums.Priority.class)"
                         includeExpression = ".*\\.priority"
                         includeTypes = "VARCHAR"
                     }
                 }
             }
             target {
-                packageName = "com.github.appreciated.vortex_crud.demo.projectmanagement.jooq"
+                packageName = "com.github.appreciated.vortex_forge.demo.projectmanagement.jooq"
                 directory = generatedSourcesDir.get().asFile.absolutePath
             }
         }

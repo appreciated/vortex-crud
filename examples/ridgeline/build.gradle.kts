@@ -66,15 +66,15 @@ jooq {
                 excludes = "databasechangelog.*"
                 forcedTypes {
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.shopping.OrderStatus"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.shopping.OrderStatus.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.shopping.OrderStatus"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.shopping.OrderStatus.class)"
                         includeExpression = "purchase.status"
                         includeTypes = "VARCHAR"
                     }
                 }
             }
             target {
-                packageName = "com.github.appreciated.vortex_crud.demo.shopping.jooq"
+                packageName = "com.github.appreciated.vortex_forge.demo.shopping.jooq"
                 directory = generatedSourcesDir.get().asFile.absolutePath
             }
         }

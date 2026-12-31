@@ -76,37 +76,37 @@ jooq {
                 excludes = "databasechangelog.*"
                 forcedTypes {
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.RepositoryVisibility.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.RepositoryVisibility"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.devplatform.enums.RepositoryVisibility.class)"
                         includeExpression = "repository.visibility"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.IssueState.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.IssueState"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.devplatform.enums.IssueState.class)"
                         includeExpression = "issue.state"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.PullRequestState.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.PullRequestState"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.devplatform.enums.PullRequestState.class)"
                         includeExpression = "pull_request.state"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.ReviewVerdict"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.ReviewVerdict.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.ReviewVerdict"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.devplatform.enums.ReviewVerdict.class)"
                         includeExpression = "pull_request_review.verdict"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority"
-                        converter = "new com.github.appreciated.vortex_crud.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_crud.demo.devplatform.enums.Priority.class)"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.Priority"
+                        converter = "new com.github.appreciated.vortex_forge.jooq.service.LowerCaseEnumConverter<>(com.github.appreciated.vortex_forge.demo.devplatform.enums.Priority.class)"
                         includeExpression = "issue.priority"
                         includeTypes = "VARCHAR"
                     }
                     forcedType {
-                        userType = "com.github.appreciated.vortex_crud.demo.devplatform.enums.PipelineStatus"
+                        userType = "com.github.appreciated.vortex_forge.demo.devplatform.enums.PipelineStatus"
                         converter = "org.jooq.impl.EnumConverter"
                         includeExpression = "(pipeline|pipeline_job)\\.status"
                         includeTypes = "VARCHAR"
@@ -114,7 +114,7 @@ jooq {
                 }
             }
             target {
-                packageName = "com.github.appreciated.vortex_crud.demo.devplatform.jooq"
+                packageName = "com.github.appreciated.vortex_forge.demo.devplatform.jooq"
                 directory = generatedSourcesDir.get().asFile.absolutePath
             }
         }

@@ -8,7 +8,7 @@ Two users can buy the last item or book the same appointment at the same moment.
 
 ## Decision
 
-`VortexCrudTransactions` lets writes to several datastores commit together. Shared rules are enforced with constraints or with conditional updates (`updateRecordByIdIfUnchanged`).
+`VortexTransactions` lets writes to several datastores commit together. Shared rules are enforced with constraints or with conditional updates (`updateRecordByIdIfUnchanged`).
 
 ## Consequences
 

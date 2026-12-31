@@ -1,0 +1,14 @@
+package com.github.appreciated.vortex_forge.core.ui.factories.route.list;
+
+import com.github.appreciated.vortex_forge.core.config.model.Field;
+import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement;
+import com.vaadin.flow.component.grid.Grid;
+
+/**
+ * Interface for rendering a route based on the provided configuration and entity management service.
+ * Implementations should return a component representing the rendered view for the specified route.
+ */
+
+public interface VortexListColumnCallback<ModelClass, FieldType, RepositoryType> {
+    void addColumn(Grid<Object> grid, InternalFormElement<FieldType> field, Object table, Field<ModelClass, FieldType, RepositoryType> dataStoreField);
+}

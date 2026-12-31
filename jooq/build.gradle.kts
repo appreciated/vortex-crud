@@ -70,7 +70,7 @@ jooq {
                         name = "org.jooq.meta.sqlite.SQLiteDatabase"
                         forcedTypes {
                             forcedType {
-                                userType = "com.github.appreciated.vortex_crud.test.jooq.ui.field_validation.JooqFieldValidationTestEnum"
+                                userType = "com.github.appreciated.vortex_forge.test.jooq.ui.field_validation.JooqFieldValidationTestEnum"
                                 converter = "org.jooq.impl.EnumConverter"
                                 includeExpression = ".*_validation_test\\.enum_field"
                                 includeTypes = "VARCHAR"
@@ -78,7 +78,7 @@ jooq {
                         }
                     }
                     target {
-                        packageName = "com.github.appreciated.vortex_crud.jooq.models"
+                        packageName = "com.github.appreciated.vortex_forge.jooq.models"
                         directory = generatedTestSourcesDir.get().asFile.absolutePath
                     }
                 }

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Why vortex-crud is built the way it is. Back to the [main README](../../README.md).
+Why Vortex Forge is built the way it is. Back to the [main README](../../README.md).
 
 Records 1 to 12 were written afterwards, on 2026-12-31, from the code and the Git history. Their dates tell when the change was made.
 
@@ -18,6 +18,7 @@ Records 1 to 12 were written afterwards, on 2026-12-31, from the code and the Gi
 | 10 | [Sign in API clients with keys only](0010-sign-in-api-clients-with-keys-only.md) | 2026-12 |
 | 11 | [Run the demos on PostgreSQL](0011-run-the-demos-on-postgresql.md) | 2026-12 |
 | 12 | [Require Java 25](0012-require-java-25.md) | 2026-12 |
+| 13 | [Name the project Vortex Forge](0013-name-the-project-vortex-forge.md) | 2026-12 |
 
 ## Add a decision
 

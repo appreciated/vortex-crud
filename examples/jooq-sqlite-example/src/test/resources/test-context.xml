@@ -4,5 +4,5 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans
     http://www.springframework.org/schema/beans/spring-beans.xsd">
 
-    <bean class="com.github.appreciated.vortex_crud.example.jooq.JooqSqliteExample" />
+    <bean class="com.github.appreciated.vortex_forge.example.jooq.JooqSqliteExample" />
 </beans>

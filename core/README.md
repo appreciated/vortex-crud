@@ -1,4 +1,4 @@
-# vortex-crud Core
+# Vortex Forge Core
 
 Core framework module: configuration models, dynamic Vaadin Flow routes, UI factories, form binding, startup validation, transactions, and state workflows.
 
@@ -6,8 +6,8 @@ Back to the [main README](../README.md).
 
 ## Terminology
 
-- **DataStore** (`VortexCrudDataStore`): CRUD abstraction for one table/entity, with its configured **Fields**.
-- **Route** (`RouteRenderer`): A view or menu entry (grid, cards, Kanban, calendar, form, etc.) rendered by a `VortexCrudRouteFactory`.
+- **DataStore** (`VortexDataStore`): CRUD abstraction for one table/entity, with its configured **Fields**.
+- **Route** (`RouteRenderer`): A view or menu entry (grid, cards, Kanban, calendar, form, etc.) rendered by a `VortexRouteFactory`.
 - **Form** (`FormRoute`, `MultiFormRoute`, `SingleFormRoute`): Edits records via bound **Elements** (`FormElement`, `Collection`).
 
 ## Routes
@@ -34,7 +34,7 @@ Back to the [main README](../README.md).
   - `ReferenceField`: Many-to-One picker. Use `dependsOn` + `matching` to filter options by another form field (UI-only; enforce with hooks or DB constraints).
   - `Collection`: Inline One-to-Many (lazy-loaded) or Many-to-Many lists with `form` and optional `listFactory`.
 - **Actions**: `GlobalRouteAction` (view header), `SingleEntityRouteAction` (record form/dialog, receives stored record; use `context.updateSelected(...)`), `MultiEntityRouteAction` (rows selected in a list).
-- **Components & Services**: `FormDialogFactory`, `ConnectDialogFactory`, `DefaultRouterLayout`, `CardFactory`, `NotificationPanel` (supports `userField` and i18n `NotificationParameters`), `CurrentUser` (`currentUser::id`), `FieldValidator`, `VortexCrudIconSet` (override any built-in core icon via `Application.builder().iconSet(...)`).
+- **Components & Services**: `FormDialogFactory`, `ConnectDialogFactory`, `DefaultRouterLayout`, `CardFactory`, `NotificationPanel` (supports `userField` and i18n `NotificationParameters`), `CurrentUser` (`currentUser::id`), `FieldValidator`, `VortexIconSet` (override any built-in core icon via `Application.builder().iconSet(...)`).
 
 ## Lifecycle Hooks
 
@@ -50,7 +50,7 @@ var hooks = DataStoreHooks.<MyRecord>builder()
 
 ## Architecture & Type Safety
 
-`VortexCrudConfigurationProvider` returns the `Application` model → `VortexCrudConfigService` exposes it → `DynamicRouteGenerator` registers routes in Vaadin → `InternalDynamicRoute` resolves URLs to `VortexCrudRouteFactory` instances → all writes go through `VortexCrudDataStore` (see [JPA](../jpa/README.md) and [jOOQ](../jooq/README.md)).
+`VortexConfigurationProvider` returns the `Application` model → `VortexConfigService` exposes it → `DynamicRouteGenerator` registers routes in Vaadin → `InternalDynamicRoute` resolves URLs to `VortexRouteFactory` instances → all writes go through `VortexDataStore` (see [JPA](../jpa/README.md) and [jOOQ](../jooq/README.md)).
 
 Checks happen at three stages:
 - **Compile time**: Route/field builders, datastore wiring, `ApplicationRole` enums, and (with jOOQ) generated table/column references.
@@ -59,7 +59,7 @@ Checks happen at three stages:
 
 ## Transactions & Concurrent Edits
 
-- **Multi-store transactions**: Inject `VortexCrudTransactions` (`execute`, `executeWithoutResult`, `afterCommit` for side effects like email).
+- **Multi-store transactions**: Inject `VortexTransactions` (`execute`, `executeWithoutResult`, `afterCommit` for side effects like email).
 - **Conditional updates**: Both [jOOQ](../jooq/README.md) and [JPA](../jpa/README.md) datastores implement `updateRecordByIdIfUnchanged` in a single atomic database update (used e.g. by [Ridgeline](../examples/ridgeline/README.md) for stock checks).
 - **Lost-update protection**: Built-in JPA and jOOQ datastores guard edit routes, multi-form routes, and edit dialogs inside a serializable transaction (`guardFormUpdate`). If the record changed or was deleted after opening, edits stay visible and the user is asked to reload before retrying.
 

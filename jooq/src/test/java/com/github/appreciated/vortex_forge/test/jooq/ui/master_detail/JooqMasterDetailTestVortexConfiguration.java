@@ -1,0 +1,70 @@
+package com.github.appreciated.vortex_forge.test.jooq.ui.master_detail;
+
+import com.github.appreciated.vortex_forge.core.config.model.Application;
+import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
+import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
+import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqNumericIdField;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqTextField;
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.jooq.impl.TableImpl;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.github.appreciated.vortex_forge.jooq.models.Tables.MASTER_DETAIL_TASKS;
+import static com.vaadin.flow.component.icon.VaadinIcon.CHECK_CIRCLE;
+
+@Service
+public class JooqMasterDetailTestVortexConfiguration implements VortexConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
+
+    private final DSLContext dsl;
+
+    public JooqMasterDetailTestVortexConfiguration(DSLContext dsl) {
+        this.dsl = dsl;
+    }
+
+    @Override
+    public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
+        JooqDataStore store = new JooqDataStore(MASTER_DETAIL_TASKS.getRecordType(), dsl);
+        var config = JooqDataStoreConfig.of(MASTER_DETAIL_TASKS)
+                        .dataStoreInstance(store)
+                        .fields(Map.of(
+                                MASTER_DETAIL_TASKS.ID, JooqNumericIdField.builder().build(),
+                                MASTER_DETAIL_TASKS.TITLE, JooqTextField.builder().build(),
+                                MASTER_DETAIL_TASKS.DESCRIPTION, JooqTextField.builder().build()
+                        ))
+                        .build();
+
+        FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> taskForm = JooqFormRoute.builder()
+                .titleField(MASTER_DETAIL_TASKS.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(MASTER_DETAIL_TASKS.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(MASTER_DETAIL_TASKS.DESCRIPTION, "route.tasks.labels.description").build()
+                ))
+                .build();
+
+        LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
+        routes.put("tasks", JooqMasterDetailRoute.builder()
+                .iconFactory(CHECK_CIRCLE::create)
+                .dataStoreConfig(config)
+                .title("route.done-tasks.title")
+                .titleField(MASTER_DETAIL_TASKS.TITLE)
+                .descriptionField(MASTER_DETAIL_TASKS.STATUS)
+                .form(taskForm)
+                .build());
+
+        return JooqApplication.builder()
+                .applicationName("application.name")
+                .i18nBundlePrefix("ui_test_i18n")
+                .routes(routes)
+                .build();
+    }
+}

@@ -1,6 +1,6 @@
 # Guide for AI agents
 
-vortex-crud is a framework on Spring Boot and Vaadin Flow for CRUD applications with relational data. Applications describe routes, forms, tables, workflows and permissions in Java, and the framework renders the UI and serves the APIs. **It has its own patterns and is not a vanilla Spring Boot application.**
+Vortex Forge is a framework on Spring Boot and Vaadin Flow that simplifies editing relational data. Applications describe routes, forms, tables, workflows and permissions in Java, and the framework renders the UI and serves the APIs. **It has its own patterns and is not a vanilla Spring Boot application.**
 
 This file is the only guide for agents; `CLAUDE.md` just imports it. For features and configuration see [README.md](README.md), for the developer introduction [DEV_README.md](DEV_README.md), for recipes [docs/COOKBOOK.md](docs/COOKBOOK.md), and for the reasons behind the design [docs/adr](docs/adr/README.md).
 
@@ -11,14 +11,14 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Create custom implementations like `UserDetailsService`
 
 ## DO:
-- **Write through `VortexCrudDataStore`, always.** Hooks and workflows are enforced there.
-- Read through `VortexCrudDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules. Never load a whole table to filter or sort it in Java.
+- **Write through `VortexDataStore`, always.** Hooks and workflows are enforced there.
+- Read through `VortexDataStore` in core and for simple lookups. Custom pages and dashboards may read with jOOQ or JPA directly when they need joins, sorting, search or aggregates. Direct reads skip datastore read hooks, so the page applies its own access rules. Never load a whole table to filter or sort it in Java.
 - Never read a related record per row. Load those of a whole page with `getRecordsByIds`; `ReferenceLabels.load` does it for references.
 - Do not add a general query API to core. Extend the datastore only when a core route needs it.
 - Look at existing implementations: `FormRouteFactory`, `FormDialogFactory`, `SignUpView`
 - **Use `RouteRenderer.dataStoreInstance()` or `DataStoreConfig.dataStoreInstance()` to get DataStores**
-- Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexCrudDataStore`.
-- Use `VortexCrudTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
+- Use `ReflectionService` for field access in generic framework code. Demo views with typed records can use generated accessors and continue to persist through `VortexDataStore`.
+- Use `VortexTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore` or `JpaWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
 - Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
@@ -29,12 +29,12 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - API clients only sign in with API keys (`Authorization: Bearer <key>`), never with a password. An application with `apiResources` needs `apiKeys(...)` and a page with `ApiKeysView`.
 - For a standalone guest view with IAM enabled, use both `@AnonymousAllowed` and `Application.publicViews`. For a `PageRoute`, set `publicAccess(true)` instead. `hiddenInMenu` only controls navigation visibility.
 
-**Use Vortex CRUD views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexCrudDataStore` instances.
+**Use Vortex Forge views and factories for standard CRUD.** A demo workflow that coordinates multiple stores can use a plain Java application service to keep its business rules independent of the UI. The service writes through the configured `VortexDataStore` instances.
 
 ## Key pattern
 
 ```java
-VortexCrudDataStore<FieldType, ModelClass> dataStore = routeRenderer.dataStoreInstance();
+VortexDataStore<FieldType, ModelClass> dataStore = routeRenderer.dataStoreInstance();
 
 ModelClass entity = dataStore.newInstance();
 reflectionService.setValue(entity, field, value);
@@ -45,10 +45,10 @@ dataStore.insertRecord(entity);
 
 | Term | Meaning |
 |------|---------|
-| **Application** | Root of the configuration, returned by the application's `VortexCrudConfigurationProvider` |
+| **Application** | Root of the configuration, returned by the application's `VortexConfigurationProvider` |
 | **Datastore** | Access to one table, described by a `DataStoreConfig` with its fields. Not a Spring repository |
 | **Route** | A page or menu entry, such as a grid, Kanban or form (`RouteRenderer`) |
-| **Route factory** | Renders a route type (`VortexCrudRouteFactory`) |
+| **Route factory** | Renders a route type (`VortexRouteFactory`) |
 | **Element** | An input in a form, bound to a field of the datastore |
 | **API resource** | Selected fields of a datastore, published for REST and GraphQL |
 
@@ -58,7 +58,7 @@ dataStore.insertRecord(entity);
 
 | | JPA | jOOQ |
 |---|-----|------|
-| **Type parameters** of `VortexCrudConfigurationProvider` | `JpaRepository<?, ?>, String, JpaRepository<?, ?>` | `TableRecord<?>, TableField<?, ?>, TableImpl<?>` |
+| **Type parameters** of `VortexConfigurationProvider` | `JpaRepository<?, ?>, String, JpaRepository<?, ?>` | `TableRecord<?>, TableField<?, ?>, TableImpl<?>` |
 | **Fields** | Found through annotations on the entities | Listed in `JooqDataStoreConfig` |
 | **Datastore** | `JpaRepositoryDataStore` | `JooqDataStore` |
 | **Complete example** | `ExampleJpaConfiguration` | `ExampleJooqConfiguration` |
@@ -68,7 +68,7 @@ Copy configuration from these two examples, which are compiled and tested.
 ## Modules
 
 ```
-vortex-crud-root/
+vortex-forge-root/
 ├── core/                    # Core framework, UI factories, config models, published resources
 ├── jpa/                     # JPA implementation with annotations
 ├── jooq/                    # jOOQ implementation with type-safety
@@ -97,16 +97,16 @@ vortex-crud-root/
 ### Core
 
 ```
-core/src/main/java/com/github/appreciated/vortex_crud/core/
+core/src/main/java/com/github/appreciated/vortex_forge/core/
 ├── config/                          # Configuration models & route generation
 │   ├── model/                       # POJOs (Application, RouteRenderer, etc.)
 │   │   └── fields/                  # Field type definitions
 │   ├── DynamicRouteGenerator.java   # VaadinServiceInitListener - registers routes
-│   └── VortexCrudPathToRouteResolver.java
+│   └── VortexPathToRouteResolver.java
 │
 ├── service/
-│   ├── VortexCrudConfigurationProvider.java # Implemented by applications
-│   ├── VortexCrudConfigService.java # Gives core access to that configuration
+│   ├── VortexConfigurationProvider.java # Implemented by applications
+│   ├── VortexConfigService.java # Gives core access to that configuration
 │   ├── api/                         # Resource layer and versions for REST and GraphQL
 │   └── validation/                  # Startup checks (texts, fields, roles)
 │
@@ -116,7 +116,7 @@ core/src/main/java/com/github/appreciated/vortex_crud/core/
 │
 ├── entity/
 │   ├── data_store/
-│   │   └── VortexCrudDataStore.java # Core CRUD interface (NOT Spring Repo!)
+│   │   └── VortexDataStore.java # Core CRUD interface (NOT Spring Repo!)
 │   └── reflection/                  # Field access utilities
 │
 ├── ui/
@@ -157,7 +157,7 @@ sh ./gradlew mailpit                                     # Start Mailpit, which 
 sh ./gradlew :performance-test:fader                     # Measure an example, report in performance-test/build/reports
 ```
 
-The five demos use PostgreSQL. Gradle starts it in the container `vortex-crud-postgres` with Podman or Docker, unless `POSTGRES_HOST` names a server. The two SQLite examples need no server.
+The five demos use PostgreSQL. Gradle starts it in the container `vortex-forge-postgres` with Podman or Docker, unless `POSTGRES_HOST` names a server. The two SQLite examples need no server.
 
 The examples run Liquibase and the jOOQ code generation before compiling. Never edit generated classes. Add a changeset to `src/main/resources/db/changelog/V1.sql` instead; changing one that already ran makes Liquibase fail on existing local databases. Give every foreign key and the start field of every calendar an index.
 
