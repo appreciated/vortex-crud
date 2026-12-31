@@ -84,7 +84,7 @@ public class JooqKanbanTestVortexCrudConfiguration implements VortexCrudConfigur
                 .dataStoreConfig(config)
                 .title("route.tasks.title")
                 .titleField(KANBAN_TASKS.TITLE)
-                .form(CustomViewFactoryRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .form(JooqCustomViewFactoryRoute.builder()
                         .dataStoreConfig(config)
                         .title("route.tasks.title")
                         .scopedSidebar(true)

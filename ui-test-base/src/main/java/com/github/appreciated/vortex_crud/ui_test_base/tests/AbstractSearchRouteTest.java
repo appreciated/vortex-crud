@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
 import com.github.appreciated.vortex_crud.core.service.GlobalSearchService;
-import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
+import com.github.appreciated.vortex_crud.test.BaseUITest;
 import com.microsoft.playwright.Locator;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;

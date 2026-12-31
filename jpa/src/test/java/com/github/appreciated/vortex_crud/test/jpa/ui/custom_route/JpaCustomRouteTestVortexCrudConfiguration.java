@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.CustomRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApplication;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaCustomRoute;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,7 @@ public class JpaCustomRouteTestVortexCrudConfiguration implements VortexCrudConf
     @Override
     public Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
         Map<String, RouteRenderer<?, ?, ?>> routes = Map.of(
-                "dashboard", CustomRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                "dashboard", JpaCustomRoute.builder()
                         .componentClass(CustomDashboardView.class)
                         .title("route.dashboard.title")
                         .iconFactory(VaadinIcon.DASHBOARD::create)

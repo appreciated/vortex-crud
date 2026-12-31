@@ -1,0 +1,7 @@
+dependencies {
+    api(libs.spring.boot.starter.test)
+    api(libs.playwright)
+    api(libs.spring.jdbc)
+    api(libs.jackson3.databind)
+    api(libs.junit.jupiter)
+}

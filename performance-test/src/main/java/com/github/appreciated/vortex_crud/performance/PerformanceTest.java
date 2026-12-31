@@ -13,7 +13,7 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.api.ApiProperty;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceDescription;
 import com.github.appreciated.vortex_crud.core.service.api.ApiResourceService;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;

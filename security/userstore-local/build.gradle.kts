@@ -24,7 +24,7 @@ tasks.named<Test>("test") {
 dependencies {
     api(project(":security:core"))
 
-    testImplementation(project(":ui-test-base"))
+    testImplementation(project(":test"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit.platform.suite)
     testImplementation(libs.mockito.core)

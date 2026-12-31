@@ -1,8 +1,8 @@
 package com.github.appreciated.vortex_crud.demo.music;
 
-import com.github.appreciated.vortex_crud.ui_test_base.SourceTexts;
+import com.github.appreciated.vortex_crud.test.SourceTexts;
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.core.service.validation.ConfigurationI18nValidator;
 import org.junit.jupiter.api.Test;

@@ -20,7 +20,7 @@ import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.I
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.PullRequestRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.RepositoryRecord;
 import com.github.appreciated.vortex_crud.demo.devplatform.service.GitService;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.junit.jupiter.api.AfterEach;

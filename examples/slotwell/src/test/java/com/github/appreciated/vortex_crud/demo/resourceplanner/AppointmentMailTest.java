@@ -2,7 +2,7 @@ package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
 import org.jooq.DSLContext;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.jayway.jsonpath.JsonPath;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.projectmanagement;
 
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ColorScheme;

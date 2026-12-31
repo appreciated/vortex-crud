@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_crud.core.config.model.CustomRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqApplication;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqCustomRoute;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -22,7 +23,7 @@ public class JooqCustomRouteTestVortexCrudConfiguration
         // According to memory: When configuring CustomRoute, explicit type witnessing with three generics
         // (e.g., .<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()) is required to avoid type inference errors.
         Map<String, RouteRenderer<?, ?, ?>> routes = Map.of(
-                "dashboard", CustomRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                "dashboard", JooqCustomRoute.builder()
                         .componentClass(CustomDashboardView.class)
                         .title("route.dashboard.title")
                         .iconFactory(VaadinIcon.DASHBOARD::create)

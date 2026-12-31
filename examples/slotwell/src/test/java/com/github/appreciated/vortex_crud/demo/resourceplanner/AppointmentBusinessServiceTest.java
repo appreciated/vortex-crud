@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;

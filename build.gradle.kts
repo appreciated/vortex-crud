@@ -11,9 +11,9 @@ plugins {
 /** Set by the release workflow from the tag, for example -PreleaseVersion=1.2.0 */
 val projectVersion = providers.gradleProperty("releaseVersion").getOrElse("1.0.0-SNAPSHOT")
 
-/** Modules that are published as libraries. Examples and the performance test are applications */
+/** Modules that are published as libraries. Examples and the performance test are applications, ui-test-base only tests this repository */
 val publishedModules = setOf(
-    ":core", ":jpa", ":jooq", ":ui-test-base",
+    ":core", ":jpa", ":jooq", ":test",
     ":security:core", ":security:userstore-local", ":security:oidc",
     ":api:rest", ":api:graphql", ":charts:vega-lite",
 )

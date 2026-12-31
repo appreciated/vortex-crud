@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.shopping;
 
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.ProductRecord;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;

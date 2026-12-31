@@ -8,7 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import com.vaadin.flow.server.VaadinService;
 import com.github.appreciated.vortex_crud.core.service.TranslationService;
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;

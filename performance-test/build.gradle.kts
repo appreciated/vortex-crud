@@ -8,7 +8,7 @@ dependencies {
     compileOnly(libs.spring.security.crypto)
     compileOnly("jakarta.persistence:jakarta.persistence-api")
 
-    implementation(project(":ui-test-base")) { isTransitive = false }
+    implementation(project(":test")) { isTransitive = false }
     implementation(libs.playwright)
     implementation(libs.opentelemetry.api)
     implementation(libs.opentelemetry.proto)

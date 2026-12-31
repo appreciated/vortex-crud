@@ -9,6 +9,7 @@ import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqDataS
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormElement;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqFormRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqGridRoute;
+import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.JooqSearchRoute;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqNumericIdField;
 import com.github.appreciated.vortex_crud.jooq.service.syntactic_sugar.fields.JooqTextField;
 import org.jooq.DSLContext;
@@ -64,7 +65,7 @@ public class JooqSearchRouteVortexCrudConfiguration implements VortexCrudConfigu
                 .build();
 
         // Create search route with explicit searchable routes
-        RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>> searchRoute = SearchRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>> searchRoute = JooqSearchRoute.builder()
                 .title("route.search-test.search.title")
                 .defaultRoute(true)
                 .searchableRoutes(List.of(gridRoute))

@@ -3,7 +3,7 @@ package com.github.appreciated.vortex_crud.demo.music;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.Page;
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.ui_test_base.ReadmeScreenshots;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;

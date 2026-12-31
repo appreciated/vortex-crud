@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.demo.resourceplanner;
 
-import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.BaseUITest;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;

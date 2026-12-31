@@ -23,7 +23,7 @@ dependencies {
     developmentOnly(libs.spring.boot.devtools)
 
     testImplementation(libs.spring.boot.starter.test)
-    testImplementation(project(":ui-test-base"))
+    testImplementation(project(":test"))
 
     jooqCodegen(libs.postgresql)
     liquibaseRuntime(libs.liquibase.core)

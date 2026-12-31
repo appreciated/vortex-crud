@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.test.jpa.ui.kanban;
 
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaCustomViewFactoryRoute;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaGridRoute;
-import com.github.appreciated.vortex_crud.core.config.model.CustomViewFactoryRoute;
 import com.vaadin.flow.component.html.Div;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreHooks;
@@ -90,7 +90,7 @@ public class JpaKanbanTestVortexCrudConfiguration implements VortexCrudConfigura
                 .dataStoreConfig(taskConfig)
                 .title("route.tasks.title")
                 .titleField("title")
-                .form(CustomViewFactoryRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                .form(JpaCustomViewFactoryRoute.builder()
                         .dataStoreConfig(taskConfig)
                         .title("route.tasks.title")
                         .scopedSidebar(true)

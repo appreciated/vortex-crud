@@ -77,7 +77,7 @@ public class JooqMultiFormVortexCrudConfiguration
 
         // Create MultiFormRoute with both forms
         MultiFormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> multiFormRoute =
-                MultiFormRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                JooqMultiFormRoute.builder()
                         .dataStoreConfig(config)
                         .title("route.multi_form.title")
                         .forms(List.of(basicInfoForm, additionalDetailsForm))

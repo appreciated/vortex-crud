@@ -3,7 +3,6 @@ package com.github.appreciated.vortex_crud.test.jpa.ui.search_route;
 import com.github.appreciated.vortex_crud.core.config.model.Application;
 import com.github.appreciated.vortex_crud.core.config.model.FormRoute;
 import com.github.appreciated.vortex_crud.core.config.model.RouteRenderer;
-import com.github.appreciated.vortex_crud.core.config.model.SearchRoute;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_crud.jpa.service.config.JpaRepositoryDataStore;
@@ -13,6 +12,7 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaDataSto
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormElement;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormRoute;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaGridRoute;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaSearchRoute;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -61,7 +61,7 @@ public class JpaSearchRouteVortexCrudConfiguration implements VortexCrudConfigur
                 .build();
 
         // Create search route with explicit searchable routes
-        RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>> searchRoute = SearchRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+        RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>> searchRoute = JpaSearchRoute.builder()
                 .title("route.search-test.search.title")
                 .defaultRoute(true)
                 .searchableRoutes(List.of(gridRoute))

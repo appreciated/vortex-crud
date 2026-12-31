@@ -7,7 +7,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationE
 import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataStore;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.projectmanagement.jooq.tables.records.*;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.core.config.model.FormRouteProvider;
 import org.jooq.DSLContext;
 import org.jooq.TableField;

@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaApplica
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaDataStoreConfig;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormElement;
 import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaFormRoute;
+import com.github.appreciated.vortex_crud.jpa.service.syntactic_sugar.JpaMultiFormRoute;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 
@@ -66,7 +67,7 @@ public class JpaMultiFormVortexCrudConfiguration implements VortexCrudConfigurat
 
         // Create MultiFormRoute with both forms
         MultiFormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> multiFormRoute =
-                MultiFormRoute.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                JpaMultiFormRoute.builder()
                         .dataStoreConfig(multiFormConfig)
                         .title("route.multi_form.title")
                         .forms(List.of(basicInfoForm, additionalDetailsForm))

@@ -5,7 +5,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudForei
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.TranslationService;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
-import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
+import com.github.appreciated.vortex_crud.test.BaseUITest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.LoadState;
 import org.junit.jupiter.api.BeforeEach;

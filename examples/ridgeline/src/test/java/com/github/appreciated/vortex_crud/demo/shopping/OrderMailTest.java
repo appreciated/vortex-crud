@@ -3,7 +3,7 @@ package com.github.appreciated.vortex_crud.demo.shopping;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Contact;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.OrderDetails;
 import com.github.appreciated.vortex_crud.demo.shopping.CheckoutService.Payment;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

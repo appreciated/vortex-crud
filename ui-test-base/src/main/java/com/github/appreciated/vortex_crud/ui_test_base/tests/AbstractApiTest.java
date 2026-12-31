@@ -1,7 +1,7 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
 import com.github.appreciated.vortex_crud.security.core.service.ApiKey;
-import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
+import com.github.appreciated.vortex_crud.test.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

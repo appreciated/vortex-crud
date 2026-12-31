@@ -47,7 +47,7 @@ Published resources describe the latest version. Declare breaking changes with `
         .requireField("tasks", "priority", "MEDIUM")))
 ```
 
-Verify OpenAPI snapshots in tests with `ApiContract.verifyJson(...)` from [ui-test-base](../ui-test-base/README.md) (update intended changes with `UPDATE_API_CONTRACT=true`; see [examples/jooq-sqlite-example/src/test/api](../examples/jooq-sqlite-example/src/test/api)).
+Verify OpenAPI snapshots in tests with `ApiContract.verifyJson(...)` from [vortex-crud-test](../test/README.md) (update intended changes with `UPDATE_API_CONTRACT=true`; see [examples/jooq-sqlite-example/src/test/api](../examples/jooq-sqlite-example/src/test/api)).
 
 ### Versioning & Deprecation Strategy
 

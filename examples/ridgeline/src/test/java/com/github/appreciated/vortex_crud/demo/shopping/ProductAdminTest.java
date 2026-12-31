@@ -4,7 +4,7 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.HookValidationE
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigService;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.ProductRecord;
 import com.github.appreciated.vortex_crud.demo.shopping.jooq.tables.records.SkuRecord;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

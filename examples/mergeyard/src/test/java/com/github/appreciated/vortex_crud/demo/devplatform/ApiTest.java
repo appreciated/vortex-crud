@@ -1,10 +1,10 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.jooq.DSLContext;
-import com.github.appreciated.vortex_crud.ui_test_base.ApiContract;
+import com.github.appreciated.vortex_crud.test.ApiContract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,4 +1,4 @@
-package com.github.appreciated.vortex_crud.ui_test_base;
+package com.github.appreciated.vortex_crud.test;
 
 import com.microsoft.playwright.*;
 import com.microsoft.playwright.options.WaitForSelectorState;

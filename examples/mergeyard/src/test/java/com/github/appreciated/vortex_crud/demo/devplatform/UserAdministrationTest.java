@@ -1,9 +1,9 @@
 package com.github.appreciated.vortex_crud.demo.devplatform;
 
 import org.springframework.test.context.ContextConfiguration;
-import com.github.appreciated.vortex_crud.ui_test_base.OwnDatabase;
+import com.github.appreciated.vortex_crud.test.OwnDatabase;
 import com.github.appreciated.vortex_crud.demo.devplatform.jooq.tables.records.UsersRecord;
-import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
+import com.github.appreciated.vortex_crud.test.BaseUITest;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import org.jooq.DSLContext;
