@@ -8,7 +8,7 @@ A music library built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL. Discover fo
 
 ## Run locally
 
-The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:fader:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 25, run `./gradlew :examples:fader:bootRun` and open [Fader](http://localhost:8084/). Use `gradlew.bat` on Windows.
 
 ## Try it
 

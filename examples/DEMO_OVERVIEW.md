@@ -1,6 +1,6 @@
 # Vortex CRUD Demo Applications
 
-Start a demo from the repository root with Java 21 and the Gradle wrapper. Each README includes screenshots and local setup.
+Start a demo from the repository root with Java 25 and the Gradle wrapper. Each README includes screenshots and local setup.
 
 | Demo | Try it |
 | --- | --- |

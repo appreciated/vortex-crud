@@ -8,7 +8,7 @@ An outdoor gear shop built with Vortex CRUD, Vaadin, jOOQ and PostgreSQL.
 
 ## Run locally
 
-The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 21, run `./gradlew :examples:ridgeline:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
+The database runs in a PostgreSQL container that Gradle starts with Podman or Docker. From the repository root with Java 25, run `./gradlew :examples:ridgeline:bootRun` and open [Ridgeline](http://localhost:8085/). Use `gradlew.bat` on Windows.
 
 ## Try it
 

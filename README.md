@@ -126,7 +126,7 @@ See [examples/DEMO_OVERVIEW.md](examples/DEMO_OVERVIEW.md) for screenshots and f
 
 ## Quick Start
 
-Requires **Java 21** (and Podman or Docker for the PostgreSQL demos; the SQLite examples need no server).
+Requires **Java 25** (and Podman or Docker for the PostgreSQL demos; the SQLite examples need no server).
 
 ```bash
 # Run a SQLite showcase (http://localhost:8080)

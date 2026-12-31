@@ -143,7 +143,7 @@ core/src/main/java/com/github/appreciated/vortex_crud/core/
 
 ## Commands
 
-The build uses Gradle. Versions are in `gradle/libs.versions.toml`.
+The build uses Gradle. Versions are in `gradle/libs.versions.toml`. Gradle itself has to run on the Java version of the project (`gradle/gradle-daemon-jvm.properties`), change both together. Otherwise the Vaadin plugin silently leaves styles and fonts out of the frontend.
 
 ```bash
 sh ./gradlew check                                       # Everything, including browser tests

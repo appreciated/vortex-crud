@@ -8,7 +8,7 @@ vaadin {
     optimizeBundle = false
 }
 
-val liquibaseRuntime by configurations.creating
+val liquibaseRuntime = configurations.create("liquibaseRuntime")
 
 dependencies {
     implementation(project(":jooq")) {
@@ -43,7 +43,7 @@ dependencies {
 val databaseUrl = "${rootProject.extra["postgresUrl"]}/mergeyard"
 val generatedSourcesDir = layout.buildDirectory.dir("generated-sources/jooq")
 
-val liquibaseUpdate by tasks.registering(JavaExec::class) {
+val liquibaseUpdate = tasks.register<JavaExec>("liquibaseUpdate") {
     group = "jooq"
     description = "Runs Liquibase migrations on the PostgreSQL database"
     dependsOn(rootProject.tasks.named("postgres"))

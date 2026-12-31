@@ -50,7 +50,7 @@ Uses a meta table approach:
 - PostgreSQL
 - Liquibase
 - Spring Boot
-- Java 21
+- Java 25
 
 ## Getting Started
 

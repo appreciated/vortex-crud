@@ -104,7 +104,7 @@ abstract class StartContainer : DefaultTask() {
 val postgresHost: String? = System.getenv("POSTGRES_HOST")
 extra["postgresUrl"] = "jdbc:postgresql://${postgresHost ?: "127.0.0.1:54320"}"
 
-val postgres by tasks.registering(StartContainer::class) {
+val postgres = tasks.register<StartContainer>("postgres") {
     group = "application"
     description = "Starts the PostgreSQL server of the demos in Podman or Docker"
     onlyIf("POSTGRES_HOST isn't set") { System.getenv("POSTGRES_HOST") == null }
@@ -115,7 +115,7 @@ val postgres by tasks.registering(StartContainer::class) {
     databases = listOf("mergeyard", "relayboard", "slotwell", "fader", "ridgeline")
 }
 
-val mailpit by tasks.registering(StartContainer::class) {
+val mailpit = tasks.register<StartContainer>("mailpit") {
     group = "application"
     description = "Starts Mailpit in Podman or Docker, which receives the emails of tests and shows them on http://localhost:54326"
     onlyIf("MAILPIT_HOST isn't set") { System.getenv("MAILPIT_HOST") == null }
@@ -235,6 +235,11 @@ subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
         options.compilerArgs.add("-parameters")
+    }
+
+    // The result depends on the Java version Gradle runs on: an older one can't read the classes and leaves styles out
+    tasks.matching { it.name == "vaadinBuildFrontend" }.configureEach {
+        inputs.property("gradleJavaVersion", JavaVersion.current().majorVersion)
     }
 
     tasks.withType<Test>().configureEach {

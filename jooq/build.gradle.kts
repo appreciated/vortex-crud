@@ -22,7 +22,7 @@ tasks.named<Test>("test") {
     }
 }
 
-val liquibaseRuntime by configurations.creating
+val liquibaseRuntime = configurations.create("liquibaseRuntime")
 
 dependencies {
     api(project(":core"))
@@ -43,7 +43,7 @@ dependencies {
 val testDbFile = layout.projectDirectory.file("test-jooq-database.db")
 val generatedTestSourcesDir = layout.buildDirectory.dir("generated-test-sources/jooq")
 
-val liquibaseUpdateTest by tasks.registering(JavaExec::class) {
+val liquibaseUpdateTest = tasks.register<JavaExec>("liquibaseUpdateTest") {
     group = "jooq"
     description = "Runs Liquibase migrations on the jOOQ test SQLite database"
     classpath = liquibaseRuntime

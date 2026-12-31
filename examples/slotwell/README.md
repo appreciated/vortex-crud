@@ -86,4 +86,4 @@ Features that would be expected in a full implementation:
 - jOOQ
 - PostgreSQL
 - Spring Boot
-- Java 21
+- Java 25

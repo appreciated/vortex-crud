@@ -1,4 +1,4 @@
-val agent by configurations.creating { isTransitive = false }
+val agent = configurations.create("agent") { isTransitive = false }
 
 dependencies {
     // Comes with the application that is measured
@@ -15,7 +15,7 @@ dependencies {
     agent(libs.opentelemetry.agent)
 }
 
-val performanceTest by tasks.registering {
+val performanceTest = tasks.register("performanceTest") {
     group = "verification"
     description = "Measures the pages, API and data access of all examples. The reports are in build/reports/performance"
 }

@@ -66,7 +66,7 @@ target columns don't accept drops, and rejected transitions show a notification.
 - PostgreSQL
 - Liquibase
 - Spring Boot
-- Java 21
+- Java 25
 
 ## Getting Started
 

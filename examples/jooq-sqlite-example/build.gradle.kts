@@ -8,7 +8,7 @@ vaadin {
     optimizeBundle = false
 }
 
-val liquibaseRuntime by configurations.creating
+val liquibaseRuntime = configurations.create("liquibaseRuntime")
 
 dependencies {
     implementation(libs.lucide.icons)
@@ -36,7 +36,7 @@ dependencies {
 val dbFile = layout.projectDirectory.file("jooq-example-database.db")
 val generatedSourcesDir = layout.buildDirectory.dir("generated-sources/jooq")
 
-val liquibaseUpdate by tasks.registering(JavaExec::class) {
+val liquibaseUpdate = tasks.register<JavaExec>("liquibaseUpdate") {
     group = "jooq"
     description = "Runs Liquibase migrations on the SQLite database"
     classpath = liquibaseRuntime
