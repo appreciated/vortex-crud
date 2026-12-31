@@ -178,13 +178,11 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 ))
                 .build();
 
-        var videosConfig = JooqDataStoreConfig.of(VIDEOS)
+        var videosConfig = JooqDataStoreConfig.typed(VIDEOS)
                 .dataStoreInstance(videosStore)
-                .fields(Map.of(
-                        VIDEOS.ID, JooqNumericIdField.builder().build(),
-                        VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build(),
-                        VIDEOS.URL, JooqVideoField.builder().resourceProvider(new LocalVideoResourceProvider()).build()
-                ))
+                .field(VIDEOS.ID, JooqNumericIdField.builder().build())
+                .field(VIDEOS.TITLE, JooqTextField.builder().required(true).validators(List.of(I18nValidator.maxLength(255))).build())
+                .field(VIDEOS.URL, JooqVideoField.builder().resourceProvider(new LocalVideoResourceProvider()).build())
                 .build();
 
         var documentsConfig = JooqDataStoreConfig.of(DOCUMENTS)
@@ -317,12 +315,10 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 )
                 .build();
 
-        var videoForm = JooqFormRoute.builder()
+        var videoForm = JooqFormRoute.forTable(VIDEOS)
                 .titleField(VIDEOS.TITLE)
-                .fields(List.of(
-                        JooqFormElement.of(VIDEOS.TITLE, "route.videos.labels.title").build(),
-                        JooqFormElement.of(VIDEOS.URL, "route.videos.labels.video").build()
-                ))
+                .field(VIDEOS.TITLE, "route.videos.labels.title")
+                .field(VIDEOS.URL, "route.videos.labels.video")
                 .build();
 
         // Routes map can accept any RouteRenderer type (jOOQ, JPA, or custom)
@@ -461,7 +457,7 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .form(imageSlideForm)
                 .build());
 
-        routes.put("videos-grid", JooqGridRoute.builder()
+        routes.put("videos-grid", JooqGridRoute.forTable(VIDEOS)
                 .dataStoreConfig(videosConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
@@ -470,15 +466,13 @@ public class ExampleJooqConfiguration implements VortexCrudConfigurationProvider
                 .form(videoForm)
                 .build());
 
-        routes.put("videos-list", JooqListRoute.builder()
+        routes.put("videos-list", JooqListRoute.forTable(VIDEOS)
                 .dataStoreConfig(videosConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-list")
                 .searchField(VIDEOS.TITLE)
-                .columns(List.of(
-                        JooqFormElement.of(VIDEOS.TITLE, "route.videos.labels.title").build(),
-                        JooqFormElement.of(VIDEOS.URL, "route.videos.labels.video").build()
-                ))
+                .column(VIDEOS.TITLE, "route.videos.labels.title")
+                .column(VIDEOS.URL, "route.videos.labels.video")
                 .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());

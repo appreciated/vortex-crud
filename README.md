@@ -23,25 +23,24 @@ var taskStore = JooqWorkflowDataStore.of(
         new JooqDataStore<>(TASKS.getRecordType(), dsl),
         TASKS.STATUS, taskWorkflow, transactions);
 
-var tasksConfig = JooqDataStoreConfig.of(TASKS)
+var tasksConfig = JooqDataStoreConfig.typed(TASKS)
         .dataStoreInstance(taskStore)
-        .fields(Map.of(
-                TASKS.ID, JooqNumericIdField.builder().build(),
-                TASKS.TITLE, JooqTextField.builder().required(true).build(),
-                TASKS.STATUS, JooqSelectField.builder().values("task-status").build()))
+        .field(TASKS.ID, JooqNumericIdField.builder().build())
+        .field(TASKS.TITLE, JooqTextField.builder().required(true).build())
+        .field(TASKS.STATUS, JooqSelectField.builder().values("task-status").build())
         .build();
 
-var taskForm = JooqFormRoute.builder()
+var taskForm = JooqFormRoute.forTable(TASKS)
         .titleField(TASKS.TITLE)
-        .fields(List.of(
-                JooqFormElement.of(TASKS.TITLE, "tasks.title").build(),
-                JooqFormElement.of(TASKS.STATUS, "tasks.status").build()))
+        .field(TASKS.TITLE, "tasks.title")
+        .field(TASKS.STATUS, "tasks.status")
+        .editableWhen(task -> !"DONE".equals(task.getStatus()))
         .build();
 
 return JooqApplication.builder()
         .applicationName("app.name")
         .routes(Map.of(
-                "tasks", JooqKanbanRoute.builder()
+                "tasks", JooqKanbanRoute.forTable(TASKS)
                         .defaultRoute(true)
                         .dataStoreConfig(tasksConfig)
                         .title("tasks.board")
@@ -52,7 +51,7 @@ return JooqApplication.builder()
                         .build()))
         .apiResources(Map.of(
                 "tasks", JooqApiResource.builder()
-                        .dataStoreConfig(tasksConfig)
+                        .dataStoreConfig(tasksConfig.config())
                         .fields(List.of(
                                 ApiResourceField.of(TASKS.TITLE, "title"),
                                 ApiResourceField.of(TASKS.STATUS, "status")))

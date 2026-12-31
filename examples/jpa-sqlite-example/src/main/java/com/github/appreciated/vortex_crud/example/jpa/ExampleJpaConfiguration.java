@@ -18,6 +18,7 @@ import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collec
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_crud.example.jpa.custom.SimpleMapDataStore;
 import com.github.appreciated.vortex_crud.example.jpa.entity.Status;
+import com.github.appreciated.vortex_crud.example.jpa.entity.Video;
 import com.github.appreciated.vortex_crud.example.jpa.repository.*;
 import com.github.appreciated.vortex_crud.example.jpa.view.CustomView;
 import com.github.appreciated.vortex_crud.jpa.service.JpaFieldAnnotationRegistryService;
@@ -154,7 +155,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
         var taskConfig = JpaDataStoreConfig.builder(taskRepository, taskStore).withServices(fieldService, storeMap).build();
         var commentConfig = JpaDataStoreConfig.builder(taskCommentRepository, commentStore).withServices(fieldService, storeMap).build();
         var imageConfig = JpaDataStoreConfig.builder(imageRepository, imageStore).withServices(fieldService, storeMap).build();
-        var videoConfig = JpaDataStoreConfig.builder(videoRepository, videoStore).withServices(fieldService, storeMap).build();
+        var videoConfig = JpaDataStoreConfig.typed(Video.class, videoRepository, videoStore).withServices(fieldService, storeMap).build();
         var userConfig = JpaDataStoreConfig.builder(userRepository, userStore).withServices(fieldService, storeMap).build();
         var userApiKeyConfig = JpaDataStoreConfig.builder(userApiKeyRepository, createStore(userApiKeyRepository)).withServices(fieldService, storeMap).build();
         var documentConfig = JpaDataStoreConfig.builder(documentRepository, documentStore).withServices(fieldService, storeMap).build();
@@ -260,12 +261,10 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 ))
                 .build();
 
-        FormRoute<JpaRepository<?, ?>, String, JpaRepository<?, ?>> videoForm = JpaFormRoute.builder()
+        var videoForm = JpaFormRoute.forEntity(Video.class)
                 .titleField("title")
-                .fields(List.of(
-                        JpaFormElement.builder("title", "route.videos.labels.title").build(),
-                        JpaFormElement.builder("url", "route.videos.labels.video").build()
-                ))
+                .field("title", "route.videos.labels.title")
+                .field("url", "route.videos.labels.video")
                 .build();
 
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();
@@ -404,7 +403,7 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .form(imageSlideForm)
                 .build());
 
-        routes.put("videos-grid", JpaGridRoute.builder()
+        routes.put("videos-grid", JpaGridRoute.forEntity(Video.class)
                 .dataStoreConfig(videoConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-cards")
@@ -413,15 +412,13 @@ public class ExampleJpaConfiguration implements VortexCrudConfigurationProvider<
                 .form(videoForm)
                 .build());
 
-        routes.put("videos-list", JpaListRoute.builder()
+        routes.put("videos-list", JpaListRoute.forEntity(Video.class)
                 .dataStoreConfig(videoConfig)
                 .iconFactory(FILM::create)
                 .title("route.videos.title-list")
                 .searchField("title")
-                .columns(List.of(
-                        JpaFormElement.builder("title", "route.videos.labels.title").build(),
-                        JpaFormElement.builder("url", "route.videos.labels.video").build()
-                ))
+                .column("title", "route.videos.labels.title")
+                .column("url", "route.videos.labels.video")
                 .writeRoles(roles(ADMIN))
                 .form(videoForm)
                 .build());

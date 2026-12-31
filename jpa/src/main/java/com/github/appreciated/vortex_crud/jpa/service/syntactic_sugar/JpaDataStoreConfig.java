@@ -9,11 +9,49 @@ import com.github.appreciated.vortex_crud.jpa.service.datastore.JpaFieldService;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Map;
+import java.util.Objects;
 
 public class JpaDataStoreConfig {
 
     public static <T> Builder<T> builder(JpaRepository<T, ?> repository, JpaRepositoryDataStore<T> store) {
         return new Builder<>(repository, store);
+    }
+
+    /**
+     * Starts a compile-time typed JPA datastore configuration builder bound to {@code entityType}.
+     */
+    public static <T> TypedBuilder<T> typed(
+            Class<T> entityType,
+            JpaRepository<T, ?> repository,
+            JpaRepositoryDataStore<T> store
+    ) {
+        return new TypedBuilder<>(entityType, repository, store);
+    }
+
+    public static class TypedBuilder<T> {
+        private final Class<T> entityType;
+        private final Builder<T> delegate;
+
+        private TypedBuilder(Class<T> entityType, JpaRepository<T, ?> repository, JpaRepositoryDataStore<T> store) {
+            this.entityType = Objects.requireNonNull(entityType, "entityType");
+            this.delegate = new Builder<>(repository, store);
+        }
+
+        public TypedBuilder<T> withServices(
+                JpaFieldService fieldService,
+                Map<Class<?>, VortexCrudDataStore> storeMap) {
+            delegate.withServices(fieldService, storeMap);
+            return this;
+        }
+
+        public TypedBuilder<T> fields(Map<String, Field<JpaRepository<?, ?>, String, JpaRepository<?, ?>>> fields) {
+            delegate.fields(fields);
+            return this;
+        }
+
+        public TypedJpaDataStoreConfig<T> build() {
+            return new TypedJpaDataStoreConfig<>(entityType, delegate.build());
+        }
     }
 
     public static class Builder<T> {

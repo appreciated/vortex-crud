@@ -12,9 +12,55 @@ import org.jooq.TableRecord;
 import org.jooq.UpdatableRecord;
 import org.jooq.impl.TableImpl;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class JooqDataStoreConfig {
+
+    /**
+     * Starts a compile-time typed datastore configuration builder for {@code table}.
+     * Only a datastore for {@code R} and {@link TableField}s belonging to {@code R} are accepted.
+     */
+    public static <R extends TableRecord<R>> TypedBuilder<R> typed(TableImpl<R> table) {
+        return new TypedBuilder<>(table);
+    }
+
+    public static class TypedBuilder<R extends TableRecord<R>> {
+        private final TableImpl<R> table;
+        private VortexCrudDataStore<? extends TableField<?, ?>, R> dataStore;
+        private final Map<TableField<?, ?>, Field<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> fields = new LinkedHashMap<>();
+
+        private TypedBuilder(TableImpl<R> table) {
+            this.table = Objects.requireNonNull(table, "table");
+        }
+
+        public TypedBuilder<R> dataStoreInstance(VortexCrudDataStore<? extends TableField<?, ?>, R> dataStore) {
+            this.dataStore = Objects.requireNonNull(dataStore, "dataStore");
+            return this;
+        }
+
+        public TypedBuilder<R> field(TableField<R, ?> field, Field<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config) {
+            this.fields.put(Objects.requireNonNull(field, "field"), Objects.requireNonNull(config, "config"));
+            return this;
+        }
+
+        public TypedBuilder<R> fields(Map<TableField<R, ?>, Field<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> fields) {
+            Objects.requireNonNull(fields, "fields").forEach(this::field);
+            return this;
+        }
+
+        @SuppressWarnings("unchecked")
+        public TypedJooqDataStoreConfig<R> build() {
+            DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config =
+                    DataStoreConfig.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                            .factory(table)
+                            .dataStoreInstance((VortexCrudDataStore<TableField<?, ?>, TableRecord<?>>) (Object) dataStore)
+                            .fields(Map.copyOf(fields))
+                            .build();
+            return new TypedJooqDataStoreConfig<>(table, config);
+        }
+    }
 
     /**
      * Helper class to add type-safe dataStoreInstance method
