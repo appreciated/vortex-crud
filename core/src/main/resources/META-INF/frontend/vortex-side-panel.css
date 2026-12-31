@@ -56,17 +56,6 @@ body.vortex-right-dock-open vaadin-app-layout {
     flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-    body.vortex-right-dock-open vaadin-app-layout {
-        width: 100%;
-        margin-inline-end: 0;
-    }
-
-    .vortex-right-dock {
-        width: 100vw;
-    }
-}
-
 /* Two-column FormRoute layout with right-hand contextual column */
 .vortex-form-two-column {
     display: flex;

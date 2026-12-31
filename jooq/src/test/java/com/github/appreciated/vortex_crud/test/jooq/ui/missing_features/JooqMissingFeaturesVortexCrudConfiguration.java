@@ -85,7 +85,8 @@ public class JooqMissingFeaturesVortexCrudConfiguration implements VortexCrudCon
                         Map.entry(MISSING_FEATURES_TEST.REFERENCED_ID, JooqReferenceField.builder()
                                 .dataStore(referencedStore)
                                 .field(MISSING_FEATURES_REFERENCED.NAME)
-                                .searchField(MISSING_FEATURES_REFERENCED.ID)
+                                .searchField(MISSING_FEATURES_REFERENCED.NAME)
+                                .children(List.of(MISSING_FEATURES_REFERENCED.NAME))
                                 .build())
                 ))
                 .build();

@@ -65,6 +65,15 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         assertThat(dock).isHidden();
         waitForAnyElementContainingText("Docked Image");
 
+        // A dock that no longer fits becomes a dialog and keeps the input
+        waitForButton("Create").click();
+        dock.locator("vaadin-text-field input").fill("Unsaved");
+        page.setViewportSize(1100, 800);
+        assertThat(page.locator("vaadin-dialog[opened] vaadin-text-field input")).hasValue("Unsaved");
+        assertThat(dock).isHidden();
+        waitForButton("Cancel").click();
+        assertThat(page.locator("vaadin-dialog[opened]")).hasCount(0);
+
         // On mobile viewport, the same docked factory falls back to a modal Vaadin Dialog
         page.setViewportSize(480, 800);
         waitForButton("Create").click();

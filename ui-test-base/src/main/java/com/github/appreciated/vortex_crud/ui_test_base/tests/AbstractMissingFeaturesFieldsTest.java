@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_crud.ui_test_base.tests;
 import com.github.appreciated.vortex_crud.ui_test_base.BaseUITest;
 import org.junit.jupiter.api.Test;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 public abstract class AbstractMissingFeaturesFieldsTest extends BaseUITest {
 
     protected abstract String getPath();
@@ -21,7 +23,7 @@ public abstract class AbstractMissingFeaturesFieldsTest extends BaseUITest {
         waitForAnyElementContainingText("Ref 2");
 
         // Markdown - Check for rendered content
-        waitForAnyElementContainingText("Markdown");
+        assertThat(page.frameLocator("vaadin-huge-rte .tox-edit-area iframe").locator("body")).containsText("Markdown");
 
         // FileField - "file.txt"
         waitForAnyElementContainingText("file.txt");

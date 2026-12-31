@@ -17,13 +17,15 @@ import java.util.List;
 
 /**
  * Responsive {@link Dialog} subclass that docks as a right-hand side panel beside the whole app
- * on desktop viewports ({@code > 900px}) and opens as a standard modal Vaadin {@link Dialog} on
- * mobile viewports ({@code <= 900px}).
+ * on wide desktop viewports (default {@code >= 1220px}, i.e. {@code 800px} menu-collapse width
+ * plus {@code 420px} dock width) and opens as a standard modal Vaadin {@link Dialog} below that
+ * breakpoint. A docked form turns into the dialog when the window gets narrower while it is open.
  */
 @CssImport("./vortex-side-panel.css")
 public class DockedSideDialog extends Dialog {
 
     private final String dockWidth;
+    private final int minViewportWidthPx;
     private final List<Component> bodyComponents = new ArrayList<>();
     private final List<Component> footerComponents = new ArrayList<>();
     private String titleText = "";
@@ -31,11 +33,18 @@ public class DockedSideDialog extends Dialog {
     private boolean dialogMode;
 
     public DockedSideDialog() {
-        this("420px");
+        this("420px", RightSideDock.MOBILE_BREAKPOINT_PX);
     }
 
     public DockedSideDialog(String dockWidth) {
+        this(dockWidth, RightSideDock.defaultBreakpointFor(dockWidth));
+    }
+
+    public DockedSideDialog(String dockWidth, int minViewportWidthPx) {
         this.dockWidth = dockWidth != null && !dockWidth.isBlank() ? dockWidth : "420px";
+        this.minViewportWidthPx = minViewportWidthPx > 0
+                ? minViewportWidthPx
+                : RightSideDock.defaultBreakpointFor(this.dockWidth);
         setCloseOnOutsideClick(true);
         setModality(ModalityMode.VISUAL);
         setDraggable(false);
@@ -70,7 +79,7 @@ public class DockedSideDialog extends Dialog {
             return;
         }
         RightSideDock.resolveWidth(ui, width -> {
-            if (width > RightSideDock.MOBILE_BREAKPOINT_PX) {
+            if (width >= minViewportWidthPx) {
                 openDocked(ui);
             } else {
                 openAsModalDialog();
@@ -122,6 +131,14 @@ public class DockedSideDialog extends Dialog {
         } else if (dialogMode) {
             dialogMode = false;
             super.close();
+        }
+    }
+
+    /** Moves the open form into the modal dialog, including its unsaved input, once the dock no longer fits. */
+    void viewportResized(UI ui, int width) {
+        if (dockedOpen && width < minViewportWidthPx) {
+            RightSideDock.close(ui, this);
+            openAsModalDialog();
         }
     }
 

@@ -81,4 +81,22 @@ class DockedSideDialogTest {
             assertFalse(overlay.instantiateDialog() instanceof DockedSideDialog);
         }
     }
+
+    @Test
+    void docksFromTheConfiguredBreakpoint() {
+        assertEquals(1220, FormSlideFactory.docked().minViewportWidthPx());
+        assertEquals(1300, FormSlideFactory.docked("500px").minViewportWidthPx());
+        try (VaadinTestEnv env = VaadinTestEnv.install()) {
+            RightSideDock.setViewportWidth(env.ui(), 800);
+            DockedSideDialog custom = (DockedSideDialog) FormSlideFactory.docked("420px", 700).instantiateDialog();
+            custom.open();
+            assertTrue(custom.isDocked());
+
+            custom.viewportResized(env.ui(), 700);
+            assertTrue(custom.isDocked());
+            custom.viewportResized(env.ui(), 699);
+            assertFalse(custom.isDocked());
+            assertTrue(custom.isOpened());
+        }
+    }
 }

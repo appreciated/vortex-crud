@@ -3,21 +3,44 @@ package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.shared.Registration;
 
 import java.util.function.IntConsumer;
 
 /**
  * Coordinates the docked right-hand side panel attached beside the application's {@code AppLayout}
- * on desktop viewports, and resolves the live viewport width so docked forms fall back to a modal
- * {@code Dialog} on mobile viewports ({@code <= MOBILE_BREAKPOINT_PX}).
+ * on wide viewports, and resolves the live viewport width so docked forms fall back to a modal
+ * {@code Dialog} on narrower ones (by default {@code < MOBILE_BREAKPOINT_PX}).
  */
 public final class RightSideDock {
 
-    public static final int MOBILE_BREAKPOINT_PX = 900;
+    /** Viewport width at which Vaadin's {@code AppLayout} collapses its navigation drawer. */
+    public static final int APP_MENU_COLLAPSE_PX = 800;
+    /** Default width of the docked right-hand panel. */
+    public static final int DEFAULT_DOCK_WIDTH_PX = 420;
+    /** Default minimum viewport width to dock beside the app ({@code 800 + 420 = 1220px}). */
+    public static final int MOBILE_BREAKPOINT_PX = APP_MENU_COLLAPSE_PX + DEFAULT_DOCK_WIDTH_PX;
     private static final String EXPLICIT_WIDTH_KEY = RightSideDock.class.getName() + ".explicitWidth";
     private static final String ACTIVE_DOCK_KEY = RightSideDock.class.getName() + ".activeDock";
 
-    private record ActiveDock(DockedSideDialog owner, Component panel) {}
+    static int defaultBreakpointFor(String dockWidth) {
+        if (dockWidth != null) {
+            String trimmed = dockWidth.trim().toLowerCase();
+            if (trimmed.endsWith("px")) {
+                try {
+                    int px = (int) Math.ceil(Double.parseDouble(trimmed.substring(0, trimmed.length() - 2).trim()));
+                    if (px > 0) {
+                        return APP_MENU_COLLAPSE_PX + px;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // fall back to default
+                }
+            }
+        }
+        return MOBILE_BREAKPOINT_PX;
+    }
+
+    private record ActiveDock(DockedSideDialog owner, Component panel, Registration resizeListener) {}
 
     private RightSideDock() {
     }
@@ -40,14 +63,14 @@ public final class RightSideDock {
     }
 
     /**
-     * Returns {@code true} when an explicitly set viewport width is at or below {@link #MOBILE_BREAKPOINT_PX}.
+     * Returns {@code true} when an explicitly set viewport width is below {@link #MOBILE_BREAKPOINT_PX}.
      */
     public static boolean isMobile(UI ui) {
         if (ui == null) {
             return false;
         }
         Object width = ComponentUtil.getData(ui, EXPLICIT_WIDTH_KEY);
-        return width instanceof Integer w && w > 0 && w <= MOBILE_BREAKPOINT_PX;
+        return width instanceof Integer w && w > 0 && w < MOBILE_BREAKPOINT_PX;
     }
 
     static void resolveWidth(UI ui, IntConsumer callback) {
@@ -65,7 +88,9 @@ public final class RightSideDock {
         ui.getElement().getStyle().set("--vortex-right-dock-width", width);
         ui.getElement().getClassList().add("vortex-right-dock-open");
         ui.add(panel);
-        ComponentUtil.setData(ui, ACTIVE_DOCK_KEY, new ActiveDock(owner, panel));
+        Registration resizeListener = ui.getPage()
+                .addBrowserWindowResizeListener(event -> owner.viewportResized(ui, event.getWidth()));
+        ComponentUtil.setData(ui, ACTIVE_DOCK_KEY, new ActiveDock(owner, panel, resizeListener));
     }
 
     static void close(UI ui, DockedSideDialog owner) {
@@ -94,6 +119,7 @@ public final class RightSideDock {
 
     private static void detach(UI ui, ActiveDock active) {
         ComponentUtil.setData(ui, ACTIVE_DOCK_KEY, null);
+        active.resizeListener().remove();
         ui.remove(active.panel());
         ui.getElement().getClassList().remove("vortex-right-dock-open");
         ui.getElement().getStyle().remove("--vortex-right-dock-width");
