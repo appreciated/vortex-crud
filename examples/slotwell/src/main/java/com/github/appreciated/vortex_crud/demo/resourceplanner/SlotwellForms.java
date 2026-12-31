@@ -71,9 +71,6 @@ final class SlotwellForms {
                         statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK,
                                 r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)),
                                 ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL),
-                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK,
-                                r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)) || "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)),
-                                ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL),
                         statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X,
                                 r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)) || "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)),
                                 ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL)))
