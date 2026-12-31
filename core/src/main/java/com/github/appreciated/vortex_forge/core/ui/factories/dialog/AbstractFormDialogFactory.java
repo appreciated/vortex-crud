@@ -14,6 +14,9 @@ import com.github.appreciated.vortex_forge.core.ui.factories.form.FormCreator;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.popover.Popover;
+import com.vaadin.flow.component.popover.PopoverPosition;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
@@ -125,9 +128,44 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 storeListener.onStore();
             });
             dialog.add(actions);
+            moveDangerousActionsToMenu(actions, dialog);
         }
         dialog.add(formContent);
         return dialog;
+    }
+
+    /**
+     * Actions with the error theme are rarely needed, and next to the input they are in the way. The menu also keeps an
+     * action such as "Cancel appointment" apart from the button that only closes the form.
+     */
+    private void moveDangerousActionsToMenu(RouteHeaderBarWithSaveDeleteBack actions, Dialog dialog) {
+        java.util.List<Component> dangerous = actions.getChildren()
+                .filter(action -> action.isVisible() && action.getElement().getThemeList().contains("error"))
+                .toList();
+        if (!dangerous.isEmpty()) {
+            Button menu = new Button(VaadinIcon.ELLIPSIS_DOTS_V.create());
+            menu.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+            menu.addClassName("vortex-form-menu");
+            menu.setAriaLabel(dialog.getTranslation("button.more-actions"));
+            Div content = new Div();
+            content.addClassName("vortex-form-menu-content");
+            dangerous.forEach(content::add);
+            Popover popover = new Popover(content);
+            popover.setTarget(menu);
+            popover.setPosition(PopoverPosition.BOTTOM_END);
+            popover.setAriaLabel(dialog.getTranslation("button.more-actions"));
+            popover.setAutofocus(true);
+            Div header = new Div(menu, popover);
+            header.addClassName("vortex-form-menu-header");
+            if (dialog instanceof DockedSideDialog docked) {
+                docked.addHeaderComponents(header);
+            } else {
+                dialog.getHeader().add(header);
+            }
+        }
+        // An empty row would only leave a gap. It stays attached, because the actions use it to show messages
+        boolean empty = actions.getChildren().noneMatch(action -> action instanceof Button && action.isVisible());
+        actions.setVisible(!empty);
     }
 
     @Nullable

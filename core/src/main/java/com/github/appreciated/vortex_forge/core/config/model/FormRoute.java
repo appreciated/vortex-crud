@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.config.model;
 
+import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
 import com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider;
@@ -70,6 +71,8 @@ public class FormRoute<ModelClass, FieldType, RepositoryType> implements
     @With
     private List<String> readOnlyRoles;
 
+    /** In a dialog, actions with the error theme are in a menu beside the button that closes it. */
+    @UsesI18nKeys("button.more-actions")
     private List<RouteAction<FieldType, ModelClass>> actions;
 
     private Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>> routes;

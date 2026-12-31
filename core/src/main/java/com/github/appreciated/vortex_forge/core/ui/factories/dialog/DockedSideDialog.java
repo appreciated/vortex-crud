@@ -28,6 +28,7 @@ public class DockedSideDialog extends Dialog {
     private final int minViewportWidthPx;
     private final List<Component> bodyComponents = new ArrayList<>();
     private final List<Component> footerComponents = new ArrayList<>();
+    private final List<Component> headerComponents = new ArrayList<>();
     private String titleText = "";
     private boolean dockedOpen;
     private boolean dialogMode;
@@ -71,6 +72,11 @@ public class DockedSideDialog extends Dialog {
         }
     }
 
+    /** Shown between the title and the button that closes the panel. */
+    public void addHeaderComponents(Component... components) {
+        headerComponents.addAll(List.of(components));
+    }
+
     @Override
     public void open() {
         UI ui = UI.getCurrent();
@@ -101,7 +107,9 @@ public class DockedSideDialog extends Dialog {
         Button closeBtn = new Button(VaadinIcon.CLOSE.create(), e -> close());
         closeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ICON);
         closeBtn.setAriaLabel(getTranslation("button.cancel.title"));
-        header.add(heading, closeBtn);
+        header.add(heading);
+        headerComponents.forEach(header::add);
+        header.add(closeBtn);
 
         Div body = new Div();
         body.addClassName("vortex-right-dock-body");
@@ -120,6 +128,7 @@ public class DockedSideDialog extends Dialog {
         dockedOpen = false;
         bodyComponents.forEach(super::add);
         footerComponents.forEach(c -> super.getFooter().add(c));
+        headerComponents.forEach(c -> super.getHeader().add(c));
         super.open();
     }
 
