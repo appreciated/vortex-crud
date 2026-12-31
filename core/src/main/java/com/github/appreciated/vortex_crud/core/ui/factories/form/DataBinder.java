@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_crud.core.security.PasswordHasher;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.components.NumericIdTextField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasValue;
+import com.github.appreciated.vortex_crud.core.config.model.fields.SliderField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.textfield.NumberField;
@@ -110,6 +111,23 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 }
             };
             builder.withConverter(boolToIntConverter).bind(
+                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Integer.class, fieldName),
+                    (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
+            );
+        } else if (component instanceof SliderField.RangeSliderField && (modelFieldType == Integer.class || modelFieldType == int.class)) {
+            Binder.BindingBuilder<Object, Double> builder = binder.forField((HasValue<?, Double>) hasValue);
+            if (field.required()) {
+                builder = builder.asRequired();
+            }
+            if (field.validators() != null) {
+                for (Validator<?> validator : field.validators()) {
+                    builder = builder.withValidator(checkedValidator(validator, fieldName, component));
+                }
+            }
+            builder.withConverter(
+                    value -> value == null ? (modelFieldType == int.class ? (Integer) 0 : null) : (Integer) (int) Math.round(value),
+                    (Integer value) -> value == null ? null : value.doubleValue()
+            ).bind(
                     entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Integer.class, fieldName),
                     (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
             );

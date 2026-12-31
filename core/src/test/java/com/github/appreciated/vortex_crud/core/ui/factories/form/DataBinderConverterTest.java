@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
+import com.github.appreciated.vortex_crud.core.config.model.fields.SliderField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField;
 import com.github.appreciated.vortex_crud.core.config.model.fields.DoubleField;
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
@@ -144,5 +145,22 @@ class DataBinderConverterTest {
         numberField.setValue(7.25);
         binder.writeBean(bean);
         assertEquals(7.25f, store.get("hours"));
+    }
+
+    @Test
+    void slidersCanEditIntegers() {
+        Map<String, Object> values = new HashMap<>(Map.of("progress", 40));
+        var slider = new SliderField.RangeSliderField(0, 100, 5, "%");
+        Binder<Object> binder = new Binder<>(Object.class);
+        new DataBinder<Object, String, Object>().bindComponent(slider, "progress", SliderField.<Object, String, Object>builder().build(),
+                values, binder, new MapReflectionService(values), Integer.class);
+
+        binder.setBean(values);
+        assertEquals(40.0, slider.getValue());
+
+        slider.setValue(65.0);
+        assertEquals(65, values.get("progress"));
+        slider.clear();
+        assertNull(values.get("progress"));
     }
 }
