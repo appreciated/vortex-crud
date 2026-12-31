@@ -57,10 +57,10 @@ final class SlotwellForms {
                 .titleField(ROOM.NAME)
                 .fields(List.of(
                         JooqFormElement.of(ROOM.NAME, "route.rooms.labels.name").build(),
-                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").build(),
+                        JooqFormElement.of(ROOM.CAPACITY, "route.rooms.labels.capacity").helperText("route.rooms.labels.capacity.helper").build(),
                         JooqFormElement.of(ROOM.DESCRIPTION, "route.rooms.labels.description").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").helperText("route.working_hours.helper.start").build(),
-                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").helperText("route.working_hours.helper.end").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_START, "route.rooms.labels.working_hours_start").build(),
+                        JooqFormElement.of(ROOM.WORKING_HOURS_END, "route.rooms.labels.working_hours_end").build(),
                         JooqFormElement.of(ROOM.IS_ACTIVE, "route.rooms.labels.active").build()))
                 .build();
 
@@ -202,8 +202,8 @@ final class SlotwellForms {
                         JooqFormElement.of(PERSON.EMAIL, "route.persons.labels.email").build(),
                         JooqFormElement.of(PERSON.TITLE, "route.persons.labels.title").build(),
                         JooqFormElement.of(PERSON.USER_ID, "route.persons.labels.user").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").helperText("route.working_hours.helper.start").build(),
-                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").helperText("route.working_hours.helper.end").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_START, "route.persons.labels.working_hours_start").build(),
+                        JooqFormElement.of(PERSON.WORKING_HOURS_END, "route.persons.labels.working_hours_end").build(),
                         JooqFormElement.of(PERSON.IS_ACTIVE, "route.persons.labels.active").build(),
                         JooqCollection.builder()
                                 .label("route.persons.labels.services")
@@ -246,8 +246,9 @@ final class SlotwellForms {
                 .titleField(EMAIL_TEMPLATES.NAME)
                 .fields(List.of(
                         JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
-                        JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build(),
-                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").helperText("route.email_templates.labels.body.helper").build()))
+                        JooqFormElement.of(EMAIL_TEMPLATES.TEMPLATE_TYPE, "route.email_templates.labels.type").build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").span(2).build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.BODY, "route.email_templates.labels.body").build()))
                 .build();
     }
 

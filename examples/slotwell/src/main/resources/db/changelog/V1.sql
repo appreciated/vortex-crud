@@ -424,3 +424,15 @@ CREATE INDEX idx_person_user ON person(user_id);
 UPDATE person SET user_id = 2 WHERE id = 1;
 UPDATE person SET user_id = 3 WHERE id = 2;
 UPDATE person SET user_id = 4 WHERE id = 3;
+
+-- changeset slotwell:email-template-types
+ALTER TABLE email_templates ADD COLUMN template_type VARCHAR(30) NOT NULL DEFAULT 'CONFIRMATION';
+UPDATE email_templates SET template_type = 'CANCELLATION' WHERE LOWER(name) LIKE '%cancel%';
+UPDATE email_templates SET template_type = 'REMINDER' WHERE LOWER(name) LIKE '%remind%';
+UPDATE email_templates SET template_type = 'STAFF_NOTIFICATION' WHERE LOWER(name) LIKE '%staff%';
+
+-- changeset slotwell:working-hours-time
+ALTER TABLE room ALTER COLUMN working_hours_start TYPE TIME USING working_hours_start::time;
+ALTER TABLE room ALTER COLUMN working_hours_end TYPE TIME USING working_hours_end::time;
+ALTER TABLE person ALTER COLUMN working_hours_start TYPE TIME USING working_hours_start::time;
+ALTER TABLE person ALTER COLUMN working_hours_end TYPE TIME USING working_hours_end::time;

@@ -5,10 +5,13 @@ import com.github.appreciated.vortex_crud.core.ui.actions.RouteAction;
 import org.jooq.impl.DSL;
 import org.jooq.Condition;
 import com.github.appreciated.vortex_crud.core.config.model.*;
+import com.github.appreciated.vortex_crud.core.config.model.fields.TimeField;
 import com.github.appreciated.vortex_crud.core.security.CurrentUser;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudConfigurationProvider;
+import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.actions.SingleEntityRouteAction;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.collection.ListCollectionFactory;
+import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.VortexCrudFieldFactory;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.tables.records.*;
 import com.github.appreciated.vortex_crud.demo.resourceplanner.service.AppointmentBusinessService;
@@ -37,7 +40,9 @@ import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -114,8 +119,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         ROOM.NAME, JooqTextField.builder().required(true).build(),
                         ROOM.CAPACITY, JooqIntegerField.builder().build(),
                         ROOM.DESCRIPTION, JooqTextAreaField.builder().build(),
-                        ROOM.WORKING_HOURS_START, JooqTextField.builder().build(),
-                        ROOM.WORKING_HOURS_END, JooqTextField.builder().build(),
+                        ROOM.WORKING_HOURS_START, workingHours(),
+                        ROOM.WORKING_HOURS_END, workingHours(),
                         ROOM.IS_ACTIVE, JooqSwitchField.builder().build()))
                 .build();
 
@@ -127,8 +132,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                         PERSON.EMAIL, JooqEmailField.builder().build(),
                         PERSON.TITLE, JooqTextField.builder().build(),
                         PERSON.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PERSON.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
-                        PERSON.WORKING_HOURS_START, JooqTextField.builder().build(),
-                        PERSON.WORKING_HOURS_END, JooqTextField.builder().build(),
+                        PERSON.WORKING_HOURS_START, workingHours(),
+                        PERSON.WORKING_HOURS_END, workingHours(),
                         PERSON.IS_ACTIVE, JooqSwitchField.builder().build()))
                 .build();
 
@@ -192,8 +197,16 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .fields(Map.of(
                         EMAIL_TEMPLATES.ID, JooqNumericIdField.builder().build(),
                         EMAIL_TEMPLATES.NAME, JooqTextField.builder().required(true).build(),
-                        EMAIL_TEMPLATES.SUBJECT, JooqTextField.builder().build(),
-                        EMAIL_TEMPLATES.BODY, JooqMarkDownField.builder().build()))
+                        EMAIL_TEMPLATES.TEMPLATE_TYPE, JooqSelectField.builder().values("email-template-type").required(true).build(),
+                        EMAIL_TEMPLATES.SUBJECT, JooqTextField.builder().factory(emailSubject()).build(),
+                        EMAIL_TEMPLATES.BODY, JooqMarkDownField.builder()
+                                .externalPlugins(Map.of("placeholders", EmailPlaceholders.PLUGIN))
+                                .editorCustomizer(editor -> {
+                                    EmailPlaceholders.offerIn(editor);
+                                    editor.configure("toolbar", "undo redo | blocks | bold italic | alignleft aligncenter alignright"
+                                            + " alignjustify | outdent indent | placeholders");
+                                })
+                                .build()))
                 .build();
 
         var settingsConfig = JooqDataStoreConfig.of(SETTINGS)
@@ -358,20 +371,26 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .form(typeForm)
                 .build());
 
-        var emailTemplatesRoute = JooqGridRoute.builder()
+        var emailTemplatesRoute = JooqKanbanRoute.builder()
                 .dataStoreConfig(emailTemplatesConfig)
                 .iconFactory(LucideIcon.MAIL::create)
                 .title("route.email_templates.title")
                 .titleField(EMAIL_TEMPLATES.NAME)
+                .descriptionField(EMAIL_TEMPLATES.SUBJECT)
+                .columnField(EMAIL_TEMPLATES.TEMPLATE_TYPE)
+                .searchField(EMAIL_TEMPLATES.NAME)
                 .form(emailTemplatesForm)
                 .build();
 
-        routes.put("email-templates", JooqGridRoute.builder()
+        routes.put("email-templates", JooqKanbanRoute.builder()
                 .dataStoreConfig(emailTemplatesConfig)
                 .iconFactory(LucideIcon.MAIL::create)
                 .title("route.email_templates.title")
                 .hiddenInMenu(true)
                 .titleField(EMAIL_TEMPLATES.NAME)
+                .descriptionField(EMAIL_TEMPLATES.SUBJECT)
+                .columnField(EMAIL_TEMPLATES.TEMPLATE_TYPE)
+                .searchField(EMAIL_TEMPLATES.NAME)
                 .form(emailTemplatesForm)
                 .build());
 
@@ -412,6 +431,12 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         appointmentStatuses.put("CONFIRMED", "selects.appointment-status.confirmed");
         appointmentStatuses.put("COMPLETED", "selects.appointment-status.completed");
         appointmentStatuses.put("CANCELLED", "selects.appointment-status.cancelled");
+
+        LinkedHashMap<String, String> emailTemplateTypes = new LinkedHashMap<>();
+        emailTemplateTypes.put("CONFIRMATION", "selects.email-template-type.confirmation");
+        emailTemplateTypes.put("REMINDER", "selects.email-template-type.reminder");
+        emailTemplateTypes.put("CANCELLATION", "selects.email-template-type.cancellation");
+        emailTemplateTypes.put("STAFF_NOTIFICATION", "selects.email-template-type.staff_notification");
 
         return JooqApplication.builder()
                 .applicationName("application.name")
@@ -458,7 +483,8 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "recurrence-frequency", recurrenceFrequencies,
-                                "appointment-status", appointmentStatuses))
+                                "appointment-status", appointmentStatuses,
+                                "email-template-type", emailTemplateTypes))
                         .build())
                 .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(notificationConfig)
@@ -484,5 +510,24 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);
+    }
+
+    private static VortexCrudFieldFactory<TableRecord<?>, TableField<?, ?>, TableImpl<?>> emailSubject() {
+        return new VortexCrudFieldFactory<>() {
+            @Override
+            public Component createComponent(TableImpl<?> table, TableField<?, ?> field, Field<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config,
+                                             VortexCrudContext<TableRecord<?>, TableField<?, ?>, TableImpl<?>> context) {
+                return new EmailSubjectField();
+            }
+
+            @Override
+            public Collection<Class<?>> getExpectedJavaTypes() {
+                return List.of(String.class);
+            }
+        };
+    }
+
+    private static TimeField<TableRecord<?>, TableField<?, ?>, TableImpl<?>> workingHours() {
+        return TimeField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().step(Duration.ofMinutes(15)).build();
     }
 }

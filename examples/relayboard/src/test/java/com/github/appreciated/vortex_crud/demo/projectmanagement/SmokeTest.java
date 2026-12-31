@@ -136,6 +136,6 @@ class SmokeTest {
 
     @Test
     void pagesAndEmailsHaveTexts() throws IOException {
-        assertEquals(Set.of(), SourceTexts.missing("pm_i18n", Locale.ENGLISH));
+        assertEquals(Set.of(), SourceTexts.missing("pm_i18n", Locale.ENGLISH, Locale.GERMAN));
     }
 }

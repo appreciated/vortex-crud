@@ -28,7 +28,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -269,9 +268,10 @@ public class AppointmentBusinessService {
     }
 
     private void checkResource(AppointmentRecord record, TableField<AppointmentRecord, Integer> field,
-                               int id, String kind, String open, String close, HookValidationException.Builder errors) {
+                               int id, String kind, LocalTime open, LocalTime close, HookValidationException.Builder errors) {
         if (!withinHours(record.getStartTime(), record.getEndTime(), open, close)) {
-            errors.fieldErrorKey(field, "appointment.errors." + kind + "-closed", open, close);
+            errors.fieldErrorKey(field, "appointment.errors." + kind + "-closed",
+                    open != null ? open.toString() : "", close != null ? close.toString() : "");
         } else if (overlaps(appointmentsWithin(record.getStartTime(), record.getEndTime(), new StaticRouteFilter<>(field, id)), record.getId(), record.getStartTime(), record.getEndTime())) {
             errors.fieldErrorKey(field, "appointment.errors." + kind + "-taken");
         }
@@ -290,19 +290,15 @@ public class AppointmentBusinessService {
                 && row.getStartTime().isBefore(end) && row.getEndTime().isAfter(start));
     }
 
-    private static boolean withinHours(LocalDateTime start, LocalDateTime end, String open, String close) {
+    private static boolean withinHours(LocalDateTime start, LocalDateTime end, LocalTime open, LocalTime close) {
         if (open == null && close == null) return true;
         return start.toLocalDate().equals(end.toLocalDate())
                 && !start.toLocalTime().isBefore(timeOrDefault(open, LocalTime.MIN))
                 && !end.toLocalTime().isAfter(timeOrDefault(close, LocalTime.MAX));
     }
 
-    private static LocalTime timeOrDefault(String value, LocalTime fallback) {
-        try {
-            return value == null ? fallback : LocalTime.parse(value);
-        } catch (DateTimeParseException invalidHours) {
-            return fallback;
-        }
+    private static LocalTime timeOrDefault(LocalTime value, LocalTime fallback) {
+        return value != null ? value : fallback;
     }
 
     public void onAppointmentCreated(AppointmentRecord record) {

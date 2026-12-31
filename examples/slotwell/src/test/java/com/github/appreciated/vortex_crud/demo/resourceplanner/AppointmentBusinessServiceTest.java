@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import static com.github.appreciated.vortex_crud.demo.resourceplanner.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,8 +43,8 @@ class AppointmentBusinessServiceTest {
     void rejectsAppointmentOutsideWorkingHours() {
         var room = dsl.newRecord(ROOM);
         room.setName("Test Room WH");
-        room.setWorkingHoursStart("09:00");
-        room.setWorkingHoursEnd("17:00");
+        room.setWorkingHoursStart(LocalTime.of(9, 0));
+        room.setWorkingHoursEnd(LocalTime.of(17, 0));
         room.setIsActive(true);
         room.store();
 
@@ -65,8 +66,8 @@ class AppointmentBusinessServiceTest {
     void rejectsDoubleBookedRoom() {
         var room = dsl.newRecord(ROOM);
         room.setName("Test Room Conflict");
-        room.setWorkingHoursStart("08:00");
-        room.setWorkingHoursEnd("18:00");
+        room.setWorkingHoursStart(LocalTime.of(8, 0));
+        room.setWorkingHoursEnd(LocalTime.of(18, 0));
         room.setIsActive(true);
         room.store();
 
