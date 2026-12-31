@@ -6,12 +6,14 @@ Back to the [main README](README.md).
 
 ## Routes, Grids & Collections
 
-- [ ] `TreeGridRoute`: inline node editing
-- [ ] `TreeGridRoute`: hierarchy breadcrumb bar for the selected node
-- [ ] `ListCollectionFactory`: inline / spreadsheet-style editing of collection rows
-- [ ] `ListCollectionFactory`: drag-and-drop row reordering
-- [ ] `ListCollectionFactory`: bulk actions on selected collection rows
-- [ ] `ListCollectionFactory`: in-collection search, filtering, and sorting
+- `TreeGridRoute`
+  - [ ] Inline node editing
+  - [ ] Hierarchy breadcrumb bar for the selected node
+- `ListCollectionFactory`
+  - [ ] Inline / spreadsheet-style editing of collection rows
+  - [ ] Drag-and-drop row reordering
+  - [ ] Bulk actions on selected collection rows
+  - [ ] In-collection search, filtering, and sorting
 - [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
 
 ## Filtering, Export & Reporting
@@ -33,11 +35,13 @@ Back to the [main README](README.md).
 ## REST, GraphQL & Integrations
 
 - [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
-- [ ] API versioning: field-type changes and resource renames between [API versions](api/README.md#api-versions)
-- [ ] API versioning: per-API-key version usage statistics and deprecation response headers
+- [API versioning](api/README.md#api-versions)
+  - [ ] Field-type changes and resource renames between versions
+  - [ ] Per-API-key version usage statistics and deprecation response headers
 - [ ] API CORS configuration and per-key rate limiting
-- [ ] GraphQL reference traversal (nested related objects)
-- [ ] GraphQL subscriptions for record and workflow changes
+- GraphQL
+  - [ ] Reference traversal (nested related objects)
+  - [ ] Subscriptions for record and workflow changes
 - [ ] Outbox-backed domain events (Kafka / RabbitMQ) shaped by [published resources](api/README.md) and API versions
 - [ ] Outgoing webhooks with retries and HMAC signatures
 - [ ] Opt-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server module generating CRUD/search/workflow tools from published resources under caller permissions
