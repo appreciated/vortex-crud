@@ -56,6 +56,9 @@ Back to the [main README](README.md).
   - [ ] Navigation, redirects after login, and links in emails and notifications keep the tenant; reserved names such as `login` and `api` can't be tenants
 - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
 - [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
+- [ ] Show multi-tenancy in two demos
+  - [ ] Relayboard: a new workspace per company, each with its own projects, labels, custom fields and workflows
+  - [ ] Mergeyard: the existing organizations become the tenants, including Git over SSH; decide where repositories of single users belong
 - [ ] Optional stricter isolation with one schema or database per tenant, including Liquibase migrations for each
 
 ### APIs, Events & Reporting
