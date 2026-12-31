@@ -94,4 +94,7 @@ Back to the [main README](README.md).
 - [ ] Smaller Vaadin production bundles (remove `optimizeBundle = false` once dynamic routes are registered for the scanner)
 - [ ] White-label theming guide and starter token presets
 - [ ] Per-user email and push notification preferences
+- [ ] Feedback bubble: an optional floating button on every page where users send feedback, stored through a datastore of the application instead of an external service
+  - [ ] Text, category and optional screenshot; page, user and application version are added automatically, and the user sees what is sent
+  - [ ] Configured like the `NotificationPanel`; the feedback is handled with normal routes, such as a Kanban board with a `StateWorkflow`
 - [ ] Ready-made non-DB `VortexCrudDataStore` adapters (in-memory, filesystem, REST)
