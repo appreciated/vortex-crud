@@ -50,8 +50,10 @@ Back to the [main README](README.md).
   - [ ] Field-type changes and resource renames between versions
   - [ ] Per-API-key version usage statistics and deprecation response headers
 - [ ] GraphQL reference traversal (nested related objects)
-- [ ] Outbox-backed domain events (Kafka / RabbitMQ) shaped by [published resources](api/README.md) and API versions
-- [ ] Outgoing webhooks with retries and HMAC signatures
+- Domain events & messaging
+  - [ ] Emit plain Spring `ApplicationEvent`s from `core` on datastore writes and workflow transitions, shaped by [published resources](api/README.md) and API versions
+  - [ ] Optional `events` module backed by **Spring Modulith Events** (transactional outbox via `event_publication` + broker externalizers for Kafka, RabbitMQ/AMQP, AWS SQS, JMS; alternative: Spring Cloud Stream binders)
+  - [ ] Outgoing webhooks with retries and HMAC signatures
 - [ ] Template-based PDF report export
 - [ ] `ReportRoute` for parameterized and scheduled reports
 
