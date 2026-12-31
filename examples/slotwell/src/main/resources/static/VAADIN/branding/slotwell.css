@@ -146,10 +146,7 @@
     box-sizing: border-box;
     width: 100%;
     padding: var(--vaadin-input-field-padding, 6px 8px);
-    border: 1px solid var(--editor-line);
-    border-radius: var(--editor-radius);
-    background: var(--editor-base);
-    color: var(--editor-ink);
+    border-radius: var(--hugerte-border-radius);
     line-height: var(--vaadin-input-field-value-line-height, inherit);
     white-space: nowrap;
     overflow: hidden;
@@ -159,7 +156,7 @@
     margin: 0;
 }
 .slotwell-subject vaadin-huge-rte .mce-content-body:focus {
-    outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, var(--editor-accent));
+    outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, var(--aura-accent-color));
     outline-offset: -1px;
 }
 .slotwell-subject-controls {
@@ -167,4 +164,8 @@
     inset-block-end: calc(100% + 4px);
     inset-inline-end: 0;
     z-index: 10;
+}
+
+.fc-event.is-cancelled .fc-event-title {
+    text-decoration: line-through;
 }

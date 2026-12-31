@@ -29,8 +29,8 @@ import jakarta.annotation.Nullable;
 import org.vaadin.stefan.fullcalendar.Entry;
 import org.vaadin.stefan.fullcalendar.CalendarViewImpl;
 import org.vaadin.stefan.fullcalendar.FullCalendar;
-import org.vaadin.stefan.fullcalendar.FullCalendarBuilder;
 import org.vaadin.stefan.fullcalendar.dataprovider.EntryProvider;
+import org.vaadin.stefan.fullcalendar.option.EntryLimitValue;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -69,11 +69,11 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
 
-        FullCalendar calendar = FullCalendarBuilder.create().build();
-        calendar.setLocale(getLocale());
+        FullCalendar calendar = new FullCalendar();
+        calendar.options().setLocale(getLocale());
         calendar.setSizeFull();
         // The others open through a "+ more" link
-        calendar.setMaxEntriesPerDayFitToCell();
+        calendar.options().setDayMaxEntries(EntryLimitValue.CELL_HEIGHT);
         calendar.addClassName("vortex-calendar");
         entries = EntryProvider.fromCallbacks(period -> entriesWithin(period.getStart(), period.getEnd()),
                 id -> createEntryFromEntity(dataStore.getRecordById(dataStore.parseId(id))));
@@ -230,7 +230,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (calendarRoute.descriptionField() != null) {
             Object descValue = reflectionService.getValue(entity, calendarRoute.descriptionField());
             if (descValue != null) {
-                entry.setDescription(descValue.toString());
+                entry.setExtendedProp("description", descValue.toString());
             }
         }
 

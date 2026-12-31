@@ -99,7 +99,7 @@ class ReadmeScreenshotCaptureTest {
             var input = page.locator("vaadin-text-field").filter(new Locator.FilterOptions()
                     .setHas(page.getByText("Name", new Page.GetByTextOptions().setExact(true)))).first();
             var inputRadius = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).borderRadius");
-            var editorOutline = iframe.locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' tox ')][1]");
+            var editorOutline = editor.locator("[part='input-field']");
             assertEquals(inputRadius, editorOutline.evaluate("outline => getComputedStyle(outline).borderRadius"));
             var hostBox = editor.boundingBox();
             var outlineBox = editorOutline.boundingBox();
@@ -112,9 +112,12 @@ class ReadmeScreenshotCaptureTest {
             page.waitForLoadState(LoadState.NETWORKIDLE);
             page.screenshot(new Page.ScreenshotOptions().setPath(imgDir.resolve("screenshot-form-view.png")));
             var theme = page.locator("vaadin-button[title='Toggle dark mode']");
+            assertThat(canvas).hasCSS("color-scheme", "dark");
             theme.click();
+            assertThat(canvas).hasCSS("color-scheme", "light");
             var lightInputBg = input.locator("[part='input-field']").evaluate("field => getComputedStyle(field).backgroundColor");
             assertThat(editorOutline).hasCSS("background-color", String.valueOf(lightInputBg));
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/form-light.png")));
         }
     }
 }

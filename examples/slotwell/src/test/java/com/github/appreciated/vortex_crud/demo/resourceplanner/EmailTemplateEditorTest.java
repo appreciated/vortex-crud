@@ -55,7 +55,7 @@ class EmailTemplateEditorTest extends BaseUITest {
 
         subject.click();
         assertThat(controls).isVisible();
-        assertOpaque(page.locator(".slotwell-subject-controls .tox-hugerte-inline"));
+        assertOpaque(page.locator(".slotwell-subject-controls .tox-editor-header"));
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/subject-popup.png")));
         subject.press("Control+A");
         subject.press("Control+B");

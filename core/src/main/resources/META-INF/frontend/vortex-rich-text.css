@@ -1,97 +1,44 @@
+/*
+ * The add-on follows Aura and Lumo, and the theme already styles the frame of the editor like an input.
+ * What is inside the frame only has to let it show through.
+ */
+vaadin-huge-rte,
+.tox.tox-hugerte-aux {
+    /* Popups float above other fields, and the overlay color of Aura is translucent */
+    --hugerte-overlay-background: var(--vaadin-background-color, var(--lumo-base-color));
+}
 vaadin-huge-rte {
-    --editor-base: var(--vaadin-input-field-background, var(--vaadin-background-container, light-dark(#fff, #1d222b)));
-    --editor-toolbar: color-mix(in srgb, transparent 96%, var(--editor-ink) 4%);
-    --editor-popup: var(--vaadin-background-color, light-dark(#fff, #1d222b));
-    --editor-ink: var(--vaadin-text-color, light-dark(#19202a, #e8ebf2));
-    --editor-muted: var(--vaadin-text-color-secondary, light-dark(#5b6574, #9aa4b5));
-    --editor-line: var(--vaadin-input-field-border-color, var(--vaadin-border-color-secondary, light-dark(#dce2e9, #3a424e)));
-    --editor-accent: var(--aura-accent-text-color, var(--lumo-primary-text-color));
-    --editor-radius: var(--vaadin-input-field-border-radius, var(--vaadin-radius-m, var(--lumo-border-radius-m, 8px)));
-    padding: 0;
-}
-vaadin-huge-rte::part(label) {
-    line-height: var(--vaadin-input-field-label-line-height, inherit);
-    padding: 0;
-    margin-top: 0;
-    margin-bottom: var(--vaadin-input-field-container-gap, var(--vaadin-gap-xs, 6px));
-}
-vaadin-huge-rte:not([has-helper])::part(helper-text),
-vaadin-huge-rte:not([invalid])::part(error-message) {
-    display: none;
+    --hugerte-content-background: transparent;
 }
 vaadin-huge-rte::part(input-field) {
-    padding: 0 !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    min-height: 0 !important;
-    overflow: visible !important;
+    box-sizing: border-box;
+    border: var(--vaadin-input-field-border-width, 1px) solid var(--vaadin-input-field-border-color, var(--hugerte-border-color));
+    border-radius: var(--vaadin-input-field-border-radius, var(--hugerte-border-radius));
+    padding: 0;
 }
-vaadin-huge-rte .tox.tox-hugerte,
-vaadin-huge-rte .tox.tox-tinymce,
-vaadin-huge-rte .tox:has(.tox-edit-area) {
-    box-sizing: border-box !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    border: 1px solid var(--editor-line) !important;
-    border-radius: var(--editor-radius) !important;
-    overflow: hidden !important;
-    background: var(--editor-base) !important;
-    box-shadow: none !important;
+vaadin-huge-rte .tox.tox-hugerte.tox-hugerte {
+    border: 0;
+    background: transparent;
 }
-/* The controls of an inline editor float above other fields, so they must be opaque */
-vaadin-huge-rte .tox.tox-hugerte.tox-hugerte-inline {
-    background: var(--editor-popup) !important;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.25) !important;
-}
-vaadin-huge-rte .tox :is(.tox-editor-container, .tox-menubar, .tox-toolbar-overlord, .tox-toolbar, .tox-toolbar__primary, .tox-menubtn, .tox-edit-area, .tox-edit-area__iframe) {
-    background: transparent !important;
-    color: var(--editor-ink) !important;
-    box-shadow: none !important;
-    border-color: var(--editor-line) !important;
-}
-vaadin-huge-rte .tox :is(.tox-editor-header, .tox-statusbar) {
-    background: var(--editor-toolbar) !important;
-    color: var(--editor-ink) !important;
-    box-shadow: none !important;
-    border-color: var(--editor-line) !important;
-}
-vaadin-huge-rte .tox .tox-editor-header {
-    border-bottom: 1px solid var(--editor-line) !important;
-    padding-bottom: 0 !important;
-}
-vaadin-huge-rte .tox .tox-toolbar__group:not(:last-of-type) {
-    border-inline-end: 1px solid var(--editor-line) !important;
-    border-right-color: var(--editor-line) !important;
+vaadin-huge-rte .tox:not(.tox-hugerte-inline) .tox-editor-header,
+vaadin-huge-rte .tox .tox-toolbar-overlord,
+vaadin-huge-rte .tox .tox-edit-area__iframe {
+    background: transparent;
 }
 vaadin-huge-rte .tox .tox-statusbar {
-    border-top: 1px solid var(--editor-line) !important;
-    color: var(--editor-muted) !important;
+    border-color: var(--hugerte-border-color-secondary);
 }
-vaadin-huge-rte .tox .tox-statusbar__resize-handle svg {
-    fill: var(--editor-muted) !important;
+/* The add-on leaves out buttons that a plugin adds with a text */
+vaadin-huge-rte .tox .tox-tbtn:not(.tox-tbtn--disabled) {
+    color: var(--hugerte-body-text-color);
 }
-vaadin-huge-rte .tox :is(.tox-edit-area__iframe, .tox-edit-area) {
-    color-scheme: inherit !important;
+vaadin-huge-rte .tox .tox-tbtn__select-chevron svg {
+    fill: var(--hugerte-icon-color);
 }
-vaadin-huge-rte .tox :is(.tox-tbtn, .tox-statusbar__path-item, .tox-mbtn) {
-    color: var(--editor-ink) !important;
-}
-vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn) svg,
-vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn) svg path:not([fill="none"]) {
-    fill: var(--editor-ink) !important;
-}
-vaadin-huge-rte .tox :is(.tox-tbtn, .tox-mbtn):hover,
-vaadin-huge-rte .tox .tox-tbtn--enabled {
-    background: color-mix(in srgb, var(--editor-accent) 16%, transparent) !important;
-    color: var(--editor-ink) !important;
-}
-vaadin-huge-rte .tox :is(.tox-menu, .tox-collection__item, .tox-dialog, .tox-dialog__header, .tox-dialog__footer) {
-    background: var(--editor-popup) !important;
-    color: var(--editor-ink) !important;
-    border-color: var(--editor-line) !important;
-}
-vaadin-huge-rte .tox .tox-collection__item--active {
-    background: color-mix(in srgb, var(--editor-accent) 16%, var(--editor-popup)) !important;
-    color: var(--editor-ink) !important;
+/* The controls of an inline editor float as well */
+vaadin-huge-rte .tox.tox-hugerte-inline .tox-editor-header {
+    border: 1px solid var(--hugerte-border-color-secondary);
+    border-radius: var(--hugerte-border-radius);
+    background: var(--hugerte-overlay-background);
+    box-shadow: var(--hugerte-shadow-m);
 }

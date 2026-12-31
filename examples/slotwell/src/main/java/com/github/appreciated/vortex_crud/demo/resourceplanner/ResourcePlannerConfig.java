@@ -273,12 +273,15 @@ public class ResourcePlannerConfig implements VortexCrudConfigurationProvider<Ta
                     String name = fields.getString(row, APPOINTMENT.CUSTOMER_NAME);
                     String status = entry.getTitle();
                     if (name != null && !name.isBlank()) entry.setTitle(name);
-                    entry.setDisplayMode(org.vaadin.stefan.fullcalendar.DisplayMode.BLOCK);
+                    entry.setDisplayMode(org.vaadin.stefan.fullcalendar.option.DisplayMode.BLOCK);
                     if ("CANCELLED".equals(status)) {
                         entry.addClassNames("is-cancelled");
+                        entry.setColor("light-dark(#fce8ea, #402832)");
+                        entry.setContrastColor("light-dark(#993a50, #f8a6ac)");
                         entry.setTitle(entry.getTitle() + " (cancelled)");
                     } else if ("CONFIRMED".equals(status)) {
-                        entry.addClassNames("is-confirmed");
+                        entry.setColor("light-dark(#dff4ee, #1c3735)");
+                        entry.setContrastColor("light-dark(#086657, #80ddc1)");
                     }
                 });
 

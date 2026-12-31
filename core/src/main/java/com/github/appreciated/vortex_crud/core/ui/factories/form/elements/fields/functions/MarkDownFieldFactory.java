@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 @CssImport("./vortex-rich-text.css")
-@JsModule("./vortex-rich-text-theme.js")
+@JsModule("./vortex-rich-text.js")
 public class MarkDownFieldFactory<ModelClass, FieldType, RepositoryType> implements VortexCrudFieldFactory<ModelClass, FieldType, RepositoryType> {
 
     @Override
@@ -27,12 +27,12 @@ public class MarkDownFieldFactory<ModelClass, FieldType, RepositoryType> impleme
         editor.setHeight("360px");
         editor.setEditorHeight("100%");
         editor.setEditorMinHeight(200);
+        // vortex-rich-text.js sets the color scheme of the document with the text
         editor.configure("content_style", """
-                :root, body { background: transparent !important; }
-                body { color: var(--editor-ink, light-dark(#19202a, #e8ebf2)) !important; font-family: inherit !important; }
-                a { color: var(--editor-accent, light-dark(#215ec9, #91baff)); }
+                :root, body { background: transparent; }
+                body { color: light-dark(#19202a, #e8ebf2); }
+                a { color: light-dark(#215ec9, #91baff); }
                 """);
-        editor.getElement().appendChild(new com.vaadin.flow.dom.Element("vortex-editor-theme"));
 
         if (dataStoreField instanceof MarkDownField<?, ?, ?> markDownField) {
             if (markDownField.editorCustomizer() != null) {
