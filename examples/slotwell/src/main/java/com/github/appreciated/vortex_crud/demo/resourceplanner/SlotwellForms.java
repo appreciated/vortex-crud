@@ -68,9 +68,15 @@ final class SlotwellForms {
                 .titleField(APPOINTMENT.START_TIME)
                 .dialogFactory(FormSlideFactory.docked())
                 .actions(List.of(
-                        statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK, ButtonVariant.LUMO_PRIMARY),
-                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK, ButtonVariant.LUMO_SUCCESS),
-                        statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X, ButtonVariant.LUMO_ERROR)))
+                        statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK,
+                                r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)),
+                                ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL),
+                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CIRCLE_CHECK,
+                                r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)) || "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)),
+                                ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL),
+                        statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X,
+                                r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)) || "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)),
+                                ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL)))
                 .fields(List.of(
                         JooqFormSection.of("route.appointments.sections.schedule", List.of(
                                 JooqFormElement.of(APPOINTMENT.START_TIME, "route.appointments.labels.start").build(),
@@ -272,12 +278,16 @@ final class SlotwellForms {
                 .build();
     }
 
-    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(String status, String label, LucideIcon icon, ButtonVariant variant) {
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> statusAction(
+            String status, String label, LucideIcon icon,
+            com.vaadin.flow.function.SerializablePredicate<TableRecord<?>> visibleWhen,
+            ButtonVariant... variants) {
         return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
+                .visibleWhen(visibleWhen)
                 .componentFactory(() -> {
                     Button button = new Button(icon.create());
                     button.setText(button.getTranslation(label));
-                    button.addThemeVariants(variant);
+                    button.addThemeVariants(variants);
                     return button;
                 })
                 .handler(context -> context.updateSelected(AppointmentRecord.class, appointment -> appointment.setStatus(status)))
