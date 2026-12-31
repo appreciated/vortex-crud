@@ -12,5 +12,5 @@ The project is called Vortex Forge. Modules and packages use `vortex-forge` and 
 
 ## Consequences
 
-- Versions up to 0.7.1 stay published as `vortex-crud`. There are no aliases for the old names, because nobody used the framework yet.
+- The packages of versions up to 0.7.1, published as `vortex-crud`, were deleted. There are no aliases for the old names, because nobody used the framework yet.
 - The database script of Mergeyard still contains the old name in its sample data, because Liquibase refuses changed scripts on existing databases.

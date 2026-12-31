@@ -164,8 +164,6 @@ dependencies {
 }
 ```
 
-Up to version 0.7.1, the project was called vortex-crud, and its artifacts are published under that name.
-
 Published artifacts: `vortex-forge-core`, `-jpa`, `-jooq`, `-api-rest`, `-api-graphql`, `-charts-vega-lite`, `-test` (group `com.github.appreciated.vortex-forge`) and `vortex-forge-security-core`, `-security-userstore-local`, `-security-oidc` (group `com.github.appreciated.vortex-forge.security`).
 
 To release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The workflow runs the checks first and publishes only if they pass.
