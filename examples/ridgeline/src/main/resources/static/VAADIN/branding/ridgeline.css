@@ -37,7 +37,7 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .nav-link { font-weight: 600; white-space: nowrap; }
 .ridgeline .nav-icon { width: 18px; height: 18px; }
 .ridgeline .cart-count { background: #e9eee2; border-radius: 20px; padding: 1px 8px; }
-.ridgeline .content { max-width: 1348px; padding: 24px 24px 60px; margin: auto; }
+.ridgeline > .content { max-width: 1348px; padding: 24px 24px 60px; margin: auto; }
 .ridgeline .hero {
     display: flex;
     align-items: center;
@@ -107,7 +107,7 @@ html, body { margin: 0; background: #f7f6f1; }
     .ridgeline .brand img { width: 31px; height: 31px; }
     .ridgeline .links { gap: 12px; }
     .ridgeline .nav-link > span:not(.cart-count) { display: none; }
-    .ridgeline .content { padding: 12px 12px 35px; }
+    .ridgeline > .content { padding: 12px 12px 35px; }
     .ridgeline .products { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .ridgeline .detail, .ridgeline .split { grid-template-columns: 1fr; }
 }
