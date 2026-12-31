@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.route.form.FormRouteSupport;
 import com.vaadin.flow.component.html.Span;
 import com.github.appreciated.vortex_crud.core.ui.components.FormError;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
@@ -77,9 +78,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             for (FormRoute<ModelClass, FieldType, RepositoryType> childForm : multiFormRoute.forms()) {
                 FormLayout childFormLayout = new FormLayout();
                 childFormLayout.setMaxWidth("1000px");
-                childFormLayout.setResponsiveSteps(
-                        new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP)
-                );
+                FormRouteSupport.useResponsiveColumns(childFormLayout);
                 components.putAll(formCreator.bindAndAddToLayout(dataStoreKey, childForm.inheritRoles(formRouteRenderer), childForm.fields(), recordById,
                         context, tables, binder, childFormLayout));
                 formsContainer.add(childFormLayout);

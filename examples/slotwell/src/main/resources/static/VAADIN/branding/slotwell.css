@@ -169,3 +169,9 @@
 .fc-event.is-cancelled .fc-event-title {
     text-decoration: line-through;
 }
+@media (max-width: 600px) {
+    .vortex-navbar-title::before {
+        width: 24px;
+        height: 24px;
+    }
+}

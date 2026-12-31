@@ -103,7 +103,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         for (com.github.appreciated.vortex_crud.core.config.model.FormRoute<ModelClass, FieldType, RepositoryType> child : routeRenderer.forms()) {
             com.vaadin.flow.component.formlayout.FormLayout childFormLayout = new com.vaadin.flow.component.formlayout.FormLayout();
             childFormLayout.setMaxWidth("1000px");
-            childFormLayout.setResponsiveSteps(new com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep("250px", 2, com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep.LabelsPosition.TOP));
+            FormRouteSupport.useResponsiveColumns(childFormLayout);
             components.putAll(formCreator.bindAndAddToLayout(table, child.inheritRoles(routeRenderer), child.fields(), entity, context, tables, binder, childFormLayout));
             Forms.add(childFormLayout);
         }

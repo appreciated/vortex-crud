@@ -1,0 +1,23 @@
+/* Tablets and phones show either the list or the opened record. Used by master-detail routes and submenus. */
+@media (max-width: 1000px) {
+    vaadin-split-layout.vortex-responsive-master-detail[state="master"] > [slot="primary"],
+    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] > [slot="secondary"] {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        display: flex !important;
+    }
+    vaadin-split-layout.vortex-responsive-master-detail[state="master"] > [slot="secondary"],
+    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] > [slot="primary"],
+    vaadin-split-layout.vortex-responsive-master-detail::part(splitter) {
+        display: none !important;
+    }
+    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] .mobile-back-button {
+        display: inline-flex !important;
+    }
+}
+
+.vortex-submenu-back {
+    flex-shrink: 0;
+    margin: var(--vaadin-padding-m, 1rem) var(--vaadin-padding-m, 1rem) 0;
+}

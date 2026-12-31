@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_crud.core.ui.factories.route.form;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
@@ -18,6 +19,13 @@ import com.vaadin.flow.router.BeforeLeaveObserver;
 public final class FormRouteSupport {
 
     private FormRouteSupport() {
+    }
+
+    /** One column on narrow screens and in docks, otherwise two. */
+    public static void useResponsiveColumns(FormLayout form) {
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1, FormLayout.ResponsiveStep.LabelsPosition.TOP),
+                new FormLayout.ResponsiveStep("500px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP));
     }
 
     public static Div createHelpBanner(String translatedText) {

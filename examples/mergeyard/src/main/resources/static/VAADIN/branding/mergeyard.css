@@ -289,3 +289,9 @@
     font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem));
 }
+@media (max-width: 600px) {
+    .vortex-navbar-title::before {
+        width: 24px;
+        height: 24px;
+    }
+}

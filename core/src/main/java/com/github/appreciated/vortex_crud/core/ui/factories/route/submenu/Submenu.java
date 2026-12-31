@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.submenu;
 
+import com.github.appreciated.vortex_crud.core.ui.icons.VortexCrudIcon;
 import com.vaadin.flow.router.AccessDeniedException;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
@@ -11,6 +12,8 @@ import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.github.appreciated.vortex_crud.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_crud.core.ui.components.RouteHeader;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -25,6 +28,7 @@ import java.util.Map;
  * Factory for a submenu meaning it can render multiple routes as its children, one for each button.
  * A vertical list of routes is displayed on the left and the detailed view of the selected route on the right.
  */
+@CssImport("./vortex-master-detail.css")
 public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout {
 
     private final VerticalLayout routeListLayout = new VerticalLayout();
@@ -78,8 +82,10 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
             Div emptyState = new Div(getTranslation("empty.select-item"));
             emptyState.addClassName("vortex-empty-state");
             detailLayout.add(emptyState);
+            getElement().setAttribute("state", "master");
         }
 
+        addClassName("vortex-responsive-master-detail");
         setPrimaryStyle("flex", "1 0 250px");
         setSecondaryStyle("flex", "1 1 100%");
         addThemeVariants(SplitLayoutVariant.LUMO_SMALL);
@@ -132,6 +138,16 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
         });
     }
 
+    /** Leads back to the menu on small screens, which show only one of both. */
+    private Button createBackButton() {
+        String title = routeRenderer.title();
+        Button back = new Button(title != null ? getTranslation(title) : "", context.iconSet().create(VortexCrudIcon.PREVIOUS), event ->
+                getUI().ifPresent(ui -> ui.navigate(pathVariables.buildPathUpToIndex(currentPathIndex, null))));
+        back.addClassNames("mobile-back-button", "vortex-submenu-back");
+        back.getStyle().set("display", "none");
+        return back;
+    }
+
     private void showRouteDetail(RouteRenderer<ModelClass, FieldType, RepositoryType> subRouteRenderer,  VortexCrudPathToRouteResolver routeResolver) {
         if (!routeResolver.isLastIndex(currentPathIndex)) {
 
@@ -142,6 +158,8 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
             if (!context.canOpen(subRouteRenderer) || !context.canOpen(route)) {
                 throw new AccessDeniedException();
             }
+            detailLayout.add(createBackButton());
+            getElement().setAttribute("state", "detail");
             detailLayout.add(route.factory().renderRoute(context, index, routeResolver, new DetailRouteSetting(true, false, false)));
         }
     }

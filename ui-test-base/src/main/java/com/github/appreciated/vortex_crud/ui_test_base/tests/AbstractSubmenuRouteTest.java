@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import com.github.appreciated.vortex_crud.test.BaseUITest;
 import org.junit.jupiter.api.Test;
 
@@ -34,5 +35,19 @@ public abstract class AbstractSubmenuRouteTest extends BaseUITest {
         waitForUrlToBe("tasks/all/1");
         page.locator("vaadin-form-layout vaadin-text-field").first().waitFor();
         waitForAnyElementContainingText(getChildLabel()).first().waitFor();
+    }
+
+    @Test
+    void phonesShowTheMenuOrTheOpenedRoute() {
+        page.setViewportSize(390, 844);
+        navigateTo(getParentPath());
+        assertThat(page.locator(".vortex-empty-state")).isHidden();
+        waitForAnyElementContainingText(getChildLabel()).first().click();
+        waitForUrlToBe(getChildPath());
+        assertThat(page.locator("vaadin-card.master").first()).isHidden();
+
+        page.locator(".vortex-submenu-back").click();
+        waitForUrlToBe(getParentPath());
+        assertThat(page.locator("vaadin-card.master").first()).isVisible();
     }
 }

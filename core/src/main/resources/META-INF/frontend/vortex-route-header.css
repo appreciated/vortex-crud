@@ -18,6 +18,8 @@
 .vortex-route-header-bar {
     width: 100%;
     flex-wrap: wrap;
+    /* Otherwise wrapped buttons overlap the content below */
+    flex-shrink: 0;
     gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
 }
 
@@ -158,6 +160,50 @@
 
 vaadin-combo-box.vortex-global-search::part(toggle-button) {
     display: none;
+}
+
+.vortex-navbar-start {
+    min-width: 0;
+}
+
+.vortex-navbar-actions {
+    flex-shrink: 0;
+}
+
+.vortex-global-search-button {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    vaadin-combo-box.vortex-global-search {
+        display: none;
+    }
+
+    .vortex-global-search-button {
+        display: inline-flex;
+    }
+
+    .vortex-navbar-actions {
+        gap: var(--vaadin-gap-xs, 0.25rem);
+    }
+
+    .vortex-navbar-start {
+        gap: var(--vaadin-gap-xs, 0.25rem);
+    }
+
+    .vortex-navbar-actions vaadin-button {
+        padding-inline: 8px;
+    }
+
+    .vortex-navbar-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .vortex-route-header .vortex-route-title {
+        white-space: normal !important;
+    }
 }
 
 .vortex-switch {

@@ -72,10 +72,10 @@ public class FormSlideFactory<ModelClass, FieldType, RepositoryType>
         dialog.setModality(ModalityMode.VISUAL);
         dialog.setDraggable(false);
         dialog.addClassName("form-slide-dialog");
-        dialog.setWidth(width);
+        dialog.setWidth("min(" + width + ", 100vw)");
         dialog.setTop("0");
         dialog.setHeightFull();
-        dialog.setLeft("calc(100% - " + width + ")");
+        dialog.setLeft("max(0px, calc(100% - " + width + "))");
         return dialog;
     }
 }

@@ -1,6 +1,5 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.dialog;
 
-import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.dialog.Dialog;
 
 import static com.vaadin.flow.component.ModalityMode.VISUAL;
@@ -14,10 +13,10 @@ public class FormDialogFactory<ModelClass, FieldType, RepositoryType>
     @Override
     protected Dialog instantiateDialog() {
         Dialog dialog = new Dialog();
-        dialog.setMaxWidth("1200px");
+        dialog.setMaxWidth("min(1200px, 96vw)");
         dialog.setModality(VISUAL);
         dialog.setDraggable(false);
-        dialog.setMinWidth(500, Unit.PIXELS);
+        dialog.setMinWidth("min(500px, 96vw)");
         return dialog;
     }
 }

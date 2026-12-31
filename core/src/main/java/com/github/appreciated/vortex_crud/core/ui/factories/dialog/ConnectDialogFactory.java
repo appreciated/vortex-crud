@@ -9,7 +9,6 @@ import com.github.appreciated.vortex_crud.core.entity.data_store.VortexCrudDataS
 import com.github.appreciated.vortex_crud.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_crud.core.service.VortexCrudContext;
 import com.vaadin.flow.component.ModalityMode;
-import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -86,7 +85,7 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
 
         ManyToMany<ModelClass, FieldType, RepositoryType> manyToMany = collectionConfiguration.manyToMany();
         Dialog dialog = new Dialog();
-        dialog.setMaxWidth("1200px");
+        dialog.setMaxWidth("min(1200px, 96vw)");
         dialog.setHeaderTitle(dialog.getTranslation("button.link.title"));
 
         VerticalLayout layout = new VerticalLayout();
@@ -140,7 +139,7 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
 
         dialog.setModality(ModalityMode.VISUAL);
         dialog.setDraggable(false);
-        dialog.setMinWidth(500, Unit.PIXELS);
+        dialog.setMinWidth("min(500px, 96vw)");
         return dialog;
     }
 

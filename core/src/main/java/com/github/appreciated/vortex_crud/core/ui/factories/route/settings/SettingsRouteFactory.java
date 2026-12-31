@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.route.settings;
 
+import com.github.appreciated.vortex_crud.core.config.model.fields.SwitchField;
+import com.github.appreciated.vortex_crud.core.config.model.fields.CheckboxField;
 import com.github.appreciated.vortex_crud.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_crud.core.config.VortexCrudPathToRouteResolver;
 import com.github.appreciated.vortex_crud.core.config.model.DataStoreConfig;
@@ -156,6 +158,12 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         return root;
     }
 
+    /** Checkboxes and switches stay beside their text, wider inputs move below it when there is no space. */
+    private boolean isToggle(DataStoreConfig<ModelClass, FieldType, RepositoryType> config, SettingsItem<FieldType> item) {
+        Field<ModelClass, FieldType, RepositoryType> field = config.fields().get(item.field());
+        return field instanceof CheckboxField || field instanceof SwitchField;
+    }
+
     @SuppressWarnings("unchecked")
     private Div renderRow(SettingsItem<FieldType> item,
                           ModelClass entity,
@@ -174,11 +182,12 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 .set("display", "flex")
                 .set("align-items", "center")
                 .set("justify-content", "space-between")
-                .set("gap", "var(--vaadin-gap-m, 16px)")
+                .set("flex-wrap", item.field() != null && !isToggle(config, item) ? "wrap" : "nowrap")
+                .set("gap", "var(--vaadin-gap-s, 8px) var(--vaadin-gap-m, 16px)")
                 .set("padding", "var(--vaadin-padding-s, 12px) var(--vaadin-padding-m, 16px)");
 
         Div textCol = new Div();
-        textCol.getStyle().set("display", "flex").set("flex-direction", "column").set("min-width", "0");
+        textCol.getStyle().set("display", "flex").set("flex-direction", "column").set("flex", "1 1 12rem").set("min-width", "0");
         Span title = new Span(i18nHost.getTranslation(item.title()));
         title.getStyle().set("font-weight", "600").set("font-size", "var(--aura-font-size-s, 0.9rem)");
         textCol.add(title);
@@ -207,7 +216,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 if (input instanceof HasValue<?, ?> hasValue) {
                     HasValue<?, Object> typed = (HasValue<?, Object>) hasValue;
                     typed.setReadOnly(!editable);
-                    if (!(input instanceof com.vaadin.flow.component.checkbox.Checkbox)) {
+                    if (!isToggle(config, item)) {
                         input.getElement().getStyle().set("min-width", "240px").set("max-width", "320px").set("flex-shrink", "0");
                     }
                     Class<?> modelFieldType = context.fieldTypeValidator() != null

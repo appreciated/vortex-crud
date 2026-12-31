@@ -74,6 +74,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
         HorizontalLayout actionButtons = new HorizontalLayout();
         actionButtons.setAlignItems(CENTER);
+        actionButtons.addClassName("vortex-navbar-actions");
 
         addGlobalSearch(actionButtons);
 
@@ -115,6 +116,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
         HorizontalLayout appToggleTitle = new HorizontalLayout(toggle, title);
         appToggleTitle.setAlignItems(CENTER);
+        appToggleTitle.addClassName("vortex-navbar-start");
         HorizontalLayout horizontalLayout = new HorizontalLayout(appToggleTitle, actionButtons);
         horizontalLayout.setWidthFull();
         horizontalLayout.setAlignItems(CENTER);
@@ -164,6 +166,13 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                         });
 
                         actionButtons.add(globalSearch);
+
+                        // Phones have no space for the field and open the search page instead
+                        Button openSearch = new Button(context.iconSet().create(VortexCrudIcon.SEARCH), event ->
+                                getUI().ifPresent(ui -> ui.navigate(configService.configuration().prefixedPath(entry.getKey()))));
+                        openSearch.addClassName("vortex-global-search-button");
+                        openSearch.setAriaLabel(searchCaption);
+                        actionButtons.add(openSearch);
                     }
                 });
     }

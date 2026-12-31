@@ -54,7 +54,7 @@ final class DataImportDialog<ModelClass, FieldType, RepositoryType> extends Dial
                      VortexCrudContext<ModelClass, FieldType, RepositoryType> context,
                      Runnable onComplete) {
         setHeaderTitle(getTranslation("list.import.title"));
-        setWidth("760px");
+        setWidth("min(760px, 96vw)");
         setMaxWidth("95vw");
 
         Map<FieldType, Field<ModelClass, FieldType, RepositoryType>> fields = route.dataStoreConfig().fields();

@@ -16,9 +16,9 @@ import com.github.appreciated.vortex_crud.core.ui.components.RouteHeaderBarWithS
 import com.github.appreciated.vortex_crud.core.ui.components.SearchField;
 import com.github.appreciated.vortex_crud.core.ui.factories.item.VortexCrudItemFactory;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
@@ -29,6 +29,7 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER;
 
+@CssImport("./vortex-master-detail.css")
 public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLayout {
 
     private  VortexCrudPathToRouteResolver pathVariables;
@@ -118,35 +119,7 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
         setSecondaryStyle("flex", "1 1 100%");
         addThemeVariants(SplitLayoutVariant.LUMO_SMALL);
 
-        getElement().getClassList().add("vortex-responsive-master-detail");
-        String css = """
-                 @media (max-width: 800px) {
-                    vaadin-split-layout.vortex-responsive-master-detail[state="master"] > [slot="primary"] {
-                        flex: 1 1 100% !important;
-                        width: 100% !important;
-                        min-width: 100% !important;
-                        display: flex !important;
-                    }
-                    vaadin-split-layout.vortex-responsive-master-detail[state="master"] > [slot="secondary"] {
-                        display: none !important;
-                    }
-                    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] > [slot="primary"] {
-                        display: none !important;
-                    }
-                    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] > [slot="secondary"] {
-                        flex: 1 1 100% !important;
-                        width: 100% !important;
-                        min-width: 100% !important;
-                        display: flex !important;
-                    }
-                    vaadin-split-layout.vortex-responsive-master-detail::part(splitter) {
-                        display: none !important;
-                    }
-                    vaadin-split-layout.vortex-responsive-master-detail[state="detail"] .mobile-back-button {
-                        display: inline-flex !important;
-                    }
-                }""";
-        getElement().appendChild(new Element("style").setText(css));
+        addClassName("vortex-responsive-master-detail");
     }
 
     private void setDetail( VortexCrudPathToRouteResolver routeResolver, boolean creation) {

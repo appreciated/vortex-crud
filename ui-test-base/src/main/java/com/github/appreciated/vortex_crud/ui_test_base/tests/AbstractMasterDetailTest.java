@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.ui_test_base.tests;
 
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.github.appreciated.vortex_crud.test.BaseUITest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -66,5 +67,29 @@ public abstract class AbstractMasterDetailTest extends BaseUITest {
         confirmDelete();
         waitForUrlToBe(getPath());
         assertThat(page.locator("vaadin-virtual-list").getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName(getDeletedItemName()))).isHidden();
+    }
+
+    @Test
+    void tabletsShowTheListOrTheOpenedRecord() {
+        page.setViewportSize(820, 1180);
+        navigateTo(getPath());
+        waitForAnyElementContainingText(getExistingItemName()).click();
+        waitForUrlToBe(getPath() + "/1");
+        assertThat(page.locator("vaadin-virtual-list")).isHidden();
+
+        page.locator(".mobile-back-button").click();
+        waitForUrlToBe(getPath());
+        assertThat(page.locator("vaadin-virtual-list")).isVisible();
+    }
+
+    @Test
+    void phonesShowAllButtonsOfTheNavbar() {
+        page.setViewportSize(390, 844);
+        navigateTo(getPath());
+        var buttons = page.locator(".vortex-navbar-actions > vaadin-button:visible");
+        assertThat(buttons.first()).isVisible();
+        for (Locator button : buttons.all()) {
+            assertThat(button).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+        }
     }
 }

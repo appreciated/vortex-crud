@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_crud.test.BaseUITest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 import org.junit.jupiter.api.Disabled;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -91,6 +93,16 @@ public abstract class AbstractKanbanTest extends BaseUITest {
         page.waitForURL("**/boards");
         assertEquals(0, drawer.locator(".vortex-scoped-nav-header").count());
         drawer.locator("vaadin-side-nav-item[path='tasks']").waitFor();
+    }
+
+    @Test
+    void phonesShowTheWholeCreateDialog() {
+        page.setViewportSize(390, 844);
+        navigateTo(getPath());
+        waitForButton("Create").click();
+        var save = page.locator("vaadin-dialog").getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save"));
+        assertThat(save).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+        assertThat(page.locator("vaadin-dialog vaadin-text-field").first()).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test

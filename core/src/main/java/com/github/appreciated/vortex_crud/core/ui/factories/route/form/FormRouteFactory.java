@@ -65,7 +65,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
         layout.setPadding(false);
         FormLayout form = new FormLayout();
         form.setMaxWidth("1000px");
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("250px", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP));
+        FormRouteSupport.useResponsiveColumns(form);
         String title = routeRenderer.title();
         String routeTitle = title != null ? layout.getTranslation(title) : "";
         String prefix = !isWrapped ? routeTitle + " / " : "";

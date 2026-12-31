@@ -81,7 +81,7 @@ body.vortex-right-dock-open vaadin-app-layout {
     box-sizing: border-box;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
     .vortex-form-two-column {
         flex-direction: column;
     }

@@ -24,3 +24,9 @@ vaadin-app-layout .vortex-story-map {
     --story-card-surface: light-dark(#fff, #292c33);
     --story-canvas: light-dark(#f5f6f8, #191c21);
 }
+@media (max-width: 600px) {
+    .vortex-navbar-title::before {
+        width: 24px;
+        height: 24px;
+    }
+}

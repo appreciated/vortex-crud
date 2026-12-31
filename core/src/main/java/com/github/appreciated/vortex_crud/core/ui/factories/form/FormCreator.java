@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_crud.core.ui.factories.form;
 
+import com.github.appreciated.vortex_crud.core.ui.factories.route.form.FormRouteSupport;
 import com.github.appreciated.vortex_crud.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_crud.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_crud.core.config.model.*;
@@ -110,10 +111,7 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
             if (element instanceof FormSection<FieldType> section) {
                 FormLayout innerForm = new FormLayout();
                 innerForm.setWidthFull();
-                innerForm.setResponsiveSteps(
-                        new FormLayout.ResponsiveStep("0", 1),
-                        new FormLayout.ResponsiveStep("500px", 2)
-                );
+                FormRouteSupport.useResponsiveColumns(innerForm);
                 int sectionChildren = addElementsToLayout(dataStoreKey, routeRenderer, section.elements(),
                         entity, context, dataStoreConfig, binder, innerForm, permissionChecker, fieldsConfig, createdComponents);
                 if (sectionChildren == 0) {

@@ -21,7 +21,7 @@ Back to the [main README](../README.md).
 | `CalendarRoute` | Period-loaded calendar with slot-click pre-filling (`FormDialogPayload`). Index the start field. |
 | `MasterDetailRoute` | Split view with master list on the left and detail panel on the right. |
 | `FormRoute` / `MultiFormRoute` / `SingleFormRoute` | Record editing, multi-section forms, or root-level single-record forms. Use `FormSlideFactory` for slide-out side panels. |
-| `SubmenuRoute` | Nested menu groups. |
+| `SubmenuRoute` | Nested menu groups. Up to 1000px wide, it shows either the menu or the opened route, as `MasterDetailRoute` does with its list. |
 | `SearchRoute` | Global search across configured routes. |
 | `SingleComponentRoute` | Full-page single-field editor. |
 | `CustomRoute` / `CustomViewFactoryRoute` | Custom Vaadin views; set `form` on `CustomViewFactoryRoute` to enable the list's **Create** button, and `scopedSidebar(true)` to switch the left drawer to a record-scoped menu of its child `routes`. |
@@ -33,7 +33,7 @@ Back to the [main README](../README.md).
 - **Relationships**:
   - `ReferenceField`: Many-to-One picker. Use `dependsOn` + `matching` to filter options by another form field (UI-only; enforce with hooks or DB constraints).
   - `Collection`: Inline One-to-Many (lazy-loaded) or Many-to-Many lists with `form` and optional `listFactory`.
-- **Actions**: `GlobalRouteAction` (view header), `SingleEntityRouteAction` (record form/dialog, receives stored record; use `context.updateSelected(...)`), `MultiEntityRouteAction` (planned bulk selection, see [ROADMAP.md](../ROADMAP.md#bulk-operations--multi-select-actions)).
+- **Actions**: `GlobalRouteAction` (view header), `SingleEntityRouteAction` (record form/dialog, receives stored record; use `context.updateSelected(...)`), `MultiEntityRouteAction` (rows selected in a list).
 - **Components & Services**: `FormDialogFactory`, `ConnectDialogFactory`, `DefaultRouterLayout`, `CardFactory`, `NotificationPanel` (supports `userField` and i18n `NotificationParameters`), `CurrentUser` (`currentUser::id`), `FieldValidator`, `VortexCrudIconSet` (override any built-in core icon via `Application.builder().iconSet(...)`).
 
 ## Lifecycle Hooks

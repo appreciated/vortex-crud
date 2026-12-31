@@ -31,6 +31,8 @@
 }
 .vortex-calendar-view .calendar-controls:last-child { justify-content: flex-end; }
 @media (max-width: 760px) {
-    .vortex-calendar-view .calendar-toolbar { grid-template-columns: 1fr 1fr; }
-    .vortex-calendar-view .calendar-period { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+    .vortex-calendar-view .calendar-heading vaadin-text-field { flex: 1 1 100%; max-width: 100% !important; }
+    .vortex-calendar-view .calendar-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; }
+    .vortex-calendar-view .calendar-period { flex: 1 0 100%; order: -1; text-align: center; }
+    .vortex-calendar-view .calendar-controls vaadin-button { padding-inline: 10px; }
 }
