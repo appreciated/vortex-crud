@@ -49,6 +49,7 @@ public class Storefront extends Div implements RouterLayout {
     private final Span count = new Span();
     private final TextField search = new TextField();
     private final CurrentUser currentUser;
+    private final Div shopperLinks;
     private final Div staff;
     private final Anchor staffSignIn = link("login", text("staff.sign-in"), "back");
 
@@ -99,10 +100,16 @@ public class Storefront extends Div implements RouterLayout {
         cart.add(count);
         var brand = link("shop", "", "brand");
         brand.add(new Image("VAADIN/branding/logo.png", ""), new Span("RIDGELINE"));
-        staff = box("links", nav("staff", text("staff.title"), CLIPBOARD_LIST), nav("products", text("route.products"), TAG),
-                nav("low-stock", text("route.low-stock"), TRIANGLE_ALERT), new Button(text("staff.sign-out"), e -> logoutService.logout()));
-        add(box("mast", brand, search,
-                box("links", staff, nav("saved", text("route.saved"), HEART), nav("orders", text("route.orders"), PACKAGE), cart)));
+        staff = box("links nav-group",
+                nav("staff", text("staff.title"), CLIPBOARD_LIST),
+                nav("products", text("route.products"), TAG),
+                nav("low-stock", text("route.low-stock"), TRIANGLE_ALERT),
+                new Button(text("staff.sign-out"), e -> logoutService.logout()));
+        shopperLinks = box("links nav-group",
+                nav("saved", text("route.saved"), HEART),
+                nav("orders", text("route.orders"), PACKAGE),
+                cart);
+        add(box("mast", brand, search, box("links", shopperLinks, staff)));
     }
 
     /** Signing in and out leaves the shop's layout, which stays the same for the whole browser tab. */
@@ -111,6 +118,7 @@ public class Storefront extends Div implements RouterLayout {
         super.onAttach(event);
         boolean signedIn = currentUser.id() != null;
         staff.setVisible(signedIn);
+        shopperLinks.setVisible(!signedIn);
         staffSignIn.setVisible(!signedIn);
         updateCount();
     }
