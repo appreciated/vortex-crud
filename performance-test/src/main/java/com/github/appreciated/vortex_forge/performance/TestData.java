@@ -24,7 +24,8 @@ import java.util.stream.Collectors;
 /**
  * Copies the sample data of an example until its database has a certain size. The copies belong to
  * all records of the parent tables, and their times are spread over some years. Tables shown in a
- * calendar are spread so that every week has a realistic number of entries.
+ * calendar are spread so that every week has a realistic number of entries. With several tenants, copies
+ * only refer to records of their own one, and each tenant has that number of entries.
  */
 class TestData {
 
@@ -36,6 +37,10 @@ class TestData {
     private static final int CALENDAR_ENTRIES_PER_WEEK = 200;
     /** Every 50th copy belongs to the same records as the original, so that the signed-in user has many records too. */
     private static final int KEPT_REFERENCES = 50;
+    /** Tables that refer to this one belong to a tenant. */
+    private static final String TENANTS = "company";
+    /** Stays the same for any amount of data, because a growing application also has more records per tenant. */
+    private static final int TENANT_COUNT = 50;
 
     private final Connection connection;
     private final Statement statement;
@@ -96,6 +101,7 @@ class TestData {
         }
         int count = number("SELECT count(*) FROM " + quoted(table));
         counts.put(table, count);
+        int rows = table.equals(TENANTS) ? Math.min(this.rows, TENANT_COUNT) : this.rows;
         Map<String, String> parents = new HashMap<>();
         try (ResultSet references = metaData.getImportedKeys(null, null, table)) {
             while (references.next()) {
@@ -112,7 +118,13 @@ class TestData {
         if (count == 0 && insertFirst(table, primaryKey.getFirst(), parents)) {
             count = 1;
         }
-        String copy = copyStatement(table, primaryKey.getFirst(), parents);
+        String tenantColumn = tenantColumn(table);
+        if (tenantColumn != null && count < rows) {
+            for (String parent : Set.copyOf(parents.values())) {
+                numberByTenant(parent);
+            }
+        }
+        String copy = copyStatement(table, primaryKey.getFirst(), parents, tenantColumn);
         while (copy != null && count > 0 && count < rows) {
             int missing = Math.min(count, rows - count);
             int added = statement.executeUpdate(copy + " LIMIT " + missing + " ON CONFLICT DO NOTHING");
@@ -138,7 +150,8 @@ class TestData {
         String end = calendar.end() == null ? start : "coalesce(" + quoted(calendar.end()) + ", " + start + ")";
         int duration = number("SELECT avg(" + days(start, end) + ") FROM " + quoted(table));
         String first = "(SELECT " + start + " FROM " + quoted(table) + " ORDER BY " + quoted(primaryKey) + " LIMIT 1)";
-        String week = "(" + id + " + " + maximum(primaryKey, table) + ") * " + (duration + 7) + " / " + 7 * CALENDAR_ENTRIES_PER_WEEK;
+        int entries = CALENDAR_ENTRIES_PER_WEEK * (tenantColumn(table) == null ? 1 : TENANT_COUNT);
+        String week = "(" + id + " + " + maximum(primaryKey, table) + ") * " + (duration + 7) + " / " + 7 * entries;
         return "((104 - " + week + " - " + days(start, first) + " / 7) * 7)";
     }
 
@@ -181,8 +194,8 @@ class TestData {
     }
 
     /** Null for keys that aren't numbers. Copies that violate a rule, for example of a unique index, are skipped. */
-    private String copyStatement(String table, String primaryKey, Map<String, String> parents) throws SQLException {
-        String id = "CAST(" + quoted(primaryKey) + " AS BIGINT)";
+    private String copyStatement(String table, String primaryKey, Map<String, String> parents, String tenantColumn) throws SQLException {
+        String id = "CAST(" + quoted(table) + "." + quoted(primaryKey) + " AS BIGINT)";
         Set<String> unique = uniqueColumns(table, primaryKey, parents.keySet());
         String daysEarlier = daysEarlier(table, primaryKey, id);
         Map<String, String> values = new LinkedHashMap<>();
@@ -195,6 +208,10 @@ class TestData {
                     if (text) {
                         return null;
                     }
+                } else if (name.equals(tenantColumn)) {
+                    values.put(name, tenantOfCopy(name, id, maximum(primaryKey, table)));
+                } else if (tenantColumn != null && parents.containsKey(name) && tenantColumn(parents.get(name)) != null) {
+                    values.put(name, referenceOfTenant(name, id, maximum(primaryKey, table), parents.get(name), tenantColumn));
                 } else if (parents.containsKey(name)) {
                     values.put(name, reference(name, id, maximum(primaryKey, table), parents.get(name)));
                 } else if (unique.contains(name)) {
@@ -213,7 +230,7 @@ class TestData {
         }
         return "INSERT INTO " + quoted(table) + " (" + values.keySet().stream().map(TestData::quoted).collect(Collectors.joining(", "))
                 + ") SELECT " + String.join(", ", values.values()) + " FROM " + quoted(table)
-                + " WHERE true ORDER BY " + quoted(primaryKey);
+                + " WHERE true ORDER BY " + quoted(table) + "." + quoted(primaryKey);
     }
 
     /** The primes keep the references of a row from always belonging to parents with the same number. */
@@ -230,6 +247,48 @@ class TestData {
         int prime = List.of(7919, 104729, 15485863).get(Math.floorMod(column.hashCode(), 3));
         return "CASE WHEN " + quoted(column) + " IS NULL OR " + id + " % " + KEPT_REFERENCES + " = 0 THEN " + quoted(column)
                 + " ELSE 1 + (" + id + " + " + highestId + ") * " + prime + " % " + last + " END";
+    }
+
+    /** Null if the records of the table don't belong to a tenant. */
+    private String tenantColumn(String table) throws SQLException {
+        try (ResultSet references = metaData.getImportedKeys(null, null, table)) {
+            while (references.next()) {
+                if (references.getString("PKTABLE_NAME").equals(TENANTS)) {
+                    return references.getString("FKCOLUMN_NAME");
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String tenantOfCopy(String column, String id, String highestId) {
+        return "CASE WHEN " + id + " % " + KEPT_REFERENCES + " = 0 THEN " + quoted(column)
+                + " ELSE 1 + (" + id + " + " + highestId + ") % " + TENANT_COUNT + " END";
+    }
+
+    /** Numbers the records of each tenant from 0, so that a copy finds one of its own tenant without searching. */
+    private void numberByTenant(String parent) throws SQLException {
+        String tenant = tenantColumn(parent);
+        if (tenant == null) {
+            return;
+        }
+        String numbered = quoted("numbered_" + parent);
+        statement.execute("DROP TABLE IF EXISTS " + numbered);
+        statement.execute("CREATE TEMPORARY TABLE " + numbered + " AS SELECT " + quoted(tenant) + " AS tenant, " + quoted(uniqueKey(parent)) + " AS id, "
+                + "row_number() OVER (PARTITION BY " + quoted(tenant) + " ORDER BY " + quoted(uniqueKey(parent)) + ") - 1 AS position, "
+                + "count(*) OVER (PARTITION BY " + quoted(tenant) + ") AS total FROM " + quoted(parent));
+        statement.execute("CREATE INDEX " + quoted("idx_numbered_" + parent) + " ON " + numbered + " (tenant, position)");
+        statement.execute("ANALYZE " + numbered);
+    }
+
+    private String referenceOfTenant(String column, String id, String highestId, String parent, String tenantColumn) {
+        String numbered = quoted("numbered_" + parent);
+        String ofTenant = " FROM " + numbered + " n WHERE n.tenant = " + tenantOfCopy(tenantColumn, id, highestId) + " AND n.position = ";
+        int prime = List.of(7919, 104729, 15485863).get(Math.floorMod(column.hashCode(), 3));
+        // Divided, because the remainder already decides on the tenant
+        return "CASE WHEN " + quoted(column) + " IS NULL OR " + id + " % " + KEPT_REFERENCES + " = 0 THEN " + quoted(column)
+                + " ELSE (SELECT n.id" + ofTenant + "(" + id + " + " + highestId + ") / " + TENANT_COUNT + " * " + prime
+                + " % (SELECT n.total" + ofTenant + "0)) END";
     }
 
     /** One column for each unique index. References change anyway. */

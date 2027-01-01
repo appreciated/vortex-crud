@@ -16,7 +16,7 @@ Performance tests are not part of `./gradlew check`.
 
 ## What Is Measured
 
-Each example is measured with databases of 100, 250, and 500 MB generated from copies of its sample data (calendars show ~200 entries per week at every size).
+Each example is measured with databases of 100, 250, and 500 MB generated from copies of its sample data (calendars show ~200 entries per week at every size). Applications with a `company` table get 50 companies with that amount each.
 
 Reports are written to `performance-test/build/reports/performance` and highlight:
 - Pages or queries that degrade as data grows

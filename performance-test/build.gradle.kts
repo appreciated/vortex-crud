@@ -20,6 +20,9 @@ val performanceTest = tasks.register("performanceTest") {
     description = "Measures the pages, API and data access of all examples. The reports are in build/reports/performance"
 }
 
+// Pages that aren't routes of the configuration
+val ownPages = mapOf("slotwell" to "harbor/booking")
+
 var previous: TaskProvider<JavaExec>? = null
 rootProject.subprojects.filter { it.path.startsWith(":examples:") }.forEach { example ->
     val workingFolder = layout.buildDirectory.dir("run/${example.name}")
@@ -39,7 +42,8 @@ rootProject.subprojects.filter { it.path.startsWith(":examples:") }.forEach { ex
         args(
             example.name,
             layout.buildDirectory.file("reports/performance/${example.name}.md").get().asFile.absolutePath,
-            providers.gradleProperty("sizes").getOrElse("100,250,500")
+            providers.gradleProperty("sizes").getOrElse("100,250,500"),
+            ownPages[example.name] ?: ""
         )
         maxHeapSize = "1g"
         jvmArgumentProviders.add(CommandLineArgumentProvider {

@@ -75,6 +75,7 @@ public class PerformanceTest {
     private final ReflectionService reflection;
     private final VortexRbacPermissionChecker checker;
     private final String url;
+    private final String ownPage;
     private final LoggedErrors errors;
     private String username;
     private String apiKey;
@@ -82,7 +83,7 @@ public class PerformanceTest {
     public static void main(String[] args) throws Exception {
         int status = 1;
         try {
-            new PerformanceTest().run(args[0], Path.of(args[1]), Arrays.stream(args[2].split(",")).map(Integer::valueOf).toList());
+            new PerformanceTest(args[3]).run(args[0], Path.of(args[1]), Arrays.stream(args[2].split(",")).map(Integer::valueOf).toList());
             status = 0;
         } catch (Throwable e) {
             e.printStackTrace();
@@ -90,7 +91,9 @@ public class PerformanceTest {
         System.exit(status);
     }
 
-    private PerformanceTest() throws Exception {
+    /** @param ownPage path of a page that is not in the configuration, or empty */
+    private PerformanceTest(String ownPage) throws Exception {
+        this.ownPage = ownPage;
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(SpringBootApplication.class));
         String main = scanner.findCandidateComponents("com.github.appreciated.vortex_forge").iterator().next().getBeanClassName();
@@ -208,7 +211,7 @@ public class PerformanceTest {
                 JsonNode value = items.get(0).get(property.name());
                 if (!property.readOnly() && value != null && !value.isNull()) {
                     values.put(property.name(), switch (property.type()) {
-                        case TEXT -> value.asString() + " " + number;
+                        case TEXT -> value.asString().contains("@") ? number + value.asString() : value.asString() + " " + number;
                         case INTEGER -> 1_000_000 + number;
                         default -> value;
                     });
@@ -283,6 +286,9 @@ public class PerformanceTest {
     /** All routes, and for lists the first record with its nested pages. */
     private List<String> pagePaths() {
         List<String> paths = new ArrayList<>();
+        if (!ownPage.isEmpty()) {
+            paths.add(ownPage);
+        }
         readableRoutes().forEach((path, route) -> {
             paths.add(path);
             if (route instanceof RouteRendererSingleChild<?, ?, ?> list && list.form() != null && route.dataStoreInstance() != null) {
