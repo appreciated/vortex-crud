@@ -48,6 +48,8 @@ var hooks = DataStoreHooks.<MyRecord>builder()
         .build();
 ```
 
+The write and its hooks share one transaction, so an exception in any of them undoes everything, including what hooks wrote to other datastores. Use `VortexTransactions.afterCommit` for anything that can't be undone, such as sending an email.
+
 ## Architecture & Type Safety
 
 `VortexConfigurationProvider` returns the `Application` model → `VortexConfigService` exposes it → `DynamicRouteGenerator` registers routes in Vaadin → `InternalDynamicRoute` resolves URLs to `VortexRouteFactory` instances → all writes go through `VortexDataStore` (see [JPA](../jpa/README.md) and [jOOQ](../jooq/README.md)).

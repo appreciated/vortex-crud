@@ -41,6 +41,7 @@ import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import java.lang.reflect.Modifier;
 
 import java.time.LocalDateTime;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
@@ -172,8 +173,39 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         }
     }
 
-    @Transactional
     public Object insertRecord(ModelClass entity) {
+        Object givenId = getId(entity);
+        try {
+            return inTransaction(() -> save(entity));
+        } catch (RuntimeException failure) {
+            if (givenId == null) {
+                // The record doesn't exist, so a form that keeps it has to create it again
+                clearId(entity);
+            }
+            throw failure;
+        }
+    }
+
+    /** Hooks and the write are saved together or not at all. */
+    private <T> T inTransaction(Supplier<T> operation) {
+        PlatformTransactionManager transactionManager = jpaFieldAnnotationRegistryService.transactionManager();
+        return transactionManager == null ? operation.get()
+                : new TransactionTemplate(transactionManager).execute(status -> operation.get());
+    }
+
+    private void clearId(ModelClass entity) {
+        if (idField == null || idField.getType().isPrimitive()) {
+            return;
+        }
+        try {
+            idField.setAccessible(true);
+            idField.set(entity, null);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException("Error accessing ID field", e);
+        }
+    }
+
+    private Object save(ModelClass entity) {
         // Check if entity has an ID (for update case)
         Object id = null;
         try {
@@ -208,7 +240,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
                 }
 
                 if (hooks != null) hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
-                Object id1 = getId(repository.save(entity));
+                Object id1 = getId(repository.saveAndFlush(entity));
                 if (hooks != null) hooks.afterUpdates().forEach(hook -> hook.execute(entity));
                 return id1;
             }
@@ -216,7 +248,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
 
         // For new entities or if existing entity not found
         if (hooks != null) hooks.beforeCreates().forEach(hook -> hook.execute(entity));
-        Object id1 = getId(repository.save(entity));
+        Object id1 = getId(repository.saveAndFlush(entity));
         if (hooks != null) hooks.afterCreates().forEach(hook -> hook.execute(entity));
         return id1;
     }
@@ -504,7 +536,6 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
      *
      * @param entity The entity to update.
      */
-    @Transactional
     public void updateRecordById(ModelClass entity) {
         insertRecord(entity);
     }
@@ -516,7 +547,6 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
      * @param id     The ID of the record to update.
      * @param entity The entity with updated values.
      */
-    @Transactional
     public void updateRecordById(Object id, ModelClass entity) {
         try {
             java.lang.reflect.Field idField = findIdField(repositoryModelClass);
@@ -536,14 +566,17 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
      *
      * @param id The ID of the record to delete.
      */
-    @Transactional
     public void deleteRecordById(Object id) {
-        ModelClass entity = getRecordById(id);
-        if (entity != null) {
-            hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
-            repository.deleteById(id);
-            hooks.afterDeletes().forEach(hook -> hook.execute(entity));
-        }
+        inTransaction(() -> {
+            ModelClass entity = getRecordById(id);
+            if (entity != null) {
+                hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
+                repository.deleteById(id);
+                repository.flush();
+                hooks.afterDeletes().forEach(hook -> hook.execute(entity));
+            }
+            return null;
+        });
     }
 
     public int count() {
@@ -950,13 +983,11 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
     }
 
     @Override
-    @Transactional
     public void updateRecord(ModelClass entity) {
         insertRecord(entity);
     }
 
     @Override
-    @Transactional
     public void deleteRecord(ModelClass entity) {
         deleteRecordById(getId(entity));
     }

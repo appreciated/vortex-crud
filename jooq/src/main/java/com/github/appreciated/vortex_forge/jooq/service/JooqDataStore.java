@@ -22,6 +22,7 @@ import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransact
 import jakarta.validation.constraints.NotNull;
 import org.jooq.*;
 import org.jooq.impl.DSL;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Collections;
 import java.util.List;
@@ -83,16 +84,33 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public Object insertRecord(ModelClass entity) {
-        hooks.beforeCreates().forEach(hook -> hook.execute(entity));
-        ModelClass dst = dslContext.newRecord(getTable());
-        dst.from(entity);
-        dst.store();
-        entity.from(dst);
+        Field<Object> idField = (Field<Object>) getPrimaryKeyField();
+        Object givenId = entity.get(idField);
+        try {
+            return inTransaction(() -> {
+                hooks.beforeCreates().forEach(hook -> hook.execute(entity));
+                ModelClass dst = dslContext.newRecord(getTable());
+                dst.from(entity);
+                dst.store();
+                entity.from(dst);
 
-        hooks.afterCreates().forEach(hook -> hook.execute(entity));
+                hooks.afterCreates().forEach(hook -> hook.execute(entity));
 
-        return utilStrategy.getId(dst);
+                return utilStrategy.getId(dst);
+            });
+        } catch (RuntimeException failure) {
+            // The record doesn't exist, so a form that keeps it has to create it again
+            entity.set(idField, givenId);
+            throw failure;
+        }
+    }
+
+    /** Hooks and the write are saved together or not at all. */
+    private <T> T inTransaction(Supplier<T> operation) {
+        return TransactionSynchronizationManager.isActualTransactionActive() ? operation.get()
+                : dslContext.transactionResult(configuration -> operation.get());
     }
 
     @Override
@@ -151,13 +169,16 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public void updateRecordById(ModelClass entity) {
-        hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
-        Condition visible = visibleRecords.get();
-        if (!visible.equals(DSL.noCondition()) && !dslContext.fetchExists(getTable(), DSL.condition(entity.key()).and(visible))) {
-            throw new IllegalArgumentException("There is no record to update that the current user can see");
-        }
-        dslContext.executeUpdate(entity);
-        hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+        inTransaction(() -> {
+            hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+            Condition visible = visibleRecords.get();
+            if (!visible.equals(DSL.noCondition()) && !dslContext.fetchExists(getTable(), DSL.condition(entity.key()).and(visible))) {
+                throw new IllegalArgumentException("There is no record to update that the current user can see");
+            }
+            dslContext.executeUpdate(entity);
+            hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+            return null;
+        });
     }
 
     @Override
@@ -186,31 +207,36 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     @SuppressWarnings("unchecked")
     public boolean updateRecordByIdIfUnchanged(ModelClass entity, TableField<ModelClass, ?> field, Object expectedValue) {
         Field<Object> comparedField = (Field<Object>) field;
-        hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
-        Condition unchanged = visible(DSL.condition(entity.key())).and(comparedField.isNotDistinctFrom(expectedValue));
-        // jOOQ skips the statement and reports no match if there is nothing to write
-        int matched = entity.changed()
-                ? dslContext.executeUpdate(entity, unchanged)
-                : dslContext.fetchCount(getTable(), unchanged);
-        if (matched == 0) {
-            return false;
-        }
-        hooks.afterUpdates().forEach(hook -> hook.execute(entity));
-        return true;
+        return inTransaction(() -> {
+            hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+            Condition unchanged = visible(DSL.condition(entity.key())).and(comparedField.isNotDistinctFrom(expectedValue));
+            // jOOQ skips the statement and reports no match if there is nothing to write
+            int matched = entity.changed()
+                    ? dslContext.executeUpdate(entity, unchanged)
+                    : dslContext.fetchCount(getTable(), unchanged);
+            if (matched == 0) {
+                return false;
+            }
+            hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+            return true;
+        });
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public void deleteRecordById(Object id) {
-        ModelClass entity = getRecordById(id);
-        if (entity != null) {
-            hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
-            dslContext.deleteFrom(getTable())
-                    .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
-                    .execute();
+        inTransaction(() -> {
+            ModelClass entity = getRecordById(id);
+            if (entity != null) {
+                hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
+                dslContext.deleteFrom(getTable())
+                        .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
+                        .execute();
 
-            hooks.afterDeletes().forEach(hook -> hook.execute(entity));
-        }
+                hooks.afterDeletes().forEach(hook -> hook.execute(entity));
+            }
+            return null;
+        });
     }
 
     @Override

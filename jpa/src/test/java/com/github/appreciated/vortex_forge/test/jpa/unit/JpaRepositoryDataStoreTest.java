@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_forge.core.config.model.ContainsRouteFilter
 import com.github.appreciated.vortex_forge.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.OrRouteFilter;
 import java.util.ArrayList;
+import com.github.appreciated.vortex_forge.core.config.model.DataStoreHook;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.StaticRouteFilter;
@@ -80,6 +81,49 @@ class JpaRepositoryDataStoreTest {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             entityManager.createNativeQuery("DROP TABLE IF EXISTS test_table").executeUpdate();
         });
+    }
+
+    @Test
+    void aFailingHookUndoesTheWrite() {
+        DataStoreHook<TestEntity> failing = entity -> {
+            throw new IllegalStateException("hook");
+        };
+        TestEntity alice = new TestEntity();
+        alice.setName("Alice");
+        alice.setAge(25);
+        var creating = withHooks(DataStoreHooks.<TestEntity>builder().beforeCreate(entity -> insertTestRecord("Log", 1)).afterCreate(failing));
+        assertThrows(IllegalStateException.class, () -> creating.insertRecord(alice));
+        assertEquals(0, dataStore.count());
+        // The form keeps the record, and saving it again creates it
+        assertNull(alice.getId());
+        Object id = dataStore.insertRecord(alice);
+
+        TestEntity changed = dataStore.copyForUpdate(dataStore.getRecordById(id));
+        changed.setName("Bob");
+        assertThrows(IllegalStateException.class, () -> withHooks(DataStoreHooks.<TestEntity>builder().afterUpdate(failing)).updateRecordById(changed));
+        assertThrows(IllegalStateException.class, () -> withHooks(DataStoreHooks.<TestEntity>builder().afterDelete(failing)).deleteRecordById(id));
+        assertEquals(List.of("Alice"), names(dataStore.getRecordsFromTable(0, 10)));
+    }
+
+    @Test
+    void sideEffectsOfHooksWaitForTheCommit() {
+        var sent = new ArrayList<String>();
+        DataStoreHook<TestEntity> mail = entity -> transactions.afterCommit(() -> sent.add(entity.getName()));
+        DataStoreHook<TestEntity> failing = entity -> {
+            throw new IllegalStateException("hook");
+        };
+        TestEntity alice = new TestEntity();
+        alice.setName("Alice");
+        withHooks(DataStoreHooks.<TestEntity>builder().afterCreate(mail)).insertRecord(alice);
+        TestEntity bob = new TestEntity();
+        bob.setName("Bob");
+        assertThrows(IllegalStateException.class,
+                () -> withHooks(DataStoreHooks.<TestEntity>builder().afterCreate(mail).afterCreate(failing)).insertRecord(bob));
+        assertEquals(List.of("Alice"), sent);
+    }
+
+    private JpaRepositoryDataStore<TestEntity> withHooks(DataStoreHooks.DataStoreHooksBuilder<TestEntity> hooks) {
+        return new JpaRepositoryDataStore<>(testRepository, jpaFieldAnnotationRegistryService, hooks.build());
     }
 
     @Test
