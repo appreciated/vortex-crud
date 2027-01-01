@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormSlideFac
 import com.github.appreciated.vortex_forge.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_forge.jooq.models.tables.records.*;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_forge.jooq.service.JooqTenantDataStore;
 import com.github.appreciated.vortex_forge.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_forge.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
@@ -30,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import static com.github.appreciated.vortex_forge.jooq.models.Tables.*;
 
@@ -40,6 +42,7 @@ import static com.github.appreciated.vortex_forge.jooq.models.Tables.*;
 class CookbookRecipes {
     private DSLContext dsl;
     private CurrentUser currentUser;
+    private Supplier<Integer> currentProject;
     private VortexTransactions transactions;
     private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectsConfig, tasksConfig, projectTagsConfig;
     private FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectForm, taskForm, tagForm;
@@ -47,6 +50,10 @@ class CookbookRecipes {
     void visibleRecords() {
         var store = new JooqDataStore<>(TASKS.getRecordType(), dsl, new DataStoreHooks<>(),
                 () -> TASKS.ASSIGNED_TO.eq(currentUser.<Integer>id()));
+    }
+
+    void tenants() {
+        var store = new JooqTenantDataStore<>(PROJECT_TAGS.getRecordType(), dsl, PROJECT_TAGS.PROJECT_ID, currentProject::get);
     }
 
     Object myTasks() {

@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransact
 import com.github.appreciated.vortex_forge.core.workflow.StateWorkflow;
 import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_forge.jpa.service.config.JpaRepositoryDataStore;
+import com.github.appreciated.vortex_forge.jpa.service.config.JpaTenantDataStore;
 import com.github.appreciated.vortex_forge.jpa.service.datastore.JpaFieldTypeResolverService;
 import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaWorkflowDataStore;
 import jakarta.persistence.EntityManager;
@@ -21,10 +22,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -302,6 +305,35 @@ class JpaRepositoryDataStoreTest {
         assertFalse(filtered.updateRecordByIdIfUnchanged(hidden, "name", "Hidden"));
         filtered.deleteRecordById(2);
         assertEquals(20, dataStore.getRecordById(2).getAge());
+    }
+
+    @Test
+    void tenantsOnlyReachTheirOwnRecords() {
+        var tenant = new AtomicReference<>(1);
+        var store = new JpaTenantDataStore<>(testRepository, jpaFieldAnnotationRegistryService, "age", tenant::get);
+        TestEntity own = new TestEntity();
+        own.setName("Own");
+        store.insertRecord(own);
+        assertEquals(1, own.getAge());
+
+        tenant.set(2);
+        assertNull(store.getRecordById(own.getId()));
+        assertEquals(0, store.count());
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own));
+        TestEntity child = new TestEntity();
+        child.setName("Child");
+        child.setParent(own);
+        assertThrows(IllegalArgumentException.class, () -> store.insertRecord(child));
+        own.setAge(2);
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own));
+        store.deleteRecordById(own.getId());
+
+        tenant.set(1);
+        assertEquals("Own", store.getRecordById(own.getId()).getName());
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own), "Records can't move to another tenant");
+
+        tenant.set(null);
+        assertThrows(InvalidDataAccessApiUsageException.class, store::count);
     }
 
     @Test

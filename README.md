@@ -92,7 +92,7 @@ var tasksConfig = JpaDataStoreConfig.builder(taskRepository, taskStore)
 ## What You Get Out of the Box
 
 - **Declarative UI, custom Vaadin whenever needed**: Grids, card lists, Kanban boards, Story Maps, TreeGrids, Calendars, Master-Detail, forms with field sections, multi-forms, slide panels, scoped sidebars, submenus, and search. Mix in custom Vaadin views via `CustomRoute`, `CustomViewFactoryRoute`, or `PageRoute`.
-- **Equal JPA & jOOQ backends**: Both implement `VortexDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), and state workflows.
+- **Equal JPA & jOOQ backends**: Both implement `VortexDataStore` with lifecycle hooks, multi-store transactions, lost-update protection on forms, atomic conditional updates, record-level visibility (`visibleRecords`), separate tenants in one database (`JooqTenantDataStore`, `JpaTenantDataStore`), and state workflows.
 - **Fail-fast configuration**: Compile-time builders and `ApplicationRole` enums, startup checks for unknown fields, field/input type mismatches, undeclared roles/selects, and workflow stores, plus descriptive runtime errors.
 - **Security & APIs**: Optional local user store, OpenID Connect (Keycloak, Entra ID, Okta, Authentik), granular route/field/form/record permissions, plus REST and GraphQL publishing with API keys, OpenAPI, and API versioning.
 - **Extensible**: JSON-backed dynamic fields, runtime-editable state workflows, database BLOB storage (`DataStoreResourceProvider`), opt-in Vega-Lite charts, shared Playwright UI tests, and OpenTelemetry performance benchmarks.
@@ -124,7 +124,7 @@ See [examples/DEMO_OVERVIEW.md](examples/DEMO_OVERVIEW.md) for screenshots and f
 - **PostgreSQL domain demos**:
   - [Relayboard](examples/relayboard/README.md): Project management (Story Map, TreeGrid, dynamic workflows, custom fields, time tracking)
   - [Mergeyard](examples/mergeyard/README.md): GitHub/GitLab-style platform (repositories, issues, PRs, scoped sidebar navigation, Git/SSH, pipelines, REST/GraphQL, Keycloak)
-  - [Slotwell](examples/slotwell/README.md): Resource & appointment planner (calendar, conflict validation, recurrence, public booking)
+  - [Slotwell](examples/slotwell/README.md): Resource & appointment planner (calendar, conflict validation, recurrence, public booking, several companies, REST/GraphQL)
   - [Fader](examples/fader/README.md): Music library (persistent audio player, searchable catalog, ordered playlists, uploads)
   - [Ridgeline](examples/ridgeline/README.md): Shop (catalog, variants, cart, checkout with conditional stock updates, staff board)
 

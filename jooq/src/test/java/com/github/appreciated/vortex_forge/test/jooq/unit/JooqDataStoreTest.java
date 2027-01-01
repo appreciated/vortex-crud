@@ -19,6 +19,7 @@ import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvi
 import com.github.appreciated.vortex_forge.jooq.models.tables.TestTable;
 import com.github.appreciated.vortex_forge.jooq.models.tables.records.TestTableRecord;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_forge.jooq.service.JooqTenantDataStore;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -35,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.github.appreciated.vortex_forge.jooq.models.tables.CalendarEvents.CALENDAR_EVENTS;
 import static org.junit.jupiter.api.Assertions.*;
@@ -219,6 +221,34 @@ class JooqDataStoreTest {
         assertFalse(limited.updateRecordByIdIfUnchanged(hiddenRecord, TestTable.TEST_TABLE.NAME, "Hidden"));
         limited.deleteRecordById(hidden);
         assertEquals(20, dataStore.getRecordById(hidden).getAge());
+    }
+
+    @Test
+    void tenantsOnlyReachTheirOwnRecords() {
+        var tenant = new AtomicReference<>(1);
+        var store = new JooqTenantDataStore<>(TestTableRecord.class, dslContext, TestTable.TEST_TABLE.AGE, tenant::get);
+        var own = store.newInstance();
+        own.setName("Own");
+        store.insertRecord(own);
+        assertEquals(1, own.getAge());
+
+        tenant.set(2);
+        assertNull(store.getRecordById(own.getId()));
+        assertEquals(0, store.count());
+        own.setName("Taken");
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own));
+        own.setAge(2);
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own));
+        assertThrows(IllegalArgumentException.class, () -> store.insertRecord(new TestTableRecord(null, "Foreign", 1)));
+        store.deleteRecordById(own.getId());
+
+        tenant.set(1);
+        assertEquals("Own", store.getRecordById(own.getId()).getName());
+        assertThrows(IllegalArgumentException.class, () -> store.updateRecordById(own), "Records can't move to another tenant");
+
+        tenant.set(null);
+        assertThrows(IllegalStateException.class, store::count);
+        assertThrows(IllegalStateException.class, () -> store.insertRecord(new TestTableRecord(null, "Nobody", 1)));
     }
 
     @Test

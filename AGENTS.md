@@ -21,6 +21,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Use `VortexTransactions` when writes to multiple configured datastores need to commit or roll back together. Enforce shared invariants with database constraints or conditional writes.
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore` or `JpaWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
+- When several tenants share a database, use `JooqTenantDataStore` or `JpaTenantDataStore` for all their tables. Queries that read directly have to filter by tenant themselves.
 - Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
 - Don't catch an exception to return an empty result. Failed role lookups and unreadable values have to surface, and mistakes in the configuration belong in the startup checks (`FieldValidationStrategy`).
 - The configuration is built once at startup. Put everything that depends on the user or the time into callbacks.
@@ -89,7 +90,7 @@ vortex-forge-root/
     ├── jooq-sqlite-example/    # All field and route types with jOOQ
     ├── relayboard/             # Relayboard: 20 tables, custom fields, editable workflows
     ├── mergeyard/              # Mergeyard: 29 tables, GitHub-like, REST/GraphQL, Keycloak login
-    ├── slotwell/               # Slotwell: 13 tables, appointments, public booking
+    ├── slotwell/               # Slotwell: 15 tables, appointments of several companies, public booking, REST/GraphQL
     ├── fader/                  # Fader: 7 tables, music library, mostly custom views
     └── ridgeline/              # Ridgeline: 6 tables, shop with checkout, staff board
 ```

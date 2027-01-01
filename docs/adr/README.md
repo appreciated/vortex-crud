@@ -19,6 +19,7 @@ Records 1 to 12 were written afterwards, on 2026-12-31, from the code and the Gi
 | 11 | [Run the demos on PostgreSQL](0011-run-the-demos-on-postgresql.md) | 2026-12 |
 | 12 | [Require Java 25](0012-require-java-25.md) | 2026-12 |
 | 13 | [Name the project Vortex Forge](0013-name-the-project-vortex-forge.md) | 2026-12 |
+| 14 | [Separate tenants in the datastore](0014-separate-tenants-in-the-datastore.md) | 2027-01 |
 
 ## Add a decision
 

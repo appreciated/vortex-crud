@@ -5,6 +5,7 @@ Short recipes for common tasks. Back to the [main README](../README.md).
 The recipes use the tables of the [jOOQ example](../examples/jooq-sqlite-example), and its tests compile them. `CookbookTest` fails when this page and [CookbookRecipes.java](../examples/jooq-sqlite-example/src/test/java/com/github/appreciated/vortex_forge/example/jooq/CookbookRecipes.java) differ, so change both. For [JPA](#the-same-with-jpa), only names change.
 
 - [Show users only their own records](#show-users-only-their-own-records)
+- [Separate the records of several tenants](#separate-the-records-of-several-tenants)
 - [Add a "my tasks" page](#add-a-my-tasks-page)
 - [Check records before they are saved](#check-records-before-they-are-saved)
 - [Check fields against each other in a form](#check-fields-against-each-other-in-a-form)
@@ -34,6 +35,20 @@ var store = new JooqDataStore<>(TASKS.getRecordType(), dsl, new DataStoreHooks<>
 The condition is evaluated on each access and has no user in background tasks. Give those their own datastore without it. New records aren't checked, so set the owner in a `beforeCreate` hook.
 
 See it in [Mergeyard](../examples/mergeyard/README.md), where users only see repositories they have access to.
+
+## Separate the records of several tenants
+
+When several companies, or here projects, share a database, bind each datastore to the column with the tenant.
+
+```java
+var store = new JooqTenantDataStore<>(PROJECT_TAGS.getRecordType(), dsl, PROJECT_TAGS.PROJECT_ID, currentProject::get);
+```
+
+Only records of the current tenant can be read, changed or deleted. New ones get the tenant, and references to records of other tenants are rejected. Without a tenant every access fails, so a background task has to name one.
+
+Take the tenant from the account of the user, never unchecked from a header or URL. Custom queries have to filter by tenant themselves.
+
+See it in [Slotwell](../examples/slotwell/README.md#companies), where staff and API keys belong to a company, and guests get it from the public link.
 
 ## Add a "my tasks" page
 

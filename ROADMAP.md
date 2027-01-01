@@ -30,17 +30,14 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
 - [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
 
 ### Multi-Tenancy
-- [ ] `JooqTenantDataStore` / `JpaTenantDataStore`: datastores bound to a tenant column of a shared database
-  - [ ] Build on `visibleRecords` for reads, updates and deletions, set the tenant on insert, and never let an update move a record to another tenant
-  - [ ] Fail when no tenant is known instead of returning the records of all tenants; background tasks name their tenant explicitly
-  - [ ] Reject references to records of other tenants, and work together with workflows, REST, GraphQL and uploaded files
+`JooqTenantDataStore` and `JpaTenantDataStore` bind datastores to a tenant column of a shared database. Slotwell shows them with several companies.
+- [ ] Tenants for datastores with workflows and for uploaded files
 - [ ] Tenant in the URL as the first path segment, such as `/acme/customers/5`, for all routes, REST and GraphQL
   - [ ] `CurrentTenant` for the configuration, taken from the URL per browser tab, so that two tabs can show different tenants
   - [ ] The URL only selects the tenant: every request checks that the user or API key belongs to it, and unknown and foreign tenants get the same answer
   - [ ] Navigation, redirects after login, and links in emails and notifications keep the tenant; reserved names such as `login` and `api` can't be tenants
 - [ ] Startup check that every datastore is either bound to a tenant or explicitly shared
-- [ ] Roles and API keys per tenant, and switching between tenants for users who belong to several
-- [ ] Show multi-tenancy in Slotwell: a tenant per business, each with its own public booking page, services, staff, settings and email templates; guests need no account, so the tenant comes from the URL alone
+- [ ] Roles per tenant, and switching between tenants for users who belong to several
 
 ## Now — Adoption & Core Completeness
 
