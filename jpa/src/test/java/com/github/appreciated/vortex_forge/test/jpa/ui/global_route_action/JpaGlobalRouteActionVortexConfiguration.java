@@ -166,6 +166,16 @@ public class JpaGlobalRouteActionVortexConfiguration implements VortexConfigurat
                     .build()))
             .build());
 
+        routes.put("settings-save-test", JpaSettingsRoute.builder()
+            .dataStoreConfig(taskConfig)
+            .title("settings.test.title")
+            .instantSave(false)
+            .sections(List.of(SettingsRoute.SettingsSection.<String>builder()
+                    .title("settings.test.section.general")
+                    .items(List.of(SettingsRoute.SettingsItem.<String>builder().title("settings.test.item.name.title").field("name").build()))
+                    .build()))
+            .build());
+
         return JpaApplication.builder()
             .applicationName("application.name")
             .i18nBundlePrefix("ui_test_i18n")

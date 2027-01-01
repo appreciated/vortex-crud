@@ -471,7 +471,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .dataStoreConfig(settingsConfig)
                 .iconFactory(LucideIcon.SETTINGS::create)
                 .title("route.settings.title")
-                .subtitle("route.settings.subtitle")
+                // Opening and closing time belong together, and bookings follow them at once
+                .instantSave(false)
                 .sections(List.of(
                         SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
                                 .title("route.settings.section.booking")

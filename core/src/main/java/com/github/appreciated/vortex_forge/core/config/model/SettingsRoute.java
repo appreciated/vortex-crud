@@ -22,7 +22,8 @@ import java.util.Map;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
-@UsesI18nKeys("settings.read-only")
+@UsesI18nKeys({"settings.read-only", "button.save.title", "form.notification.successfully-saved", "form.notification.failed-to-save",
+        "form.unsaved-changes", "form.unsaved.confirm.title", "form.unsaved.confirm.message", "form.unsaved.confirm.stay", "form.unsaved.confirm.leave"})
 public class SettingsRoute<ModelClass, FieldType, RepositoryType>
         implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType>, AccessControlled {
 
@@ -40,7 +41,10 @@ public class SettingsRoute<ModelClass, FieldType, RepositoryType>
     /** Fixed record ID (e.g. {@code 1} for singleton app settings); if null, resolves from URL or first record. */
     private Object recordId;
 
-    /** When true (default), each preference saves immediately on change; otherwise shows a Save button. */
+    /**
+     * When true (default), each preference saves immediately on change. Otherwise a button saves all inputs of the page
+     * together, which suits settings that depend on each other. Nested pages always save on their own.
+     */
     private boolean instantSave = true;
 
     private boolean defaultRoute;

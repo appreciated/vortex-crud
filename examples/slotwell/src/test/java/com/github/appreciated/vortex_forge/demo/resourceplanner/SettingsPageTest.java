@@ -20,18 +20,45 @@ class SettingsPageTest extends BaseUITest {
     private int port;
 
     @Test
-    void managersChangeSettingsInPlace() {
+    void managersSaveAllSettingsTogether() {
         openSettings("manager@example.com");
-        assertThat(page.locator(".vortex-settings-subtitle")).not().containsText("not change");
+        assertThat(page.locator(".vortex-settings-subtitle")).hasCount(0);
         Locator saturday = page.getByRole(AriaRole.CHECKBOX, new Page.GetByRoleOptions().setName("Saturday"));
         boolean before = saturday.isChecked();
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/settings-manager.png")));
+        Locator unsaved = page.locator(".vortex-unsaved-badge");
+        assertThat(unsaved).isHidden();
         saturday.click();
-        assertThat(page.locator("vaadin-notification-card")).isVisible();
+        assertThat(unsaved).isVisible();
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/settings-unsaved.png")));
+        page.locator(".vortex-setting--link").first().click();
+        page.getByText("Stay").click();
+        waitForButton("Save").click();
+        assertThat(unsaved).isHidden();
         page.reload();
         assertThat(saturday).isChecked(new com.microsoft.playwright.assertions.LocatorAssertions.IsCheckedOptions().setChecked(!before));
         page.setViewportSize(420, 1000);
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/settings-phone.png")));
+    }
+
+    @Test
+    void rejectedSettingsMarkTheInput() {
+        openSettings("manager@example.com");
+        setTime("Opens at", "10:00 AM");
+        setTime("Closes at", "9:00 AM");
+        waitForButton("Save").click();
+        assertThat(page.locator("vaadin-time-picker[invalid]")).hasCount(1);
+        assertThat(page.locator(".vortex-unsaved-badge")).isVisible();
+        page.locator(".vortex-setting--link").first().click();
+        page.getByText("Leave", new Page.GetByTextOptions().setExact(true)).click();
+        assertThat(page.locator("h1.vortex-route-title")).hasText("Email Templates");
+    }
+
+    private void setTime(String setting, String time) {
+        Locator input = page.locator(".vortex-setting").filter(new Locator.FilterOptions().setHasText(setting)).locator("input");
+        input.fill(time);
+        input.press("Enter");
+        input.blur();
     }
 
     @Test

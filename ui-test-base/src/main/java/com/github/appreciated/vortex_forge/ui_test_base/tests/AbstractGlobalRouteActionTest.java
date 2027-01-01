@@ -204,6 +204,25 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
     }
 
     @Test
+    void settingsCanBeSavedTogether() {
+        navigateTo("settings-save-test");
+        Locator input = page.locator("vaadin-text-field input").first();
+        String before = input.inputValue();
+        input.fill("Saved by button");
+        input.press("Tab");
+        assertThat(page.locator(".vortex-unsaved-badge")).isVisible();
+        page.reload();
+        assertThat(input).hasValue(before);
+
+        input.fill("Saved by button");
+        input.press("Tab");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
+        assertThat(page.locator(".vortex-unsaved-badge")).isHidden();
+        page.reload();
+        assertThat(input).hasValue("Saved by button");
+    }
+
+    @Test
     void pagesOfTheSettingsHaveATitleAndLeadBack() {
         navigateTo("settings-test");
         page.getByText("About this app").click();

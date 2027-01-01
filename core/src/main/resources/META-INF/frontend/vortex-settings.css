@@ -1,6 +1,7 @@
 .vortex-settings {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 2rem;
     box-sizing: border-box;
     width: 100%;

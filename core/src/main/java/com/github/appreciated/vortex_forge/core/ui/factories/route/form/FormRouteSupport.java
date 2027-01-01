@@ -49,21 +49,22 @@ public final class FormRouteSupport {
         dialog.open();
     }
 
-    static final class GuardedFormLayout extends VerticalLayout implements BeforeLeaveObserver {
+    /** Asks before the user leaves with changes that aren't saved. */
+    public static final class GuardedFormLayout extends VerticalLayout implements BeforeLeaveObserver {
         private final Span unsavedBadge = new Span();
         private boolean dirty;
 
-        GuardedFormLayout() {
+        public GuardedFormLayout() {
             unsavedBadge.addClassName("vortex-unsaved-badge");
             unsavedBadge.setText(getTranslation("form.unsaved-changes"));
             unsavedBadge.setVisible(false);
         }
 
-        Span unsavedBadge() {
+        public Span unsavedBadge() {
             return unsavedBadge;
         }
 
-        void trackChanges(Binder<?> binder, boolean enabled) {
+        public void trackChanges(Binder<?> binder, boolean enabled) {
             if (!enabled) {
                 return;
             }
@@ -86,7 +87,7 @@ public final class FormRouteSupport {
             return s.replaceAll("<[^>]+>", " ").replace("&nbsp;", " ").replaceAll("\\s+", " ").trim();
         }
 
-        void markClean() {
+        public void markClean() {
             setDirty(false);
         }
 

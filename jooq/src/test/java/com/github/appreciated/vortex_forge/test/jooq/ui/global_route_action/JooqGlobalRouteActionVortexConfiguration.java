@@ -174,6 +174,16 @@ public class JooqGlobalRouteActionVortexConfiguration
                     .build()))
             .build());
 
+        routes.put("settings-save-test", JooqSettingsRoute.builder()
+            .dataStoreConfig(config)
+            .title("settings.test.title")
+            .instantSave(false)
+            .sections(List.of(SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                    .title("settings.test.section.general")
+                    .items(List.of(SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("settings.test.item.name.title").field(GLOBAL_ROUTE_ACTION_TEST.NAME).build()))
+                    .build()))
+            .build());
+
         return JooqApplication.builder()
             .applicationName("application.name")
             .i18nBundlePrefix("ui_test_i18n")

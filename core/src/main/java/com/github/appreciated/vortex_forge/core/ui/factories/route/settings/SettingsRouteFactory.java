@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.settings;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.github.appreciated.vortex_forge.core.ui.factories.route.form.FormRouteSupport;
 import com.github.appreciated.vortex_forge.core.config.model.fields.MarkDownField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.MultiSelectValueField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextAreaField;
@@ -67,11 +70,14 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         ModelClass entity = loadSettingsEntity(route, dataStore, routeResolver, currentPathIndex);
         boolean routeWritable = entity != null && context.canWrite(route, entity);
 
-        Div root = new Div();
+        var root = new FormRouteSupport.GuardedFormLayout();
+        root.setPadding(false);
+        root.setSpacing(false);
         root.addClassName("vortex-settings");
 
         RouteHeader header = new RouteHeader(route);
         Binder<Object> binder = new Binder<>();
+        Map<FieldType, Component> inputs = new HashMap<>();
 
         Div headerBar = new Div(header);
         headerBar.addClassName("vortex-settings-header");
@@ -79,19 +85,25 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         if (!route.instantSave() && routeWritable) {
             Button saveBtn = new Button(root.getTranslation("button.save.title"), e -> {
                 try {
+                    HookValidationException.clearComponentErrors(inputs);
                     binder.writeBean(entity);
                     dataStore.updateRecordById(entity);
+                    binder.readBean(entity);
+                    root.markClean();
                     Notification n = Notification.show(root.getTranslation("form.notification.successfully-saved"));
                     n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 } catch (ValidationException ex) {
                     Notification n = Notification.show(root.getTranslation("form.notification.failed-to-save", ex.getMessage()));
                     n.addThemeVariants(NotificationVariant.LUMO_ERROR);
                 } catch (HookValidationException ex) {
+                    ex.applyToComponents(inputs);
                     ex.show(root);
                 }
             });
             saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            header.add(root.unsavedBadge());
             headerBar.add(saveBtn);
+            root.trackChanges(binder, true);
         }
 
         root.add(headerBar);
@@ -123,7 +135,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 if (!context.canRead(item)) {
                     continue;
                 }
-                card.add(renderRow(item, entity, route, config, dataStore, reflection, binder, routeWritable, context, routeResolver, currentPathIndex, root));
+                card.add(renderRow(item, entity, route, config, dataStore, reflection, binder, inputs, routeWritable, context, routeResolver, currentPathIndex, root));
             }
 
             if (card.getComponentCount() > 0) {
@@ -159,6 +171,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                           VortexDataStore<FieldType, ModelClass> dataStore,
                           ReflectionService<FieldType> reflection,
                           Binder<Object> binder,
+                          Map<FieldType, Component> inputs,
                           boolean routeWritable,
                           VortexContext<ModelClass, FieldType, RepositoryType> context,
                           VortexPathToRouteResolver routeResolver,
@@ -226,6 +239,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                     enabled.setEnabled(editable);
                 }
                 input.addClassName("vortex-setting-input");
+                inputs.put(item.field(), input);
                 if (isToggle(config, item)) {
                     row.addClassName("vortex-setting--toggle");
                 } else if (isWide(config, item)) {
