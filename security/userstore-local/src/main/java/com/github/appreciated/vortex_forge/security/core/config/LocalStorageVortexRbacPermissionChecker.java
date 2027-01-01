@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_forge.core.config.model.IdentityAndAccessMa
 import com.github.appreciated.vortex_forge.core.security.VortexRbacPermissionChecker;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
 import com.github.appreciated.vortex_forge.security.core.service.LocalStorageUserContextService;
+import com.github.appreciated.vortex_forge.security.core.service.ApiKeyDetails;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -53,6 +54,12 @@ public class LocalStorageVortexRbacPermissionChecker<ModelClass, FieldType, Repo
     @Override
     public Object currentUserEntity() {
         return userContextService.currentUserEntity();
+    }
+
+    @Override
+    public String currentApiKey() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getDetails() instanceof ApiKeyDetails key ? key.title() : null;
     }
 
     /**

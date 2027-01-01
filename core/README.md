@@ -50,7 +50,7 @@ var hooks = DataStoreHooks.<MyRecord>builder()
 
 The write and its hooks share one transaction, so an exception in any of them undoes everything, including what hooks wrote to other datastores. Use `VortexTransactions.afterCommit` for anything that can't be undone, such as sending an email.
 
-`afterChange` hooks get the stored values before and after every change. An [`AuditLog`](../docs/COOKBOOK.md#record-who-changed-what) uses them to record who changed what, and forms show it as the history of the record. `withTrash` of a datastore [keeps deleted records](../docs/COOKBOOK.md#let-users-restore-deleted-records), so that users can restore them.
+`afterChange` hooks get the stored values before and after every change. An [`AuditLog`](../docs/COOKBOOK.md#record-who-changed-what) uses them to record who changed what, also through the API, and forms show it as the history of the record. `withTrash` of a datastore [keeps deleted records](../docs/COOKBOOK.md#let-users-restore-deleted-records), so that users can restore them.
 
 ## Architecture & Type Safety
 

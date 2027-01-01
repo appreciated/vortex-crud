@@ -31,11 +31,20 @@ public class ApiKeyAuthentication<ModelClass, FieldType, RepositoryType> {
         }
         return apiKeys.dataStoreConfig().dataStoreInstance()
                 .getRecordsFromTableWhereColumnEquals(apiKeys.hashField(), ApiKey.hash(key), 0, 1).stream().findFirst()
-                .map(record -> reflectionService.getValue(record, apiKeys.userField()))
-                .map(userId -> (Object) userManagement.dataStoreInstance().getRecordById(userId))
+                .flatMap(record -> signIn(reflectionService.getValue(record, apiKeys.userField()),
+                        reflectionService.getString(record, apiKeys.titleField())));
+    }
+
+    private Optional<UsernamePasswordAuthenticationToken> signIn(Object userId, String title) {
+        return Optional.ofNullable(userId)
+                .map(id -> (Object) userManagement.dataStoreInstance().getRecordById(id))
                 .filter(this::hasSignedInRecently)
-                .map(user -> PasswordAuthentication.tokenFor(userManagement, reflectionService, user,
-                        reflectionService.getString(user, userManagement.username().field()), null));
+                .map(user -> {
+                    var token = PasswordAuthentication.tokenFor(userManagement, reflectionService, user,
+                            reflectionService.getString(user, userManagement.username().field()), null);
+                    token.setDetails(new ApiKeyDetails(title));
+                    return token;
+                });
     }
 
     /** Only applies to users who sign in at an external provider. */

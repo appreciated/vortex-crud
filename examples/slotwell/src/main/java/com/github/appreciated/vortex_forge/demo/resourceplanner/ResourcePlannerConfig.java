@@ -99,6 +99,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .timeField(CHANGE_LOG.CHANGED_AT)
                 .userField(CHANGE_LOG.USER_ID)
                 .user(() -> company.isOfLink() ? null : currentUser.id())
+                .apiKeyField(CHANGE_LOG.API_KEY)
+                .apiKey(currentUser::apiKey)
                 .reflectionService(reflectionService)
                 .build();
 

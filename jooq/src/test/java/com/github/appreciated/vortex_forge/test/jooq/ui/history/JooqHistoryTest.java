@@ -33,6 +33,18 @@ public class JooqHistoryTest extends AbstractHistoryTest {
     @Autowired
     private ConfigurationFieldValidator fields;
 
+    @Override
+    protected void rename(int id, String title, String apiKey) {
+        configuration.apiKey = apiKey;
+        try {
+            var item = configuration.items.getRecordById(id);
+            item.setTitle(title);
+            configuration.items.updateRecordById(item);
+        } finally {
+            configuration.apiKey = null;
+        }
+    }
+
     @Test
     void recordsOldAndNewValues() {
         var item = configuration.items.getRecordById(2);

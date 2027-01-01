@@ -94,6 +94,8 @@ class CookbookRecipes {
                 .timeField(CHANGE_LOG.CHANGED_AT)
                 .userField(CHANGE_LOG.USER_ID)
                 .user(currentUser::id)
+                .apiKeyField(CHANGE_LOG.API_KEY)
+                .apiKey(currentUser::apiKey)
                 .reflectionService(reflectionService)
                 .build();
         var hooks = DataStoreHooks.<UsersRecord>builder()

@@ -124,6 +124,7 @@ public class RecordHistoryDialog<ModelClass, FieldType, RepositoryType> extends 
             Object entry = entries.get(i);
             Object user = labels.of(entry, log.userField(), userField);
             content.add(entry(user == null || user.toString().isBlank() ? getTranslation("history.system") : user.toString(),
+                    log.apiKeyField() == null ? null : reflection.getString(entry, log.apiKeyField()),
                     RecordChange.Type.valueOf(reflection.getString(entry, log.typeField())),
                     reflection.getValue(entry, log.timeField()), changes.get(i)));
         }
@@ -147,12 +148,18 @@ public class RecordHistoryDialog<ModelClass, FieldType, RepositoryType> extends 
         });
     }
 
-    private Component entry(String user, RecordChange.Type type, Object time, Map<String, Map<String, Object>> changes) {
+    private Component entry(String user, String apiKey, RecordChange.Type type, Object time, Map<String, Map<String, Object>> changes) {
         Span who = new Span(user);
         who.addClassName("vortex-history-user");
         Span when = new Span(String.valueOf(DefaultListColumnImplCallback.formatValue(time, null)));
         when.addClassName("vortex-history-time");
-        Div header = new Div(who, new Span(getTranslation("history." + type.name().toLowerCase(Locale.ROOT))), when);
+        Div header = new Div(who);
+        if (apiKey != null && !apiKey.isBlank()) {
+            Span via = new Span(getTranslation("history.via-api-key", apiKey));
+            via.addClassName("vortex-history-api-key");
+            header.add(via);
+        }
+        header.add(new Span(getTranslation("history." + type.name().toLowerCase(Locale.ROOT))), when);
         header.addClassName("vortex-history-header");
         Div entry = new Div(header);
         entry.addClassName("vortex-history-entry");

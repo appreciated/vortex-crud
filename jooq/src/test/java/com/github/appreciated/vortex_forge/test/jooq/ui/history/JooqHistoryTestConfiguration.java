@@ -24,6 +24,7 @@ import static com.github.appreciated.vortex_forge.jooq.models.Tables.HISTORY_LOG
 public class JooqHistoryTestConfiguration implements VortexConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> {
     final JooqDataStore<HistoryItemsRecord> items;
     final RecordHistory<HistoryItemsRecord> history;
+    String apiKey;
 
     public JooqHistoryTestConfiguration(DSLContext dsl, ReflectionService<TableField<?, ?>> reflectionService) {
         var log = JooqDataStoreConfig.of(HISTORY_LOG)
@@ -39,6 +40,8 @@ public class JooqHistoryTestConfiguration implements VortexConfigurationProvider
                 .timeField(HISTORY_LOG.CHANGED_AT)
                 .userField(HISTORY_LOG.CHANGED_BY)
                 .user(() -> "Tester")
+                .apiKeyField(HISTORY_LOG.API_KEY)
+                .apiKey(() -> apiKey)
                 .reflectionService(reflectionService)
                 .build().<HistoryItemsRecord>of("items").withoutValuesOf("secret");
         items = new JooqDataStore<>(HISTORY_ITEMS.getRecordType(), dsl,

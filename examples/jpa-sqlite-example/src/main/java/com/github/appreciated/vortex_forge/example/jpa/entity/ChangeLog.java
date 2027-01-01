@@ -29,6 +29,8 @@ public class ChangeLog {
     @ReferenceField("username")
     private User user;
 
+    private String apiKey;
+
     public Integer getId() {
         return id;
     }
@@ -83,5 +85,13 @@ public class ChangeLog {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public String getApiKey() {
+        return apiKey;
+    }
+
+    public void setApiKey(String apiKey) {
+        this.apiKey = apiKey;
     }
 }

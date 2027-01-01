@@ -25,4 +25,5 @@ public class JpaHistoryLog {
     private LocalDateTime changedAt;
     @TextField
     private String changedBy;
+    private String apiKey;
 }

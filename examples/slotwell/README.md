@@ -61,7 +61,7 @@ Everybody who books becomes a customer of the company and is recognized by their
 
 Deleted customers go to **Deleted customers**, where staff can restore them. Their appointments stay.
 
-The clock in the form of a customer or appointment shows who changed it. Changes by guests are shown as made by the system.
+The clock in the form of a customer or appointment shows who changed it. Changes by guests are shown as made by the system, and changes through the API name the key.
 
 ## Staff access
 

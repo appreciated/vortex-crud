@@ -41,6 +41,10 @@ public class AuditLog<ModelClass, FieldType, RepositoryType> {
     /** The value for {@link #userField}, usually {@code currentUser::id}, or null if nobody is signed in. */
     @NonNull
     private final Supplier<?> user;
+    /** Optional text with the title of the API key, empty for changes in the application itself. Needs {@link #apiKey}. */
+    private final FieldType apiKeyField;
+    /** The value for {@link #apiKeyField}, usually {@code currentUser::apiKey}. */
+    private final Supplier<String> apiKey;
     @NonNull
     private final ReflectionService<FieldType> reflectionService;
 
@@ -50,6 +54,9 @@ public class AuditLog<ModelClass, FieldType, RepositoryType> {
      * @param table a name that stays the same, because existing entries are found by it
      */
     public <Observed> RecordHistory<Observed> of(String table) {
+        if ((apiKeyField == null) != (apiKey == null)) {
+            throw new IllegalStateException("The audit log needs both apiKeyField and apiKey, or none of them");
+        }
         return new RecordHistory<>(this, table);
     }
 }

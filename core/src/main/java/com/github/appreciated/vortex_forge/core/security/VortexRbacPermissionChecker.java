@@ -36,6 +36,11 @@ public interface VortexRbacPermissionChecker<ModelClass, FieldType, RepositoryTy
      */
     Object currentUserEntity();
 
+    /** The title of the API key that the current request signed in with, or null if it has none. */
+    default String currentApiKey() {
+        return null;
+    }
+
     /**
      * Checks if the current user can write to the resource.
      *

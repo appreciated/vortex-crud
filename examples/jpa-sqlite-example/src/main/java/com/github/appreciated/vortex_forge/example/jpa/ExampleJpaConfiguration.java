@@ -150,6 +150,8 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                 .timeField("changedAt")
                 .userField("user")
                 .user(() -> currentUser.id() == null ? null : userRepository.getReferenceById(currentUser.id()))
+                .apiKeyField("apiKey")
+                .apiKey(currentUser::apiKey)
                 .reflectionService(reflectionService)
                 .build();
         var projectStore = new JpaRepositoryDataStore<>(projectRepository, annotationRegistryService,

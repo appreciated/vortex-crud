@@ -102,6 +102,8 @@ var auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder(
         .timeField(CHANGE_LOG.CHANGED_AT)
         .userField(CHANGE_LOG.USER_ID)
         .user(currentUser::id)
+        .apiKeyField(CHANGE_LOG.API_KEY)
+        .apiKey(currentUser::apiKey)
         .reflectionService(reflectionService)
         .build();
 var hooks = DataStoreHooks.<UsersRecord>builder()
@@ -110,7 +112,7 @@ var hooks = DataStoreHooks.<UsersRecord>builder()
 var store = new JooqDataStore<>(USERS.getRecordType(), dsl, hooks);
 ```
 
-Create the table like `change_log` in the [example](../examples/jooq-sqlite-example/src/main/resources/db/changelog/V1.sql). `withoutValuesOf` records only that a secret has changed. The history shows a user the fields they can see in the form, and only mentions changes of others. Queries that write directly and records in collections of their own are not part of it.
+Create the table like `change_log` in the [example](../examples/jooq-sqlite-example/src/main/resources/db/changelog/V1.sql). `withoutValuesOf` records only that a secret has changed. Changes through the API belong to the owner of the key, and the optional `apiKey` also records which key it was. The history shows a user the fields they can see in the form, and only mentions changes of others. Queries that write directly and records in collections of their own are not part of it.
 
 ## Let users restore deleted records
 

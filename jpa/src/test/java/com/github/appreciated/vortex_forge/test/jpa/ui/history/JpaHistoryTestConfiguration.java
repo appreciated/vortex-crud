@@ -18,6 +18,7 @@ import java.util.Map;
 public class JpaHistoryTestConfiguration implements VortexConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
     final JpaRepositoryDataStore<JpaHistoryItem> items;
     final RecordHistory<JpaHistoryItem> history;
+    String apiKey;
     private final JpaHistoryItemRepository repository;
     private final JpaFieldService fieldService;
 
@@ -37,6 +38,8 @@ public class JpaHistoryTestConfiguration implements VortexConfigurationProvider<
                 .timeField("changedAt")
                 .userField("changedBy")
                 .user(() -> "Tester")
+                .apiKeyField("apiKey")
+                .apiKey(() -> apiKey)
                 .reflectionService(reflectionService)
                 .build().<JpaHistoryItem>of("items").withoutValuesOf("secret");
         items = new JpaRepositoryDataStore<>(repository, annotations,

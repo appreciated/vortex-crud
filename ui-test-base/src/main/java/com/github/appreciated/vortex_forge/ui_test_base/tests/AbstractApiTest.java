@@ -87,6 +87,11 @@ public abstract class AbstractApiTest {
 
         assertEquals(204, rest("DELETE", path, ADMIN, null).statusCode());
         assertEquals(404, rest("GET", path, ADMIN, null).statusCode());
+
+        String id = path.substring(path.lastIndexOf('/') + 1);
+        assertEquals(List.of("CREATED 1 Test", "UPDATED 1 Test", "DELETED 1 Test"), jdbc.queryForList(
+                "select type || ' ' || user_id || ' ' || api_key from change_log where table_name = 'projects' and record_id = ? order by id", String.class, id));
+        assertEquals(1, jdbc.queryForObject("select count(*) from projects where id = ? and deleted_at is not null", Integer.class, id), "in the trash");
     }
 
     @Test

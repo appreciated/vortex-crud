@@ -757,3 +757,7 @@ CREATE TABLE change_log (
 );
 CREATE INDEX idx_change_log_record ON change_log(company_id, table_name, record_id, id);
 CREATE INDEX idx_change_log_user ON change_log(user_id);
+
+-- changeset slotwell:api-key-of-changes
+-- The title, so that entries stay readable when the key is deleted
+ALTER TABLE change_log ADD COLUMN api_key VARCHAR(200);

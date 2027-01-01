@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** The changes of the records of one datastore in an {@link AuditLog}. */
-@UsesI18nKeys({"history.title", "history.close", "history.empty", "history.more", "history.system", "history.created", "history.updated",
+@UsesI18nKeys({"history.title", "history.close", "history.empty", "history.more", "history.system", "history.via-api-key", "history.created", "history.updated",
         "history.deleted", "history.restored", "history.purged", "history.changed", "history.other-fields", "history.bytes",
         "history.yes", "history.no"})
 public final class RecordHistory<ModelClass> implements RecordChangeHook<ModelClass> {
@@ -68,6 +68,9 @@ public final class RecordHistory<ModelClass> implements RecordChangeHook<ModelCl
         reflection.setValue(entry, log.changesField(), JSON.writeValueAsString(changes(change)));
         reflection.setValue(entry, log.timeField(), java.time.LocalDateTime.now());
         reflection.setValue(entry, log.userField(), log.user().get());
+        if (log.apiKeyField() != null) {
+            reflection.setValue(entry, log.apiKeyField(), log.apiKey().get());
+        }
         dataStore.insertRecord(entry);
     }
 

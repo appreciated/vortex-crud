@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import java.util.Arrays;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.ChangeLogRecord;
 import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
@@ -166,6 +168,28 @@ class CompanyTest {
         var hidden = send("POST", "/api/graphql", LINDENHOF_KEY, "{\"query\": \"{ customersById(id: \\\"" + customer + "\\\") { name } }\"}");
         assertFalse(hidden.body().contains("\"name\":\""), hidden.body());
         assertNotEquals("Taken over", dsl.fetchValue(CUSTOMER.NAME, CUSTOMER.ID.eq(customer)));
+    }
+
+    @Test
+    void changesThroughTheApiAreRecordedWithTheKey() throws Exception {
+        int id = dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, HARBOR).set(CUSTOMER.NAME, "Api Customer").returning(CUSTOMER.ID).fetchSingle().getId();
+        assertEquals(200, send("PATCH", "/api/rest/customers/" + id, HARBOR_KEY, "{\"name\": \"Renamed\"}").statusCode());
+        var graphql = send("POST", "/api/graphql", HARBOR_KEY, "{\"query\": \"mutation { updateCustomers(id: \\\"" + id + "\\\", input: {name: \\\"Renamed again\\\"}) { name } }\"}");
+        assertFalse(graphql.body().contains("errors"), graphql.body());
+
+        Staff.signInAtHarbor();
+        var customers = store("customers");
+        var customer = (CustomerRecord) customers.getRecordById(id);
+        customer.setName("By hand");
+        customers.updateRecordById(customer);
+
+        String key = dsl.select(USER_API_KEY.TITLE).from(USER_API_KEY).join(USERS).on(USERS.ID.eq(USER_API_KEY.USER_ID))
+                .where(USERS.USERNAME.eq("max@mustermann.de")).fetchSingle().value1();
+        var entries = customers.history().entries(id, 10).stream().map(ChangeLogRecord.class::cast).toList();
+        assertEquals(List.of("UPDATED", "UPDATED", "UPDATED"), entries.stream().map(ChangeLogRecord::getType).toList());
+        assertEquals(Arrays.asList(null, key, key), entries.stream().map(ChangeLogRecord::getApiKey).toList());
+        assertEquals(List.of(1, 1, 1), entries.stream().map(ChangeLogRecord::getUserId).toList());
+        assertTrue(entries.getLast().getChanges().contains("\"from\":\"Api Customer\",\"to\":\"Renamed\""), entries.getLast().getChanges());
     }
 
     @Test

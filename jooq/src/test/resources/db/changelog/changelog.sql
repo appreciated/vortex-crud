@@ -539,3 +539,6 @@ CREATE TABLE history_log
     changed_at TIMESTAMP    NOT NULL,
     changed_by VARCHAR(100)
 );
+
+-- changeset Add the API key to the audit log:49
+ALTER TABLE history_log ADD COLUMN api_key VARCHAR(200);

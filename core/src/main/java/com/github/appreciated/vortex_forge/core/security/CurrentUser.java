@@ -26,4 +26,10 @@ public class CurrentUser {
         Object user = checker == null ? null : checker.currentUserEntity();
         return user == null ? null : (T) reflectionService.getId(user);
     }
+
+    /** The title of the API key that the user signed in with, or null if they use the application itself. */
+    public String apiKey() {
+        VortexRbacPermissionChecker<?, ?, ?> checker = permissionChecker.getIfAvailable();
+        return checker == null ? null : checker.currentApiKey();
+    }
 }

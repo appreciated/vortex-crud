@@ -40,6 +40,21 @@ public abstract class AbstractHistoryTest extends BaseUITest {
         assertThat(entry.locator(".vortex-history-change")).containsText("Orchard");
     }
 
+    /** Changes a record as a client with this API key, or as a user of the application if it is null. */
+    protected abstract void rename(int id, String title, String apiKey);
+
+    @Test
+    void changesThroughTheApiNameTheKey() {
+        rename(2, "Meadow", "Import");
+        rename(2, "Orchard", null);
+        navigateTo("items/2");
+        page.locator(".vortex-history-button").click();
+        Locator entries = page.locator(".vortex-history-entry");
+        assertThat(entries).hasCount(2);
+        assertThat(entries.first().locator(".vortex-history-api-key")).hasCount(0);
+        assertThat(entries.last().locator(".vortex-history-api-key")).hasText("via API key “Import”");
+    }
+
     @Test
     void deletedRecordsCanBeRestored() {
         openGarden();
