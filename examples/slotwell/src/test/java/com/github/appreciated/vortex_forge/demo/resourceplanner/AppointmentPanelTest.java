@@ -44,6 +44,12 @@ class AppointmentPanelTest extends BaseUITest {
         cancel.click();
         assertThat(panel).isHidden();
         assertEquals("CANCELLED", dsl.fetchValue(APPOINTMENT.STATUS, APPOINTMENT.ID.eq(appointment)));
+
+        page.getByText("Panel Guest").first().click();
+        assertThat(panel.locator("vaadin-select[readonly]")).hasCount(1);
+        page.locator("vaadin-button", new Page.LocatorOptions().setHasText("Reopen appointment")).click();
+        assertThat(panel).isHidden();
+        assertEquals("CONFIRMED", dsl.fetchValue(APPOINTMENT.STATUS, APPOINTMENT.ID.eq(appointment)));
     }
 
     @Test

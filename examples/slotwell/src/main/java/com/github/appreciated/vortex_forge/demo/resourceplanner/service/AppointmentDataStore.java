@@ -21,21 +21,19 @@ public final class AppointmentDataStore extends JooqTenantDataStore<AppointmentR
         this.transactions = transactions;
     }
 
-    /** Only customers can accept the terms, so an appointment entered by staff never counts as accepted. */
+    /** The form shows the status, but only its actions change it. */
+    @Override
+    public AppointmentRecord newInstance() {
+        var appointment = super.newInstance();
+        appointment.setStatus("CONFIRMED");
+        return appointment;
+    }
+
+    /** Works on a copy, so that the form can save again after a conflict in a series has undone everything. */
     @Override
     public Object insertRecord(AppointmentRecord appointment) {
-        return insert(appointment, false);
-    }
-
-    /** For the public booking page, where the customer has accepted the terms. */
-    public Object insertAcceptedByCustomer(AppointmentRecord appointment) {
-        return insert(appointment, true);
-    }
-
-    private Object insert(AppointmentRecord appointment, boolean accepted) {
         var draft = newInstance();
         draft.from(appointment);
-        draft.setUserAgreementAccepted(accepted);
         Object id = write(() -> super.insertRecord(draft));
         appointment.from(draft);
         return id;

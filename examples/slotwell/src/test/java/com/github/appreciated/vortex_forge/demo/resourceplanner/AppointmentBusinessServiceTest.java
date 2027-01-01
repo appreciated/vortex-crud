@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.CustomerRecord;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -9,7 +11,6 @@ import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidation
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentBusinessService;
-import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentDataStore;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
@@ -52,33 +53,29 @@ class AppointmentBusinessServiceTest {
 
     @Test
     void onlyTheCustomerCanAcceptTheTerms() {
-        var store = (AppointmentDataStore) (Object) configuration.get().routes().get("appointments").dataStoreInstance();
-        var byStaff = dsl.newRecord(APPOINTMENT);
-        byStaff.setStartTime(LocalDateTime.of(2031, 5, 10, 10, 0));
-        byStaff.setEndTime(LocalDateTime.of(2031, 5, 10, 11, 0));
-        byStaff.setAppointmentTypeId(1);
-        byStaff.setCustomerName("Robin Hill");
-        byStaff.setStatus("SCHEDULED");
-        byStaff.setUserAgreementAccepted(true);
-        store.insertRecord(byStaff);
-        assertFalse(accepted(byStaff));
-
-        byStaff.setUserAgreementAccepted(true);
-        store.updateRecord(byStaff);
-        assertFalse(accepted(byStaff));
+        var customers = configuration.get().routes().get("customers").dataStoreInstance();
+        var byStaff = dsl.newRecord(CUSTOMER);
+        byStaff.setName("Robin Hill");
+        byStaff.setEmail("robin@example.org");
+        byStaff.setTermsAcceptedAt(LocalDateTime.now());
+        ((VortexDataStore<?, Object>) customers).insertRecord(byStaff);
+        assertNull(acceptedAt(byStaff.getId()));
 
         var person = businessService.specialists(HARBOR, 1).getFirst();
         var slot = businessService.availableSlots(HARBOR, 1, person.getId(), LocalDate.now().plusDays(40)).getFirst();
-        var byCustomer = businessService.bookGuest(HARBOR, 1, person.getId(), slot, "Robin Hill", "robin@example.org");
-        assertTrue(accepted(byCustomer));
-        byCustomer.setUserAgreementAccepted(false);
-        store.updateRecord(byCustomer);
-        assertTrue(accepted(byCustomer));
+        var booked = businessService.bookGuest(HARBOR, 1, person.getId(), slot, "Robin Hill", "robin@example.org");
+        assertEquals(byStaff.getId(), booked.getCustomerId());
+        var acceptedAt = acceptedAt(byStaff.getId());
+        assertNotNull(acceptedAt);
+
+        var customer = (CustomerRecord) customers.getRecordById(byStaff.getId());
+        customer.setTermsAcceptedAt(null);
+        ((VortexDataStore<?, Object>) customers).updateRecordById(customer);
+        assertEquals(acceptedAt, acceptedAt(byStaff.getId()));
     }
 
-    private boolean accepted(AppointmentRecord record) {
-        return dsl.select(APPOINTMENT.USER_AGREEMENT_ACCEPTED).from(APPOINTMENT)
-                .where(APPOINTMENT.ID.eq(record.getId())).fetchSingle().value1();
+    private LocalDateTime acceptedAt(Integer customer) {
+        return dsl.fetchValue(CUSTOMER.TERMS_ACCEPTED_AT, CUSTOMER.ID.eq(customer));
     }
 
     @Test

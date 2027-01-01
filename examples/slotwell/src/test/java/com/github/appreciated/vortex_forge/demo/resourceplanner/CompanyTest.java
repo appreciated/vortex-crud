@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.core.config.model.fields.ReferenceField;
+import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_forge.core.data_provider.ReferenceDataProvider;
+import com.vaadin.flow.data.provider.Query;
 import java.util.Arrays;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.ChangeLogRecord;
 import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
@@ -168,6 +172,36 @@ class CompanyTest {
         saved.setCustomerEmail("somebody.else@example.com");
         appointments.updateRecordById(saved);
         assertNotNull(((AppointmentRecord) appointments.getRecordById(id)).getCustomerId());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void customersAreOfferedByNameAndFoundDespiteTypos() {
+        for (int company : List.of(HARBOR, LINDENHOF)) {
+            dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, company).set(CUSTOMER.NAME, "Jonathan Kowalczyk").set(CUSTOMER.EMAIL, "jk" + company + "@example.net").execute();
+        }
+        dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, HARBOR).set(CUSTOMER.NAME, "Kowalczyk, deleted").set(CUSTOMER.DELETED_AT, LocalDate.now().atStartOfDay()).execute();
+        dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, HARBOR).set(CUSTOMER.NAME, "Kowa 100%").execute();
+        Staff.signInAtHarbor();
+        var reference = (ReferenceField<?, TableField<?, ?>, ?>) ((RouteRenderer<?, TableField<?, ?>, ?>) config.configuration().routes().get("appointments"))
+                .dataStoreConfig().fields().get(APPOINTMENT.CUSTOMER_ID);
+        var offered = new ReferenceDataProvider<>(reference, List.of());
+
+        assertEquals(List.of("Jonathan Kowalczyk"), names(offered, "Kowalczik"));
+        assertEquals(List.of("Jonathan Kowalczyk"), names(offered, "jk" + HARBOR + "@"));
+        assertEquals(List.of(), names(offered, "jk" + LINDENHOF + "@"));
+        assertEquals(List.of("Kowa 100%"), names(offered, "00%"));
+        assertEquals("Kowa 100%", names(offered, "kowa").getFirst(), "names that start with the text come first");
+        assertEquals(List.of(), names(offered, "ko"), "too short");
+        var first = names(offered, "");
+        assertEquals(20, first.size());
+        assertEquals(dsl.select(CUSTOMER.NAME).from(CUSTOMER).where(CUSTOMER.COMPANY_ID.eq(HARBOR), CUSTOMER.DELETED_AT.isNull())
+                .orderBy(CUSTOMER.NAME, CUSTOMER.ID).limit(20).fetch(CUSTOMER.NAME), first);
+        dsl.deleteFrom(CUSTOMER).where(CUSTOMER.NAME.startsWith("Kowa").or(CUSTOMER.NAME.eq("Jonathan Kowalczyk"))).execute();
+    }
+
+    private static List<String> names(ReferenceDataProvider<?> offered, String text) {
+        return offered.fetch(new Query<>(0, 20, List.of(), null, text)).map(row -> ((CustomerRecord) row).getName()).toList();
     }
 
     @Test

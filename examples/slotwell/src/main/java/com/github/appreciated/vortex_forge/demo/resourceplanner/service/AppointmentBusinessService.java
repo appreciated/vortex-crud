@@ -155,8 +155,8 @@ public class AppointmentBusinessService {
             if (!availableSlots(companyId, typeId, personId, slot.start().toLocalDate()).contains(slot)) {
                 throw HookValidationException.ofKey("booking.errors.taken");
             }
-            var appointments = (AppointmentDataStore) (Object) store("appointments");
-            var record = appointments.newInstance();
+            var appointments = store("appointments");
+            var record = (AppointmentRecord) appointments.newInstance();
             record.setAppointmentTypeId(typeId);
             record.setPersonId(personId);
             record.setRoomId(slot.room());
@@ -166,16 +166,20 @@ public class AppointmentBusinessService {
             record.setCustomerEmail(email.strip());
             record.setStatus("CONFIRMED");
             record.setCreatedAt(LocalDateTime.now());
-            appointments.insertAcceptedByCustomer(record);
+            appointments.insertRecord(record);
+            var customer = (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
+            customer.setTermsAcceptedAt(LocalDateTime.now());
+            store("customers").updateRecordById(customer);
             notifyStaff(record, text("mail.event.booked"), null);
             return record;
         }));
     }
 
     /** Nobody can accept or withdraw the terms on behalf of the customer. */
-    public void keepAcceptedTerms(AppointmentRecord record) {
-        var stored = (AppointmentRecord) store("appointments").getRecordById(record.getId());
-        if (stored != null) record.setUserAgreementAccepted(stored.getUserAgreementAccepted());
+    public void keepAcceptedTerms(CustomerRecord customer) {
+        if (company.isOfLink()) return;
+        var stored = customer.getId() == null ? null : (CustomerRecord) store("customers").getRecordById(customer.getId());
+        customer.setTermsAcceptedAt(stored == null ? null : stored.getTermsAcceptedAt());
     }
 
     /** Everybody with an email address becomes a customer, so that the list of customers shows their appointments. */
@@ -448,7 +452,8 @@ public class AppointmentBusinessService {
     }
 
     public void sendEmailNotification(AppointmentRecord record) {
-        if ("COMPLETED".equals(record.getStatus())) return;
+        // Nobody needs an email about an appointment that is over
+        if ("COMPLETED".equals(record.getStatus()) || record.getEndTime().isBefore(LocalDateTime.now())) return;
         var customer = record.getCustomerId() == null ? null
                 : (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
         String recipient = customer == null ? record.getCustomerEmail() : customer.getEmail();

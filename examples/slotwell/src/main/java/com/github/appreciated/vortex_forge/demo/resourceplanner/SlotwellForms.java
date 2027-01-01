@@ -73,6 +73,12 @@ final class SlotwellForms {
                         statusAction("CONFIRMED", "route.appointments.actions.confirm", LucideIcon.CHECK,
                                 r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)),
                                 ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL),
+                        statusAction("COMPLETED", "route.appointments.actions.complete", LucideIcon.CHECK_CHECK,
+                                r -> "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)) && r.get(APPOINTMENT.START_TIME).isBefore(LocalDateTime.now()),
+                                ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL),
+                        statusAction("CONFIRMED", "route.appointments.actions.reopen", LucideIcon.ROTATE_CCW,
+                                r -> "CANCELLED".equals(r.get(APPOINTMENT.STATUS)) || "COMPLETED".equals(r.get(APPOINTMENT.STATUS)),
+                                ButtonVariant.LUMO_SMALL),
                         statusAction("CANCELLED", "route.appointments.actions.cancel", LucideIcon.CIRCLE_X,
                                 r -> "SCHEDULED".equals(r.get(APPOINTMENT.STATUS)) || "CONFIRMED".equals(r.get(APPOINTMENT.STATUS)),
                                 ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL)))
@@ -91,7 +97,7 @@ final class SlotwellForms {
                         )).collapsible(true).opened(true).build()))
                 .contextFields(List.of(
                         JooqFormSection.of("route.appointments.sections.customer", List.of(
-                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
+                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").readOnly(true).build(),
                                 JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper")
                                         .createForm(customerConfig, JooqFormRoute.builder()
                                                 .titleField(CUSTOMER.NAME)
@@ -102,8 +108,7 @@ final class SlotwellForms {
                                                         JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
                                                         JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build()))
                                                 .build())
-                                        .build(),
-                                JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").readOnly(true).build()
+                                        .build()
                         )).build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
                     var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);
@@ -247,6 +252,7 @@ final class SlotwellForms {
                         JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build(),
                         JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
                         JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build(),
+                        JooqFormElement.of(CUSTOMER.TERMS_ACCEPTED_AT, "route.customers.labels.terms_accepted_at").helperText("route.customers.labels.terms_accepted_at.helper").readOnly(true).build(),
                         JooqFormElement.of(CUSTOMER.CREATED_AT, "route.customers.labels.created_at").readOnly(true).build(),
                         JooqCollection.builder()
                                 .label("route.customers.labels.appointments")

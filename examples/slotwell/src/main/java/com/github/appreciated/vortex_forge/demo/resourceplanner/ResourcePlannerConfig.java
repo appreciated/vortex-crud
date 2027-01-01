@@ -110,7 +110,6 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         appointmentHooks.beforeCreates().add(appointmentBusinessService::availabilityCheck);
         appointmentHooks.beforeCreates().add(appointmentBusinessService::linkCustomer);
         appointmentHooks.beforeCreates().add(appointmentBusinessService::addCancellationToken);
-        appointmentHooks.beforeUpdates().add(appointmentBusinessService::keepAcceptedTerms);
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::availabilityCheck);
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::linkCustomer);
         appointmentHooks.afterCreates().add(appointmentBusinessService::onAppointmentCreated);
@@ -124,7 +123,9 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         JooqTenantDataStore<AppointmentTypeRecord> typeStore = new JooqTenantDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl, APPOINTMENT_TYPE.COMPANY_ID, company::id);
         JooqDataStore<CustomerRecord> customerStore = new JooqTenantDataStore<>(CUSTOMER.getRecordType(), dsl, DataStoreHooks.<CustomerRecord>builder()
                 .beforeCreate(appointmentBusinessService::normalizeEmail)
+                .beforeCreate(appointmentBusinessService::keepAcceptedTerms)
                 .beforeUpdate(appointmentBusinessService::normalizeEmail)
+                .beforeUpdate(appointmentBusinessService::keepAcceptedTerms)
                 .afterChange(auditLog.of("customers"))
                 .build(), CUSTOMER.COMPANY_ID, company::id).withTrash(CUSTOMER.DELETED_AT);
         var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions, company);
@@ -196,6 +197,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         CUSTOMER.EMAIL, JooqEmailField.builder().build(),
                         CUSTOMER.PHONE, com.github.appreciated.vortex_forge.core.config.model.fields.PhoneField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
                         CUSTOMER.NOTES, JooqTextAreaField.builder().build(),
+                        CUSTOMER.TERMS_ACCEPTED_AT, JooqDateTimePickerField.builder().build(),
                         CUSTOMER.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
@@ -220,7 +222,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         Map.entry(APPOINTMENT.APPOINTMENT_TYPE_ID, JooqReferenceField.builder().dataStore(typeStore).field(APPOINTMENT.APPOINTMENT_TYPE_ID).searchField(APPOINTMENT_TYPE.NAME).children(List.of(APPOINTMENT_TYPE.NAME)).required(true).build()),
                         Map.entry(APPOINTMENT.ROOM_ID, JooqReferenceField.builder().dataStore(roomStore).field(APPOINTMENT.ROOM_ID).searchField(ROOM.NAME).children(List.of(ROOM.NAME)).build()),
                         Map.entry(APPOINTMENT.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(APPOINTMENT.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build()),
-                        Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME, CUSTOMER.EMAIL)).build()),
+                        Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME, CUSTOMER.EMAIL)).orderField(CUSTOMER.NAME).minSearchLength(3).search(this::findCustomers).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_NAME, JooqTextField.builder().build()),
                         Map.entry(APPOINTMENT.CUSTOMER_EMAIL, JooqEmailField.builder().build()),
                         Map.entry(APPOINTMENT.STATUS, JooqSelectField.builder().values("appointment-status").build()),
@@ -228,8 +230,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         Map.entry(APPOINTMENT.RECURRENCE_INTERVAL, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_GROUP_ID, JooqIntegerField.builder().build()),
-                        Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(APPOINTMENT.USER_AGREEMENT_ACCEPTED, JooqCheckboxField.builder().build())
+                        Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build())
                 ))
                 .build();
 
@@ -648,6 +649,18 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
 
     private static SettingsRoute.SettingsItem<TableField<?, ?>> setting(TableField<?, ?> field, String title, String summary) {
         return SettingsRoute.SettingsItem.<TableField<?, ?>>builder().field(field).title(title).summary(summary).build();
+    }
+
+    /** Names that start with the text come first, then similar ones, so that a typo doesn't lead to a second customer. */
+    private List<Integer> findCustomers(String text, int offset, int limit) {
+        var similarity = DSL.field("word_similarity({0}, {1})", Double.class, DSL.val(text), CUSTOMER.NAME);
+        return dsl.select(CUSTOMER.ID).from(CUSTOMER)
+                .where(CUSTOMER.COMPANY_ID.eq(company.id()), CUSTOMER.DELETED_AT.isNull(),
+                        CUSTOMER.NAME.containsIgnoreCase(text).or(CUSTOMER.EMAIL.containsIgnoreCase(text))
+                                .or(DSL.condition("{0} <% {1}", DSL.val(text), CUSTOMER.NAME)))
+                .orderBy(DSL.field(CUSTOMER.NAME.startsWithIgnoreCase(text)).desc(), similarity.desc(), CUSTOMER.NAME, CUSTOMER.ID)
+                .offset(offset).limit(limit)
+                .fetch(CUSTOMER.ID);
     }
 
     private void warnAboutAppointments(AbsenceRecord absence, JooqDataStore<NotificationRecord> notifications) {

@@ -761,3 +761,16 @@ CREATE INDEX idx_change_log_user ON change_log(user_id);
 -- changeset slotwell:api-key-of-changes
 -- The title, so that entries stay readable when the key is deleted
 ALTER TABLE change_log ADD COLUMN api_key VARCHAR(200);
+
+-- changeset slotwell:customer-select
+-- The input of the customer offers them by name and finds them by email address as well
+CREATE INDEX idx_customer_sorted ON customer(company_id, name, id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_customer_email_search ON customer USING gin (company_id, email gin_trgm_ops);
+
+-- changeset slotwell:terms-of-customers
+-- Customers accept the terms, not appointments. Every booking confirms them again
+ALTER TABLE customer ADD COLUMN terms_accepted_at TIMESTAMP;
+UPDATE customer SET terms_accepted_at = accepted.at
+FROM (SELECT customer_id, max(coalesce(created_at, start_time)) AS at FROM appointment WHERE user_agreement_accepted GROUP BY customer_id) accepted
+WHERE accepted.customer_id = customer.id;
+ALTER TABLE appointment DROP COLUMN user_agreement_accepted;

@@ -57,7 +57,9 @@ Staff create their own keys under **Settings > API Keys**.
 
 ## Customers
 
-Everybody who books becomes a customer of the company and is recognized by their email address. The form of a customer lists their appointments. Staff choose the customer of an appointment from this list. If the customer is missing, they type the name or use the plus button and add them without leaving the appointment.
+Everybody who books becomes a customer of the company and is recognized by their email address. The form of a customer lists their appointments. Staff choose the customer of an appointment from this list. If the customer is missing, they type the name or use the plus button and add them without leaving the appointment. The search also finds email addresses and names with typos, see `findCustomers` in `ResourcePlannerConfig`.
+
+The form also shows when the customer last accepted the terms. Only booking online sets that, staff can't.
 
 Deleted customers go to **Deleted customers**, where staff can restore them. Their appointments stay.
 
