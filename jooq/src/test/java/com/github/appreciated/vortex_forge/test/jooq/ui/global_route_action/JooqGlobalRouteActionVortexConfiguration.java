@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.test.jooq.ui.global_route_action;
 
+import com.vaadin.flow.component.html.Span;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.FormValidator;
@@ -162,10 +163,15 @@ public class JooqGlobalRouteActionVortexConfiguration
                             .title("settings.test.item.name.title")
                             .summary("settings.test.item.name.summary")
                             .field(GLOBAL_ROUTE_ACTION_TEST.NAME)
-                            .build()
+                            .build(),
+                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("settings.test.page.title").subRoute("about").build()
                     ))
                     .build()
             ))
+            .routes(Map.of("about", JooqPageRoute.builder()
+                    .title("settings.test.page.title")
+                    .section((context, query) -> new Span("Version 1"))
+                    .build()))
             .build());
 
         return JooqApplication.builder()

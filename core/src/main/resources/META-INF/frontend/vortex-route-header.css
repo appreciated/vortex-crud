@@ -23,6 +23,11 @@
     gap: var(--vaadin-gap-s, var(--lumo-space-s, 0.5rem));
 }
 
+.vortex-settings-page-header {
+    box-sizing: border-box !important;
+    padding: 1rem 1rem 0;
+}
+
 .vortex-route-header-bar .vortex-delete-button {
     margin-inline-start: auto;
 }

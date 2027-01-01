@@ -204,6 +204,18 @@ public abstract class AbstractGlobalRouteActionTest extends BaseUITest {
     }
 
     @Test
+    void pagesOfTheSettingsHaveATitleAndLeadBack() {
+        navigateTo("settings-test");
+        page.getByText("About this app").click();
+        waitForUrlToBe("settings-test/about");
+        assertThat(page.locator("h1.vortex-route-title")).hasText("About this app");
+        assertThat(page.getByText("Version 1")).isVisible();
+        page.locator(".route-back-button").click();
+        waitForUrlToBe("settings-test");
+        assertThat(page.locator("h1.vortex-route-title")).hasText("App Settings");
+    }
+
+    @Test
     void testFormHelpTextHelperTextAndValidator() {
         navigateTo("missing-features-test/1");
         assertThat(page.locator(".vortex-form-help-banner")).isVisible();

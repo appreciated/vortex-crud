@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.test.jpa.ui.global_route_action;
 
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaPageRoute;
+import com.vaadin.flow.component.html.Span;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.FormValidator;
@@ -153,10 +155,15 @@ public class JpaGlobalRouteActionVortexConfiguration implements VortexConfigurat
                             .title("settings.test.item.name.title")
                             .summary("settings.test.item.name.summary")
                             .field("name")
-                            .build()
+                            .build(),
+                        SettingsRoute.SettingsItem.<String>builder().title("settings.test.page.title").subRoute("about").build()
                     ))
                     .build()
             ))
+            .routes(Map.of("about", JpaPageRoute.builder()
+                    .title("settings.test.page.title")
+                    .section((context, query) -> new Span("Version 1"))
+                    .build()))
             .build());
 
         return JpaApplication.builder()

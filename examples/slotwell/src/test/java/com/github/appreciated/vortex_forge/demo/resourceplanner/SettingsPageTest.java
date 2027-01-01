@@ -35,6 +35,19 @@ class SettingsPageTest extends BaseUITest {
     }
 
     @Test
+    void pagesOfTheSettingsLeadBack() {
+        openSettings("manager@example.com");
+        for (String title : new String[]{"API Keys", "Email Templates"}) {
+            page.locator(".vortex-setting--link").filter(new Locator.FilterOptions().setHasText(title)).click();
+            assertThat(page.locator("h1.vortex-route-title")).hasText(title);
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/settings-" + title.replace(' ', '-').toLowerCase() + ".png")));
+            page.locator(".route-back-button").click();
+            waitForUrlToBe("settings");
+            assertThat(page.locator(".vortex-settings-card")).hasCount(3);
+        }
+    }
+
+    @Test
     void staffOnlySeeTheValues() {
         openSettings("staff1@example.com");
         assertThat(page.locator(".vortex-settings-subtitle")).hasText("You can view these settings, but not change them");

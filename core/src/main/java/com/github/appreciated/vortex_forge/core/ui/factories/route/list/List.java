@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_forge.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_forge.core.ui.components.SearchField;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
+import com.github.appreciated.vortex_forge.core.ui.factories.route.settings.SettingsRouteFactory;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -42,7 +43,7 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
                 (routeRenderer.createButtonHidden() || context.creationForm(routeRenderer) == null) ? null : event -> onAdd(context, routeRenderer, routeRenderer.dataStoreInstance(),
                         resolveParentId(routeRenderer, routeResolver, currentPathIndex, context)),
                 null,
-                routeRenderer.parentRouteField() == null ? null :
+                routeRenderer.parentRouteField() == null ? SettingsRouteFactory.backToSettings(routeResolver, currentPathIndex) :
                         event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(currentPathIndex - 1, null)),
                 routeHeader,
                 context.iconSet());

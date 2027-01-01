@@ -22,7 +22,9 @@ import com.github.appreciated.vortex_forge.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
 import com.github.appreciated.vortex_forge.core.ui.factories.route.VortexRouteFactory;
+import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.HasEnabled;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.UI;
@@ -233,6 +235,14 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
             }
         }
         return row;
+    }
+
+    /** Leads back to the settings if the route at this index was opened from them, otherwise null. */
+    @Nullable
+    public static ComponentEventListener<ClickEvent<Button>> backToSettings(VortexPathToRouteResolver routeResolver, int index) {
+        return index > 0 && routeResolver.getRouteForIndex(index - 1) instanceof SettingsRoute<?, ?, ?>
+                ? event -> UI.getCurrent().navigate(routeResolver.buildPathUpToIndex(index - 1, null))
+                : null;
     }
 
     private ModelClass loadSettingsEntity(SettingsRoute<ModelClass, FieldType, RepositoryType> route,
