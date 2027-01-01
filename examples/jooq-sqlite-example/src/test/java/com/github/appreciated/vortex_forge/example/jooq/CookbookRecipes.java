@@ -4,6 +4,7 @@ import com.github.appreciated.vortex_forge.core.config.model.*;
 import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransactions;
+import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.security.CurrentUser;
 import com.github.appreciated.vortex_forge.core.ui.actions.MultiEntityRouteAction;
 import com.github.appreciated.vortex_forge.core.ui.actions.SingleEntityRouteAction;
@@ -44,7 +45,8 @@ class CookbookRecipes {
     private CurrentUser currentUser;
     private Supplier<Integer> currentProject;
     private VortexTransactions transactions;
-    private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectsConfig, tasksConfig, projectTagsConfig;
+    private ReflectionService<TableField<?, ?>> reflectionService;
+    private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectsConfig, tasksConfig, projectTagsConfig, changeLogConfig;
     private FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectForm, taskForm, tagForm;
 
     void visibleRecords() {
@@ -80,6 +82,37 @@ class CookbookRecipes {
                 })
                 .build();
         var store = new JooqDataStore<>(PROJECTS.getRecordType(), dsl, hooks);
+    }
+
+    void auditLog() {
+        var auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(changeLogConfig)
+                .tableField(CHANGE_LOG.TABLE_NAME)
+                .recordField(CHANGE_LOG.RECORD_ID)
+                .typeField(CHANGE_LOG.TYPE)
+                .changesField(CHANGE_LOG.CHANGES)
+                .timeField(CHANGE_LOG.CHANGED_AT)
+                .userField(CHANGE_LOG.USER_ID)
+                .user(currentUser::id)
+                .reflectionService(reflectionService)
+                .build();
+        var hooks = DataStoreHooks.<UsersRecord>builder()
+                .afterChange(auditLog.<UsersRecord>of("users").withoutValuesOf(USERS.PASSWORD_HASH.getName()))
+                .build();
+        var store = new JooqDataStore<>(USERS.getRecordType(), dsl, hooks);
+    }
+
+    void trash() {
+        var store = new JooqDataStore<>(PROJECTS.getRecordType(), dsl).withTrash(PROJECTS.DELETED_AT);
+        store.trash().purge(LocalDateTime.now().minusDays(30));
+    }
+
+    Object trashList() {
+        return JooqListRoute.builder()
+                .dataStoreConfig(projectsConfig.trash())
+                .title("route.projects.title-trash")
+                .columns(List.of(JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build()))
+                .build();
     }
 
     Object formValidators() {

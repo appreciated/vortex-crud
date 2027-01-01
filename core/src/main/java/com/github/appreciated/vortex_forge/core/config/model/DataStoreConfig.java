@@ -25,4 +25,9 @@ public class DataStoreConfig<ModelClass, FieldType, RepositoryType> implements H
 
     @Builder.Default
     private DataStoreHooks<?> hooks = new DataStoreHooks<>();
+
+    /** The same fields for the deleted records. A {@link ListRoute} with it shows the trash, where users can restore them. */
+    public DataStoreConfig<ModelClass, FieldType, RepositoryType> trash() {
+        return new DataStoreConfig<>(factory, dataStoreInstance.trash(), fields, hooks);
+    }
 }

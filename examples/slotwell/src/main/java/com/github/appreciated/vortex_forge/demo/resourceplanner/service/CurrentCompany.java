@@ -39,6 +39,11 @@ public class CurrentCompany {
         return permissionChecker.getObject().currentUserEntity() instanceof UsersRecord user ? user.getCompanyId() : null;
     }
 
+    /** Whether a public link names the company. Whoever is signed in then acts as a guest and may belong to another one. */
+    public boolean isOfLink() {
+        return OF_LINK.isBound();
+    }
+
     /** Runs the action for this company, also if somebody of another one is signed in. */
     public <T> T callFor(int company, Supplier<T> action) {
         return ScopedValue.where(OF_LINK, company).call(action::get);

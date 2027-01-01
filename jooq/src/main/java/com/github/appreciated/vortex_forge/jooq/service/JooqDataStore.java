@@ -11,12 +11,15 @@ import java.util.function.Supplier;
 import java.util.Objects;
 import org.jooq.exception.DataTypeException;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_forge.core.config.model.RecordChange;
+import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
 import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.OrRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
+import com.github.appreciated.vortex_forge.core.entity.data_store.TrashSupport;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransactions;
 import jakarta.validation.constraints.NotNull;
@@ -39,6 +42,10 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     private final DataStoreHooks<ModelClass> hooks;
 
     private final Supplier<Condition> visibleRecords;
+    /** The same with deleted records, if this datastore keeps them. */
+    private final Supplier<Condition> visibleWithDeleted;
+    private final TableField<ModelClass, LocalDateTime> deletedField;
+    private final boolean inTrash;
 
     public JooqDataStore(Class<ModelClass> record, DSLContext dslContext) {
         this(record, dslContext, new DataStoreHooks<>());
@@ -53,11 +60,110 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
      *                       wherever this datastore is used, so background tasks need their own datastore without it.
      */
     public JooqDataStore(Class<ModelClass> record, DSLContext dslContext, DataStoreHooks<ModelClass> hooks, Supplier<Condition> visibleRecords) {
+        this(record, dslContext, hooks, visibleRecords, null, false);
+    }
+
+    private JooqDataStore(Class<ModelClass> record, DSLContext dslContext, DataStoreHooks<ModelClass> hooks, Supplier<Condition> visibleRecords,
+                          TableField<ModelClass, LocalDateTime> deletedField, boolean inTrash) {
         this.record = Objects.requireNonNull(record, "record");
         this.dslContext = dslContext;
         this.hooks = Objects.requireNonNull(hooks, "hooks");
-        this.visibleRecords = visibleRecords;
+        this.visibleWithDeleted = visibleRecords;
+        this.visibleRecords = deletedField == null ? visibleRecords
+                : () -> visibleRecords.get().and(inTrash ? deletedField.isNotNull() : deletedField.isNull());
+        this.deletedField = deletedField;
+        this.inTrash = inTrash;
         utilStrategy = new JooqVortexDataStoreUtilStrategy();
+    }
+
+    /**
+     * Returns this datastore with a trash. Deleting a record then only sets the given field, and all reads leave out
+     * records that have it set. {@link #trash()} finds them. Queries that read directly have to leave them out
+     * themselves, and unique constraints still apply to them.
+     *
+     * @param deletedField the time of the deletion, null for all other records
+     */
+    public JooqDataStore<ModelClass> withTrash(TableField<ModelClass, LocalDateTime> deletedField) {
+        return new JooqDataStore<>(record, dslContext, hooks, visibleWithDeleted, Objects.requireNonNull(deletedField, "deletedField"), false);
+    }
+
+    @Override
+    public JooqDataStore<ModelClass> trash() {
+        if (deletedField == null) {
+            throw new UnsupportedOperationException("The datastore of " + getTable().getName() + " deletes records right away. Use withTrash to keep them");
+        }
+        return new JooqDataStore<>(record, dslContext, hooks, visibleWithDeleted, deletedField, true);
+    }
+
+    @Override
+    public boolean hasTrash() {
+        return deletedField != null && !inTrash;
+    }
+
+    @Override
+    public boolean isTrash() {
+        return inTrash;
+    }
+
+    @Override
+    public void restoreRecord(ModelClass entity) {
+        restoreRecordById(utilStrategy.getId(entity));
+    }
+
+    @Override
+    public void restoreRecordById(Object id) {
+        if (!inTrash) {
+            throw new UnsupportedOperationException("Only records in the trash can be restored");
+        }
+        inTransaction(() -> {
+            ModelClass entity = getRecordById(id);
+            if (entity != null) {
+                Map<String, Object> before = storedValues(id);
+                entity.set(deletedField, null);
+                hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+                dslContext.executeUpdate(entity);
+                hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.RESTORED, id, entity, before);
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public int purge(LocalDateTime deletedBefore) {
+        if (!inTrash) {
+            throw new UnsupportedOperationException("Only records in the trash can be purged");
+        }
+        return TrashSupport.deleteEach(dslContext.select(getPrimaryKeyField()).from(getTable())
+                .where(visible(deletedField.lt(deletedBefore))).fetch(0), this::deleteRecordById);
+    }
+
+    private void requireNotInTrash() {
+        if (inTrash) {
+            throw new UnsupportedOperationException("Records in the trash can only be restored or deleted");
+        }
+    }
+
+    @Override
+    public RecordHistory<ModelClass> history() {
+        return hooks.history();
+    }
+
+    /** Locks the record, so that nobody else changes it between reading and writing it. SQLite has a single writer anyway. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> storedValues(Object id) {
+        if (hooks.afterChanges().isEmpty()) {
+            return Map.of();
+        }
+        var query = dslContext.selectFrom(getTable()).where(((Field<Object>) getPrimaryKeyField()).eq(id));
+        ModelClass stored = dslContext.family() == SQLDialect.SQLITE ? query.fetchOne() : query.forUpdate().fetchOne();
+        return stored == null ? Map.of() : stored.intoMap();
+    }
+
+    private void changed(RecordChange.Type type, Object id, ModelClass entity, Map<String, Object> before) {
+        if (!hooks.afterChanges().isEmpty()) {
+            hooks.changed(new RecordChange<>(type, id, entity, before, storedValues(id)));
+        }
     }
 
     public Class<ModelClass> getModelClass() {
@@ -86,6 +192,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     @Override
     @SuppressWarnings("unchecked")
     public Object insertRecord(ModelClass entity) {
+        requireNotInTrash();
         Field<Object> idField = (Field<Object>) getPrimaryKeyField();
         Object givenId = entity.get(idField);
         try {
@@ -97,6 +204,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
                 entity.from(dst);
 
                 hooks.afterCreates().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.CREATED, dst.get(idField), entity, Map.of());
 
                 return utilStrategy.getId(dst);
             });
@@ -169,7 +277,10 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
 
     @Override
     public void updateRecordById(ModelClass entity) {
+        requireNotInTrash();
+        Object id = entity.get(getPrimaryKeyField());
         inTransaction(() -> {
+            Map<String, Object> before = storedValues(id);
             hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
             Condition visible = visibleRecords.get();
             if (!visible.equals(DSL.noCondition()) && !dslContext.fetchExists(getTable(), DSL.condition(entity.key()).and(visible))) {
@@ -177,6 +288,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
             }
             dslContext.executeUpdate(entity);
             hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+            changed(RecordChange.Type.UPDATED, id, entity, before);
             return null;
         });
     }
@@ -206,8 +318,11 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
     @Override
     @SuppressWarnings("unchecked")
     public boolean updateRecordByIdIfUnchanged(ModelClass entity, TableField<ModelClass, ?> field, Object expectedValue) {
+        requireNotInTrash();
         Field<Object> comparedField = (Field<Object>) field;
+        Object id = entity.get(getPrimaryKeyField());
         return inTransaction(() -> {
+            Map<String, Object> before = storedValues(id);
             hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
             Condition unchanged = visible(DSL.condition(entity.key())).and(comparedField.isNotDistinctFrom(expectedValue));
             // jOOQ skips the statement and reports no match if there is nothing to write
@@ -218,6 +333,7 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
                 return false;
             }
             hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+            changed(RecordChange.Type.UPDATED, id, entity, before);
             return true;
         });
     }
@@ -228,12 +344,22 @@ public class JooqDataStore<ModelClass extends UpdatableRecord<ModelClass>> imple
         inTransaction(() -> {
             ModelClass entity = getRecordById(id);
             if (entity != null) {
+                Map<String, Object> before = storedValues(id);
+                Condition deleted = visible(((Field<Object>) getPrimaryKeyField()).eq(id));
+                if (inTrash) {
+                    // The hooks ran when the record was moved here
+                    dslContext.deleteFrom(getTable()).where(deleted).execute();
+                    changed(RecordChange.Type.PURGED, id, entity, before);
+                    return null;
+                }
                 hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
-                dslContext.deleteFrom(getTable())
-                        .where(visible(((Field<Object>) getPrimaryKeyField()).eq(id)))
-                        .execute();
-
+                if (deletedField == null) {
+                    dslContext.deleteFrom(getTable()).where(deleted).execute();
+                } else {
+                    dslContext.update(getTable()).set(deletedField, LocalDateTime.now()).where(deleted).execute();
+                }
                 hooks.afterDeletes().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.DELETED, id, entity, before);
             }
             return null;
         });

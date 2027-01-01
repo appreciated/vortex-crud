@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_forge.core.ui.components.RecordHistoryDialog;
 import com.github.appreciated.vortex_forge.core.ui.factories.route.form.FormRouteSupport;
 import com.vaadin.flow.component.html.Span;
 import com.github.appreciated.vortex_forge.core.ui.components.FormError;
@@ -131,6 +132,9 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             moveDangerousActionsToMenu(actions, dialog);
         }
         dialog.add(formContent);
+        if (!creating) {
+            RecordHistoryDialog.button(dialog, formRouteRenderer, recordById, context).ifPresent(history -> addToHeader(dialog, history));
+        }
         return dialog;
     }
 
@@ -157,15 +161,19 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
             popover.setAutofocus(true);
             Div header = new Div(menu, popover);
             header.addClassName("vortex-form-menu-header");
-            if (dialog instanceof DockedSideDialog docked) {
-                docked.addHeaderComponents(header);
-            } else {
-                dialog.getHeader().add(header);
-            }
+            addToHeader(dialog, header);
         }
         // An empty row would only leave a gap. It stays attached, because the actions use it to show messages
         boolean empty = actions.getChildren().noneMatch(action -> action instanceof Button && action.isVisible());
         actions.setVisible(!empty);
+    }
+
+    private static void addToHeader(Dialog dialog, Component component) {
+        if (dialog instanceof DockedSideDialog docked) {
+            docked.addHeaderComponents(component);
+        } else {
+            dialog.getHeader().add(component);
+        }
     }
 
     @Nullable

@@ -3,6 +3,8 @@ package com.github.appreciated.vortex_forge.jpa.service.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreHooks;
+import com.github.appreciated.vortex_forge.core.config.model.RecordChange;
+import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.ContainsRouteFilter;
@@ -10,6 +12,7 @@ import com.github.appreciated.vortex_forge.core.config.model.JsonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.OrRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.StaticRouteFilter;
+import com.github.appreciated.vortex_forge.core.entity.data_store.TrashSupport;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransactions;
 import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
@@ -66,6 +69,10 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
     private final java.lang.reflect.Field idField;
     private final DataStoreHooks<ModelClass> hooks;
     private final Specification<ModelClass> visibleRecords;
+    /** The same with deleted records, if this datastore keeps them. */
+    private final Specification<ModelClass> visibleWithDeleted;
+    private final java.lang.reflect.Field deletedField;
+    private final boolean inTrash;
 
     public JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository,
                                   JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService) {
@@ -75,7 +82,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
     public JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository,
                                   JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService,
                                   DataStoreHooks<ModelClass> hooks) {
-        this(repository, hooks, null, jpaFieldAnnotationRegistryService);
+        this(repository, hooks, null, jpaFieldAnnotationRegistryService, null, false);
     }
 
     /**
@@ -87,13 +94,15 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
             JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService,
             DataStoreHooks<ModelClass> hooks,
             Specification<ModelClass> visibleRecords) {
-        this(repository, hooks, Objects.requireNonNull(visibleRecords, "visibleRecords"), jpaFieldAnnotationRegistryService);
+        this(repository, hooks, Objects.requireNonNull(visibleRecords, "visibleRecords"), jpaFieldAnnotationRegistryService, null, false);
     }
 
     @SuppressWarnings("unchecked")
     private JpaRepositoryDataStore(JpaRepository<ModelClass, ?> repository, DataStoreHooks<ModelClass> hooks,
-                                   Specification<ModelClass> visibleRecords, JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService) {
-        this.visibleRecords = visibleRecords;
+                                   Specification<ModelClass> visibleRecords, JpaFieldAnnotationRegistryService jpaFieldAnnotationRegistryService,
+                                   String deletedProperty, boolean inTrash) {
+        this.visibleWithDeleted = visibleRecords;
+        this.inTrash = inTrash;
         this.repository = (JpaRepository<ModelClass, Object>) repository;
         this.repositoryModelClass = getEntityClass(repository);
         this.jpaFieldAnnotationRegistryService = jpaFieldAnnotationRegistryService;
@@ -104,6 +113,126 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
                 .map(java.lang.reflect.Field::getName)
                 .collect(Collectors.toUnmodifiableSet());
         this.idField = findIdField(repositoryModelClass);
+        this.deletedField = deletedProperty == null ? null : updatableFields.stream()
+                .filter(field -> field.getName().equals(deletedProperty) && field.getType() == LocalDateTime.class)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("The trash needs the LocalDateTime '" + deletedProperty + "' in " + repositoryModelClass.getSimpleName()));
+        if (deletedProperty == null) {
+            this.visibleRecords = visibleRecords;
+        } else {
+            Specification<ModelClass> deleted = (record, query, builder) -> inTrash
+                    ? record.get(deletedProperty).isNotNull() : record.get(deletedProperty).isNull();
+            this.visibleRecords = visibleRecords == null ? deleted : visibleRecords.and(deleted);
+        }
+    }
+
+    /**
+     * Returns this datastore with a trash. Deleting a record then only sets the given property, and all reads leave out
+     * records that have it set. {@link #trash()} finds them. Queries that read directly have to leave them out
+     * themselves, and unique constraints still apply to them.
+     *
+     * @param deletedProperty a {@code LocalDateTime} with the time of the deletion, null for all other records
+     */
+    public JpaRepositoryDataStore<ModelClass> withTrash(String deletedProperty) {
+        return new JpaRepositoryDataStore<>(repository, hooks, visibleWithDeleted, jpaFieldAnnotationRegistryService,
+                Objects.requireNonNull(deletedProperty, "deletedProperty"), false);
+    }
+
+    @Override
+    public JpaRepositoryDataStore<ModelClass> trash() {
+        if (deletedField == null) {
+            throw new UnsupportedOperationException("The datastore of " + repositoryModelClass.getSimpleName() + " deletes records right away. Use withTrash to keep them");
+        }
+        return new JpaRepositoryDataStore<>(repository, hooks, visibleWithDeleted, jpaFieldAnnotationRegistryService, deletedField.getName(), true);
+    }
+
+    @Override
+    public boolean hasTrash() {
+        return deletedField != null && !inTrash;
+    }
+
+    @Override
+    public boolean isTrash() {
+        return inTrash;
+    }
+
+    @Override
+    public void restoreRecord(ModelClass entity) {
+        restoreRecordById(getId(entity));
+    }
+
+    @Override
+    public void restoreRecordById(Object id) {
+        if (!inTrash) {
+            throw new UnsupportedOperationException("Only records in the trash can be restored");
+        }
+        inTransaction(() -> {
+            ModelClass entity = getRecordById(id);
+            if (entity != null) {
+                Map<String, Object> before = storedValues(entity);
+                setDeleted(entity, null);
+                hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
+                repository.saveAndFlush(entity);
+                hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.RESTORED, id, entity, before);
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public int purge(LocalDateTime deletedBefore) {
+        if (!inTrash) {
+            throw new UnsupportedOperationException("Only records in the trash can be purged");
+        }
+        List<Object> ids = filtered().findAll(visibleRecords.and((record, query, builder) ->
+                builder.lessThan(record.get(deletedField.getName()), deletedBefore))).stream().map(this::getId).toList();
+        return TrashSupport.deleteEach(ids, this::deleteRecordById);
+    }
+
+    private void setDeleted(ModelClass entity, LocalDateTime time) {
+        try {
+            deletedField.set(entity, time);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot write field '" + deletedField.getName() + "' on " + repositoryModelClass.getSimpleName(), e);
+        }
+    }
+
+    private void requireNotInTrash() {
+        if (inTrash) {
+            throw new UnsupportedOperationException("Records in the trash can only be restored or deleted");
+        }
+    }
+
+    @Override
+    public RecordHistory<ModelClass> history() {
+        return hooks == null ? null : hooks.history();
+    }
+
+    private boolean isObserved() {
+        return hooks != null && !hooks.afterChanges().isEmpty();
+    }
+
+    /** The values Hibernate has loaded, because the managed entity itself may already have changed. */
+    private Map<String, Object> storedValues(ModelClass managed) {
+        if (!isObserved() || managed == null) {
+            return Map.of();
+        }
+        return JpaRecordSnapshot.loaded(jpaFieldAnnotationRegistryService.entityManager(), repositoryModelClass, managed);
+    }
+
+    private void changed(RecordChange.Type type, Object id, ModelClass entity, Map<String, Object> before) {
+        if (!isObserved()) {
+            return;
+        }
+        EntityManager entityManager = jpaFieldAnnotationRegistryService.entityManager();
+        ModelClass stored = entityManager.find(repositoryModelClass, id);
+        if (stored != null) {
+            // The database may round values or fill in defaults
+            entityManager.refresh(stored);
+        }
+        hooks.changed(new RecordChange<>(type, id, entity, before,
+                stored == null ? Map.of() : JpaRecordSnapshot.values(repositoryModelClass, stored)));
     }
 
     private List<java.lang.reflect.Field> findUpdatableFields() {
@@ -174,6 +303,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
     }
 
     public Object insertRecord(ModelClass entity) {
+        requireNotInTrash();
         Object givenId = getId(entity);
         try {
             return inTransaction(() -> save(entity));
@@ -221,6 +351,8 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         if (id != null) {
             Optional<ModelClass> existingEntityOpt = repository.findById(id);
             if (existingEntityOpt.isPresent()) {
+                // Before any query, because Hibernate writes changes of managed entities first
+                Map<String, Object> before = storedValues(existingEntityOpt.get());
                 if (visibleRecords != null && getRecordById(id) == null) {
                     throw new IllegalArgumentException("There is no record to update that the current user can see");
                 }
@@ -242,6 +374,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
                 if (hooks != null) hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
                 Object id1 = getId(repository.saveAndFlush(entity));
                 if (hooks != null) hooks.afterUpdates().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.UPDATED, id1, entity, before);
                 return id1;
             }
         }
@@ -250,6 +383,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         if (hooks != null) hooks.beforeCreates().forEach(hook -> hook.execute(entity));
         Object id1 = getId(repository.saveAndFlush(entity));
         if (hooks != null) hooks.afterCreates().forEach(hook -> hook.execute(entity));
+        changed(RecordChange.Type.CREATED, id1, entity, Map.of());
         return id1;
     }
 
@@ -484,7 +618,9 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         if (id == null) {
             return false;
         }
+        requireNotInTrash();
         return Boolean.TRUE.equals(new TransactionTemplate(transactionManager).execute(status -> {
+            Map<String, Object> before = isObserved() ? storedValues(entityManager.find(repositoryModelClass, id)) : Map.of();
             if (hooks != null) {
                 hooks.beforeUpdates().forEach(hook -> hook.execute(entity));
             }
@@ -519,6 +655,7 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
             if (hooks != null) {
                 hooks.afterUpdates().forEach(hook -> hook.execute(entity));
             }
+            changed(RecordChange.Type.UPDATED, id, entity, before);
             return true;
         }));
     }
@@ -570,10 +707,24 @@ public class JpaRepositoryDataStore<ModelClass> implements VortexDataStore<Strin
         inTransaction(() -> {
             ModelClass entity = getRecordById(id);
             if (entity != null) {
+                Map<String, Object> before = storedValues(entity);
+                if (inTrash) {
+                    // The hooks ran when the record was moved here
+                    repository.deleteById(id);
+                    repository.flush();
+                    changed(RecordChange.Type.PURGED, id, entity, before);
+                    return null;
+                }
                 hooks.beforeDeletes().forEach(hook -> hook.execute(entity));
-                repository.deleteById(id);
-                repository.flush();
+                if (deletedField == null) {
+                    repository.deleteById(id);
+                    repository.flush();
+                } else {
+                    setDeleted(entity, LocalDateTime.now());
+                    repository.saveAndFlush(entity);
+                }
                 hooks.afterDeletes().forEach(hook -> hook.execute(entity));
+                changed(RecordChange.Type.DELETED, id, entity, before);
             }
             return null;
         });

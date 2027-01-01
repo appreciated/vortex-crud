@@ -22,6 +22,7 @@ This file is the only guide for agents; `CLAUDE.md` just imports it. For feature
 - Keep each workflow's transitions, checks, and actions in one `StateWorkflow` definition. Bind it to the state field in the configuration with `JooqWorkflowDataStore` or `JpaWorkflowDataStore`, which enforces it on every update and drives the Kanban preview. Use `DynamicStateWorkflow` when transitions live in a table.
 - Filter the records a user can access with the `visibleRecords` condition of `JooqDataStore` or `JpaRepositoryDataStore`, not in single routes. Background tasks need their own datastore without it.
 - When several tenants share a database, use `JooqTenantDataStore` or `JpaTenantDataStore` for all their tables. Queries that read directly have to filter by tenant themselves.
+- Record changes with an `AuditLog` in the `afterChange` hooks, and keep deleted records with `withTrash` of the datastore. Queries that read such a table directly have to leave out records with the deletion time set.
 - Inject `CurrentUser` into the configuration and use `currentUser::id` instead of looking up the signed-in user.
 - Don't catch an exception to return an empty result. Failed role lookups and unreadable values have to surface, and mistakes in the configuration belong in the startup checks (`FieldValidationStrategy`).
 - The configuration is built once at startup. Put everything that depends on the user or the time into callbacks.

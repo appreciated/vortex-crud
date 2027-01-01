@@ -1,0 +1,36 @@
+.vortex-history-entry {
+    padding-block: var(--vaadin-padding-s, 8px);
+}
+.vortex-history-entry + .vortex-history-entry {
+    border-top: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
+}
+.vortex-history-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--vaadin-gap-s, 8px);
+}
+.vortex-history-user {
+    font-weight: 600;
+}
+.vortex-history-time {
+    margin-inline-start: auto;
+}
+.vortex-history-time,
+.vortex-history-field,
+.vortex-history-old,
+.vortex-history-other {
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+}
+.vortex-history-old {
+    text-decoration: line-through;
+}
+.vortex-history-change {
+    display: grid;
+    grid-template-columns: minmax(100px, 30%) 1fr;
+    gap: var(--vaadin-gap-s, 8px);
+    margin-top: var(--vaadin-gap-xs, 4px);
+    overflow-wrap: anywhere;
+}
+.vortex-history-other {
+    margin-top: var(--vaadin-gap-xs, 4px);
+}

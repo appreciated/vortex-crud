@@ -1,12 +1,15 @@
 package com.github.appreciated.vortex_forge.jpa.service.config;
 
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Transient;
+import org.hibernate.Hibernate;
+import org.hibernate.engine.spi.SessionImplementor;
 import org.hibernate.proxy.HibernateProxy;
 import org.springframework.util.ReflectionUtils;
 
@@ -28,14 +31,31 @@ final class JpaRecordSnapshot {
     }
 
     static List<Object> of(Class<?> type, Object entity) {
-        List<Object> values = new ArrayList<>();
+        return new ArrayList<>(values(type, entity).values());
+    }
+
+    /** The values as they were last read from or written to the database, even if the entity has changed since. */
+    static Map<String, Object> loaded(EntityManager entityManager, Class<?> type, Object managed) {
+        var entry = entityManager.unwrap(SessionImplementor.class).getPersistenceContext().getEntry(Hibernate.unproxy(managed));
+        if (entry == null || entry.getLoadedState() == null) {
+            throw new IllegalStateException("The record of " + type.getSimpleName() + " isn't managed by the current transaction");
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        ReflectionUtils.doWithFields(type, field -> values.put(field.getName(), field.isAnnotationPresent(Id.class) ? entry.getId()
+                : value(field, entry.getLoadedValue(field.getName()))), JpaRecordSnapshot::isPersistedByUpdate);
+        return values;
+    }
+
+    private static Object value(Field field, Object value) {
+        return copyValue(value != null && (field.isAnnotationPresent(ManyToOne.class) || field.isAnnotationPresent(OneToOne.class))
+                ? associationId(field.getType(), value) : value);
+    }
+
+    static Map<String, Object> values(Class<?> type, Object entity) {
+        Map<String, Object> values = new LinkedHashMap<>();
         ReflectionUtils.doWithFields(type, field -> {
             ReflectionUtils.makeAccessible(field);
-            Object value = ReflectionUtils.getField(field, entity);
-            if (value != null && (field.isAnnotationPresent(ManyToOne.class) || field.isAnnotationPresent(OneToOne.class))) {
-                value = associationId(field.getType(), value);
-            }
-            values.add(copyValue(value));
+            values.put(field.getName(), value(field, ReflectionUtils.getField(field, entity)));
         }, JpaRecordSnapshot::isPersistedByUpdate);
         return values;
     }

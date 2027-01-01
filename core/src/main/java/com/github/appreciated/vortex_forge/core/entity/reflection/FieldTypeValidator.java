@@ -27,6 +27,11 @@ public interface FieldTypeValidator<FieldType> {
     /**
      * Whether the model has the field. Without a model that can be inspected the answer is yes.
      */
+    /** The name of the column or property, as in the history of a record. */
+    default String nameOf(FieldType field) {
+        return String.valueOf(field);
+    }
+
     default boolean hasField(Class<?> modelClass, FieldType fieldName) {
         return getFieldType(modelClass, fieldName) != null;
     }

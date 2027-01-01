@@ -12,6 +12,11 @@ import org.springframework.stereotype.Service;
 public class JooqFieldTypeValidator implements FieldTypeValidator<TableField<?, ?>> {
 
     @Override
+    public String nameOf(TableField<?, ?> field) {
+        return field.getName();
+    }
+
+    @Override
     public Class<?> getFieldType(Object modelClass, TableField<?, ?> fieldName) {
         return fieldName != null ? fieldName.getType() : null;
     }

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,13 +34,21 @@ public class ReferenceLabels<FieldType> {
 
     /** Reads the records that a field of the given records refers to. Does nothing for other fields. */
     public void load(Collection<?> records, FieldType field, Field<?, FieldType, ?> config) {
+        if (config instanceof ReferenceField<?, FieldType, ?>) {
+            loadIds(records.stream()
+                    .map(record -> reflectionService.getValue(record, field))
+                    .filter(Objects::nonNull)
+                    .map(value -> references.getReferencedId(value, dataStoreUtil))
+                    .toList(), field, config);
+        }
+    }
+
+    /** Reads the records with the given IDs for {@link #ofId}. Does nothing if the field is not a reference. */
+    public void loadIds(Collection<?> ids, FieldType field, Field<?, FieldType, ?> config) {
         if (!(config instanceof ReferenceField<?, FieldType, ?> reference) || reference.children() == null) {
             return;
         }
-        Set<Object> missing = records.stream()
-                .map(record -> reflectionService.getValue(record, field))
-                .filter(Objects::nonNull)
-                .map(value -> references.getReferencedId(value, dataStoreUtil))
+        Set<Object> missing = ids.stream()
                 .filter(id -> id != null && !labels.containsKey(key(field, id)))
                 .collect(Collectors.toSet());
         if (missing.isEmpty()) {
@@ -47,6 +56,11 @@ public class ReferenceLabels<FieldType> {
         }
         reference.dataStore().getRecordsByIds(missing).forEach((id, referenced) -> labels.put(key(field, id), label(referenced, reference)));
         missing.forEach(id -> labels.putIfAbsent(key(field, id), ""));
+    }
+
+    /** The label of a record that {@link #loadIds} has read, or nothing if it doesn't exist or can't be shown. */
+    public Optional<String> ofId(Object id, FieldType field) {
+        return Optional.ofNullable(labels.get(key(field, id))).filter(label -> !label.isEmpty());
     }
 
     /** The label of a reference, or the value itself for all other fields. */

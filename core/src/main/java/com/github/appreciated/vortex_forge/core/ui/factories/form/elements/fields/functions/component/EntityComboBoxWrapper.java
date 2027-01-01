@@ -28,6 +28,8 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     private final FieldType searchField;
     private Object currentValue;
     private Object currentEntityValue;
+    /** Refers to a record that can't be read, for example because it is in the trash. Saving the form must not remove it. */
+    private Object unreadableValue;
 
     public EntityComboBoxWrapper(VortexDataStoreFieldNameResolver<FieldType> resolver,
                                  Field<ModelClass, FieldType, RepositoryType> dataStoreField,
@@ -52,6 +54,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
 
         comboBox.addValueChangeListener(event -> {
             Object selectedEntity = event.getValue();
+            unreadableValue = null;
             currentEntityValue = selectedEntity;
             if (selectedEntity != null) {
                 String idString = dataStoreUtil.getId(selectedEntity);
@@ -101,7 +104,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     @Override
     public Object getValue() {
         // Use strategy to determine what to return
-        return valueStrategy.prepareValueForEntity(currentEntityValue, currentValue, dataStoreUtil);
+        return unreadableValue != null ? unreadableValue : valueStrategy.prepareValueForEntity(currentEntityValue, currentValue, dataStoreUtil);
     }
 
     @Override
@@ -117,8 +120,10 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
             currentEntityValue = holder.getEntityValue();
             currentValue = holder.getIdValue();
             comboBox.setValue(currentEntityValue);
+            unreadableValue = currentEntityValue == null ? value : null;
         } else {
             comboBox.clear();
+            unreadableValue = null;
             currentEntityValue = null;
             currentValue = null;
         }

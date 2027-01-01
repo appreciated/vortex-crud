@@ -53,7 +53,8 @@ public class List<ModelClass, FieldType, RepositoryType> extends VerticalLayout 
         }, context.iconSet());
         entityGrid = new GenericEntityGrid<>(routeResolver, routeRenderer, context);
 
-        if (routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
+        boolean showActions = !routeRenderer.dataStoreInstance().isTrash() || context.canWrite(routeRenderer);
+        if (showActions && routeRenderer.actions() != null && !routeRenderer.actions().isEmpty()) {
             VortexDataStore<FieldType, ModelClass> vortexDataStore = routeRenderer.dataStoreInstance();
 
             Span selectionBadge = new Span();

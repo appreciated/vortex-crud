@@ -8,6 +8,7 @@ import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement
 import com.github.appreciated.vortex_forge.core.config.model.CollectionConfiguration;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
+import com.github.appreciated.vortex_forge.core.config.model.fields.PasswordField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_forge.core.entity.reflection.FieldTypeValidator;
 import org.slf4j.Logger;
@@ -158,6 +159,11 @@ public class FieldValidationStrategy implements ValidationStrategy {
                 continue;
             }
             try {
+                var history = dataStoreConfig.dataStoreInstance().history();
+                if (history != null && fieldConfig instanceof PasswordField<?, ?, ?> && !history.hidesValuesOf(rawValidator.nameOf(fieldKey))) {
+                    errors.add("The audit log would store the password '%s' of %s. Exclude it with withoutValuesOf"
+                            .formatted(rawValidator.nameOf(fieldKey), modelClass == null ? "a datastore" : modelClass.getSimpleName()));
+                }
                 if (modelClass != null && !rawValidator.hasField(modelClass, fieldKey)) {
                     errors.add("The field '%s' of a datastore doesn't exist in %s".formatted(fieldKey, modelClass.getSimpleName()));
                 } else if (!rawValidator.isCompatible(modelClass, fieldKey, fieldConfig)) {

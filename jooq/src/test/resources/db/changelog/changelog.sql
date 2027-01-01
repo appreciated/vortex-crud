@@ -516,3 +516,26 @@ CREATE TABLE calendar_days
     first_day DATE,
     last_day  DATE
 );
+
+-- changeset Create history_items with an audit log and a trash:48
+CREATE TABLE history_items
+(
+    id         INTEGER PRIMARY KEY,
+    title      VARCHAR(255) NOT NULL,
+    status     VARCHAR(20),
+    due        DATE,
+    parent_id  INTEGER REFERENCES history_items (id),
+    secret     VARCHAR(255),
+    internal   VARCHAR(255),
+    deleted_at TIMESTAMP
+);
+CREATE TABLE history_log
+(
+    id         INTEGER PRIMARY KEY,
+    table_name VARCHAR(100) NOT NULL,
+    record_id  VARCHAR(100) NOT NULL,
+    type       VARCHAR(20)  NOT NULL,
+    changes    TEXT         NOT NULL,
+    changed_at TIMESTAMP    NOT NULL,
+    changed_by VARCHAR(100)
+);

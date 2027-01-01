@@ -1,7 +1,9 @@
 package com.github.appreciated.vortex_forge.core.entity.data_store;
 
+import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -21,6 +23,54 @@ public interface VortexDataStore<FieldType, ModelClass> extends VortexBaseDataSt
      */
     default FieldType getIdField() {
         throw new UnsupportedOperationException("This datastore does not have a single ID field");
+    }
+
+    /** The history of changes that an {@code AuditLog} keeps for this datastore, or null if there is none. */
+    default RecordHistory<ModelClass> history() {
+        return null;
+    }
+
+    /**
+     * The deleted records of a datastore that keeps them. All reads find deleted records only. Deleting one of them
+     * removes it for good, and {@link #restoreRecordById} brings it back.
+     *
+     * @throws UnsupportedOperationException if this datastore deletes records right away
+     */
+    default VortexDataStore<FieldType, ModelClass> trash() {
+        throw new UnsupportedOperationException("This datastore does not keep deleted records");
+    }
+
+    /** Whether deleted records are kept in a {@link #trash()}. */
+    default boolean hasTrash() {
+        return false;
+    }
+
+    /** Whether this datastore was returned by {@link #trash()}. */
+    default boolean isTrash() {
+        return false;
+    }
+
+    /** Like {@link #restoreRecordById}. */
+    default void restoreRecord(ModelClass entity) {
+        throw new UnsupportedOperationException("Only records in the trash can be restored");
+    }
+
+    /**
+     * Brings a deleted record back. This is an update of the record, so its update hooks can reject it. Only for the
+     * datastore returned by {@link #trash()}.
+     */
+    default void restoreRecordById(Object id) {
+        throw new UnsupportedOperationException("Only records in the trash can be restored");
+    }
+
+    /**
+     * Removes all records for good that were deleted before the given time, each in its own transaction. Only for the
+     * datastore returned by {@link #trash()}.
+     *
+     * @return how many records were removed
+     */
+    default int purge(LocalDateTime deletedBefore) {
+        throw new UnsupportedOperationException("Only records in the trash can be purged");
     }
 
     /**

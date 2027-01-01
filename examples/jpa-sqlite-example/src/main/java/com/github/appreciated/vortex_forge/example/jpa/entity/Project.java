@@ -50,6 +50,9 @@ public class Project {
     @DateTimePickerField
     private LocalDateTime updatedAt;
 
+    /** Set while the project is in the trash. */
+    private LocalDateTime deletedAt;
+
     public Integer getId() {
         return id;
     }
@@ -128,6 +131,14 @@ public class Project {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 
     public LocalDateTime getUpdatedAt() {

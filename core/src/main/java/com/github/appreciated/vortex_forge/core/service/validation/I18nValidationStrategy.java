@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.core.service.validation;
 
+import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.ui.actions.TrashActions;
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
 import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.service.TranslationService;
@@ -37,6 +40,12 @@ public class I18nValidationStrategy implements ValidationStrategy {
             validateI18nValue(value, locales, context + "." + field.getName());
         }
         validateUsedKeys(owner.getClass());
+        if (value instanceof VortexDataStore<?, ?> dataStore && dataStore.history() != null) {
+            validateUsedKeys(RecordHistory.class);
+        }
+        if (value instanceof VortexDataStore<?, ?> dataStore && (dataStore.hasTrash() || dataStore.isTrash())) {
+            validateUsedKeys(TrashActions.class);
+        }
         validateUsedKeys(value instanceof Class<?> view ? view : value.getClass());
         if (!(value instanceof Collection<?> items && items.isEmpty()) && !Boolean.FALSE.equals(value)) {
             validateUsedKeys(field);

@@ -88,6 +88,56 @@ var store = new JooqDataStore<>(PROJECTS.getRecordType(), dsl, hooks);
 
 The form shows the translated text of the key at its top. `HookValidationException.forFieldKey(PROJECTS.NAME, ...)` marks a single field instead.
 
+## Record who changed what
+
+Add an `AuditLog` to the datastore. It saves every change with the old and new values in the same transaction, no matter whether it came from a form, a board, a workflow or the API. The form gets a button with the history of the record.
+
+```java
+var auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        .dataStoreConfig(changeLogConfig)
+        .tableField(CHANGE_LOG.TABLE_NAME)
+        .recordField(CHANGE_LOG.RECORD_ID)
+        .typeField(CHANGE_LOG.TYPE)
+        .changesField(CHANGE_LOG.CHANGES)
+        .timeField(CHANGE_LOG.CHANGED_AT)
+        .userField(CHANGE_LOG.USER_ID)
+        .user(currentUser::id)
+        .reflectionService(reflectionService)
+        .build();
+var hooks = DataStoreHooks.<UsersRecord>builder()
+        .afterChange(auditLog.<UsersRecord>of("users").withoutValuesOf(USERS.PASSWORD_HASH.getName()))
+        .build();
+var store = new JooqDataStore<>(USERS.getRecordType(), dsl, hooks);
+```
+
+Create the table like `change_log` in the [example](../examples/jooq-sqlite-example/src/main/resources/db/changelog/V1.sql). `withoutValuesOf` records only that a secret has changed. The history shows a user the fields they can see in the form, and only mentions changes of others. Queries that write directly and records in collections of their own are not part of it.
+
+## Let users restore deleted records
+
+With `withTrash`, deleting a record only sets a nullable timestamp. Lists, search, references and the API leave it out.
+
+```java
+var store = new JooqDataStore<>(PROJECTS.getRecordType(), dsl).withTrash(PROJECTS.DELETED_AT);
+```
+
+A list of `trash()` shows the deleted records, with buttons to restore them or to delete them for good.
+
+```java
+return JooqListRoute.builder()
+        .dataStoreConfig(projectsConfig.trash())
+        .title("route.projects.title-trash")
+        .columns(List.of(JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build()))
+        .build();
+```
+
+To empty the trash regularly, call `purge` in a scheduled task. With multi-tenancy, it needs a datastore without a tenant.
+
+```java
+store.trash().purge(LocalDateTime.now().minusDays(30));
+```
+
+Delete hooks run when a record is moved to the trash, and update hooks when it is restored. Custom queries have to leave out deleted records themselves. Unique values stay taken unless the index is limited to `WHERE deleted_at IS NULL`.
+
 ## Check fields against each other in a form
 
 Form validators only run in forms. They are the shortest way to give feedback on several fields.

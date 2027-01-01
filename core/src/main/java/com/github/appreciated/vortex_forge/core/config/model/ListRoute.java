@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.config.model;
 
+import com.github.appreciated.vortex_forge.core.ui.actions.TrashActions;
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
 import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider;
@@ -17,6 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 @Accessors(fluent = true)
 @NoArgsConstructor
@@ -164,7 +166,9 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.writeRoles = writeRoles;
         this.readOnlyRoles = readOnlyRoles;
         this.columns = columns;
-        this.actions = actions;
+        boolean trash = dataStoreConfig.dataStoreInstance() != null && dataStoreConfig.dataStoreInstance().isTrash();
+        this.actions = trash ? Stream.concat(TrashActions.<FieldType, ModelClass>all().stream(),
+                actions == null ? Stream.of() : actions.stream()).toList() : actions;
         this.filters = filters;
         this.inlineEditable = inlineEditable;
         this.exportEnabled = exportEnabled;
@@ -172,10 +176,11 @@ public class ListRoute<ModelClass, FieldType, RepositoryType> implements RouteRe
         this.filterBuilderEnabled = filterBuilderEnabled;
         this.showCountBadge = showCountBadge;
         this.countBadge = countBadge;
-        this.createButtonHidden = createButtonHidden;
+        this.createButtonHidden = createButtonHidden || trash;
 
         // Inject parent's dataStoreConfig and title into child form
-        this.form = form != null ? form.inheritRoles(this) : null;
+        // Records in the trash can't be edited
+        this.form = form != null && !trash ? form.inheritRoles(this) : null;
         if (this.form != null && this.form instanceof FormRoute) {
             FormRoute<ModelClass, FieldType, RepositoryType> formRoute = (FormRoute<ModelClass, FieldType, RepositoryType>) this.form;
             formRoute.dataStoreConfig(this.dataStoreConfig);

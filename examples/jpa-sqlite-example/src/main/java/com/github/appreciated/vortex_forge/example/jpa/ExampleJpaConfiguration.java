@@ -1,6 +1,9 @@
 package com.github.appreciated.vortex_forge.example.jpa;
 
 import io.github.dr0idbot.vlucide.LucideIcon;
+import com.github.appreciated.vortex_forge.example.jpa.entity.Project;
+import com.github.appreciated.vortex_forge.example.jpa.entity.User;
+import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_forge.core.security.CurrentUser;
 import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaApiResource;
@@ -67,6 +70,8 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
 
     private final ImageRepository imageRepository;
     private final ProjectRepository projectRepository;
+    private final ChangeLogRepository changeLogRepository;
+    private final ReflectionService<String> reflectionService;
     private final ProjectTagRepository projectTagRepository;
     private final TaskCommentRepository taskCommentRepository;
     private final TaskRepository taskRepository;
@@ -105,8 +110,12 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
             DocumentRepository documentRepository,
             JpaFieldAnnotationRegistryService annotationRegistryService,
             JpaFieldService fieldService,
-            CurrentUser currentUser
+            CurrentUser currentUser,
+            ChangeLogRepository changeLogRepository,
+            ReflectionService<String> reflectionService
     ) {
+        this.changeLogRepository = changeLogRepository;
+        this.reflectionService = reflectionService;
         this.currentUser = currentUser;
         this.imageRepository = imageRepository;
         this.projectRepository = projectRepository;
@@ -129,13 +138,27 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
     @Override
     public com.github.appreciated.vortex_forge.core.config.model.Application<JpaRepository<?, ?>, String, JpaRepository<?, ?>> get() {
         // 1. Create DataStores
-        var projectStore = createStore(projectRepository);
+        var userStore = createStore(userRepository);
+        // Records every change of a project. Its form shows them
+        var auditLog = AuditLog.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                .dataStoreConfig(JpaDataStoreConfig.builder(changeLogRepository, createStore(changeLogRepository))
+                        .withServices(fieldService, Map.of(User.class, userStore)).build())
+                .tableField("tableName")
+                .recordField("recordId")
+                .typeField("type")
+                .changesField("changes")
+                .timeField("changedAt")
+                .userField("user")
+                .user(() -> currentUser.id() == null ? null : userRepository.getReferenceById(currentUser.id()))
+                .reflectionService(reflectionService)
+                .build();
+        var projectStore = new JpaRepositoryDataStore<>(projectRepository, annotationRegistryService,
+                DataStoreHooks.<Project>builder().afterChange(auditLog.of("projects")).build()).withTrash("deletedAt");
         var projectTagStore = createStore(projectTagRepository);
         var taskStore = createStore(taskRepository);
         var commentStore = createStore(taskCommentRepository);
         var imageStore = createStore(imageRepository);
         var videoStore = createStore(videoRepository);
-        var userStore = createStore(userRepository);
         var documentStore = createStore(documentRepository);
         VortexDataStore<String, SimpleMapDataStore.Note> notesStore = new SimpleMapDataStore();
 
@@ -326,6 +349,16 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                 .build()
                 .filterableColumns(List.of("name", "description", "startDate", "endDate"));
         routes.put("projects-list", projectsList);
+        routes.put("projects-trash", JpaListRoute.builder()
+                .dataStoreConfig(projectConfig.trash())
+                .iconFactory(LucideIcon.TRASH_2::create)
+                .title("route.projects.title-trash")
+                .searchField("name")
+                .columns(List.of(
+                        JpaFormElement.builder("name", "route.projects.labels.name").build(),
+                        JpaFormElement.builder("startDate", "route.projects.labels.start_date").build()))
+                .writeRoles(roles(ADMIN, MANAGER))
+                .build());
         routes.put("settings", JpaSettingsRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .title("route.settings.title")

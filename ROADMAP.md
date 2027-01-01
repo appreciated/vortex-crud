@@ -8,9 +8,10 @@ Vortex Forge prioritizes a solid, predictable core with equal **JPA** and **jOOQ
 
 These come first and in this order. Large applications often need them.
 
-### Audit Log, Soft Delete & API Permissions
-- [ ] Audit log (who, what, when, before/after diff) with retention policy and export
-- [ ] Soft delete with trash view, restore action, and scheduled auto-purge
+### History, Trash & API Permissions
+`AuditLog` records who changed what, and `withTrash` keeps deleted records. See the [cookbook](docs/COOKBOOK.md#record-who-changed-what).
+- [ ] Retention policy and export for the audit log, and a list of all changes across records
+- [ ] Record changes of many-to-many associations
 - [ ] API key expiration dates and per-key permission scopes
 
 ### Filtering
@@ -53,7 +54,7 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
 ## Next — Power Features & Enterprise Readiness
 
 ### History
-- [ ] Entity version snapshots with diff viewer and rollback
+- [ ] Roll a record back to an earlier state from its history
 
 ### Grids, Trees & Collections
 - `ListCollectionFactory`

@@ -59,6 +59,10 @@ Staff create their own keys under **Settings > API Keys**.
 
 Everybody who books becomes a customer of the company and is recognized by their email address. The form of a customer lists their appointments. Appointments without an email address aren't linked.
 
+Deleted customers go to **Deleted customers**, where staff can restore them. Their appointments stay.
+
+The clock in the form of a customer or appointment shows who changed it. Changes by guests are shown as made by the system.
+
 ## Staff access
 
 Open [staff login](http://localhost:8083/login) with the local demo account `max@mustermann.de` and password `password`. The sample data has appointments from six weeks before to six weeks after the day on which the database was created.

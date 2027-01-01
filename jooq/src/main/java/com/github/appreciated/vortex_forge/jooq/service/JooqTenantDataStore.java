@@ -60,6 +60,7 @@ public class JooqTenantDataStore<ModelClass extends UpdatableRecord<ModelClass>>
                 .beforeDeletes(hooks.beforeDeletes())
                 .afterDeletes(hooks.afterDeletes())
                 .afterReads(hooks.afterReads())
+                .afterChanges(hooks.afterChanges())
                 .build();
     }
 

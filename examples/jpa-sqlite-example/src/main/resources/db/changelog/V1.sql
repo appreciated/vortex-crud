@@ -321,3 +321,17 @@ CREATE INDEX idx_task_comments_task ON task_comments(task_id);
 CREATE INDEX idx_task_comments_user ON task_comments(user_id);
 CREATE INDEX idx_project_tags_project ON project_tags(project_id);
 CREATE INDEX idx_projects_start_date ON projects(start_date);
+
+-- changeset jpa-sqlite-example:change-log-and-trash
+ALTER TABLE projects ADD COLUMN deleted_at TIMESTAMP;
+CREATE TABLE change_log (
+    id INTEGER PRIMARY KEY,
+    table_name VARCHAR(100) NOT NULL,
+    record_id VARCHAR(100) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    changes TEXT NOT NULL,
+    changed_at TIMESTAMP NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_change_log_record ON change_log(table_name, record_id, id);
+CREATE INDEX idx_change_log_user ON change_log(user_id);

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.example.jooq;
 
+import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import com.github.appreciated.vortex_forge.security.core.view.ApiKeysView;
@@ -53,6 +54,7 @@ import static com.github.appreciated.vortex_forge.core.config.model.ApplicationR
 import static com.github.appreciated.vortex_forge.example.jooq.Status.*;
 import static com.github.appreciated.vortex_forge.jooq.models.tables.Documents.DOCUMENTS;
 import static com.github.appreciated.vortex_forge.jooq.models.tables.Images.IMAGES;
+import static com.github.appreciated.vortex_forge.jooq.models.tables.ChangeLog.CHANGE_LOG;
 import static com.github.appreciated.vortex_forge.jooq.models.tables.ProjectTags.PROJECT_TAGS;
 import static com.github.appreciated.vortex_forge.jooq.models.tables.Projects.PROJECTS;
 import static com.github.appreciated.vortex_forge.jooq.models.tables.Roles.ROLES;
@@ -76,6 +78,7 @@ import static io.github.dr0idbot.vlucide.LucideIcon.LAYOUT_DASHBOARD;
 import static io.github.dr0idbot.vlucide.LucideIcon.MENU;
 import static io.github.dr0idbot.vlucide.LucideIcon.NOTEBOOK;
 import static io.github.dr0idbot.vlucide.LucideIcon.SEARCH;
+import static io.github.dr0idbot.vlucide.LucideIcon.TRASH_2;
 import static io.github.dr0idbot.vlucide.LucideIcon.USER;
 
 @Service
@@ -83,21 +86,39 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
 
     private final DSLContext dsl;
     private final CurrentUser currentUser;
+    private final ReflectionService<TableField<?, ?>> reflectionService;
 
-    public ExampleJooqConfiguration(DSLContext dsl, CurrentUser currentUser) {
+    public ExampleJooqConfiguration(DSLContext dsl, CurrentUser currentUser, ReflectionService<TableField<?, ?>> reflectionService) {
+        this.reflectionService = reflectionService;
         this.dsl = dsl;
         this.currentUser = currentUser;
     }
 
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
-        JooqDataStore<ProjectsRecord> projectsStore = new JooqDataStore<>(PROJECTS.getRecordType(), dsl);
+        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
+        // Records every change of a project. Its form shows them
+        AuditLog<TableRecord<?>, TableField<?, ?>, TableImpl<?>> auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(JooqDataStoreConfig.of(CHANGE_LOG)
+                        .dataStoreInstance(new JooqDataStore<>(CHANGE_LOG.getRecordType(), dsl))
+                        .fields(Map.of(CHANGE_LOG.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(CHANGE_LOG.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()))
+                        .build())
+                .tableField(CHANGE_LOG.TABLE_NAME)
+                .recordField(CHANGE_LOG.RECORD_ID)
+                .typeField(CHANGE_LOG.TYPE)
+                .changesField(CHANGE_LOG.CHANGES)
+                .timeField(CHANGE_LOG.CHANGED_AT)
+                .userField(CHANGE_LOG.USER_ID)
+                .user(currentUser::id)
+                .reflectionService(reflectionService)
+                .build();
+        JooqDataStore<ProjectsRecord> projectsStore = new JooqDataStore<>(PROJECTS.getRecordType(), dsl,
+                DataStoreHooks.<ProjectsRecord>builder().afterChange(auditLog.of("projects")).build()).withTrash(PROJECTS.DELETED_AT);
         JooqDataStore<TasksRecord> tasksStore = new JooqDataStore<>(TASKS.getRecordType(), dsl);
         JooqDataStore<TaskHasTaskRecord> taskHasTaskStore = new JooqDataStore<>(TASK_HAS_TASK.getRecordType(), dsl);
         JooqDataStore<TaskCommentsRecord> commentsStore = new JooqDataStore<>(TASK_COMMENTS.getRecordType(), dsl);
         JooqDataStore<ImagesRecord> imagesStore = new JooqDataStore<>(IMAGES.getRecordType(), dsl);
         JooqDataStore<VideosRecord> videosStore = new JooqDataStore<>(VIDEOS.getRecordType(), dsl);
-        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
         JooqDataStore<DocumentsRecord> documentsStore = new JooqDataStore<>(DOCUMENTS.getRecordType(), dsl);
         JooqDataStore<ProjectTagsRecord> projectTagsStore = new JooqDataStore<>(PROJECT_TAGS.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
@@ -381,6 +402,16 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                 .build()
                 .filterableColumns(List.of(PROJECTS.NAME, PROJECTS.DESCRIPTION, PROJECTS.START_DATE, PROJECTS.END_DATE));
         routes.put("projects-list", projectsList);
+        routes.put("projects-trash", JooqListRoute.builder()
+                .dataStoreConfig(projectsConfig.trash())
+                .iconFactory(TRASH_2::create)
+                .title("route.projects.title-trash")
+                .searchField(PROJECTS.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(PROJECTS.NAME, "route.projects.labels.name").build(),
+                        JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build()))
+                .writeRoles(roles(ADMIN, MANAGER))
+                .build());
         routes.put("settings", JooqSettingsRoute.builder()
                 .dataStoreConfig(projectsConfig)
                 .title("route.settings.title")

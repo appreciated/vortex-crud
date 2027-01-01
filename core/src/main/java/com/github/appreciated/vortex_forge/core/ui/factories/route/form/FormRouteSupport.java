@@ -37,10 +37,10 @@ public final class FormRouteSupport {
         return banner;
     }
 
-    static void confirmDelete(Component owner, Runnable onConfirm) {
+    static void confirmDelete(Component owner, boolean toTrash, Runnable onConfirm) {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader(owner.getTranslation("form.delete.confirm.title"));
-        dialog.setText(owner.getTranslation("form.delete.confirm.message"));
+        dialog.setText(owner.getTranslation(toTrash ? "form.delete.confirm.trash-message" : "form.delete.confirm.message"));
         dialog.setCancelable(true);
         dialog.setCancelText(owner.getTranslation("button.cancel.title"));
         dialog.setConfirmText(owner.getTranslation("button.delete.title"));

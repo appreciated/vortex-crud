@@ -50,6 +50,8 @@ var hooks = DataStoreHooks.<MyRecord>builder()
 
 The write and its hooks share one transaction, so an exception in any of them undoes everything, including what hooks wrote to other datastores. Use `VortexTransactions.afterCommit` for anything that can't be undone, such as sending an email.
 
+`afterChange` hooks get the stored values before and after every change. An [`AuditLog`](../docs/COOKBOOK.md#record-who-changed-what) uses them to record who changed what, and forms show it as the history of the record. `withTrash` of a datastore [keeps deleted records](../docs/COOKBOOK.md#let-users-restore-deleted-records), so that users can restore them.
+
 ## Architecture & Type Safety
 
 `VortexConfigurationProvider` returns the `Application` model → `VortexConfigService` exposes it → `DynamicRouteGenerator` registers routes in Vaadin → `InternalDynamicRoute` resolves URLs to `VortexRouteFactory` instances → all writes go through `VortexDataStore` (see [JPA](../jpa/README.md) and [jOOQ](../jooq/README.md)).

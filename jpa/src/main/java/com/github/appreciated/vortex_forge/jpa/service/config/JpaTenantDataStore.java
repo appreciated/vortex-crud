@@ -58,6 +58,7 @@ public class JpaTenantDataStore<ModelClass> extends JpaRepositoryDataStore<Model
                 .beforeDeletes(hooks.beforeDeletes())
                 .afterDeletes(hooks.afterDeletes())
                 .afterReads(hooks.afterReads())
+                .afterChanges(hooks.afterChanges())
                 .build();
     }
 

@@ -72,6 +72,29 @@ class CompanyTest {
     }
 
     @Test
+    void trashAndHistoryAreKeptApart() {
+        Staff.signInAtHarbor();
+        var customers = store("customers");
+        int id = ((CustomerRecord) customers.getRecordsFromTable(0, 1).getFirst()).getId();
+        int count = customers.count();
+        customers.deleteRecordById(id);
+        assertEquals(count - 1, customers.count());
+        assertEquals(1, customers.trash().count());
+        assertEquals(1, customers.history().entries(id, 10).size());
+
+        Staff.signIn("staff@lindenhof.example");
+        assertEquals(0, customers.trash().count());
+        assertEquals(List.of(), customers.history().entries(id, 10));
+        customers.trash().restoreRecordById(id);
+        customers.trash().deleteRecordById(id);
+
+        Staff.signInAtHarbor();
+        customers.trash().restoreRecordById(id);
+        assertEquals(count, customers.count());
+        assertEquals(2, customers.history().entries(id, 10).size());
+    }
+
+    @Test
     void referencesToOtherCompaniesAreRejected() {
         Staff.signIn("staff@lindenhof.example");
         var appointment = new AppointmentRecord();

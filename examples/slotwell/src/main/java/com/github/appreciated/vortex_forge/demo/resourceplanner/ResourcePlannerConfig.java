@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
 import org.jooq.impl.DSL;
@@ -62,6 +63,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
     private final VortexTransactions transactions;
     private final CurrentUser currentUser;
     private final CurrentCompany company;
+    private final ReflectionService<TableField<?, ?>> reflectionService;
     private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
 
     public DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications() {
@@ -69,7 +71,9 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
     }
 
     public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService,
-                                 VortexTransactions transactions, CurrentUser currentUser, CurrentCompany company) {
+                                 VortexTransactions transactions, CurrentUser currentUser, CurrentCompany company,
+                                 ReflectionService<TableField<?, ?>> reflectionService) {
+        this.reflectionService = reflectionService;
         this.company = company;
         this.currentUser = currentUser;
         this.dsl = dsl;
@@ -82,6 +86,22 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
 
     @Override
     public Application<TableRecord<?>, TableField<?, ?>, TableImpl<?>> get() {
+        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
+        AuditLog<TableRecord<?>, TableField<?, ?>, TableImpl<?>> auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                .dataStoreConfig(JooqDataStoreConfig.of(CHANGE_LOG)
+                        .dataStoreInstance(new JooqTenantDataStore<>(CHANGE_LOG.getRecordType(), dsl, CHANGE_LOG.COMPANY_ID, company::id))
+                        .fields(Map.of(CHANGE_LOG.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(CHANGE_LOG.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()))
+                        .build())
+                .tableField(CHANGE_LOG.TABLE_NAME)
+                .recordField(CHANGE_LOG.RECORD_ID)
+                .typeField(CHANGE_LOG.TYPE)
+                .changesField(CHANGE_LOG.CHANGES)
+                .timeField(CHANGE_LOG.CHANGED_AT)
+                .userField(CHANGE_LOG.USER_ID)
+                .user(() -> company.isOfLink() ? null : currentUser.id())
+                .reflectionService(reflectionService)
+                .build();
+
         // Hooks
         DataStoreHooks<AppointmentRecord> appointmentHooks = new DataStoreHooks<>();
         appointmentHooks.beforeCreates().add(appointmentBusinessService::availabilityCheck);
@@ -92,19 +112,21 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::linkCustomer);
         appointmentHooks.afterCreates().add(appointmentBusinessService::onAppointmentCreated);
         appointmentHooks.afterUpdates().add(appointmentBusinessService::sendEmailNotification);
+        // Whoever knows the token can cancel the appointment
+        appointmentHooks.afterChanges().add(auditLog.<AppointmentRecord>of("appointments").withoutValuesOf(APPOINTMENT.CANCELLATION_TOKEN.getName()));
 
         // Data Stores
         JooqTenantDataStore<RoomRecord> roomStore = new JooqTenantDataStore<>(ROOM.getRecordType(), dsl, ROOM.COMPANY_ID, company::id);
         JooqTenantDataStore<PersonRecord> personStore = new JooqTenantDataStore<>(PERSON.getRecordType(), dsl, PERSON.COMPANY_ID, company::id);
         JooqTenantDataStore<AppointmentTypeRecord> typeStore = new JooqTenantDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl, APPOINTMENT_TYPE.COMPANY_ID, company::id);
-        JooqTenantDataStore<CustomerRecord> customerStore = new JooqTenantDataStore<>(CUSTOMER.getRecordType(), dsl, DataStoreHooks.<CustomerRecord>builder()
+        JooqDataStore<CustomerRecord> customerStore = new JooqTenantDataStore<>(CUSTOMER.getRecordType(), dsl, DataStoreHooks.<CustomerRecord>builder()
                 .beforeCreate(appointmentBusinessService::normalizeEmail)
                 .beforeUpdate(appointmentBusinessService::normalizeEmail)
-                .build(), CUSTOMER.COMPANY_ID, company::id);
+                .afterChange(auditLog.of("customers"))
+                .build(), CUSTOMER.COMPANY_ID, company::id).withTrash(CUSTOMER.DELETED_AT);
         var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions, company);
         // The login finds users of all companies, forms only offer those of the own one
         JooqTenantDataStore<UsersRecord> colleagueStore = new JooqTenantDataStore<>(USERS.getRecordType(), dsl, USERS.COMPANY_ID, company::id);
-        JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
         JooqTenantDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqTenantDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl, EMAIL_TEMPLATES.COMPANY_ID, company::id);
@@ -357,6 +379,15 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         routes.put("appointments", appointmentsRoute);
 
         routes.put("customers", customersRoute);
+        routes.put("customers-trash", JooqListRoute.builder()
+                .dataStoreConfig(customerConfig.trash())
+                .iconFactory(LucideIcon.TRASH_2::create)
+                .title("route.customers.title-trash")
+                .searchField(CUSTOMER.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
+                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build()))
+                .build());
 
         List<InternalFormElement<TableField<?, ?>>> absenceFields = List.of(
                 JooqFormElement.of(ABSENCE.REASON, "route.absences.labels.reason").build(),

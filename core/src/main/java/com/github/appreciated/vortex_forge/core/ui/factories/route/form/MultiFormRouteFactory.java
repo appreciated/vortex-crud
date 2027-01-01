@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.form;
 
+import com.github.appreciated.vortex_forge.core.ui.components.RecordHistoryDialog;
 import com.vaadin.flow.router.NotFoundException;
 import com.github.appreciated.vortex_forge.core.ui.components.FormError;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
@@ -136,7 +137,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
             }
         };
 
-        ComponentEventListener<ClickEvent<Button>> onDelete = event -> FormRouteSupport.confirmDelete(layout, () -> {
+        ComponentEventListener<ClickEvent<Button>> onDelete = event -> FormRouteSupport.confirmDelete(layout, dataStore.hasTrash(), () -> {
             try {
                 dataStore.deleteRecord(entity);
             } catch (com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException e) {
@@ -162,6 +163,9 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
         );
         headerBar.setMaxWidth("1000px");
         headerBar.addComponentAtIndex(headerBar.indexOf(titleComponent) + 1, layout.unsavedBadge());
+        if (!creationMode) {
+            RecordHistoryDialog.button(layout, routeRenderer, entity, context).ifPresent(headerBar::add);
+        }
         if (!isHeaderHidden) {
             layout.add(headerBar);
         }
