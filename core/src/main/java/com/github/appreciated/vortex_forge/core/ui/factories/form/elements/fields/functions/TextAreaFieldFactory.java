@@ -12,10 +12,14 @@ import java.util.List;
 
 public class TextAreaFieldFactory<ModelClass, FieldType, RepositoryType> implements VortexFieldFactory<ModelClass, FieldType, RepositoryType> {
 
+    /** Longer texts scroll, so that they don't push the other inputs out of sight. */
+    private static final int MAX_ROWS = 10;
+
     @Override
     public Component createComponent(RepositoryType table, FieldType field, Field<ModelClass, FieldType, RepositoryType> dataStoreField, VortexContext<ModelClass, FieldType, RepositoryType> context) {
         TextArea textArea = new TextArea();
         textArea.setWidthFull();
+        textArea.setMaxRows(MAX_ROWS);
         return textArea;
     }
 

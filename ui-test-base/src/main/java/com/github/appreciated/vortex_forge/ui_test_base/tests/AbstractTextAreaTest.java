@@ -33,6 +33,19 @@ public abstract class AbstractTextAreaTest extends BaseUITest {
     }
 
     @Test
+    void longTextsScrollInsteadOfGrowing() {
+        navigateTo(getAdditionalFieldsPath());
+        waitForAnyElementContainingText("Create").click();
+        Locator area = waitForElement("vaadin-text-area");
+        double empty = area.boundingBox().height;
+        area.locator("textarea").fill("line\n".repeat(60));
+        // It grows a moment after the input
+        page.waitForCondition(() -> area.boundingBox().height > empty * 1.5);
+        page.waitForTimeout(300);
+        assertTrue(area.boundingBox().height < 350, "the input grew to " + area.boundingBox().height);
+    }
+
+    @Test
     void testTextAreaInput() {
         navigateTo(getAdditionalFieldsPath());
         waitForAnyElementContainingText("Create").click();
