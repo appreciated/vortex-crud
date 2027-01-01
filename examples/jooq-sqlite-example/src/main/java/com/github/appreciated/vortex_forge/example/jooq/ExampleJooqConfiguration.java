@@ -247,7 +247,16 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormSection.of("route.tasks.sections.planning", List.of(
                                 JooqFormElement.of(TASKS.STATUS, "route.tasks.labels.status").build(),
                                 JooqFormElement.of(TASKS.DUE_DATE, "route.tasks.labels.due_date").build(),
-                                JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to").build()
+                                JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to")
+                                        // Without a password, the new user can't sign in yet
+                                        .createForm(usersConfig, JooqFormRoute.builder()
+                                                .titleField(USERS.USERNAME)
+                                                .fields(List.of(
+                                                        JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build(),
+                                                        JooqFormElement.of(USERS.FIRST_NAME, "route.profile.labels.first_name").build(),
+                                                        JooqFormElement.of(USERS.LAST_NAME, "route.profile.labels.last_name").build()))
+                                                .build())
+                                        .build()
                         )).build(),
                         JooqCollection.builder()
                                 .label("route.tasks.labels.comments")

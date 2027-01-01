@@ -159,6 +159,26 @@ return JooqFormRoute.builder()
 
 `unique` only helps the user. Two people can still save the same name at the same moment, so add a unique constraint to the database as well.
 
+## Create a missing record while choosing it
+
+With `createForm`, the input of a reference gets a button for a new record. Typing a name that doesn't exist yet opens the same form with the name filled in. The new record is selected once it is saved.
+
+```java
+return JooqFormRoute.builder()
+        .titleField(TASKS.TITLE)
+        .fields(List.of(
+                JooqFormElement.of(TASKS.TITLE, "route.tasks.labels.title").build(),
+                JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to")
+                        .createForm(usersConfig, JooqFormRoute.builder()
+                                .titleField(USERS.USERNAME)
+                                .fields(List.of(JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build()))
+                                .build())
+                        .build()))
+        .build();
+```
+
+Only users who may write with this form see the button. Give the form `writeRoles` if they differ from the default. See it in [Slotwell](../examples/slotwell/README.md), where staff add a customer while booking.
+
 ## Show a field only when it is needed
 
 `FormLogic` gets the finished form with its components.

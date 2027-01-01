@@ -144,6 +144,33 @@ class CompanyTest {
     }
 
     @Test
+    void removingTheCustomerAlsoRemovesTheirNameAndEmail() {
+        Staff.signInAtHarbor();
+        var appointments = store("appointments");
+        var appointment = (AppointmentRecord) appointments.newInstance();
+        appointment.setStartTime(LocalDate.now().plusDays(50).atTime(9, 0));
+        appointment.setEndTime(appointment.getStartTime().plusHours(1));
+        appointment.setAppointmentTypeId(bookings.activeTypes(HARBOR, "", 0, 1).getFirst().getId());
+        appointment.setCustomerName("Somebody");
+        appointment.setCustomerEmail("somebody@example.com");
+        appointments.insertRecord(appointment);
+        int id = appointment.getId();
+        appointment = (AppointmentRecord) appointments.getRecordById(id);
+        assertNotNull(appointment.getCustomerId());
+        appointment.setCustomerId(null);
+        appointments.updateRecordById(appointment);
+        var saved = (AppointmentRecord) appointments.getRecordById(id);
+        assertNull(saved.getCustomerId());
+        assertNull(saved.getCustomerName());
+        assertNull(saved.getCustomerEmail());
+
+        // Another email address, for example through the API, names another customer
+        saved.setCustomerEmail("somebody.else@example.com");
+        appointments.updateRecordById(saved);
+        assertNotNull(((AppointmentRecord) appointments.getRecordById(id)).getCustomerId());
+    }
+
+    @Test
     void allSampleAppointmentsHaveACustomer() {
         assertEquals(0, dsl.fetchCount(APPOINTMENT, APPOINTMENT.CUSTOMER_ID.isNull().and(APPOINTMENT.CREATED_BY_USER_ID.isNotNull().or(APPOINTMENT.CANCELLATION_TOKEN.isNull()))));
     }

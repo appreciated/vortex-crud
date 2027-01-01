@@ -74,7 +74,10 @@ public class JpaMissingFeaturesVortexConfiguration implements VortexConfiguratio
                 JpaFormElement.builder("tags", "Tags").build(),
                 JpaFormElement.builder("pdfDoc", "PDF").build(),
                 JpaFormElement.builder("notes", "Notes").build(),
-                JpaFormElement.builder("referencedEntity", "Referenced").build(),
+                JpaFormElement.builder("referencedEntity", "Referenced").createForm(referencedConfig, JpaFormRoute.builder()
+                        .titleField("name")
+                        .fields(List.of(JpaFormElement.builder("name", "Reference name").build()))
+                        .build()).build(),
                 JpaFormElement.builder("multiSelectEntities", "Multi Select").build(),
                 JpaFormElement.builder("markdownContent", "Markdown").build(),
                 JpaFormElement.builder("fileAttachment", "File").build(),

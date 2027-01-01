@@ -57,7 +57,7 @@ Staff create their own keys under **Settings > API Keys**.
 
 ## Customers
 
-Everybody who books becomes a customer of the company and is recognized by their email address. The form of a customer lists their appointments. Appointments without an email address aren't linked.
+Everybody who books becomes a customer of the company and is recognized by their email address. The form of a customer lists their appointments. Staff choose the customer of an appointment from this list. If the customer is missing, they type the name or use the plus button and add them without leaving the appointment.
 
 Deleted customers go to **Deleted customers**, where staff can restore them. Their appointments stay.
 

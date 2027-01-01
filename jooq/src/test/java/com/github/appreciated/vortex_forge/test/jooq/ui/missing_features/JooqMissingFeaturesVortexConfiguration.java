@@ -98,7 +98,10 @@ public class JooqMissingFeaturesVortexConfiguration implements VortexConfigurati
                 JooqFormElement.of(MISSING_FEATURES_TEST.NAME, "Name").build(),
                 JooqFormElement.of(MISSING_FEATURES_TEST.PDF_DOC, "PDF").build(),
                 JooqFormElement.of(MISSING_FEATURES_TEST.NOTES, "Notes").build(),
-                JooqFormElement.of(MISSING_FEATURES_TEST.REFERENCED_ID, "Referenced").build(),
+                JooqFormElement.of(MISSING_FEATURES_TEST.REFERENCED_ID, "Referenced").createForm(referencedConfig, JooqFormRoute.builder()
+                        .titleField(MISSING_FEATURES_REFERENCED.NAME)
+                        .fields(List.of(JooqFormElement.of(MISSING_FEATURES_REFERENCED.NAME, "Reference name").build()))
+                        .build()).build(),
                 // Multi Select (ManyToMany)
                 JooqCollection.builder()
                                 .field(MISSING_FEATURES_REFERENCED.NAME)

@@ -144,6 +144,11 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
 
                 Component component = formBuilder.createComponent(dataStoreKey, fieldName, field, context);
                 createdComponents.put(fieldName, component);
+                if (routeRenderer != null && element instanceof FormElement<?, ?, ?> withForm && withForm.createForm() != null
+                        && component instanceof EntityComboBoxWrapper<?, ?, ?> && context.canWrite(withForm.createForm())) {
+                    ((EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType>) component)
+                            .allowCreating(((FormElement<ModelClass, FieldType, RepositoryType>) element).createForm(), context);
+                }
 
                 if (isUserPassword(context, dataStoreConfig, fieldName)) {
                     dataBinder.bindNewPassword(component, fieldName, field, entity, binder, context.reflectionService(),

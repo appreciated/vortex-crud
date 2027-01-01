@@ -191,6 +191,13 @@ public class AppointmentBusinessService {
             return;
         }
         if (isBlank(record.getCustomerEmail())) return;
+        var previous = record.getId() == null ? null : (AppointmentRecord) store("appointments").getRecordById(record.getId());
+        if (previous != null && previous.getCustomerId() != null && record.getCustomerEmail().equals(previous.getCustomerEmail())) {
+            // Staff removed the customer, so the name and the email address copied from them have to go too
+            record.setCustomerName(null);
+            record.setCustomerEmail(null);
+            return;
+        }
         var customers = store("customers");
         String email = normalized(record.getCustomerEmail());
         var known = customers.getRecordsFromTableWhereColumnEquals(CUSTOMER.EMAIL, email, 0, 1);

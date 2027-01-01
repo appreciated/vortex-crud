@@ -46,12 +46,26 @@ class CookbookRecipes {
     private Supplier<Integer> currentProject;
     private VortexTransactions transactions;
     private ReflectionService<TableField<?, ?>> reflectionService;
-    private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectsConfig, tasksConfig, projectTagsConfig, changeLogConfig;
+    private DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectsConfig, tasksConfig, usersConfig, projectTagsConfig, changeLogConfig;
     private FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectForm, taskForm, tagForm;
 
     void visibleRecords() {
         var store = new JooqDataStore<>(TASKS.getRecordType(), dsl, new DataStoreHooks<>(),
                 () -> TASKS.ASSIGNED_TO.eq(currentUser.<Integer>id()));
+    }
+
+    Object createMissing() {
+        return JooqFormRoute.builder()
+                .titleField(TASKS.TITLE)
+                .fields(List.of(
+                        JooqFormElement.of(TASKS.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to")
+                                .createForm(usersConfig, JooqFormRoute.builder()
+                                        .titleField(USERS.USERNAME)
+                                        .fields(List.of(JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").build()))
+                                        .build())
+                                .build()))
+                .build();
     }
 
     void tenants() {

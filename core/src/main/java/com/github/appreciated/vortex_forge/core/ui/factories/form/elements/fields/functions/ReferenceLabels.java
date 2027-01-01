@@ -54,7 +54,7 @@ public class ReferenceLabels<FieldType> {
         if (missing.isEmpty()) {
             return;
         }
-        reference.dataStore().getRecordsByIds(missing).forEach((id, referenced) -> labels.put(key(field, id), label(referenced, reference)));
+        reference.dataStore().getRecordsByIds(missing).forEach((id, referenced) -> labels.put(key(field, id), label(referenced, reference, reflectionService)));
         missing.forEach(id -> labels.putIfAbsent(key(field, id), ""));
     }
 
@@ -73,8 +73,11 @@ public class ReferenceLabels<FieldType> {
         return labels.getOrDefault(key(field, references.getReferencedId(value, dataStoreUtil)), "");
     }
 
-    private String label(Object referenced, ReferenceField<?, FieldType, ?> reference) {
-        return reference.children().stream().map(child -> reflectionService.getString(referenced, child)).collect(Collectors.joining(", "));
+    /** The configured fields of a referenced record, without those that are empty. */
+    public static <FieldType> String label(Object referenced, ReferenceField<?, FieldType, ?> reference, ReflectionService<FieldType> reflectionService) {
+        return reference.children().stream().map(child -> reflectionService.getString(referenced, child))
+                .filter(text -> text != null && !text.isBlank())
+                .collect(Collectors.joining(", "));
     }
 
     /** The same ID can have different number types in both tables. */

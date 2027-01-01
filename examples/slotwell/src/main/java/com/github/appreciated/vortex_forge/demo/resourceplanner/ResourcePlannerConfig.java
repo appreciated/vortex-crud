@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
@@ -219,7 +220,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         Map.entry(APPOINTMENT.APPOINTMENT_TYPE_ID, JooqReferenceField.builder().dataStore(typeStore).field(APPOINTMENT.APPOINTMENT_TYPE_ID).searchField(APPOINTMENT_TYPE.NAME).children(List.of(APPOINTMENT_TYPE.NAME)).required(true).build()),
                         Map.entry(APPOINTMENT.ROOM_ID, JooqReferenceField.builder().dataStore(roomStore).field(APPOINTMENT.ROOM_ID).searchField(ROOM.NAME).children(List.of(ROOM.NAME)).build()),
                         Map.entry(APPOINTMENT.PERSON_ID, JooqReferenceField.builder().dataStore(personStore).field(APPOINTMENT.PERSON_ID).searchField(PERSON.NAME).children(List.of(PERSON.NAME)).build()),
-                        Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME)).build()),
+                        Map.entry(APPOINTMENT.CUSTOMER_ID, JooqReferenceField.builder().dataStore(customerStore).field(APPOINTMENT.CUSTOMER_ID).searchField(CUSTOMER.NAME).children(List.of(CUSTOMER.NAME, CUSTOMER.EMAIL)).build()),
                         Map.entry(APPOINTMENT.CUSTOMER_NAME, JooqTextField.builder().build()),
                         Map.entry(APPOINTMENT.CUSTOMER_EMAIL, JooqEmailField.builder().build()),
                         Map.entry(APPOINTMENT.STATUS, JooqSelectField.builder().values("appointment-status").build()),
@@ -299,7 +300,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .build();
 
         // Forms
-        SlotwellForms forms = new SlotwellForms(dsl, company, typeStore, appointmentConfig, typeConfig);
+        SlotwellForms forms = new SlotwellForms(dsl, company, typeStore, appointmentConfig, typeConfig, customerConfig);
         var roomForm = forms.roomForm;
         var appointmentForm = forms.appointmentForm;
         var roomDetailForm = forms.roomDetailForm;
@@ -335,7 +336,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         entry.addClassNames("is-cancelled");
                         entry.setColor("light-dark(#fce8ea, #402832)");
                         entry.setContrastColor("light-dark(#993a50, #f8a6ac)");
-                        entry.setTitle(entry.getTitle() + " (cancelled)");
+                        entry.setTitle(I18NProvider.translate("route.appointments.cancelled-entry", entry.getTitle()));
                     } else if ("CONFIRMED".equals(status)) {
                         entry.setColor("light-dark(#dff4ee, #1c3735)");
                         entry.setContrastColor("light-dark(#086657, #80ddc1)");

@@ -53,7 +53,8 @@ final class SlotwellForms {
     SlotwellForms(DSLContext dsl, CurrentCompany company,
                   JooqDataStore<AppointmentTypeRecord> typeStore,
                   DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> appointmentConfig,
-                  DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> typeConfig) {
+                  DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> typeConfig,
+                  DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> customerConfig) {
         roomForm = JooqFormRoute.builder()
                 .titleField(ROOM.NAME)
                 .fields(List.of(
@@ -91,9 +92,17 @@ final class SlotwellForms {
                 .contextFields(List.of(
                         JooqFormSection.of("route.appointments.sections.customer", List.of(
                                 JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").build(),
-                                JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper").build(),
-                                JooqFormElement.of(APPOINTMENT.CUSTOMER_NAME, "route.appointments.labels.customer").helperText("route.appointments.labels.customer.helper").build(),
-                                JooqFormElement.of(APPOINTMENT.CUSTOMER_EMAIL, "route.appointments.labels.email").build(),
+                                JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper")
+                                        .createForm(customerConfig, JooqFormRoute.builder()
+                                                .titleField(CUSTOMER.NAME)
+                                                .writeRoles(List.of("admin", "manager", "staff"))
+                                                .fields(List.of(
+                                                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
+                                                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").helperText("route.appointments.labels.customer_email.helper").build(),
+                                                        JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
+                                                        JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build()))
+                                                .build())
+                                        .build(),
                                 JooqFormElement.of(APPOINTMENT.USER_AGREEMENT_ACCEPTED, "route.appointments.labels.user_agreement_accepted").readOnly(true).build()
                         )).build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
@@ -102,6 +111,15 @@ final class SlotwellForms {
                     var endPicker = fields.get(APPOINTMENT.END_TIME, DateTimePicker.class);
                     var roomWrapper = fields.get(APPOINTMENT.ROOM_ID, EntityComboBoxWrapper.class);
                     var personWrapper = fields.get(APPOINTMENT.PERSON_ID, EntityComboBoxWrapper.class);
+
+                    // Appointments without an email address, or of a deleted customer, only have a name
+                    fields.get(APPOINTMENT.CUSTOMER_ID, EntityComboBoxWrapper.class).map(EntityComboBoxWrapper::getComponent).ifPresent(component -> {
+                        var customer = (ComboBox<?>) component;
+                        String name = ((TableRecord<?>) entity).get(APPOINTMENT.CUSTOMER_NAME);
+                        if (customer.isEmpty() && name != null) {
+                            customer.setPlaceholder(name);
+                        }
+                    });
 
                     // Auto-calculation Logic
                     if (typeWrapper.isPresent() && startPicker.isPresent() && endPicker.isPresent()) {

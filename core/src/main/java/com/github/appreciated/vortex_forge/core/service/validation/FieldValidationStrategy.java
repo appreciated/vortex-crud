@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.service.validation;
 
+import com.github.appreciated.vortex_forge.core.config.model.FormElement;
 import com.github.appreciated.vortex_forge.core.config.model.StoryMapRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
@@ -98,10 +99,22 @@ public class FieldValidationStrategy implements ValidationStrategy {
                 } else {
                     validateFieldExists(model, element.field(), context);
                 }
+                if (element instanceof FormElement<?, ?, ?> withForm && withForm.createForm() != null) {
+                    validateCreateForm(config, withForm, context);
+                }
                 if (element.avatarImageField() != null) {
                     validateFieldExists(model, element.avatarImageField(), context);
                 }
             }
+        }
+    }
+
+    private void validateCreateForm(DataStoreConfig<?, ?, ?> config, FormElement<?, ?, ?> element, String context) {
+        Object field = config.fields() == null ? null : config.fields().get(element.field());
+        if (!(field instanceof ReferenceField<?, ?, ?> reference)) {
+            errors.add("The form element '%s' in %s has a createForm, but is not a reference".formatted(element.field(), context));
+        } else if (reference.dataStore() != null && element.createForm().dataStoreConfig().dataStoreInstance().getModelClass() != reference.dataStore().getModelClass()) {
+            errors.add("The createForm of '%s' in %s creates other records than the field refers to".formatted(element.field(), context));
         }
     }
 

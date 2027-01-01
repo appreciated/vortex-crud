@@ -42,4 +42,23 @@ public class FormElement<ModelClass, FieldType, RepositoryType> implements Valid
     private FieldType avatarImageField;
 
     private com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider avatarResourceProvider;
+
+    /** Creates a missing record from the input of a reference. Set it with the datastore of the referenced records. */
+    private FormRoute<ModelClass, FieldType, RepositoryType> createForm;
+
+    public abstract static class FormElementBuilder<ModelClass, FieldType, RepositoryType,
+            C extends FormElement<ModelClass, FieldType, RepositoryType>,
+            B extends FormElementBuilder<ModelClass, FieldType, RepositoryType, C, B>> {
+
+        /**
+         * Lets users create a missing record from the input of a reference: with the button beside it, or by typing a
+         * name that doesn't exist yet. Only offered to users who may write with this form.
+         */
+        public B createForm(DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
+                            FormRoute<ModelClass, FieldType, RepositoryType> form) {
+            form.dataStoreConfig(dataStoreConfig);
+            this.createForm = form;
+            return self();
+        }
+    }
 }

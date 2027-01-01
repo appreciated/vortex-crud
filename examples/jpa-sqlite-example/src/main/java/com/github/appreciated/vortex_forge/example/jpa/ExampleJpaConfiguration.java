@@ -232,7 +232,16 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                         JpaFormSection.of("route.tasks.sections.planning", List.of(
                                 JpaFormElement.builder("status", "route.tasks.labels.status").build(),
                                 JpaFormElement.builder("dueDate", "route.tasks.labels.due_date").build(),
-                                JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to").build()
+                                JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to")
+                                        // Without a password, the new user can't sign in yet
+                                        .createForm(userConfig, JpaFormRoute.builder()
+                                                .titleField("username")
+                                                .fields(List.of(
+                                                        JpaFormElement.builder("username", "route.profile.labels.username").build(),
+                                                        JpaFormElement.builder("firstName", "route.profile.labels.first_name").build(),
+                                                        JpaFormElement.builder("lastName", "route.profile.labels.last_name").build()))
+                                                .build())
+                                        .build()
                         )).build(),
                         build,
                         build1
