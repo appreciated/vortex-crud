@@ -77,6 +77,10 @@ Clicking any calendar entry opens the appointment form docked beside the calenda
 
 ![Docked appointment form beside the staff calendar](../../img/screenshot-slotwell-appointment-form.png)
 
+The search in the header, or Ctrl+K, finds customers, appointments and staff. It forgives typos in the names of customers and lists the next appointments first.
+
+![Search panel with customers and appointments](../../img/screenshot-search.png)
+
 Open **Appointment load** to compare daily appointment counts and scheduled hours. Changing the week updates both charts and the totals.
 
 ![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)

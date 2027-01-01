@@ -39,6 +39,17 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureSearch() {
+        account = "manager@example.com";
+        capture("customers", "screenshot-search.png", "vaadin-button.vortex-global-search", true, page -> {
+            page.locator("vaadin-button.vortex-global-search").click();
+            page.locator(".vortex-global-search-input input").fill("nora w");
+            page.locator(".vortex-search-group").nth(1).waitFor();
+            page.waitForTimeout(500);
+        });
+    }
+
+    @Test
     void captureStaffPages() {
         capture("persons/1", "screenshot-slotwell-person.png", "h4:has-text('Services')", true);
         capture("email-templates/1", "screenshot-slotwell-email-template.png", "vaadin-button:has-text('Save')", true, page -> page.waitForTimeout(1500));
