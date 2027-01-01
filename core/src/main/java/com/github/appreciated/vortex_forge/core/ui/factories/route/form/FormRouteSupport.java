@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.form;
 
+import com.github.appreciated.vortex_forge.core.ui.components.UnsavedChanges;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -52,7 +53,7 @@ public final class FormRouteSupport {
     /** Asks before the user leaves with changes that aren't saved. */
     public static final class GuardedFormLayout extends VerticalLayout implements BeforeLeaveObserver {
         private final Span unsavedBadge = new Span();
-        private boolean dirty;
+        private final UnsavedChanges changes = new UnsavedChanges(this, unsavedBadge::setVisible);
 
         public GuardedFormLayout() {
             unsavedBadge.addClassName("vortex-unsaved-badge");
@@ -65,67 +66,22 @@ public final class FormRouteSupport {
         }
 
         public void trackChanges(Binder<?> binder, boolean enabled) {
-            if (!enabled) {
-                return;
+            if (enabled) {
+                changes.track(binder);
             }
-            binder.addValueChangeListener(event -> {
-                if (event.isFromClient() && !isEditorNormalization(event.getOldValue(), event.getValue())) {
-                    setDirty(true);
-                }
-            });
-        }
-
-        /** Rich-text editors wrap plain text in <p> tags on client init and fire a synthetic change event. */
-        private static boolean isEditorNormalization(Object oldValue, Object newValue) {
-            if (!(oldValue instanceof String oldStr) || !(newValue instanceof String newStr)) {
-                return false;
-            }
-            return stripHtml(oldStr).equals(stripHtml(newStr));
-        }
-
-        private static String stripHtml(String s) {
-            return s.replaceAll("<[^>]+>", " ").replace("&nbsp;", " ").replaceAll("\\s+", " ").trim();
         }
 
         public void markClean() {
-            setDirty(false);
-        }
-
-        private void setDirty(boolean value) {
-            this.dirty = value;
-            unsavedBadge.setVisible(value);
+            changes.markSaved();
         }
 
         void confirmLeave(Runnable onLeave) {
-            if (!dirty) {
-                onLeave.run();
-                return;
-            }
-            openUnsavedDialog(onLeave);
+            changes.confirmLeave(onLeave);
         }
 
         @Override
         public void beforeLeave(BeforeLeaveEvent event) {
-            if (!dirty) {
-                return;
-            }
-            BeforeLeaveEvent.ContinueNavigationAction action = event.postpone();
-            openUnsavedDialog(action::proceed);
-        }
-
-        private void openUnsavedDialog(Runnable onLeave) {
-            ConfirmDialog dialog = new ConfirmDialog();
-            dialog.setHeader(getTranslation("form.unsaved.confirm.title"));
-            dialog.setText(getTranslation("form.unsaved.confirm.message"));
-            dialog.setCancelable(true);
-            dialog.setCancelText(getTranslation("form.unsaved.confirm.stay"));
-            dialog.setConfirmText(getTranslation("form.unsaved.confirm.leave"));
-            dialog.setConfirmButtonTheme("error primary");
-            dialog.addConfirmListener(e -> {
-                setDirty(false);
-                onLeave.run();
-            });
-            dialog.open();
+            changes.beforeLeave(event);
         }
     }
 }

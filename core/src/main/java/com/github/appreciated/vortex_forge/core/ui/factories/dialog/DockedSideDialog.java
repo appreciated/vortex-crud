@@ -14,6 +14,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Responsive {@link Dialog} subclass that docks as a right-hand side panel beside the whole app
@@ -32,6 +33,7 @@ public class DockedSideDialog extends Dialog {
     private String titleText = "";
     private boolean dockedOpen;
     private boolean dialogMode;
+    private Consumer<Runnable> closeGuard = Runnable::run;
 
     public DockedSideDialog() {
         this("420px", RightSideDock.MOBILE_BREAKPOINT_PX);
@@ -61,6 +63,11 @@ public class DockedSideDialog extends Dialog {
 
     @Override
     public void add(Component... components) {
+        if (dialogMode) {
+            // Vaadin adds dialogs that open on top of this one
+            super.add(components);
+            return;
+        }
         for (Component c : components) {
             bodyComponents.add(c);
         }
@@ -77,6 +84,15 @@ public class DockedSideDialog extends Dialog {
         headerComponents.addAll(List.of(components));
     }
 
+    /** Asked before the user closes the panel or opens another one in its place, and runs what it gets if they may. */
+    public void setCloseGuard(Consumer<Runnable> closeGuard) {
+        this.closeGuard = closeGuard;
+    }
+
+    void confirmClose(Runnable onClose) {
+        closeGuard.accept(onClose);
+    }
+
     @Override
     public void open() {
         UI ui = UI.getCurrent();
@@ -86,7 +102,7 @@ public class DockedSideDialog extends Dialog {
         }
         RightSideDock.resolveWidth(ui, width -> {
             if (width >= minViewportWidthPx) {
-                openDocked(ui);
+                RightSideDock.confirmReplace(ui, () -> openDocked(ui));
             } else {
                 openAsModalDialog();
             }
@@ -104,7 +120,7 @@ public class DockedSideDialog extends Dialog {
         header.addClassName("vortex-right-dock-header");
         H3 heading = new H3(titleText);
         heading.addClassName("vortex-right-dock-title");
-        Button closeBtn = new Button(VaadinIcon.CLOSE.create(), e -> close());
+        Button closeBtn = new Button(VaadinIcon.CLOSE.create(), e -> confirmClose(this::close));
         closeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ICON);
         closeBtn.setAriaLabel(getTranslation("button.cancel.title"));
         header.add(heading);

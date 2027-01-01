@@ -83,6 +83,15 @@ public final class RightSideDock {
                 .then(Integer.class, width -> callback.accept(width != null && width > 0 ? width : 1280));
     }
 
+    /** Lets the form that is open now ask about its input before another one takes its place. */
+    static void confirmReplace(UI ui, Runnable open) {
+        if (ComponentUtil.getData(ui, ACTIVE_DOCK_KEY) instanceof ActiveDock active) {
+            active.owner().confirmClose(open);
+        } else {
+            open.run();
+        }
+    }
+
     static void open(UI ui, DockedSideDialog owner, Component panel, String width) {
         closeActive(ui);
         ui.getElement().getStyle().set("--vortex-right-dock-width", width);

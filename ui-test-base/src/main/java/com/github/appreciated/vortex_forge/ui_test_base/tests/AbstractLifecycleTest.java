@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_forge.ui_test_base.tests;
 
+import com.microsoft.playwright.Dialog;
+import java.util.function.Consumer;
+import java.util.List;
+import java.util.ArrayList;
 import com.github.appreciated.vortex_forge.test.BaseUITest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -120,6 +124,32 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
         nameField.blur();
         assertThat(page.locator(".vortex-unsaved-badge")).isVisible();
 
+        assertEquals(List.of("beforeunload"), dialogsOnReload());
+        assertThat(nameField).hasValue(getExpectedEntityName());
+        assertEquals(List.of(), dialogsOnReload());
+
+        // The browser also warns while the text is still being typed
+        nameField.click();
+        nameField.pressSequentially("Typing");
+        assertEquals(List.of("beforeunload"), dialogsOnReload());
+
+        nameField.click();
+        nameField.pressSequentially("Typing");
+        page.evaluate("() => history.back()");
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        waitForUrlToBe(getAdditionalFieldsPath() + "/1");
+
+        // Who stays can still use the menu and the back button afterwards
+        for (int i = 0; i < 2; i++) {
+            page.locator("vaadin-side-nav-item").first().click();
+            page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+            assertThat(page.locator("vaadin-confirm-dialog")).hasCount(0);
+            waitForUrlToBe(getAdditionalFieldsPath() + "/1");
+        }
+
+        nameField.fill("Unsaved Draft");
+        nameField.blur();
+        assertThat(page.locator(".vortex-unsaved-badge")).isVisible();
         page.locator(".route-back-button").click();
         page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
         waitForUrlToBe(getAdditionalFieldsPath() + "/1");
@@ -127,5 +157,17 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
         page.locator(".route-back-button").click();
         page.locator("vaadin-confirm-dialog vaadin-button[slot='confirm-button']").click();
         waitForUrlToBe(getAdditionalFieldsPath());
+    }
+
+    private List<String> dialogsOnReload() {
+        List<String> types = new ArrayList<>();
+        Consumer<Dialog> accept = dialog -> {
+            types.add(dialog.type());
+            dialog.accept();
+        };
+        page.onDialog(accept);
+        page.reload();
+        page.offDialog(accept);
+        return types;
     }
 }

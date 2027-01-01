@@ -74,6 +74,18 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancel").setExact(true)).last().click();
         assertThat(dock).isHidden();
 
+        // Closing the dock or opening another form in it asks about the input
+        waitForButton("Create").click();
+        dock.locator("vaadin-text-field input").fill("Draft");
+        dock.locator(".vortex-right-dock-header vaadin-button").last().click();
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        assertThat(dock.locator("vaadin-text-field input")).hasValue("Draft");
+        waitForButton("Create").click();
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='confirm-button']").click();
+        assertThat(dock.locator("vaadin-text-field input")).hasValue("");
+        dock.locator(".vortex-right-dock-header vaadin-button").last().click();
+        assertThat(dock).isHidden();
+
         // A dock that no longer fits becomes a dialog and keeps the input
         waitForButton("Create").click();
         dock.locator("vaadin-text-field input").fill("Unsaved");
@@ -91,6 +103,35 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         assertThat(dialogField).isVisible();
         assertThat(dock).isHidden();
 
+        // Escape asks even while the text is still being typed
+        dialogField.click();
+        dialogField.pressSequentially("Draft");
+        page.keyboard().press("Escape");
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        assertThat(page.locator("vaadin-confirm-dialog")).hasCount(0);
+        assertThat(dialogField).hasValue("Draft");
+        page.keyboard().press("Escape");
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='confirm-button']").click();
+        assertThat(page.locator("vaadin-dialog[opened]")).hasCount(0);
+
+        // Who stays can save what was typed when the question came up
+        waitForButton("Create").click();
+        dialogField.click();
+        dialogField.pressSequentially("Kept text");
+        page.keyboard().press("Escape");
+        page.locator("vaadin-confirm-dialog vaadin-button[slot='cancel-button']").click();
+        assertThat(page.locator("vaadin-confirm-dialog")).hasCount(0);
+        waitForButton("Save").click();
+        waitForAnyElementContainingText("Kept text");
+
+        // Without input there is nothing to ask
+        waitForButton("Create").click();
+        assertThat(dialogField).isVisible();
+        dialogField.click();
+        page.keyboard().press("Escape");
+        assertThat(page.locator("vaadin-dialog[opened]")).hasCount(0);
+
+        waitForButton("Create").click();
         dialogField.fill("Mobile Dialog Image");
         waitForButton("Save").click();
         waitForAnyElementContainingText("Mobile Dialog Image");

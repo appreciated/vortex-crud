@@ -28,6 +28,9 @@ Back to the [main README](README.md).
 - Permissions of routes below a base path were not checked correctly.
 - A docked form covered the buttons in the header, such as the logout.
 - Long labels, such as the German ones, made the notification panel scroll sideways.
+- Reloading or closing the page discarded the input of a form without a warning. So did closing a dialog with Escape or a click next to it, and opening another record in a docked form.
+- After staying on a form with unsaved changes, the menu and the back button did nothing.
+- On narrow screens, dialogs on top of a form that docks on wide ones did not appear.
 - Long texts made their input grow without a limit. It scrolls after ten lines.
 
 ### Upgrading

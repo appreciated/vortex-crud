@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_forge.core.ui.factories.route.form.FormRout
 import com.vaadin.flow.component.html.Span;
 import com.github.appreciated.vortex_forge.core.ui.components.FormError;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
+import com.github.appreciated.vortex_forge.core.ui.components.UnsavedChanges;
 import com.github.appreciated.vortex_forge.core.config.model.*;
 import com.github.appreciated.vortex_forge.core.entity.VortexDataStoreUtilStrategy;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
@@ -118,14 +119,24 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 formRoute.formLogic().init(binder, components, recordById, context);
             }
         }
+        UnsavedChanges changes = new UnsavedChanges(formContent, unsaved -> {});
+        if (canSave) {
+            changes.track(binder);
+            changes.guardNavigation();
+            dialog.addDialogCloseActionListener(event -> changes.confirmClose(dialog::close));
+            if (dialog instanceof DockedSideDialog docked) {
+                docked.setCloseGuard(changes::confirmClose);
+            }
+        }
         FormError error = new FormError();
         dialog.add(error);
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
-                canSave, saveUpdate, error, formContent);
+                canSave, saveUpdate, error, formContent, changes);
 
         if (!creating && formRouteRenderer.actions() != null) {
             var actions = new RouteHeaderBarWithSaveDeleteBack(false, false, null, null, null, null, new Span());
             actions.renderRecordActions(formRouteRenderer, recordById, context, () -> {
+                changes.markSaved();
                 dialog.close();
                 storeListener.onStore();
             });
@@ -212,9 +223,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                               VortexContext<ModelClass, FieldType, RepositoryType> context,
                               VortexDataStore<FieldType, ModelClass> dataStore,
                               java.util.Map<FieldType, Component> components,
-                              boolean canSave, Runnable saveUpdate, FormError error, Component formContent) {
+                              boolean canSave, Runnable saveUpdate, FormError error, Component formContent, UnsavedChanges changes) {
 
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
+            changes.markSaved();
             onCancelListener.onCancel();
             dialog.close();
         });
@@ -234,6 +246,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 } else {
                     saveUpdate.run();
                 }
+                changes.markSaved();
                 dialog.close();
                 listener.onStore();
             } catch (ValidationException e) {

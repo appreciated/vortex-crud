@@ -62,8 +62,10 @@ Findings of the run on 2027-01-01. Jonas and Max repeated their goals after the 
 
 Found by Toni, Mila and Sam on the same day, all in core:
 
-- [ ] F5 discards the input of a form without a warning, on a page and in a dialog. Going back inside the application does warn
-- [ ] Escape and a click next to the dialog discard the input of a new record without a warning
+- [x] F5 discards the input of a form without a warning, on a page and in a dialog. Going back inside the application does warn
+- [x] Escape and a click next to the dialog discard the input of a new record without a warning
+- [x] After staying on a form with unsaved changes, the menu and the back button do nothing
+- [x] On a narrow screen, a form that docks on wide ones never showed a dialog on top of it, such as a question before deleting
 - [ ] The message about invalid input is partly in English: "Validation has failed for some fields"
 - [ ] A page without access is empty, or only says "Could not navigate to", without a way back
 - [ ] On a smartphone the board starts with an empty first column, and only the edge of the next one hints that there is more
