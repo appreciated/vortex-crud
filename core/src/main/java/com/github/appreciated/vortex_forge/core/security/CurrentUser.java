@@ -27,6 +27,12 @@ public class CurrentUser {
         return user == null ? null : (T) reflectionService.getId(user);
     }
 
+    /** Whether the user has at least one of the roles. */
+    public boolean hasAnyRole(String... roles) {
+        VortexRbacPermissionChecker<?, ?, ?> checker = permissionChecker.getIfAvailable();
+        return checker != null && checker.hasUserAnyRole(java.util.List.of(roles));
+    }
+
     /** The title of the API key that the user signed in with, or null if they use the application itself. */
     public String apiKey() {
         VortexRbacPermissionChecker<?, ?, ?> checker = permissionChecker.getIfAvailable();

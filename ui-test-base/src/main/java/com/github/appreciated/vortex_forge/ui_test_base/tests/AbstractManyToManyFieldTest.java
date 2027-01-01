@@ -86,6 +86,20 @@ public abstract class AbstractManyToManyFieldTest extends BaseUITest {
     }
 
     @Test
+    void aNewRecordIsSavedWithItsConnections() {
+        navigateTo("chips");
+        waitForButton("Create").click();
+        page.locator("vaadin-dialog vaadin-text-field input").fill("New item");
+        page.locator("vaadin-multi-select-combo-box input").fill("item 3");
+        page.locator("vaadin-multi-select-combo-box-item").getByText("Item 3").click();
+        page.keyboard().press("Escape");
+        waitForButton("Save").click();
+        waitForAnyElementContainingText("New item").click();
+        page.waitForURL("**/chips/*");
+        assertThat(page.locator("vaadin-multi-select-combo-box-chip:not([slot=overflow])")).hasText("Item 3");
+    }
+
+    @Test
     void testUpdateEntry() {
         navigateTo(getPath());
         waitForAnyElementContainingText(getExistingItemName()).click();

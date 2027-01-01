@@ -17,10 +17,14 @@ import com.github.appreciated.vortex_forge.core.ui.components.AccessibleClick;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_forge.core.ui.components.SearchField;
+import com.github.appreciated.vortex_forge.core.ui.components.SelectChip;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_forge.core.ui.factories.item.VortexItemFactory;
+import com.github.appreciated.vortex_forge.core.ui.factories.route.list.DefaultListColumnImplCallback;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -29,6 +33,7 @@ import com.vaadin.flow.component.grid.dnd.GridDropLocation;
 import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -59,6 +64,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     private final List<RouteFilter<FieldType>> boardFilters = new ArrayList<>();
     private final Object parentId;
+    private final ReferenceLabels<FieldType> labels;
 
     private ModelClass draggedItem;
     private Grid<Object> dragSource;
@@ -76,6 +82,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         this.reflectionService = context.reflectionService();
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
+        this.labels = new ReferenceLabels<>(reflectionService, context.referenceFieldValueStrategy(), dataStoreUtil);
 
         Selects selects = context.configService().configuration().selects();
         DataStoreConfig<ModelClass, FieldType, RepositoryType> config = kanbanRoute.dataStoreConfig();
@@ -94,10 +101,16 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         }
 
         itemRenderer = new ComponentRenderer<>(entity -> {
-            Div cardWrapper = new Div(itemFactory.renderItem(this.kanbanRoute,
-                    entity,
-                    null,
-                    context));
+            Component item = itemFactory.renderItem(this.kanbanRoute, entity, null, context);
+            Div cardWrapper = new Div(item);
+            if (!this.kanbanRoute.details().isEmpty()) {
+                Div details = createDetails(entity);
+                if (item instanceof Card card) {
+                    card.addToFooter(details);
+                } else {
+                    cardWrapper.add(details);
+                }
+            }
             cardWrapper.addClassName("kanban-card-wrapper");
             AccessibleClick.makeClickable(cardWrapper, () -> {
                 String nextRoute = this.routeResolver.buildPathUpToIndex(this.routeResolver.determineViewIndex(), dataStoreUtil.getId(entity));
@@ -231,6 +244,34 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         }
     }
 
+    private Field<ModelClass, FieldType, RepositoryType> fieldConfig(InternalFormElement<FieldType> detail) {
+        return kanbanRoute.dataStoreConfig().fields().get(detail.field());
+    }
+
+    private Div createDetails(Object entity) {
+        Div details = new Div();
+        details.addClassName("kanban-card-details");
+        for (InternalFormElement<FieldType> detail : kanbanRoute.details()) {
+            var config = fieldConfig(detail);
+            Object value = labels.of(entity, detail.field(), config);
+            if (value == null || value.toString().isBlank()) {
+                continue;
+            }
+            String label = getTranslation(detail.label());
+            Span text;
+            if (config instanceof SelectField<?, ?, ?> select) {
+                text = SelectChip.create(this, value, select, context.configService().configuration().selects());
+            } else {
+                Object formatted = DefaultListColumnImplCallback.formatValue(value, config);
+                // A name explains itself, a date or a number doesn't
+                text = new Span(value instanceof String ? value.toString() : label + ": " + formatted);
+            }
+            text.getElement().setAttribute("title", label);
+            details.add(text);
+        }
+        return details;
+    }
+
     private VerticalLayout createColumn(String title, Object columnDatabaseValue) {
         Grid<Object> grid = new Grid<>();
         grid.addClassName("kanban-grid");
@@ -247,7 +288,9 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         List<RouteFilter<FieldType>> columnFilters = new ArrayList<>(boardFilters);
         columnFilters.add(new StaticRouteFilter<>(kanbanRoute.columnField(), columnDatabaseValue));
         ConfigurableFilterDataProvider<Object, Void, String> provider =
-                new GenericFilterableDataProvider<>(dataStore, kanbanRoute.searchField(), columnFilters, kanbanRoute.rowIndexField()).withConfigurableFilter();
+                new GenericFilterableDataProvider<>(dataStore, kanbanRoute.searchField(), columnFilters, kanbanRoute.rowIndexField())
+                        .onPage(page -> kanbanRoute.details().forEach(detail -> labels.load(page, detail.field(), fieldConfig(detail))))
+                        .withConfigurableFilter();
 
         grid.setDataProvider(provider);
         columnProviders.put(columnDatabaseValue, provider);

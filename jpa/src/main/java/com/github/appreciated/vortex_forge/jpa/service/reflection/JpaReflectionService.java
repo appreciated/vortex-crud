@@ -50,6 +50,11 @@ public class JpaReflectionService implements ReflectionService<String> {
     }
 
     @Override
+    public <T> void setId(T entity, Object id) {
+        setValue(entity, "id", id);
+    }
+
+    @Override
     public <T> boolean addAll(T entity, String fieldName, Collection<?> elementsToAdd) {
         if (entity == null || elementsToAdd == null || elementsToAdd.isEmpty()) {
             return false;

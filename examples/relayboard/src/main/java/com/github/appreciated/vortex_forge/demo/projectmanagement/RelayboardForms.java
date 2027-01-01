@@ -61,7 +61,6 @@ final class RelayboardForms {
                         JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
                         JooqFormElement.of(PROJECT.START_DATE, "route.projects.labels.start_date").build(),
                         JooqFormElement.of(PROJECT.END_DATE, "route.projects.labels.end_date").build(),
-                        JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build(),
                         JooqFormElement.of(PROJECT.COLOR, "route.projects.labels.color").build(),
                         JooqFormElement.of(PROJECT.PARENT_PROJECT_ID, "route.projects.labels.parent_project").build(),
                         JooqCollection.builder()

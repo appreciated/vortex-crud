@@ -62,6 +62,14 @@ public abstract class AbstractKanbanTest extends BaseUITest {
     }
 
     @Test
+    void cardsShowDetails() {
+        navigateTo(getPath());
+        Locator card = page.locator(".kanban-card-wrapper").filter(new Locator.FilterOptions().setHasText("Task B"));
+        assertThat(card.locator(".vortex-chip")).hasText("Option1");
+        assertThat(card.locator(".kanban-card-details")).containsText(": 1");
+    }
+
+    @Test
     void aBoardWithAParentOnlyShowsItsRecords() {
         navigateTo("boards/1/tasks");
         waitForAnyElementContainingText("Task A");

@@ -46,6 +46,9 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
 
     private FieldType descriptionField;
 
+    /** What cards show below the description, such as the priority, the due date or the label of a reference. */
+    private List<InternalFormElement<FieldType>> details;
+
     private FieldType imageField;
 
     private VortexResourceProvider resourceProvider;
@@ -87,6 +90,7 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
             VortexItemFactory<FieldType> itemFactory,
             @lombok.NonNull FieldType titleField,
             FieldType descriptionField,
+            List<InternalFormElement<FieldType>> details,
             FieldType imageField,
             VortexResourceProvider resourceProvider,
             FieldType searchField,
@@ -111,6 +115,7 @@ public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements Route
         this.itemFactory = itemFactory != null ? itemFactory : new CardFactory<>();
         this.titleField = titleField;
         this.descriptionField = descriptionField;
+        this.details = details != null ? details : List.of();
         this.imageField = imageField;
         this.resourceProvider = resourceProvider;
         this.searchField = searchField;

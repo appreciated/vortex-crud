@@ -15,7 +15,7 @@ Back to the [main README](../README.md).
 | Route | Purpose |
 | --- | --- |
 | `GridRoute` / `ListRoute` | Filterable grid or scrollable card list (`CardFactory`). |
-| `KanbanRoute` | Drag-and-drop board with static/dynamic workflows, optional `parentRouteName`/`parentRouteField` scoping, and `rowIndexField` manual ordering. |
+| `KanbanRoute` | Drag-and-drop board with static/dynamic workflows, optional `parentRouteName`/`parentRouteField` scoping, `rowIndexField` manual ordering, and `details` such as the priority, due date or assignee on the cards. |
 | `StoryMapRoute` | 2D matrix (backbone columns × release slices) with drag-and-drop and per-cell quick creation. |
 | `TreeGridRoute` | Hierarchical tree table for self-referencing entities with per-row child creation. |
 | `CalendarRoute` | Period-loaded calendar with slot-click pre-filling (`FormDialogPayload`). Opens the current month unless `initialDate(...)` supplies another date. `filterToggle(...)` adds filters that users switch on and off. Index the start field. |

@@ -25,6 +25,16 @@ Repeat a run after larger changes to a demo or to core. An AI agent can do it al
 
 The password of all accounts is `password`, except for passwords that a persona sets.
 
+## Habits for every demo
+
+These people have no goals of their own. Each repeats the most important goal of a demo in their own way, because a path that works for a careful person at a desk can still fail for them.
+
+| Persona | How they work | What to look for |
+| --- | --- | --- |
+| **Toni**, clumsy | Presses F5 in the middle of a form, goes back by accident, clicks twice, closes a dialog next to its edge, drops a card in the wrong column, presses Enter too early | Is the input still there, or was there a warning? Was anything saved twice? Can the mistake be undone? |
+| **Mila**, always on a smartphone | 390×844 with touch, never sees a larger screen, types with one thumb while walking | Is everything reachable without hovering or scrolling sideways? Are targets large enough? Does the keyboard cover the input or the button to save? |
+| **Sam**, always on a tablet | 820×1180 and 1180×820 with touch, turns the device in the middle of a form | Does the layout use the space in both directions? Does the menu leave enough room? Does dragging work with a finger, and is the input still there after turning? |
+
 ## Relayboard
 
 | Persona | Account | Goals |
@@ -38,16 +48,27 @@ Findings of the run on 2027-01-01. Jonas and Max repeated their goals after the 
 
 - [x] Jonas can't change his tasks in **My Tasks**, only in the project
 - [x] Nothing links to the users. Lena can't sign in, because the form has neither roles nor a way to unlock her account
-- [ ] Max can only choose the roles of a new user after saving and opening the user again. Until then the field is grayed out without an explanation
+- [x] Max can only choose the roles of a new user after saving and opening the user again. Until then the field is grayed out without an explanation
 - [x] Notifications don't open what they are about
-- [ ] Cards on the board show neither due date, priority nor project
-- [ ] **Overdue** on the project page opens all tasks. **Needs attention** lists only blocked ones and not who is responsible
-- [ ] The progress of a project is set by hand and doesn't follow its tasks
-- [ ] Sabine starts on an empty board without an explanation, and sees **Edit project** and the workflow
-- [ ] Upcoming milestones are in the past without a hint that they are late
+- [x] Cards on the board show neither due date, priority nor project
+- [x] **Overdue** on the project page opens all tasks. **Needs attention** lists only blocked ones and not who is responsible
+- [x] The progress of a project is set by hand and doesn't follow its tasks
+- [x] Sabine sees **Edit project** and the workflow
+- [ ] Sabine starts on an empty board without an explanation
+- [x] Upcoming milestones are in the past without a hint that they are late
 - [ ] The search lists the same task once for each page that shows it
-- [ ] The project page shows status and priority in English when the language is German
+- [x] The project page shows status and priority in English when the language is German
 - [ ] Core: the menu scrolls sideways by a few pixels
+
+Found by Toni, Mila and Sam on the same day, all in core:
+
+- [ ] F5 discards the input of a form without a warning, on a page and in a dialog. Going back inside the application does warn
+- [ ] Escape and a click next to the dialog discard the input of a new record without a warning
+- [ ] The message about invalid input is partly in English: "Validation has failed for some fields"
+- [ ] A page without access is empty, or only says "Could not navigate to", without a way back
+- [ ] On a smartphone the board starts with an empty first column, and only the edge of the next one hints that there is more
+
+What worked: a double click on **Save** creates one record, turning a tablet keeps the input, and nothing but boards and tables scrolls sideways on a smartphone. Not tried yet: dragging cards with a finger and the keyboard covering inputs.
 
 ## Slotwell
 

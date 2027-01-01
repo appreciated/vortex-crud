@@ -12,6 +12,7 @@ import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStor
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexForeignKeyResolutionStrategy;
 import com.github.appreciated.vortex_forge.core.service.VortexContext;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.FormCreator;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ConnectionsOfNewRecord;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -120,7 +121,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         FormError error = new FormError();
         dialog.add(error);
         createFooter(payload, binder, recordById, dialog, storeListener, onCancelListener, context, dataStore, components,
-                canSave, saveUpdate, error);
+                canSave, saveUpdate, error, formContent);
 
         if (!creating && formRouteRenderer.actions() != null) {
             var actions = new RouteHeaderBarWithSaveDeleteBack(false, false, null, null, null, null, new Span());
@@ -211,7 +212,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                               VortexContext<ModelClass, FieldType, RepositoryType> context,
                               VortexDataStore<FieldType, ModelClass> dataStore,
                               java.util.Map<FieldType, Component> components,
-                              boolean canSave, Runnable saveUpdate, FormError error) {
+                              boolean canSave, Runnable saveUpdate, FormError error, Component formContent) {
 
         Button cancelButton = new Button(dialog.getTranslation("button.cancel.title"), event -> {
             onCancelListener.onCancel();
@@ -229,7 +230,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 applyPayloadBeforeSave(payload, entity, dataStore, context);
 
                 if (saveUpdate == null) {
-                    dataStore.insertRecord(entity);
+                    ConnectionsOfNewRecord.insert(dataStore, entity, formContent, context);
                 } else {
                     saveUpdate.run();
                 }

@@ -14,6 +14,8 @@ Back to the [main README](README.md).
 - **Calendars:** open today or on a configured date, and show whole days and labels of references.
 - **Settings:** a title and a way back on nested pages, plain values for users who can't change them, and optionally one button that saves everything.
 - **Notifications:** `NotificationsRoute` is a page with all notifications of the user. The bell links to it, whatever path it has. With `linkField`, choosing a notification opens what it is about and marks it as read.
+- **Boards:** cards show more fields with `details`, such as the priority, the due date or the label of a reference.
+- **New records:** entries of a many-to-many field with chips, such as the roles of a user, can be chosen before the record is saved.
 - **Slotwell:** several companies, a REST and GraphQL API, a public booking page that only offers free times, opening hours and absences.
 
 ### Fixed

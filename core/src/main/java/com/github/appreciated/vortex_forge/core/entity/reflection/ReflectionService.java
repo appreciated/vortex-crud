@@ -15,6 +15,10 @@ public interface ReflectionService<FieldType> {
 
     <T> Object getId(T entity);
 
+    default <T> void setId(T entity, Object id) {
+        throw new UnsupportedOperationException(getClass().getName() + " can't set IDs");
+    }
+
     /**
      * Adds all elements from the source collection to the target collection.
      *

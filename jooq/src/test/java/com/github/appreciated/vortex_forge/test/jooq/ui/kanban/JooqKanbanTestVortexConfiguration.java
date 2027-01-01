@@ -72,6 +72,7 @@ public class JooqKanbanTestVortexConfiguration implements VortexConfigurationPro
                 .title("route.open-tasks.title")
                 .titleField(KANBAN_TASKS.TITLE)
                 .descriptionField(KANBAN_TASKS.DESCRIPTION)
+                .details(List.of(JooqFormElement.of(KANBAN_TASKS.STATUS, "relations.labels.name").build(), JooqFormElement.of(KANBAN_TASKS.ROW_INDEX, "relations.labels.related").build()))
                 .columnField(KANBAN_TASKS.STATUS)
                 .rowIndexField(KANBAN_TASKS.ROW_INDEX)
                 .searchField(KANBAN_TASKS.TITLE)

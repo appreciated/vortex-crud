@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextField;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ChipCollectionFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jooq.models.tables.ManyToManyItemRelation;
 import com.github.appreciated.vortex_forge.jooq.models.tables.records.ManyToManyItemRecord;
@@ -72,6 +73,31 @@ public class JooqManyToManyVortexConfiguration implements VortexConfigurationPro
                 .searchField(MANY_TO_MANY_ITEM.NAME)
                 .columns(List.of( JooqFormElement.of(MANY_TO_MANY_ITEM.NAME, "relations.tests.many-to-many.title").build()))
                 .form(itemForm)
+                .build());
+
+        routes.put("chips", JooqListRoute.builder()
+                .dataStoreConfig(config)
+                .title("relations.tests.many-to-many.title")
+                .searchField(MANY_TO_MANY_ITEM.NAME)
+                .columns(List.of(JooqFormElement.of(MANY_TO_MANY_ITEM.NAME, "relations.tests.many-to-many.title").build()))
+                .form(JooqFormRoute.builder()
+                        .titleField(MANY_TO_MANY_ITEM.NAME)
+                        .fields(List.of(
+                                JooqFormElement.of(MANY_TO_MANY_ITEM.NAME, "relations.labels.name").build(),
+                                JooqCollection.builder()
+                                        .field(MANY_TO_MANY_ITEM.NAME)
+                                        .label("relations.labels.related")
+                                        .listFactory(new ChipCollectionFactory<>(MANY_TO_MANY_ITEM.NAME, null))
+                                        .dataStoreConfig(config)
+                                        .manyToMany(new JooqManyToMany<>(
+                                                ManyToManyItemRelation.MANY_TO_MANY_ITEM_RELATION.ITEM_ID,
+                                                ManyToManyItemRelation.MANY_TO_MANY_ITEM_RELATION.RELATED_ITEM_ID,
+                                                MANY_TO_MANY_ITEM.ID,
+                                                ManyToManyItemRelation.MANY_TO_MANY_ITEM_RELATION))
+                                        .children(List.of(MANY_TO_MANY_ITEM.NAME))
+                                        .emptyMessage("relations.related.empty")
+                                        .build()))
+                        .build())
                 .build());
 
         return JooqApplication.builder()

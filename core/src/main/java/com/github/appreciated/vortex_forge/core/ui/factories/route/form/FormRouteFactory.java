@@ -13,6 +13,7 @@ import com.github.appreciated.vortex_forge.core.ui.components.H1WithHasValue;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.DynamicFieldsRenderer;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.FormCreator;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ConnectionsOfNewRecord;
 import com.github.appreciated.vortex_forge.core.ui.factories.route.VortexRouteFactory;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
@@ -172,7 +173,7 @@ public class FormRouteFactory<ModelClass, FieldType, RepositoryType> implements 
                     saveUpdate.run();
                     binder.setBean(entity);
                 } else {
-                    Object o = dataStore.insertRecord(entity);
+                    Object o = ConnectionsOfNewRecord.insert(dataStore, entity, layout, context);
                     binder.setBean(dataStore.getRecordById(o));
                 }
                 layout.markClean();

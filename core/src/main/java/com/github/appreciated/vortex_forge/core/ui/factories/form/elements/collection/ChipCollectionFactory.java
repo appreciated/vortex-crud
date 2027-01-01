@@ -54,7 +54,7 @@ public class ChipCollectionFactory<ModelClass, FieldType, RepositoryType>
         VortexDataStore<FieldType, ModelClass> dataStore = collection.dataStoreInstance();
         ManyToManyPersistenceStrategy<ModelClass, FieldType, RepositoryType> strategy = context.manyToManyPersistenceStrategy();
         ReflectionService<FieldType> reflection = context.reflectionService();
-        boolean canWrite = foreignKey != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection);
+        boolean canWrite = context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection);
 
         MultiSelectComboBox<ModelClass> comboBox = new MultiSelectComboBox<>();
         comboBox.setLabel(comboBox.getTranslation(collection.label()));
@@ -100,7 +100,13 @@ public class ChipCollectionFactory<ModelClass, FieldType, RepositoryType>
         };
         reload.run();
 
-        if (canWrite) {
+        if (canWrite && foreignKey == null) {
+            ConnectionsOfNewRecord.connectOnSave(comboBox, id -> {
+                if (!comboBox.isEmpty()) {
+                    strategy.insert(id, List.copyOf(comboBox.getValue()), collection.manyToMany());
+                }
+            });
+        } else if (canWrite) {
             comboBox.addValueChangeListener(event -> {
                 if (!event.isFromClient()) {
                     return;

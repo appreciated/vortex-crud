@@ -137,10 +137,10 @@ class ChipCollectionFactoryTest {
             verify(strategy).insert(eq(10), eq(List.of(feat)), any());
             assertEquals(Set.of(bug), combo.getValue());
 
-            // Null foreignKey -> read-only and empty
+            // A new record has no connections yet, and gets the chosen ones when it is saved
             MultiSelectComboBox<Map<String, Object>> newEntityCombo = (MultiSelectComboBox<Map<String, Object>>)
                     factory.createCollection(null, mock(RouteRenderer.class), collection, context);
-            assertTrue(newEntityCombo.isReadOnly());
+            assertFalse(newEntityCombo.isReadOnly());
             assertTrue(newEntityCombo.getValue().isEmpty());
         }
     }

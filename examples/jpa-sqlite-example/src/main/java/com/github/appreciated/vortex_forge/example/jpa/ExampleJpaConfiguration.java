@@ -422,6 +422,9 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                 .titleField("title")
                 .descriptionField("description")
                 .columnField("status")
+                .details(List.of(
+                        JpaFormElement.builder("dueDate", "route.tasks.labels.due_date").build(),
+                        JpaFormElement.builder("assignedTo", "route.tasks.labels.assigned_to").build()))
                 .rowIndexField("rowIndex")
                 .titleField("title")
                 .searchField("title")

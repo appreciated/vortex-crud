@@ -77,6 +77,7 @@ public class JpaKanbanTestVortexConfiguration implements VortexConfigurationProv
                 .title("route.open-tasks.title")
                 .titleField("title")
                 .descriptionField("description")
+                .details(List.of(JpaFormElement.builder("status", "relations.labels.name").build(), JpaFormElement.builder("rowIndex", "relations.labels.related").build()))
                 .columnField("status")
                 .rowIndexField("rowIndex")
                 .titleField("title")

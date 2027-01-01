@@ -340,7 +340,30 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
                 .columnField(TASK.STATUS)
+                .details(List.of(
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build(),
+                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").build()))
                 .searchField(TASK.TITLE)
+                .writeRoles(List.of("admin", "manager", "developer"))
+                .form(taskForm)
+                .build();
+
+        // The numbers on the project page open it with a filter
+        var projectTaskListRoute = JooqListRoute.builder()
+                .parentRouteName("projects")
+                .parentRouteField(TASK.PROJECT_ID)
+                .dataStoreConfig(taskConfig)
+                .iconFactory(LucideIcon.LIST_FILTER::create)
+                .title("route.task-list.title")
+                .searchField(TASK.TITLE)
+                .filterBuilderEnabled(true)
+                .columns(List.of(
+                        JooqFormElement.of(TASK.TITLE, "route.tasks.labels.title").build(),
+                        JooqFormElement.of(TASK.ASSIGNEE_ID, "route.tasks.labels.assignee").avatar(true).build(),
+                        JooqFormElement.of(TASK.STATUS, "route.tasks.labels.status").build(),
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build()))
                 .writeRoles(List.of("admin", "manager", "developer"))
                 .form(taskForm)
                 .build();
@@ -425,6 +448,10 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                 .titleField(TASK.TITLE)
                 .descriptionField(TASK.DESCRIPTION)
                 .columnField(TASK.STATUS)
+                .details(List.of(
+                        JooqFormElement.of(TASK.PRIORITY, "route.tasks.labels.priority").build(),
+                        JooqFormElement.of(TASK.DUE_DATE, "route.tasks.labels.due_date").build(),
+                        JooqFormElement.of(TASK.PROJECT_ID, "route.tasks.labels.project").build()))
                 .searchField(TASK.TITLE)
                 .writeRoles(List.of("admin", "manager", "developer"))
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
@@ -445,12 +472,15 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
 
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> projectChildRoutes = new LinkedHashMap<>();
         projectChildRoutes.put("tasks", projectTasksRoute);
+        projectChildRoutes.put("task-list", projectTaskListRoute);
         projectChildRoutes.put("story-map", projectStoryMapRoute);
         projectChildRoutes.put("task-tree", projectTaskTreeRoute);
         projectChildRoutes.put("sprints", projectSprintsRoute);
         projectChildRoutes.put("milestones", projectMilestonesRoute);
         projectChildRoutes.put("edit", projectForm
                 .withTitle("route.projects.edit")
+                .withWriteRoles(List.of("admin", "manager"))
+                .withReadOnlyRoles(List.of("admin", "manager"))
                 .withIconFactory(LucideIcon.PENCIL::create));
 
         routes.put("projects", JooqGridRoute.builder()
@@ -463,7 +493,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                 .writeRoles(List.of("admin", "owner"))
                 .form(JooqCustomViewFactoryRoute.builder()
                         .dataStoreConfig(projectConfig)
-                        .viewFactory(record -> new ProjectView((ProjectRecord) record, dsl))
+                        .viewFactory(record -> new ProjectView((ProjectRecord) record, dsl, currentUser.hasAnyRole("admin", "manager")))
                         .title("route.projects.title")
                         .titleField(PROJECT.NAME)
                         .scopedSidebar(true)
@@ -499,8 +529,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(PROJECT.NAME, "route.projects.labels.name").build(),
                         JooqFormElement.of(PROJECT.CODE, "route.projects.labels.code").build(),
                         JooqFormElement.of(PROJECT.STATUS, "route.projects.labels.status").build(),
-                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build(),
-                        JooqFormElement.of(PROJECT.PROGRESS_PERCENTAGE, "route.projects.labels.progress").build()))
+                        JooqFormElement.of(PROJECT.PRIORITY, "route.projects.labels.priority").build()))
                 .writeRoles(List.of("admin", "owner"))
                 .form(projectForm)
                 .build());
@@ -566,6 +595,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()
                         .titleField(WORKFLOW_TRANSITION.FROM_STATUS)
                         .fields(List.of(
@@ -589,6 +619,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
                 .form(customFieldDefinitionForm)
                 .build();
 
@@ -640,6 +671,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(WORKFLOW_TRANSITION.TO_STATUS, "route.workflow.labels.to_status").build(),
                         JooqFormElement.of(WORKFLOW_TRANSITION.DESCRIPTION, "route.workflow.labels.description").build()))
                 .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
                 .form(JooqFormRoute.builder()
                         .titleField(WORKFLOW_TRANSITION.FROM_STATUS)
                         .fields(List.of(
@@ -664,6 +696,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.FIELD_TYPE, "route.custom-fields.labels.field_type").build(),
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
                 .form(customFieldDefinitionForm)
                 .build());
 

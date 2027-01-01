@@ -45,6 +45,13 @@ public class JooqReflectionService implements ReflectionService<TableField<?, ?>
     }
 
     @Override
+    @SuppressWarnings("unchecked")
+    public <T> void setId(T entity, Object id) {
+        var record = (UpdatableRecord<?>) entity;
+        record.set((org.jooq.Field<Object>) record.key().field(0), id);
+    }
+
+    @Override
     public <T> boolean addAll(T entity, TableField<?, ?> fieldName, Collection<?> elementsToAdd) {
         Object collectionObj = getValue(entity, fieldName);
         if (collectionObj instanceof Collection) {

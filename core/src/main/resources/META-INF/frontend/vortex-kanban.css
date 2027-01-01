@@ -47,3 +47,20 @@
 .vortex-kanban .kanban-card-wrapper {
     margin: 0 0 var(--vaadin-gap-s, var(--lumo-space-s)) 0;
 }
+
+.vortex-kanban .kanban-card-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-width: 0;
+    font-size: var(--aura-font-size-s, 0.8125rem);
+    color: var(--kanban-muted);
+}
+
+.vortex-kanban .kanban-card-details > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

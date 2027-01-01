@@ -472,6 +472,9 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                 .titleField(TASKS.TITLE)
                 .descriptionField(TASKS.DESCRIPTION)
                 .columnField(TASKS.STATUS)
+                .details(List.of(
+                        JooqFormElement.of(TASKS.DUE_DATE, "route.tasks.labels.due_date").build(),
+                        JooqFormElement.of(TASKS.ASSIGNED_TO, "route.tasks.labels.assigned_to").build()))
                 .rowIndexField(TASKS.ROW_INDEX)
                 .searchField(TASKS.TITLE)
                 .writeRoles(roles(ADMIN, MANAGER, EDITOR, VIEWER))

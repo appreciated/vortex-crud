@@ -5,6 +5,7 @@ import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ChipCollectionFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_forge.jpa.service.JpaManyToMany;
@@ -66,6 +67,27 @@ public class JpaManyToManyVortexConfiguration implements VortexConfigurationProv
                 .searchField("name")
                 .form(itemForm)
                 .columns(List.of(JpaFormElement.builder("name", "relations.labels.name").build()))
+                .build());
+
+        routes.put("chips", JpaListRoute.builder()
+                .dataStoreConfig(itemConfig)
+                .title("relations.tests.many-to-many.title")
+                .searchField("name")
+                .columns(List.of(JpaFormElement.builder("name", "relations.labels.name").build()))
+                .form(JpaFormRoute.builder()
+                        .titleField("name")
+                        .fields(List.of(
+                                JpaFormElement.builder("name", "relations.labels.name").build(),
+                                JpaCollectionElement.builder("relations.labels.related")
+                                        .field("relatedItems")
+                                        .listFactory(new ChipCollectionFactory<>("name", null))
+                                        .manyToMany(new JpaManyToMany<>(itemRepository, "relatedItems"))
+                                        .dataStoreConfig(itemConfig)
+                                        .emptyMessage("relations.related.empty")
+                                        .children(List.of("name"))
+                                        .titleField("name")
+                                        .build()))
+                        .build())
                 .build());
 
         return JpaApplication.builder()
