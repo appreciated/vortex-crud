@@ -57,7 +57,7 @@ public class JooqHistoryTestConfiguration implements VortexConfigurationProvider
                         HISTORY_ITEMS.TITLE, JooqTextField.builder().build(),
                         HISTORY_ITEMS.STATUS, JooqSelectField.builder().values("status").build(),
                         HISTORY_ITEMS.DUE, JooqDateField.builder().build(),
-                        HISTORY_ITEMS.PARENT_ID, JooqReferenceField.builder().dataStore(items).field(HISTORY_ITEMS.PARENT_ID).searchField(HISTORY_ITEMS.TITLE).children(List.of(HISTORY_ITEMS.TITLE)).build(),
+                        HISTORY_ITEMS.PARENT_ID, JooqReferenceField.builder().dataStore(items).field(HISTORY_ITEMS.PARENT_ID).searchField(HISTORY_ITEMS.TITLE).children(List.of(HISTORY_ITEMS.TITLE)).orderField(HISTORY_ITEMS.TITLE).searchFields(List.of(HISTORY_ITEMS.STATUS)).minSearchLength(3).build(),
                         HISTORY_ITEMS.SECRET, JooqPasswordField.builder().build()))
                 .build();
         LinkedHashMap<String, RouteRenderer<?, ?, ?>> routes = new LinkedHashMap<>();

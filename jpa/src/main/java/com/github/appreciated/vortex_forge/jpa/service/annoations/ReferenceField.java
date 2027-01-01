@@ -16,4 +16,13 @@ public @interface ReferenceField {
     String dependsOn() default "";
 
     String matching() default "";
+
+    /** More fields of the referenced entity to find the typed text in, besides {@link #value}. */
+    String[] searchFields() default {};
+
+    /** Field of the referenced entity that sorts its records. Without it, they are in the order of their IDs. */
+    String orderField() default "";
+
+    /** A shorter text finds nothing. */
+    int minSearchLength() default 0;
 }

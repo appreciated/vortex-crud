@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields;
 
+import com.github.appreciated.vortex_forge.core.config.model.fields.ReferenceSearch;
 import com.github.appreciated.vortex_forge.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import org.jooq.TableField;
@@ -48,6 +49,29 @@ public class JooqReferenceField {
 
         public <R extends org.jooq.Record> TypeSafeBuilder matching(TableField<R, ?> referencedField) {
             builder.matching(referencedField);
+            return this;
+        }
+
+        /** More fields of the referenced table to find the typed text in. */
+        @SuppressWarnings("unchecked")
+        public TypeSafeBuilder searchFields(java.util.List<?> referencedFields) {
+            builder.searchFields((java.util.List<TableField<?, ?>>) (Object) referencedFields);
+            return this;
+        }
+
+        public <R extends org.jooq.Record> TypeSafeBuilder orderField(TableField<R, ?> referencedField) {
+            builder.orderField(referencedField);
+            return this;
+        }
+
+        /** A shorter text finds nothing. */
+        public TypeSafeBuilder minSearchLength(int characters) {
+            builder.minSearchLength(characters);
+            return this;
+        }
+
+        public TypeSafeBuilder search(ReferenceSearch search) {
+            builder.search(search);
             return this;
         }
 

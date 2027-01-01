@@ -70,7 +70,7 @@ public abstract class AbstractMissingFeaturesFieldsTest extends BaseUITest {
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
         waitForUrlToBe(getPath());
-        navigateTo(getPath() + "/1");
+        waitForAnyElementContainingText("Test Entity 1").click();
         assertThat(input).hasValue("Ref 9");
     }
 }

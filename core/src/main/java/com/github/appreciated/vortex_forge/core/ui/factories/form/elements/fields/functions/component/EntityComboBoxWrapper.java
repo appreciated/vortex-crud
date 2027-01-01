@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component;
 
+import com.github.appreciated.vortex_forge.core.config.model.ContainsRouteFilter;
+import com.github.appreciated.vortex_forge.core.data_provider.ReferenceDataProvider;
+import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
+import java.util.ArrayList;
 import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.StaticRouteFilter;
 import com.github.appreciated.vortex_forge.core.service.VortexContext;
@@ -10,12 +14,9 @@ import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.data.provider.DataProvider;
-import com.vaadin.flow.data.provider.Query;
 import java.util.function.Supplier;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
 import com.github.appreciated.vortex_forge.core.config.model.DynamicRouteFilter;
-import com.github.appreciated.vortex_forge.core.data_provider.GenericFilterableDataProvider;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.config.model.fields.ReferenceField;
 import com.github.appreciated.vortex_forge.core.entity.VortexDataStoreUtilStrategy;
@@ -40,6 +41,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     private final VortexDataStoreUtilStrategy dataStoreUtil;
     private final ReferenceFieldValueStrategy valueStrategy;
     private final FieldType searchField;
+    private final ReferenceField<ModelClass, FieldType, RepositoryType> reference;
     private final ReflectionService<FieldType> reflectionService;
     private Object currentValue;
     private Object currentEntityValue;
@@ -64,7 +66,8 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         this.valueStrategy = valueStrategy;
         this.comboBox = new ComboBox<>();
 
-        comboBox.setItems(new GenericFilterableDataProvider<>(dataStore, refField.searchField(), List.of()));
+        this.reference = refField;
+        offer(List.of());
 
         comboBox.setItemLabelGenerator(item -> ReferenceLabels.label(item, refField, reflectionService));
 
@@ -98,6 +101,14 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         add(comboBox);
     }
 
+    private void offer(List<RouteFilter<FieldType>> filters) {
+        comboBox.setItems(new ReferenceDataProvider<>(reference, filters));
+        if (reference.search() != null) {
+            // An own search doesn't say how many records it finds
+            comboBox.getLazyDataView().setItemCountUnknown();
+        }
+    }
+
     /**
      * Only offers records that have the same value as another input of the form. A selection that doesn't match
      * anymore after the user changed the other input is removed.
@@ -105,7 +116,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
     public void dependOn(HasValue<?, ?> other, FieldType matchingField) {
         this.matchingField = matchingField;
         matchingValue = () -> other instanceof EntityComboBoxWrapper<?, ?, ?> reference ? reference.currentValue : other.getValue();
-        comboBox.setItems(new GenericFilterableDataProvider<>(dataStore, searchField, List.of(new DynamicRouteFilter<>(matchingField, matchingValue::get))));
+        offer(List.of(new DynamicRouteFilter<>(matchingField, matchingValue::get)));
         other.addValueChangeListener(event -> {
             if (event.isFromClient()) {
                 setValue(null);
@@ -126,9 +137,7 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
         comboBox.addCustomValueSetListener(event -> {
             String text = event.getDetail().strip();
             // The label can contain more than the name, so an existing name also arrives here
-            List<Object> known = ((DataProvider<Object, String>) comboBox.getDataProvider()).fetch(new Query<>(0, 50, List.of(), null, text))
-                    .filter(item -> text.equalsIgnoreCase(reflectionService.getString(item, searchField)))
-                    .toList();
+            List<Object> known = text.isEmpty() ? List.of() : recordsNamed(text);
             showSelection();
             if (known.size() == 1) {
                 comboBox.setValue(known.getFirst());
@@ -136,6 +145,23 @@ public class EntityComboBoxWrapper<ModelClass, FieldType, RepositoryType> extend
                 openCreateDialog(form, context, text);
             }
         });
+    }
+
+    private List<Object> recordsNamed(String text) {
+        List<RouteFilter<FieldType>> filters = new ArrayList<>();
+        if (matchingField != null) {
+            filters.add(new DynamicRouteFilter<>(matchingField, matchingValue::get));
+        }
+        filters.add(new StaticRouteFilter<>(searchField, text));
+        // Finds the exact name even among many similar ones. Only the search ignores upper and lower case
+        List<Object> exact = new ArrayList<>(dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, 2));
+        if (!exact.isEmpty()) {
+            return exact;
+        }
+        filters.set(filters.size() - 1, new ContainsRouteFilter<>(searchField, text));
+        return dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, 50).stream().map(Object.class::cast)
+                .filter(item -> text.equalsIgnoreCase(reflectionService.getString(item, searchField)))
+                .toList();
     }
 
     /** Replaces a text that the user typed with the label of the selected record. */

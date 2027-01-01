@@ -27,7 +27,7 @@ public class JpaHistoryItem {
     private LocalDate due;
     @ManyToOne
     @JoinColumn(name = "parent_id")
-    @ReferenceField("title")
+    @ReferenceField(value = "title", orderField = "title", searchFields = "status", minSearchLength = 3)
     private JpaHistoryItem parent;
     @PasswordField
     private String secret;

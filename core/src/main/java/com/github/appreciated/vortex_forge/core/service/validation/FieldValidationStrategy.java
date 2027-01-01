@@ -206,6 +206,18 @@ public class FieldValidationStrategy implements ValidationStrategy {
             errors.add(error);
         }
 
+        if (refField.dataStore() != null) {
+            Class<?> model = refField.dataStore().getModelClass();
+            validateFieldExists(model, refField.orderField(), fullContext);
+            if (refField.searchFields() != null) {
+                refField.searchFields().forEach(field -> validateFieldExists(model, field, fullContext));
+            }
+        }
+
+        if (refField.search() != null && refField.dependsOn() != null) {
+            errors.add("ReferenceField '%s' has an own search, which can't consider dependsOn. Context: %s".formatted(fieldName, fullContext));
+        }
+
         if (refField.searchField() == null) {
             LOGGER.warn("ReferenceField '{}' has no filterField configured. This may cause issues with searching. Context: {}",
                     fieldName, fullContext);

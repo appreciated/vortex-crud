@@ -77,6 +77,22 @@ public abstract class AbstractHistoryTest extends BaseUITest {
         assertThat(page.locator(".vortex-history-entry")).containsText(new String[]{"restored", "deleted"});
     }
 
+    @Test
+    void referencesAreSortedAndFoundInSeveralFields() {
+        navigateTo("items/2");
+        Locator parent = page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Parent"));
+        Locator offered = page.locator("vaadin-combo-box-item:not([hidden])");
+        parent.click();
+        parent.press("ArrowDown");
+        assertThat(offered).hasText(new String[]{"Fence", "Garden", "House"});
+        parent.fill("OPE");
+        assertThat(offered).hasText(new String[]{"Fence", "Garden", "House"});
+        parent.fill("ou");
+        assertThat(offered).hasCount(0);
+        parent.fill("ous");
+        assertThat(offered).hasText(new String[]{"House"});
+    }
+
     /** From the list, because the form leads back to it. */
     private void openGarden() {
         navigateTo("items");
