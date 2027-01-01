@@ -106,16 +106,15 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                 showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div(),
                 context.iconSet());
         header.addClassName("calendar-heading");
-        header.add(toggles);
         if (calendarRoute.searchField() != null) {
             SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
             search.setClearButtonVisible(true);
             search.setAriaLabel(search.getPlaceholder());
             header.add(search);
         }
-        if (showHeader || calendarRoute.searchField() != null || toggles.isVisible()) add(header);
+        if (showHeader || calendarRoute.searchField() != null) add(header);
         addClassName("vortex-calendar-view");
-        add(toolbar, calendar);
+        add(toggles, toolbar, calendar);
         setFlexGrow(1, calendar);
         setSizeFull();
         setPadding(true);
