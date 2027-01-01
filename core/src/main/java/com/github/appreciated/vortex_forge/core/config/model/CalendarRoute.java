@@ -47,6 +47,7 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
     @lombok.NonNull
     private FieldType titleField;
 
+    /** Not visible by itself. An {@link #entryCustomizer} reads it with {@code entry.getExtendedProp("description")}. */
     private FieldType descriptionField;
 
     /** Adjust the generated entry without changing the underlying record. */
@@ -61,8 +62,10 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
     @lombok.NonNull
     private FieldType startDateField;
 
+    /** The last day for a {@code LocalDate}, otherwise the time at which the record ends. */
     private FieldType endDateField;
 
+    /** Not needed for records that start on a {@code LocalDate}, they always take whole days. */
     private FieldType allDayField;
 
     private FieldType colorField;

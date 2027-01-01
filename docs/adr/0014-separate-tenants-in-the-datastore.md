@@ -4,7 +4,7 @@ Accepted, 2027-01. [All decisions](README.md)
 
 ## Context
 
-Several companies can share an application and its database. None of them may reach the records of another, neither in views and forms nor through REST, GraphQL or a reference in a form. A filter in each route is easily forgotten.
+With multi-tenancy, companies share an application and its database. None of them may reach the records of another, neither in views and forms nor through REST, GraphQL or a reference in a form. A filter in each route is easily forgotten.
 
 ## Decision
 

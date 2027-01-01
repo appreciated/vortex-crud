@@ -506,3 +506,13 @@ CREATE TABLE select_validation_test
 ALTER TABLE global_route_action_test ADD COLUMN status VARCHAR(255);
 ALTER TABLE global_route_action_test ADD COLUMN due_date DATE;
 ALTER TABLE global_route_action_test ADD COLUMN amount INTEGER;
+
+-- changeset Create calendar_days for records that take whole days:47
+CREATE TABLE calendar_days
+(
+    id        INTEGER PRIMARY KEY,
+    title     VARCHAR(255) NOT NULL,
+    event_id  INTEGER REFERENCES calendar_events (id),
+    first_day DATE,
+    last_day  DATE
+);

@@ -30,7 +30,7 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
 - [ ] API sorting and non-equality filter operators (matching `ComparisonRouteFilter`)
 
 ### Multi-Tenancy
-`JooqTenantDataStore` and `JpaTenantDataStore` bind datastores to a tenant column of a shared database. Slotwell shows them with several companies.
+`JooqTenantDataStore` and `JpaTenantDataStore` bind datastores to a tenant column of a shared database. Slotwell shows multi-tenancy with them.
 - [ ] Tenants for datastores with workflows and for uploaded files
 - [ ] Tenant in the URL as the first path segment, such as `/acme/customers/5`, for all routes, REST and GraphQL
   - [ ] `CurrentTenant` for the configuration, taken from the URL per browser tab, so that two tabs can show different tenants

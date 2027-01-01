@@ -363,15 +363,26 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 JooqFormElement.of(ABSENCE.PERSON_ID, "route.absences.labels.person").helperText("route.absences.labels.person.helper").build(),
                 JooqFormElement.of(ABSENCE.FIRST_DAY, "route.absences.labels.first_day").build(),
                 JooqFormElement.of(ABSENCE.LAST_DAY, "route.absences.labels.last_day").build());
-        routes.put("absences", JooqListRoute.builder()
+        routes.put("absences", JooqCalendarRoute.builder()
                 .dataStoreConfig(absenceConfig)
                 .iconFactory(LucideIcon.CALENDAR_OFF::create)
                 .title("route.absences.title")
+                .titleField(ABSENCE.REASON)
+                .descriptionField(ABSENCE.PERSON_ID)
+                .startDateField(ABSENCE.FIRST_DAY)
+                .endDateField(ABSENCE.LAST_DAY)
                 .searchField(ABSENCE.REASON)
                 .writeRoles(List.of("admin", "manager", "staff"))
-                .columns(absenceFields)
                 .form(JooqFormRoute.builder().titleField(ABSENCE.REASON).fields(absenceFields).build())
-                .build());
+                .build()
+                .entryCustomizer((entry, row, fields) -> {
+                    var person = entry.getExtendedProp("description");
+                    boolean everyone = person == null;
+                    if (!everyone) entry.setTitle(person + " · " + entry.getTitle());
+                    // Holidays stand out, so that nobody closes the whole company by leaving out the person
+                    entry.setColor(everyone ? "light-dark(#fdeccf, #43341d)" : "light-dark(#dff4ee, #1c3735)");
+                    entry.setContrastColor(everyone ? "light-dark(#7a4b00, #f5cd8a)" : "light-dark(#086657, #80ddc1)");
+                }));
 
         routes.put("persons", personsRoute);
 

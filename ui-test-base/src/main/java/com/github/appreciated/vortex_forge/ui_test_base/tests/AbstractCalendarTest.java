@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -101,6 +102,24 @@ public abstract class AbstractCalendarTest extends BaseUITest {
         navigateTo("last-year");
         page.locator(".fc-event").getByText("Event of last year").first().waitFor();
         assertEquals(0, page.locator(".fc-event").getByText("Event A").count());
+    }
+
+    @Test
+    void daysAreShownAndCreatedWithoutTimes() {
+        navigateTo("days");
+        LocalDate day = LocalDate.now().withDayOfMonth(10);
+        Locator entry = page.locator(".fc-daygrid-day[data-date='" + day + "'] .fc-event");
+        entry.getByText("Trip of Event A").first().waitFor();
+        assertEquals(0, entry.locator(".fc-event-time").count());
+
+        LocalDate clicked = day.plusDays(10);
+        page.locator(".fc-daygrid-day[data-date='" + clicked + "']").click();
+        Locator dialog = page.locator("vaadin-dialog");
+        dialog.locator("vaadin-text-field input").fill("Workshop");
+        assertEquals(List.of(clicked.toString(), clicked.toString()),
+                dialog.locator("vaadin-date-picker").all().stream().map(picker -> picker.evaluate("picker => picker.value")).toList());
+        waitForButton("Save").click();
+        page.locator(".fc-daygrid-day[data-date='" + clicked + "'] .fc-event").getByText("Workshop").first().waitFor();
     }
 
     @Test

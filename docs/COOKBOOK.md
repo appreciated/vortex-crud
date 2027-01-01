@@ -38,7 +38,7 @@ See it in [Mergeyard](../examples/mergeyard/README.md), where users only see rep
 
 ## Separate the records of several tenants
 
-When several companies, or here projects, share a database, bind each datastore to the column with the tenant.
+For multi-tenancy in a shared database, here with projects as tenants, bind each datastore to the column with the tenant.
 
 ```java
 var store = new JooqTenantDataStore<>(PROJECT_TAGS.getRecordType(), dsl, PROJECT_TAGS.PROJECT_ID, currentProject::get);
@@ -48,7 +48,7 @@ Only records of the current tenant can be read, changed or deleted. New ones get
 
 Take the tenant from the account of the user, never unchecked from a header or URL. Custom queries have to filter by tenant themselves.
 
-See it in [Slotwell](../examples/slotwell/README.md#companies), where staff and API keys belong to a company, and guests get it from the public link.
+See it in [Slotwell](../examples/slotwell/README.md#multi-tenancy), where staff and API keys belong to a company, and guests get it from the public link.
 
 ## Add a "my tasks" page
 

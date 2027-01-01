@@ -90,7 +90,7 @@ vortex-forge-root/
     ├── jooq-sqlite-example/    # All field and route types with jOOQ
     ├── relayboard/             # Relayboard: 20 tables, custom fields, editable workflows
     ├── mergeyard/              # Mergeyard: 29 tables, GitHub-like, REST/GraphQL, Keycloak login
-    ├── slotwell/               # Slotwell: 15 tables, appointments of several companies, public booking, REST/GraphQL
+    ├── slotwell/               # Slotwell: 15 tables, appointments, multi-tenancy, public booking, REST/GraphQL
     ├── fader/                  # Fader: 7 tables, music library, mostly custom views
     └── ridgeline/              # Ridgeline: 6 tables, shop with checkout, staff board
 ```

@@ -20,6 +20,13 @@ class CalendarViewTest {
     }
 
     @Test
+    void theLastDayBelongsToTheRecord() {
+        LocalDate day = LocalDate.of(2026, 12, 31);
+        assertEquals(LocalDate.of(2027, 1, 1).atStartOfDay(), CalendarView.calendarEnd(day));
+        assertEquals(day.atTime(9, 0), CalendarView.calendarEnd(day.atTime(9, 0)));
+    }
+
+    @Test
     void absoluteTimesKeepFullCalendarUtcSemantics() {
         Instant instant = Instant.parse("2026-07-20T23:30:00Z");
         LocalDateTime utc = LocalDateTime.of(2026, 7, 20, 23, 30);

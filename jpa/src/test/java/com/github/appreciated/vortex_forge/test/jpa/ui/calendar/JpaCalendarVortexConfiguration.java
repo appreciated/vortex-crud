@@ -12,6 +12,8 @@ import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaApplic
 import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaCalendarRoute;
 import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaDataStoreConfig;
 import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaFormElement;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaFormRoute;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.TypedJpaDataStoreConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
@@ -26,13 +28,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class JpaCalendarVortexConfiguration implements VortexConfigurationProvider<JpaRepository<?, ?>, String, JpaRepository<?, ?>> {
 
     private final JpaEventRepository repository;
+    private final JpaDayRepository dayRepository;
     private final JpaFieldAnnotationRegistryService annotationRegistryService;
     private final JpaFieldService fieldService;
 
     public JpaCalendarVortexConfiguration(JpaEventRepository repository,
+                                              JpaDayRepository dayRepository,
                                               JpaFieldAnnotationRegistryService annotationRegistryService,
                                               JpaFieldService fieldService) {
         this.repository = repository;
+        this.dayRepository = dayRepository;
         this.annotationRegistryService = annotationRegistryService;
         this.fieldService = fieldService;
     }
@@ -80,6 +85,25 @@ public class JpaCalendarVortexConfiguration implements VortexConfigurationProvid
                 .titleField("title")
                 .startDateField("startDate")
                 .initialDate(() -> LocalDate.now().minusYears(1))
+                .build());
+
+        var dayStore = new JpaRepositoryDataStore<>(dayRepository, annotationRegistryService);
+        routes.put("days", JpaCalendarRoute.forEntity(JpaDayEntity.class)
+                .dataStoreConfig(new TypedJpaDataStoreConfig<>(JpaDayEntity.class, JpaDataStoreConfig.builder(dayRepository, dayStore)
+                        .withServices(fieldService, Map.of(JpaDayEntity.class, dayStore, JpaEventEntity.class, dataStore))
+                        .build()))
+                .title("Calendar")
+                .titleField("title")
+                .descriptionField("event")
+                .startDateField("firstDay")
+                .endDateField("lastDay")
+                .entryCustomizer((entry, day, fields) -> entry.setTitle(day.getTitle() + " of " + entry.getExtendedProp("description")))
+                .form(JpaFormRoute.forEntity(JpaDayEntity.class)
+                        .titleField("title")
+                        .field("title", "calendar-test.labels.title")
+                        .field("firstDay", "calendar-test.labels.start")
+                        .field("lastDay", "calendar-test.labels.end")
+                        .build())
                 .build());
 
         return JpaApplication.builder()

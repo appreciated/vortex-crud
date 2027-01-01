@@ -9,8 +9,10 @@ import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvi
 import com.github.appreciated.vortex_forge.jooq.models.tables.records.CalendarEventsRecord;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqDateField;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqDateTimePickerField;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqNumericIdField;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqReferenceField;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqTextField;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.github.appreciated.vortex_forge.jooq.models.Tables.CALENDAR_DAYS;
 import static com.github.appreciated.vortex_forge.jooq.models.Tables.CALENDAR_EVENTS;
 
 @Service
@@ -87,6 +90,33 @@ public class JooqCalendarTestVortexConfiguration
                 .startDateField(CALENDAR_EVENTS.START_DATE)
                 .initialDate(() -> LocalDate.now().minusYears(1))
                 .build());
+
+        var daysConfig = JooqDataStoreConfig.of(CALENDAR_DAYS)
+                .dataStoreInstance(new JooqDataStore<>(CALENDAR_DAYS.getRecordType(), dsl))
+                .fields(Map.of(
+                        CALENDAR_DAYS.ID, JooqNumericIdField.builder().build(),
+                        CALENDAR_DAYS.TITLE, JooqTextField.builder().build(),
+                        CALENDAR_DAYS.EVENT_ID, JooqReferenceField.builder().dataStore(store).field(CALENDAR_DAYS.EVENT_ID).searchField(CALENDAR_EVENTS.TITLE).children(List.of(CALENDAR_EVENTS.TITLE)).build(),
+                        CALENDAR_DAYS.FIRST_DAY, JooqDateField.builder().build(),
+                        CALENDAR_DAYS.LAST_DAY, JooqDateField.builder().build()
+                ))
+                .build();
+        routes.put("days", JooqCalendarRoute.builder()
+                .dataStoreConfig(daysConfig)
+                .title("Calendar")
+                .titleField(CALENDAR_DAYS.TITLE)
+                .descriptionField(CALENDAR_DAYS.EVENT_ID)
+                .startDateField(CALENDAR_DAYS.FIRST_DAY)
+                .endDateField(CALENDAR_DAYS.LAST_DAY)
+                .form(JooqFormRoute.builder()
+                        .titleField(CALENDAR_DAYS.TITLE)
+                        .fields(List.of(
+                                JooqFormElement.of(CALENDAR_DAYS.TITLE, "calendar-test.labels.title").build(),
+                                JooqFormElement.of(CALENDAR_DAYS.FIRST_DAY, "calendar-test.labels.start").build(),
+                                JooqFormElement.of(CALENDAR_DAYS.LAST_DAY, "calendar-test.labels.end").build()))
+                        .build())
+                .build()
+                .entryCustomizer((entry, day, fields) -> entry.setTitle(entry.getTitle() + " of " + entry.getExtendedProp("description"))));
 
         return JooqApplication.builder()
                 .applicationName("application.name.calendar-test")

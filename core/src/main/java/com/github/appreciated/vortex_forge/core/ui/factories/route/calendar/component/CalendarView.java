@@ -14,6 +14,7 @@ import com.github.appreciated.vortex_forge.core.service.VortexContext;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeader;
 import com.github.appreciated.vortex_forge.core.ui.components.RouteHeaderBarWithSaveDeleteBack;
 import com.github.appreciated.vortex_forge.core.ui.components.SearchField;
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.UI;
@@ -76,7 +77,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         calendar.options().setDayMaxEntries(EntryLimitValue.CELL_HEIGHT);
         calendar.addClassName("vortex-calendar");
         entries = EntryProvider.fromCallbacks(period -> entriesWithin(period.getStart(), period.getEnd()),
-                id -> createEntryFromEntity(dataStore.getRecordById(dataStore.parseId(id))));
+                id -> createEntryFromEntity(dataStore.getRecordById(dataStore.parseId(id)), labels()));
         calendar.setEntryProvider(entries);
         Div toolbar = createToolbar(calendar);
 
@@ -176,15 +177,29 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         List<ModelClass> records = searchText.isBlank()
                 ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, MAX_ENTRIES)
                 : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, MAX_ENTRIES);
-        return records.stream().map(this::createEntryFromEntity).filter(Objects::nonNull);
+        var labels = labels();
+        for (FieldType field : Arrays.asList(calendarRoute.titleField(), calendarRoute.descriptionField())) {
+            if (field != null) {
+                labels.load(records, field, calendarRoute.dataStoreConfig().fields().get(field));
+            }
+        }
+        return records.stream().map(entity -> createEntryFromEntity(entity, labels)).filter(Objects::nonNull);
     }
 
-    private Entry createEntryFromEntity(ModelClass entity) {
+    private ReferenceLabels<FieldType> labels() {
+        return new ReferenceLabels<>(reflectionService, context.referenceFieldValueStrategy(), dataStoreUtil);
+    }
+
+    private Object label(ModelClass entity, FieldType field, ReferenceLabels<FieldType> labels) {
+        return labels.of(entity, field, calendarRoute.dataStoreConfig().fields().get(field));
+    }
+
+    private Entry createEntryFromEntity(ModelClass entity, ReferenceLabels<FieldType> labels) {
         if (entity == null || calendarRoute.titleField() == null || calendarRoute.startDateField() == null) {
             return null;
         }
 
-        Object titleValue = reflectionService.getValue(entity, calendarRoute.titleField());
+        Object titleValue = label(entity, calendarRoute.titleField(), labels);
         Object startValue = reflectionService.getValue(entity, calendarRoute.startDateField());
 
         if (titleValue == null || startValue == null) {
@@ -201,11 +216,12 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         Entry entry = new Entry(String.valueOf(dataStoreUtil.getId(entity)));
         entry.setTitle(title);
         entry.setStart(start);
+        entry.setAllDay(startValue instanceof LocalDate);
 
         if (calendarRoute.endDateField() != null) {
             Object endValue = reflectionService.getValue(entity, calendarRoute.endDateField());
             if (endValue != null) {
-                LocalDateTime end = calendarTime(endValue);
+                LocalDateTime end = calendarEnd(endValue);
                 if (end != null) {
                     entry.setEnd(end);
                 }
@@ -227,7 +243,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
 
         if (calendarRoute.descriptionField() != null) {
-            Object descValue = reflectionService.getValue(entity, calendarRoute.descriptionField());
+            Object descValue = label(entity, calendarRoute.descriptionField(), labels);
             if (descValue != null) {
                 entry.setExtendedProp("description", descValue.toString());
             }
@@ -246,6 +262,11 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (value instanceof Instant instant) return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
         if (value instanceof Date date) return LocalDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
         return null;
+    }
+
+    /** The calendar excludes the end, but a last day belongs to the record. */
+    static LocalDateTime calendarEnd(Object value) {
+        return value instanceof LocalDate day ? day.plusDays(1).atStartOfDay() : calendarTime(value);
     }
 
     private void applyFilter(String filterText) {
@@ -290,16 +311,21 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         }
     }
 
+    private boolean isDay(FieldType field) {
+        return context.fieldTypeValidator() != null
+                && context.fieldTypeValidator().getFieldType(dataStore.newInstance(), field) == LocalDate.class;
+    }
+
     private void onAdd(LocalDateTime defaultStart) {
         // A null entity ID signals the dialog factory to create a new instance
         if (calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null) {
             var payloadBuilder = com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(calendarRoute.filters());
             if (defaultStart != null) {
                 if (calendarRoute.startDateField() != null) {
-                    payloadBuilder.field(calendarRoute.startDateField(), defaultStart);
+                    payloadBuilder.field(calendarRoute.startDateField(), isDay(calendarRoute.startDateField()) ? defaultStart.toLocalDate() : defaultStart);
                 }
                 if (calendarRoute.endDateField() != null) {
-                    payloadBuilder.field(calendarRoute.endDateField(), defaultStart.plusHours(1));
+                    payloadBuilder.field(calendarRoute.endDateField(), isDay(calendarRoute.endDateField()) ? defaultStart.toLocalDate() : defaultStart.plusHours(1));
                 }
             }
             Dialog dialog = calendarRoute.form().dialogFactory().create(

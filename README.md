@@ -124,7 +124,7 @@ See [examples/DEMO_OVERVIEW.md](examples/DEMO_OVERVIEW.md) for screenshots and f
 - **PostgreSQL domain demos**:
   - [Relayboard](examples/relayboard/README.md): Project management (Story Map, TreeGrid, dynamic workflows, custom fields, time tracking)
   - [Mergeyard](examples/mergeyard/README.md): GitHub/GitLab-style platform (repositories, issues, PRs, scoped sidebar navigation, Git/SSH, pipelines, REST/GraphQL, Keycloak)
-  - [Slotwell](examples/slotwell/README.md): Resource & appointment planner (calendar, conflict validation, recurrence, public booking, several companies, REST/GraphQL)
+  - [Slotwell](examples/slotwell/README.md): Resource & appointment planner (calendar, conflict validation, recurrence, public booking, multi-tenancy, REST/GraphQL)
   - [Fader](examples/fader/README.md): Music library (persistent audio player, searchable catalog, ordered playlists, uploads)
   - [Ridgeline](examples/ridgeline/README.md): Shop (catalog, variants, cart, checkout with conditional stock updates, staff board)
 

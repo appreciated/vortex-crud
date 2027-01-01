@@ -6,6 +6,7 @@ import com.github.appreciated.vortex_forge.security.core.view.LoginView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -16,16 +17,23 @@ import java.util.List;
 /** Demo login page with one-click fast-login buttons for seeded accounts. Don't copy into production. */
 public class DemoLoginView<ModelClass, FieldType, RepositoryType> extends LoginView<ModelClass, FieldType, RepositoryType> {
 
-    private record DemoAccount(String username, String password, String roles) {}
+    private record DemoAccount(String username, String role) {}
 
-    private static final List<DemoAccount> DEMO_ACCOUNTS = List.of(
-            new DemoAccount("max@mustermann.de", "password", "Admin · Harbor Consulting"),
-            new DemoAccount("manager@example.com", "password", "Manager · Harbor Consulting"),
-            new DemoAccount("staff1@example.com", "password", "Staff · Harbor Consulting"),
-            new DemoAccount("admin@lindenhof.example", "password", "Admin · Lindenhof Physiotherapy"),
-            new DemoAccount("staff@lindenhof.example", "password", "Staff · Lindenhof Physiotherapy"),
-            new DemoAccount("admin@clipper.example", "password", "Admin · Clipper Hair Studio"),
-            new DemoAccount("staff@clipper.example", "password", "Staff · Clipper Hair Studio")
+    private record Tenant(String name, List<DemoAccount> accounts) {}
+
+    private static final String PASSWORD = "password";
+
+    private static final List<Tenant> TENANTS = List.of(
+            new Tenant("Harbor Consulting", List.of(
+                    new DemoAccount("max@mustermann.de", "Admin"),
+                    new DemoAccount("manager@example.com", "Manager"),
+                    new DemoAccount("staff1@example.com", "Staff"))),
+            new Tenant("Lindenhof Physiotherapy", List.of(
+                    new DemoAccount("admin@lindenhof.example", "Admin"),
+                    new DemoAccount("staff@lindenhof.example", "Staff"))),
+            new Tenant("Clipper Hair Studio", List.of(
+                    new DemoAccount("admin@clipper.example", "Admin"),
+                    new DemoAccount("staff@clipper.example", "Staff")))
     );
 
     public DemoLoginView(VortexConfigService<ModelClass, FieldType, RepositoryType> configService,
@@ -47,7 +55,7 @@ public class DemoLoginView<ModelClass, FieldType, RepositoryType> extends LoginV
 
         Span title = new Span("Demo accounts");
         title.getStyle().set("font-weight", "600").set("font-size", "0.95rem").set("display", "block");
-        Span subtitle = new Span("Password for all accounts: password");
+        Span subtitle = new Span("Each company only sees its own data. Password for all accounts: " + PASSWORD);
         subtitle.getStyle().set("font-size", "0.8rem").set("color", "var(--lumo-secondary-text-color, gray)").set("display", "block").set("margin-bottom", "10px");
 
         VerticalLayout rows = new VerticalLayout();
@@ -55,27 +63,35 @@ public class DemoLoginView<ModelClass, FieldType, RepositoryType> extends LoginV
         rows.setSpacing(false);
         rows.getStyle().set("gap", "8px");
 
-        for (DemoAccount account : DEMO_ACCOUNTS) {
-            Span user = new Span(account.username());
-            user.getStyle().set("font-size", "0.85rem").set("font-weight", "500");
-            Span roles = new Span(account.roles());
-            roles.getStyle().set("font-size", "0.75rem").set("color", "var(--lumo-secondary-text-color, gray)");
-
-            VerticalLayout info = new VerticalLayout(user, roles);
-            info.setPadding(false);
-            info.setSpacing(false);
-
-            Button fastLogin = new Button("Login", e -> submitCredentials(account.username(), account.password()));
-            fastLogin.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
-
-            HorizontalLayout row = new HorizontalLayout(info, fastLogin);
-            row.setWidthFull();
-            row.setAlignItems(Alignment.CENTER);
-            row.setJustifyContentMode(JustifyContentMode.BETWEEN);
-            rows.add(row);
+        for (Tenant tenant : TENANTS) {
+            H3 company = new H3(tenant.name());
+            company.getStyle().set("margin", "8px 0 0").set("font-size", "0.85rem").set("font-weight", "600");
+            rows.add(company);
+            tenant.accounts().forEach(account -> rows.add(row(tenant, account)));
         }
 
         box.add(title, subtitle, rows);
         return box;
+    }
+
+    private HorizontalLayout row(Tenant tenant, DemoAccount account) {
+        Span user = new Span(account.username());
+        user.getStyle().set("font-size", "0.85rem");
+        Span role = new Span(account.role());
+        role.getStyle().set("font-size", "0.75rem").set("color", "var(--lumo-secondary-text-color, gray)");
+
+        VerticalLayout info = new VerticalLayout(user, role);
+        info.setPadding(false);
+        info.setSpacing(false);
+
+        Button login = new Button("Login", e -> submitCredentials(account.username(), PASSWORD));
+        login.setAriaLabel("Login as " + account.role() + " of " + tenant.name());
+        login.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+
+        HorizontalLayout row = new HorizontalLayout(info, login);
+        row.setWidthFull();
+        row.setAlignItems(Alignment.CENTER);
+        row.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        return row;
     }
 }

@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/static/VAADIN/branding/logo.png" width="72" alt="Slotwell logo">
 
-A resource planning application built with Vortex Forge and jOOQ, managing appointments, rooms, and personnel for several companies.
+A resource planning application built with Vortex Forge and jOOQ, managing appointments, rooms, and personnel with multi-tenancy.
 
 ## Public appointments
 
@@ -29,7 +29,7 @@ Guests get an email when they book, and when their appointment is moved or cance
 
 `AppointmentMailTest` books as a guest, moves and cancels the appointment with the link, and reads all emails from Mailpit. Set `slotwell.public-url` to the address guests can reach.
 
-## Companies
+## Multi-tenancy
 
 All companies share the database, and everybody only sees the records of their own one:
 
@@ -85,7 +85,7 @@ Under **Settings**, each company sets its opening days and hours. The hair studi
 
 ## Absences and holidays
 
-Under **Absences and holidays**, staff enter the first and last day of a vacation or sick leave. An entry without a person is a holiday for everyone. The sample data contains the public holidays of all of Germany. Guests are offered no times on these days, and staff can't plan appointments there either. A recurring series leaves these days out.
+Under **Absences and holidays**, staff see a calendar of who is away, and click a day to enter the first and last day of a vacation or sick leave. An entry without a person is a holiday for everyone and has its own color. The sample data contains the public holidays of all of Germany. Guests are offered no times on these days, and staff can't plan appointments there either. A recurring series leaves these days out.
 
 Appointments that were booked before stay in the calendar, and a notification says how many have to be moved or cancelled.
 
