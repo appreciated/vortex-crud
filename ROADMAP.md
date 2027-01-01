@@ -109,4 +109,7 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
 - [ ] Feedback bubble: an optional floating button on every page where users send feedback, stored through a datastore of the application instead of an external service
   - [ ] Text, category and optional screenshot; page, user and application version are added automatically, and the user sees what is sent
   - [ ] Configured like the `NotificationPanel`; the feedback is handled with normal routes, such as a Kanban board with a `StateWorkflow`
+- [ ] Forms that users change at runtime, building on `DynamicFieldsConfiguration`
+  - [ ] Layout stored in a table, optionally per tenant: reorder, hide, rename and group all fields, including those configured in Java. Java still decides which fields exist, their validation and permissions, and required fields can't be hidden
+  - [ ] Questionnaires that users build themselves, with the answers stored as JSON, for surveys, applications and checklists rather than core data; in Slotwell, an intake form per company that guests fill in when booking
 - [ ] Ready-made non-DB `VortexDataStore` adapters (in-memory, filesystem, REST)
