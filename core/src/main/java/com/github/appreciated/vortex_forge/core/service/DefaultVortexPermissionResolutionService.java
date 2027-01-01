@@ -25,10 +25,12 @@ public class DefaultVortexPermissionResolutionService<ModelClass, FieldType, Rep
             return null;
         }
         Map<String, RouteRenderer<?, ?, ?>> routes = configService.configuration().routes();
-        if (!routes.containsKey(path.split("/", 2)[0])) {
+        String base = configService.configuration().normalizedBasePath();
+        String relativePath = !base.isEmpty() && path.startsWith(base + "/") ? path.substring(base.length() + 1) : path;
+        if (!routes.containsKey(relativePath.split("/", 2)[0])) {
             return null;
         }
-        var resolver = new VortexPathToRouteResolver(path, routes, dataStoreUtil);
+        var resolver = new VortexPathToRouteResolver(relativePath, routes, dataStoreUtil);
         return resolver.getCurrentRoute();
     }
 }
