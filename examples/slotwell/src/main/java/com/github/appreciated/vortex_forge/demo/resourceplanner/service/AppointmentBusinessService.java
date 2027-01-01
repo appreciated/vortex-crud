@@ -29,15 +29,18 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -158,7 +161,7 @@ public class AppointmentBusinessService {
     }
 
     /** @param rooms null if the service needs none */
-    private record Offer(int minutes, PersonRecord person, List<RoomRecord> rooms) {}
+    private record Offer(int minutes, PersonRecord person, List<RoomRecord> rooms, Opening opening) {}
 
     private Optional<Offer> offer(int typeId, int personId) {
         var type = activeType(typeId).orElse(null);
@@ -168,7 +171,7 @@ public class AppointmentBusinessService {
         if (minutes == null || minutes <= 0 || minutes > 1440) return Optional.empty();
         return Optional.of(new Offer(minutes, person, !Boolean.TRUE.equals(type.getRequiresRoom()) ? null
                 : store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
-                .stream().map(RoomRecord.class::cast).toList()));
+                .stream().map(RoomRecord.class::cast).toList(), opening()));
     }
 
     /** Only contains days with free times. The number of queries doesn't depend on the number of days or rooms. */
@@ -185,11 +188,12 @@ public class AppointmentBusinessService {
         var result = new HashMap<LocalDate, List<Slot>>();
         for (var day = from; !day.isAfter(to); day = day.plusDays(1)) {
             var date = day;
+            if (!offer.opening().days().contains(date.getDayOfWeek())) continue;
             if (absences.stream().anyMatch(absence -> !date.isBefore(absence.getFirstDay()) && !date.isAfter(absence.getLastDay()))) continue;
-            var close = day.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
+            var open = day.atTime(later(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)), timeOrDefault(offer.opening().opensAt(), LocalTime.MIN)));
+            var close = day.atTime(earlier(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)), timeOrDefault(offer.opening().closesAt(), LocalTime.MAX)));
             var free = new ArrayList<Slot>();
-            for (var time = day.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
-                 !time.plusMinutes(offer.minutes()).isAfter(close); time = time.plusMinutes(30)) {
+            for (var time = open; !time.plusMinutes(offer.minutes()).isAfter(close); time = time.plusMinutes(30)) {
                 var slot = new Slot(time, time.plusMinutes(offer.minutes()), null);
                 if (!time.isAfter(now) || overlaps(busy, excludedId, slot.start(), slot.end())) continue;
                 if (offer.rooms() == null) {
@@ -348,6 +352,13 @@ public class AppointmentBusinessService {
         }
 
         var errors = HookValidationException.builder();
+        var opening = opening();
+        if (!opening.coversDays(start, end) && !keepsItsTime(record)) {
+            errors.fieldErrorKey(APPOINTMENT.START_TIME, "appointment.errors.closed-day");
+        } else if (!withinHours(start, end, opening.opensAt(), opening.closesAt()) && !keepsItsTime(record)) {
+            errors.fieldErrorKey(APPOINTMENT.START_TIME, "appointment.errors.closed-hours",
+                    timeOrDefault(opening.opensAt(), LocalTime.MIN).toString(), timeOrDefault(opening.closesAt(), LocalTime.MAX.withSecond(0).withNano(0)).toString());
+        }
         if (record.getRoomId() != null) {
             var room = (RoomRecord) store("rooms").getRecordById(record.getRoomId());
             if (room != null) {
@@ -366,6 +377,33 @@ public class AppointmentBusinessService {
             }
         }
         if (errors.hasErrors()) throw errors.build();
+    }
+
+    /** When the company takes appointments. Specialists and rooms can have shorter hours. Times are null without a limit. */
+    private record Opening(Set<DayOfWeek> days, LocalTime opensAt, LocalTime closesAt) {
+        boolean coversDays(LocalDateTime start, LocalDateTime end) {
+            return start.toLocalDate().datesUntil(end.toLocalDate().plusDays(1)).limit(7).allMatch(day -> days.contains(day.getDayOfWeek()));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Opening opening() {
+        return settings().map(settings -> new Opening((Set<DayOfWeek>) settings.getOpeningDays(), settings.getOpensAt(), settings.getClosesAt()))
+                .orElseGet(() -> new Opening(EnumSet.allOf(DayOfWeek.class), null, null));
+    }
+
+    public void checkOpeningHours(SettingsRecord settings) {
+        if (settings.getOpensAt() != null && settings.getClosesAt() != null && !settings.getClosesAt().isAfter(settings.getOpensAt())) {
+            throw HookValidationException.forFieldKey(SETTINGS.CLOSES_AT, "route.settings.errors.closes-before-opening");
+        }
+    }
+
+    private static LocalTime later(LocalTime a, LocalTime b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static LocalTime earlier(LocalTime a, LocalTime b) {
+        return a.isBefore(b) ? a : b;
     }
 
     /** The first absence of the person or holiday within these days. */
@@ -452,6 +490,7 @@ public class AppointmentBusinessService {
         }
 
         var appointments = store("appointments");
+        var opening = opening();
         record.setRecurrenceGroupId(record.getId());
         appointments.updateRecordById(record);
         while (start.isBefore(endDate)) {
@@ -461,7 +500,7 @@ public class AppointmentBusinessService {
             occurrence.setStartTime(start);
             occurrence.setEndTime(end);
             occurrence.setRecurrenceFrequency("NONE");
-            if (absence(record.getPersonId(), start.toLocalDate(), end.toLocalDate()).isEmpty()) {
+            if (opening.coversDays(start, end) && absence(record.getPersonId(), start.toLocalDate(), end.toLocalDate()).isEmpty()) {
                 appointments.insertRecord(occurrence);
             }
             start = nextDate(start, frequency, interval);

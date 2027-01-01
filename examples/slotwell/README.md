@@ -10,7 +10,7 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 
 ![Guest booking with a preselected service and available times](../../img/screenshot-booking.png)
 
-Staff open a service and choose **Copy link**. Guests choose a qualified specialist and see the next days with free times; full days, absences and holidays are left out. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen and is sent by email. Both contain a private link with which guests cancel their appointment and free the slot.
+Staff open a service and choose **Copy link**. Guests choose a qualified specialist and see the next days with free times; full days, closed days, absences and holidays are left out. The planner calculates the end time, assigns an available room when required, checks for conflicts again at confirmation and records the appointment on the staff calendar. Times use the server's displayed time zone. The confirmation appears on screen and is sent by email. Both contain a private link with which guests cancel their appointment and free the slot.
 
 The example links use localhost. Other visitors need a reachable host. The demo includes seeded staff credentials and sample data. Replace these and review access controls before hosting it publicly. Guest and staff bookings share availability rules, and the database checks for room and specialist overlaps on insert and update. A conflict in a recurring series rolls back the entire series.
 
@@ -78,6 +78,10 @@ Each service form includes a **Copy link** action to copy its direct guest booki
 A specialist's form holds the working hours and the services guests can book with them.
 
 ![Form of a specialist with working hours and services](../../img/screenshot-slotwell-person.png)
+
+## Opening times
+
+Under **Settings**, each company sets its opening days and hours. The hair studio also opens on Saturdays. Specialists and rooms have their own hours, and an appointment has to fit all of them. Closed days behave like holidays: guests see no times, staff can't plan appointments, and recurring series leave them out. Appointments that were booked before stay.
 
 ## Absences and holidays
 

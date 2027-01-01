@@ -732,3 +732,13 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS btree_gin;
 CREATE INDEX idx_customer_name ON customer USING gin (company_id, name gin_trgm_ops);
 CREATE INDEX idx_appointment_customer_name ON appointment USING gin (company_id, customer_name gin_trgm_ops);
+
+-- changeset slotwell:opening-times
+-- Specialists and rooms keep their own hours within these
+ALTER TABLE settings ADD COLUMN opening_days VARCHAR(100) NOT NULL DEFAULT 'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY';
+UPDATE settings SET opening_days = opening_days || ',SATURDAY' WHERE company_id = (SELECT id FROM company WHERE slug = 'clipper');
+ALTER TABLE settings ADD COLUMN opens_at TIME;
+ALTER TABLE settings ADD COLUMN closes_at TIME;
+UPDATE settings s SET opens_at = hours.first, closes_at = hours.last
+FROM (SELECT company_id, min(working_hours_start) AS first, max(working_hours_end) AS last FROM person GROUP BY company_id) hours
+WHERE hours.company_id = s.company_id AND hours.first < hours.last;

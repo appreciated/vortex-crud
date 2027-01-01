@@ -68,6 +68,13 @@ jooq {
                 isOutputSchemaToDefault = true
                 isIncludeRoutines = false
                 excludes = "databasechangelog.*"
+                forcedTypes {
+                    forcedType {
+                        userType = "java.util.Set"
+                        converter = "com.github.appreciated.vortex_forge.demo.resourceplanner.service.OpeningDaysConverter"
+                        includeExpression = "settings.opening_days"
+                    }
+                }
             }
             target {
                 packageName = "com.github.appreciated.vortex_forge.demo.resourceplanner.jooq"

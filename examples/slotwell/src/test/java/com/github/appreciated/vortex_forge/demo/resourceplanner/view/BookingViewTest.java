@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -38,8 +39,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.LINDENHOF;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.ABSENCE;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.APPOINTMENT;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.SETTINGS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -132,6 +135,77 @@ class BookingViewTest {
         // The absence of everybody is longer than one query covers
         dsl.update(ABSENCE).set(ABSENCE.LAST_DAY, holiday.plusDays(40)).execute();
         assertEquals(holiday.plusDays(41), bookings.nextAvailableDays(HARBOR, 1, person.getId(), holiday, 1).firstKey());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void closedDaysOfTheCompanyAreNotOffered() {
+        var tomorrow = LocalDate.now().plusDays(1);
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        dsl.update(SETTINGS).set(SETTINGS.OPENING_DAYS, java.util.EnumSet.of(tomorrow.getDayOfWeek())).where(SETTINGS.COMPANY_ID.eq(HARBOR)).execute();
+        assertEquals(java.util.List.of(tomorrow, tomorrow.plusWeeks(1), tomorrow.plusWeeks(2)),
+                java.util.List.copyOf(bookings.nextAvailableDays(HARBOR, 1, person.getId(), tomorrow, 3).keySet()));
+
+        // Other companies decide on their own days
+        var service = bookings.activeTypes(LINDENHOF, "", 0, 1).getFirst().getId();
+        var colleague = bookings.specialists(LINDENHOF, service).getFirst().getId();
+        assertEquals(tomorrow.plusDays(1), bookings.nextAvailableDays(LINDENHOF, service, colleague, tomorrow.plusDays(1), 1).firstKey());
+
+        var appointments = (com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore<TableField<?, ?>, TableRecord<?>>)
+                config.configuration().routes().get("appointments").dataStoreInstance();
+        var series = new AppointmentRecord();
+        series.setAppointmentTypeId(1);
+        series.setPersonId(person.getId());
+        series.setStatus("CONFIRMED");
+        series.setStartTime(tomorrow.plusDays(1).atTime(10, 0));
+        series.setEndTime(tomorrow.plusDays(1).atTime(11, 0));
+        assertThrows(HookValidationException.class, () -> appointments.insertRecord(series));
+
+        series.setStartTime(tomorrow.atTime(10, 0));
+        series.setEndTime(tomorrow.atTime(11, 0));
+        series.setRecurrenceFrequency("DAILY");
+        series.setRecurrenceInterval(1);
+        series.setRecurrenceEndDate(tomorrow.plusDays(8).atStartOfDay());
+        appointments.insertRecord(series);
+        assertEquals(2, appointments.getRecordsFromTableWhereColumnEquals(APPOINTMENT.RECURRENCE_GROUP_ID, series.getId(), 0, 100).size());
+
+        // Booked before the day was closed, so it can still be completed
+        dsl.update(SETTINGS).set(SETTINGS.OPENING_DAYS, java.util.EnumSet.noneOf(java.time.DayOfWeek.class)).where(SETTINGS.COMPANY_ID.eq(HARBOR)).execute();
+        series.setStatus("COMPLETED");
+        assertDoesNotThrow(() -> appointments.updateRecordById(series));
+        assertTrue(bookings.nextAvailableDays(HARBOR, 1, person.getId(), tomorrow, 1).isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void timesHaveToFitTheOpeningAndTheSpecialist() {
+        var date = LocalDate.now().plusDays(12);
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        var allSlots = bookings.availableSlots(HARBOR, 1, person.getId(), date);
+        dsl.update(SETTINGS).set(SETTINGS.OPENS_AT, LocalTime.of(11, 0)).set(SETTINGS.CLOSES_AT, LocalTime.of(22, 0))
+                .where(SETTINGS.COMPANY_ID.eq(HARBOR)).execute();
+
+        // Opens after the specialist starts, and closes after they have finished
+        var slots = bookings.availableSlots(HARBOR, 1, person.getId(), date);
+        assertEquals(LocalTime.of(11, 0), slots.getFirst().start().toLocalTime());
+        assertEquals(allSlots.getLast(), slots.getLast());
+
+        var routes = config.configuration().routes();
+        var appointments = (com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore<TableField<?, ?>, TableRecord<?>>)
+                routes.get("appointments").dataStoreInstance();
+        var early = new AppointmentRecord();
+        early.setAppointmentTypeId(1);
+        early.setPersonId(person.getId());
+        early.setStatus("CONFIRMED");
+        early.setStartTime(date.atTime(10, 0));
+        early.setEndTime(date.atTime(11, 0));
+        assertThrows(HookValidationException.class, () -> appointments.insertRecord(early));
+
+        var settingsStore = (com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore<TableField<?, ?>, TableRecord<?>>)
+                routes.get("settings").dataStoreInstance();
+        var settings = (com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.SettingsRecord) settingsStore.getRecordsFromTable(0, 1).getFirst();
+        settings.setClosesAt(LocalTime.of(10, 0));
+        assertThrows(HookValidationException.class, () -> settingsStore.updateRecordById(settings));
     }
 
     @Test

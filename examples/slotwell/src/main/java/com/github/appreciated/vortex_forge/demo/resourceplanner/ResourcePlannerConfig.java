@@ -47,6 +47,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -107,7 +108,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
         JooqTenantDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqTenantDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl, EMAIL_TEMPLATES.COMPANY_ID, company::id);
-        JooqTenantDataStore<SettingsRecord> settingsStore = new JooqTenantDataStore<>(SETTINGS.getRecordType(), dsl, SETTINGS.COMPANY_ID, company::id);
+        JooqTenantDataStore<SettingsRecord> settingsStore = new JooqTenantDataStore<>(SETTINGS.getRecordType(), dsl,
+                DataStoreHooks.<SettingsRecord>builder().beforeUpdate(appointmentBusinessService::checkOpeningHours).build(), SETTINGS.COMPANY_ID, company::id);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
         JooqTenantDataStore<AbsenceRecord> absenceStore = new JooqTenantDataStore<>(ABSENCE.getRecordType(), dsl, DataStoreHooks.<AbsenceRecord>builder()
                 .beforeCreate(appointmentBusinessService::checkDays)
@@ -228,6 +230,9 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .fields(Map.of(
                         SETTINGS.ID, JooqNumericIdField.builder().build(),
                         SETTINGS.USER_AGREEMENT_TEXT, JooqTextAreaField.builder().build(),
+                        SETTINGS.OPENING_DAYS, JooqMultiSelectValueField.builder().values("days").build(),
+                        SETTINGS.OPENS_AT, workingHours(),
+                        SETTINGS.CLOSES_AT, workingHours(),
                         SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, JooqReferenceField.builder()
                                 .dataStore(emailTemplatesStore)
                                 .field(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID)
@@ -420,7 +425,11 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .sections(List.of(
                         SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
                                 .title("route.settings.section.booking")
-                                .items(List.of(setting(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text", "route.settings.labels.user_agreement_text.summary")))
+                                .items(List.of(
+                                        setting(SETTINGS.OPENING_DAYS, "route.settings.labels.opening_days", "route.settings.labels.opening_days.summary"),
+                                        setting(SETTINGS.OPENS_AT, "route.settings.labels.opens_at", "route.settings.labels.opens_at.summary"),
+                                        setting(SETTINGS.CLOSES_AT, "route.settings.labels.closes_at", "route.settings.labels.closes_at.summary"),
+                                        setting(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text", "route.settings.labels.user_agreement_text.summary")))
                                 .build(),
                         SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
                                 .title("route.settings.section.emails")
@@ -456,6 +465,15 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         recurrenceFrequencies.put("WEEKLY", "selects.recurrence-frequency.weekly");
         recurrenceFrequencies.put("MONTHLY", "selects.recurrence-frequency.monthly");
         recurrenceFrequencies.put("YEARLY", "selects.recurrence-frequency.yearly");
+
+        LinkedHashMap<DayOfWeek, String> days = new LinkedHashMap<>();
+        days.put(DayOfWeek.MONDAY, "selects.days.monday");
+        days.put(DayOfWeek.TUESDAY, "selects.days.tuesday");
+        days.put(DayOfWeek.WEDNESDAY, "selects.days.wednesday");
+        days.put(DayOfWeek.THURSDAY, "selects.days.thursday");
+        days.put(DayOfWeek.FRIDAY, "selects.days.friday");
+        days.put(DayOfWeek.SATURDAY, "selects.days.saturday");
+        days.put(DayOfWeek.SUNDAY, "selects.days.sunday");
 
         LinkedHashMap<String, String> appointmentStatuses = new LinkedHashMap<>();
         appointmentStatuses.put("SCHEDULED", "selects.appointment-status.scheduled");
@@ -562,6 +580,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "recurrence-frequency", recurrenceFrequencies,
+                                "days", days,
                                 "appointment-status", appointmentStatuses,
                                 "email-template-type", emailTemplateTypes))
                         .build())
