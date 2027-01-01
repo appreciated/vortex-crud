@@ -774,3 +774,7 @@ UPDATE customer SET terms_accepted_at = accepted.at
 FROM (SELECT customer_id, max(coalesce(created_at, start_time)) AS at FROM appointment WHERE user_agreement_accepted GROUP BY customer_id) accepted
 WHERE accepted.customer_id = customer.id;
 ALTER TABLE appointment DROP COLUMN user_agreement_accepted;
+
+-- changeset slotwell:appointment-search
+-- The global search finds appointments by a part of the customer's name
+CREATE INDEX idx_appointment_customer_search ON appointment USING gin (company_id, customer_name gin_trgm_ops);

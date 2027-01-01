@@ -374,7 +374,16 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .title("route.search.title")
                 .iconFactory(LucideIcon.SEARCH::create)
                 .hiddenInMenu(true)
-                .searchableRoutes(List.of(appointmentsRoute, personsRoute, customersRoute))
+                .minSearchLength(3)
+                .targets(List.of(
+                        SearchTarget.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().route(customersRoute).search(this::findCustomers).build(),
+                        SearchTarget.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                                .route(appointmentsRoute)
+                                .titleField(APPOINTMENT.CUSTOMER_NAME)
+                                .descriptionFields(List.of(APPOINTMENT.START_TIME, APPOINTMENT.APPOINTMENT_TYPE_ID, APPOINTMENT.STATUS))
+                                .search(this::findAppointments)
+                                .build(),
+                        SearchTarget.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().route(personsRoute).build()))
                 .build());
 
         routes.put("load", JooqPageRoute.builder()
@@ -662,6 +671,18 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .orderBy(DSL.field(CUSTOMER.NAME.startsWithIgnoreCase(text)).desc(), similarity.desc(), CUSTOMER.NAME, CUSTOMER.ID)
                 .offset(offset).limit(limit)
                 .fetch(CUSTOMER.ID);
+    }
+
+    /** The next appointments of a customer first, then the latest ones. */
+    private List<Integer> findAppointments(String text, int offset, int limit) {
+        var now = LocalDateTime.now();
+        return dsl.select(APPOINTMENT.ID).from(APPOINTMENT)
+                .where(APPOINTMENT.COMPANY_ID.eq(company.id()), APPOINTMENT.CUSTOMER_NAME.containsIgnoreCase(text))
+                .orderBy(DSL.field(APPOINTMENT.END_TIME.ge(now)).desc(),
+                        DSL.when(APPOINTMENT.END_TIME.ge(now), APPOINTMENT.START_TIME).asc(),
+                        APPOINTMENT.START_TIME.desc(), APPOINTMENT.ID)
+                .offset(offset).limit(limit)
+                .fetch(APPOINTMENT.ID);
     }
 
     private void warnAboutAppointments(AbsenceRecord absence, JooqDataStore<NotificationRecord> notifications) {

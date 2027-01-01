@@ -161,12 +161,6 @@
     background: color-mix(in srgb, var(--lumo-error-text-color, light-dark(#b42318, #f99b9b)) 15%, transparent);
 }
 
-
-
-vaadin-combo-box.vortex-global-search::part(toggle-button) {
-    display: none;
-}
-
 .vortex-navbar-start {
     min-width: 0;
 }
@@ -175,19 +169,7 @@ vaadin-combo-box.vortex-global-search::part(toggle-button) {
     flex-shrink: 0;
 }
 
-.vortex-global-search-button {
-    display: none;
-}
-
 @media (max-width: 600px) {
-    vaadin-combo-box.vortex-global-search {
-        display: none;
-    }
-
-    .vortex-global-search-button {
-        display: inline-flex;
-    }
-
     .vortex-navbar-actions {
         gap: var(--vaadin-gap-xs, 0.25rem);
     }

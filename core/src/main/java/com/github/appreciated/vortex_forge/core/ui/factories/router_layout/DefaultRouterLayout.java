@@ -5,22 +5,24 @@ import com.github.appreciated.vortex_forge.core.config.model.NotificationPanelCo
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRendererMultipleChildren;
 import com.github.appreciated.vortex_forge.core.config.model.SearchRoute;
-import com.github.appreciated.vortex_forge.core.config.model.SearchResult;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.security.VortexLogoutService;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
 import com.github.appreciated.vortex_forge.core.service.VortexContext;
+import com.github.appreciated.vortex_forge.core.ui.components.GlobalSearchDialog;
 import com.github.appreciated.vortex_forge.core.ui.components.NotificationPanel;
 import com.github.appreciated.vortex_forge.core.ui.factories.dialog.RightSideDock;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIconSet;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.KeyModifier;
+import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
@@ -30,7 +32,6 @@ import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
-import com.vaadin.flow.data.renderer.TextRenderer;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.NotFoundException;
@@ -42,12 +43,14 @@ import static com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyConte
 
 @CssImport("./vortex-route-header.css")
 @CssImport("./vortex-side-panel.css")
+@CssImport("./vortex-global-search.css")
 public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends AppLayout implements AfterNavigationObserver {
 
     private final VortexContext<ModelClass, FieldType, RepositoryType> context;
     private final VortexConfigService<ModelClass, FieldType, RepositoryType> configService;
     private final VortexLogoutService logoutService;
     private Scroller drawerScroller;
+    private GlobalSearchDialog<ModelClass, FieldType, RepositoryType> search;
 
     public DefaultRouterLayout(VortexContext<ModelClass, FieldType, RepositoryType> context, VortexLogoutService logoutService) {
         this.context = context;
@@ -127,54 +130,35 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
     }
 
     private void addGlobalSearch(HorizontalLayout actionButtons) {
-        configService.configuration().routes().entrySet().stream()
-                .filter(entry -> entry.getValue() instanceof SearchRoute)
+        configService.configuration().routes().values().stream()
+                .filter(SearchRoute.class::isInstance)
                 .findFirst()
-                .ifPresent(entry -> {
+                .ifPresent(route -> {
                     @SuppressWarnings("unchecked")
-                    RouteRenderer searchRoute = entry.getValue();
-
-                    if (context.canOpen(searchRoute)) {
-                        ComboBox<SearchResult> globalSearch = new ComboBox<>();
-                        globalSearch.addClassName("vortex-global-search");
-                        String searchCaption = getTranslation("search.caption");
-                        globalSearch.setPlaceholder(searchCaption);
-                        globalSearch.setAriaLabel(searchCaption);
-                        var searchIcon = context.iconSet().create(VortexIcon.SEARCH);
-                        searchIcon.getElement().setAttribute("aria-hidden", "true");
-                        globalSearch.setPrefixComponent(searchIcon);
-                        globalSearch.setClearButtonVisible(true);
-                        globalSearch.setItemLabelGenerator(result -> result.title() + " (" + getTranslation(result.routeTitle()) + ")");
-
-                        globalSearch.setRenderer(new TextRenderer<>(result -> getTranslation(result.routeTitle()) + " > " + result.title()));
-
-                        // Without a count callback, because counting would run the whole search a second time
-                        globalSearch.setItems(query -> context.globalSearchService().search(query.getFilter().orElse("")).stream()
-                                .skip(query.getOffset())
-                                .limit(query.getLimit()));
-
-                        globalSearch.addValueChangeListener(event -> {
-                            SearchResult result = event.getValue();
-                            if (result != null) {
-                                String fullPath = result.routePath() + "/" + result.id().toString();
-                                if (fullPath.startsWith("/")) {
-                                    fullPath = fullPath.substring(1);
-                                }
-                                String finalFullPath = fullPath;
-                                getUI().ifPresent(ui -> ui.navigate(finalFullPath));
-                            }
-                        });
-
-                        actionButtons.add(globalSearch);
-
-                        // Phones have no space for the field and open the search page instead
-                        Button openSearch = new Button(context.iconSet().create(VortexIcon.SEARCH), event ->
-                                getUI().ifPresent(ui -> ui.navigate(configService.configuration().prefixedPath(entry.getKey()))));
-                        openSearch.addClassName("vortex-global-search-button");
-                        openSearch.setAriaLabel(searchCaption);
-                        actionButtons.add(openSearch);
+                    var searchRoute = (SearchRoute<ModelClass, FieldType, RepositoryType>) route;
+                    if (!context.canOpen(searchRoute)) {
+                        return;
                     }
+                    var icon = context.iconSet().create(VortexIcon.SEARCH);
+                    icon.getElement().setAttribute("aria-hidden", "true");
+                    Span shortcut = new Span(getTranslation("search.shortcut"));
+                    shortcut.addClassName("vortex-global-search-shortcut");
+                    shortcut.getElement().setAttribute("aria-hidden", "true");
+                    Button open = new Button(getTranslation("search.caption"), icon, event -> openSearch(searchRoute));
+                    open.addClassName("vortex-global-search");
+                    open.setAriaLabel(getTranslation("search.caption"));
+                    open.setSuffixComponent(shortcut);
+                    Shortcuts.addShortcutListener(open, () -> openSearch(searchRoute), Key.KEY_K, KeyModifier.CONTROL);
+                    Shortcuts.addShortcutListener(open, () -> openSearch(searchRoute), Key.KEY_K, KeyModifier.META);
+                    actionButtons.add(open);
                 });
+    }
+
+    private void openSearch(SearchRoute<ModelClass, FieldType, RepositoryType> searchRoute) {
+        if (search == null || !search.isOpened()) {
+            search = new GlobalSearchDialog<>(context, searchRoute);
+            search.open();
+        }
     }
 
     @Override

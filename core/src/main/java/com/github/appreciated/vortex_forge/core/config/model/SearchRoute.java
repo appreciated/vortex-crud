@@ -19,7 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @Getter
-@UsesI18nKeys({"search.caption", "search.no-results"})
+@UsesI18nKeys({"search.caption", "search.no-results", "search.too-short", "search.shortcut"})
 public class SearchRoute<ModelClass, FieldType, RepositoryType> implements RouteRenderer<ModelClass, FieldType, RepositoryType> {
 
     @I18nKey
@@ -35,6 +35,12 @@ public class SearchRoute<ModelClass, FieldType, RepositoryType> implements Route
      * If null or empty, all routes with dataStoreConfig and filterField will be searched.
      */
     private List<RouteRenderer<ModelClass, FieldType, RepositoryType>> searchableRoutes;
+
+    /** Replaces {@link #searchableRoutes} if the results should show other fields or be found in another way. */
+    private List<SearchTarget<ModelClass, FieldType, RepositoryType>> targets;
+
+    /** A shorter text finds nothing, which spares the database searches that match almost everything. */
+    private int minSearchLength;
 
     @Builder.Default
     private VortexRouteFactory<ModelClass, FieldType, RepositoryType> factory = new SearchRouteFactory<>();

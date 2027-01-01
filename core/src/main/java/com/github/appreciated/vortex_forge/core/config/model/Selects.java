@@ -20,6 +20,18 @@ public class Selects implements ValidatableConfiguration {
     @lombok.NonNull
     private Map<String, LinkedHashMap<?, String>> configs;
 
+    /** The i18n key of an option, whose value may also be given as text. */
+    public java.util.Optional<String> labelKey(String select, Object value) {
+        Map<?, String> options = configs.get(select);
+        return options == null || value == null ? java.util.Optional.empty() : options.entrySet().stream()
+                .filter(option -> nameOf(option.getKey()).equals(nameOf(value)))
+                .findFirst().map(Map.Entry::getValue);
+    }
+
+    private static String nameOf(Object value) {
+        return value instanceof Enum<?> constant ? constant.name() : String.valueOf(value);
+    }
+
     /**
      * Creates an ordered select-options map from all constants of an enum class,
      * mapping each constant to {@code i18nPrefix + "." + constant.name().toLowerCase()}.

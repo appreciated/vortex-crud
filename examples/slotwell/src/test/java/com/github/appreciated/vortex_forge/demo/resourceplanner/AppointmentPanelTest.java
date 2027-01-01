@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import java.util.List;
 import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
 import com.github.appreciated.vortex_forge.test.BaseUITest;
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
@@ -21,6 +22,9 @@ import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tabl
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.APPOINTMENT_TYPE;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.CHANGE_LOG;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.CUSTOMER;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.PERSON_APPOINTMENT_TYPE;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.PERSON;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.ROOM;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -112,6 +116,54 @@ class AppointmentPanelTest extends BaseUITest {
         assertEquals(createdAt, saved.getCreatedAt());
         var changes = dsl.fetchValue(CHANGE_LOG.CHANGES, CHANGE_LOG.TABLE_NAME.eq("customers").and(CHANGE_LOG.RECORD_ID.eq(String.valueOf(id))));
         assertEquals(Set.of("name"), RecordHistory.changes(changes).keySet());
+    }
+
+    @Test
+    void theListsInsideOfFormsOpenTheirRecords() {
+        openAppointment();
+        int customer = dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, Staff.HARBOR).set(CUSTOMER.NAME, "List Guest")
+                .returning(CUSTOMER.ID).fetchSingle(CUSTOMER.ID);
+        int room = dsl.select(ROOM.ID).from(ROOM).where(ROOM.COMPANY_ID.eq(Staff.HARBOR)).limit(1).fetchSingle(ROOM.ID);
+        int person = dsl.select(PERSON.ID).from(PERSON).join(PERSON_APPOINTMENT_TYPE).on(PERSON_APPOINTMENT_TYPE.PERSON_ID.eq(PERSON.ID))
+                .where(PERSON.COMPANY_ID.eq(Staff.HARBOR)).limit(1).fetchSingle(PERSON.ID);
+        dsl.update(APPOINTMENT).set(APPOINTMENT.CUSTOMER_ID, customer).set(APPOINTMENT.ROOM_ID, room).where(APPOINTMENT.ID.eq(appointment)).execute();
+        Locator dialog = page.locator("vaadin-dialog[opened]");
+        signIn("manager@example.com");
+        for (String form : List.of("customers/" + customer, "resource-view/" + room, "persons/" + person)) {
+            navigateTo(form);
+            page.locator(".vortex-collection-primary").first().click();
+            assertThat(dialog).hasCount(1);
+            page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/list-" + form.split("/")[0] + ".png")));
+            page.keyboard().press("Escape");
+            assertThat(dialog).hasCount(0);
+        }
+    }
+
+    @Test
+    void theSearchDescribesItsResults() {
+        openAppointment();
+        dsl.insertInto(CUSTOMER).set(CUSTOMER.COMPANY_ID, Staff.HARBOR).set(CUSTOMER.NAME, "Panel Guest").set(CUSTOMER.EMAIL, "panel.guest@example.com").execute();
+        navigateTo("customers");
+        page.locator("vaadin-button.vortex-global-search").click();
+        Locator input = page.locator(".vortex-global-search-input input");
+        Locator results = page.locator(".vortex-search-result");
+        input.fill("Pa");
+        assertThat(page.getByText("Type at least 3 characters.")).isVisible();
+        assertThat(results).hasCount(0);
+        input.fill("Panel");
+        assertThat(results).hasCount(2);
+        assertThat(results.first()).containsText("panel.guest@example.com");
+        assertThat(results.last().locator(".vortex-search-result-title")).hasText("Panel Guest");
+        assertThat(page.locator(".vortex-search-group")).hasText(new String[]{"Customers", "Appointments"});
+        assertThat(results.last()).containsText("Confirmed");
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/search.png")));
+        page.setViewportSize(390, 800);
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/search-phone.png")));
+        page.setViewportSize(1440, 960);
+        results.last().click();
+        page.waitForURL(url -> url.endsWith("appointments/" + appointment));
+        assertThat(page.getByLabel("Customer").first()).isVisible();
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/search-opened.png")));
     }
 
     private void openAppointment() {

@@ -225,10 +225,7 @@ public class RecordHistoryDialog<ModelClass, FieldType, RepositoryType> extends 
 
     private String option(String select, Object value) {
         Selects selects = context.configService().configuration().selects();
-        Map<?, String> options = selects == null ? null : selects.configs().get(select);
-        return options == null ? value.toString() : options.entrySet().stream()
-                .filter(option -> (option.getKey() instanceof Enum<?> constant ? constant.name() : String.valueOf(option.getKey())).equals(value.toString()))
-                .findFirst().map(option -> getTranslation(option.getValue())).orElse(value.toString());
+        return selects == null ? value.toString() : selects.labelKey(select, value).map(this::getTranslation).orElse(value.toString());
     }
 
     private static Object parsed(Field<?, ?, ?> config, Object value) {

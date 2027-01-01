@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.service.validation;
 
+import com.github.appreciated.vortex_forge.core.config.model.SearchTarget;
 import com.github.appreciated.vortex_forge.core.config.model.FormElement;
 import com.github.appreciated.vortex_forge.core.config.model.StoryMapRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
@@ -53,6 +54,14 @@ public class FieldValidationStrategy implements ValidationStrategy {
     public void validate(Object owner, java.lang.reflect.Field property, Object value, String context) {
         if (owner instanceof RouteRenderer<?, ?, ?> route) {
             validateNamedFields(dataStoreOf(route, property.getName()), property, value, context + "." + property.getName());
+        }
+        if (owner instanceof SearchTarget<?, ?, ?> target && target.route().dataStoreInstance() != null) {
+            Class<?> model = target.route().dataStoreInstance().getModelClass();
+            if ("titleField".equals(property.getName())) {
+                validateFieldExists(model, value, context + ".titleField");
+            } else if ("descriptionFields".equals(property.getName()) && value instanceof Collection<?> fields) {
+                fields.forEach(field -> validateFieldExists(model, field, context + ".descriptionFields"));
+            }
         }
         validate(value, property.getName(), context);
     }

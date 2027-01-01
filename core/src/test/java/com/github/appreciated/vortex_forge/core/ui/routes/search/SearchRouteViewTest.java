@@ -173,13 +173,13 @@ class SearchRouteViewTest {
 
         // SearchResult(String title, String routePath, String routeTitle, Object id)
         SearchResult result1 = new SearchResult(
-            "Item 1", "route/1", "Route 1", 1L
+            "Item 1", "", "route/1", "Route 1", 1L
         );
         SearchResult result2 = new SearchResult(
-            "Item 2", "route/1", "Route 1", 2L
+            "Item 2", "", "route/1", "Route 1", 2L
         );
          SearchResult result3 = new SearchResult(
-            "Item 3", "route/2", "Route 2", 3L
+            "Item 3", "", "route/2", "Route 2", 3L
         );
 
         when(globalSearchService.search(any(), any())).thenReturn(List.of(result1, result2, result3));

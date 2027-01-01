@@ -99,10 +99,11 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
              UI.getCurrent().getPage().getHistory().replaceState(null, "?q=" + searchValue);
         }
 
-        // Respect DataProvider contract by using query pagination parameters
-        List<SearchResult> results = context.globalSearchService().search(searchValue, searchRoute.searchableRoutes()).stream()
-                .skip(0)
-                .limit(10).toList();
+        if (context.globalSearchService().isTooShort(searchValue, searchRoute)) {
+            resultsContainer.add(new Span(getTranslation("search.too-short", searchRoute.minSearchLength())));
+            return;
+        }
+        List<SearchResult> results = context.globalSearchService().search(searchValue, searchRoute);
 
         if (results.isEmpty()) {
             resultsContainer.add(new Span(getTranslation("search.no-results")));
@@ -142,12 +143,12 @@ public class SearchRouteView<ModelClass, FieldType, RepositoryType> extends Vert
         link.setRoute(com.github.appreciated.vortex_forge.core.ui.routes.InternalDynamicRoute.class, routeParameters);
         link.setText(result.title());
 
-        Span visualPath = new Span(getTranslation(result.routeTitle()) + " > " + result.title());
-        visualPath.getStyle()
+        Span description = new Span(result.description());
+        description.getStyle()
                 .set("font-size", "var(--aura-font-size-xs, var(--lumo-font-size-xs, 0.8125rem))")
                 .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
 
-        VerticalLayout itemLayout = new VerticalLayout(link, visualPath);
+        VerticalLayout itemLayout = new VerticalLayout(link, description);
         itemLayout.setPadding(false);
         itemLayout.setSpacing(false);
         return itemLayout;
