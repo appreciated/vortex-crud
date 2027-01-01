@@ -24,6 +24,10 @@ Use **Workflow** to edit the allowed task transitions while the app runs. Each r
 
 ![Editable list of the allowed task transitions](../../img/screenshot-relayboard-workflow.png)
 
+The bell shows the newest notifications, and **Show all** opens the page with all of them.
+
+![Notifications about tasks, sprints and milestones](../../img/screenshot-relayboard-notifications.png)
+
 ## Features
 
 - **Projects**: Project tracking with progress, budget, timelines

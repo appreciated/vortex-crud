@@ -41,6 +41,7 @@ class ReadmeScreenshotCaptureTest {
         routesToFiles.put("projects/2", "screenshot-relayboard-project.png");
         routesToFiles.put("workflow", "screenshot-relayboard-workflow.png");
         routesToFiles.put("custom-fields", "screenshot-relayboard-custom-fields.png");
+        routesToFiles.put("notifications", "screenshot-relayboard-notifications.png");
 
         try (Playwright playwright = Playwright.create();
              Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {

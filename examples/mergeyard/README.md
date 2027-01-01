@@ -22,6 +22,10 @@ A pipeline runs the steps of its YAML definition and lists the jobs.
 
 ![Pipeline with its definition and jobs](../../img/screenshot-mergeyard-pipeline.png)
 
+The bell shows the newest notifications, and **Show all** opens the page with all of them.
+
+![Notifications about issues, pull requests and pipelines](../../img/screenshot-mergeyard-notifications.png)
+
 ## Features
 
 - **Repositories**: Code repository management with visibility controls. A new repository gets an empty Git repository. With `devplatform.ssh.enabled=true` its page shows the address to clone from

@@ -17,6 +17,8 @@ Vortex Forge simplifies editing relational data. It is a declarative framework f
 | <img width="420" alt="List with a filter by status and the number of records for each value" src="img/screenshot-filter-view.png"/> | <img width="420" alt="Master-detail view" src="img/screenshot-master-detail-view.png"/> |
 | **Global Search** | **Custom Guest Pages** |
 | <img width="420" alt="Search panel with customers and appointments" src="img/screenshot-search.png"/> | <img width="420" alt="Public booking page with free times" src="img/screenshot-booking.png"/> |
+| **Notifications** | **Page with All Notifications** |
+| <img width="420" alt="Unread notifications below the bell in the header" src="img/screenshot-notifications.png"/> | <img width="420" alt="All notifications of the user" src="img/screenshot-relayboard-notifications.png"/> |
 
 ## How It Works in Java
 

@@ -32,6 +32,11 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureNotifications() {
+        capture("notifications", "screenshot-mergeyard-notifications.png", ".vortex-notifications vaadin-message", true);
+    }
+
+    @Test
     void captureDashboard() {
         capture("dashboard", "screenshot-mergeyard-dashboard.png", "demo-vega-chart svg.marks", true);
     }

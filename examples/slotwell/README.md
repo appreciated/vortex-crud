@@ -81,6 +81,12 @@ The search in the header, or Ctrl+K, finds customers, appointments and staff. It
 
 ![Search panel with customers and appointments](../../img/screenshot-search.png)
 
+The bell shows the newest notifications. **Show all** opens the page with all of them.
+
+![Unread notifications below the bell](../../img/screenshot-notifications.png)
+
+![All notifications of the signed-in user](../../img/screenshot-slotwell-notifications.png)
+
 Open **Appointment load** to compare daily appointment counts and scheduled hours. Changing the week updates both charts and the totals.
 
 ![Slotwell's weekly appointment dashboard](../../img/screenshot-slotwell-dashboard.png)

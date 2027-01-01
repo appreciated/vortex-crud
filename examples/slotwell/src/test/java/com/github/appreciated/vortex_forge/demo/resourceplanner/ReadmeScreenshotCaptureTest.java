@@ -50,6 +50,17 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     }
 
     @Test
+    void captureNotifications() {
+        account = "manager@example.com";
+        capture("notifications", "screenshot-slotwell-notifications.png", ".vortex-notifications vaadin-message", true);
+        capture("load", "screenshot-notifications.png", "demo-vega-chart svg.marks", true, page -> {
+            page.getByLabel("Notifications").click();
+            page.locator("vaadin-popover vaadin-message").first().waitFor();
+            page.waitForTimeout(500);
+        });
+    }
+
+    @Test
     void captureStaffPages() {
         capture("persons/1", "screenshot-slotwell-person.png", "h4:has-text('Services')", true);
         capture("email-templates/1", "screenshot-slotwell-email-template.png", "vaadin-button:has-text('Save')", true, page -> page.waitForTimeout(1500));
