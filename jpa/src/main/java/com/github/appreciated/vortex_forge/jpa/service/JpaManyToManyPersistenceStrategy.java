@@ -68,7 +68,11 @@ public class JpaManyToManyPersistenceStrategy<DataStoreId> implements ManyToMany
         JpaRepository<Object, Object> repository = (JpaRepository<Object, Object>) manyToMany.datastore();
         transactions.executeWithoutResult(() -> {
             Object sourceEntity = repository.findById(sourceId).orElseThrow(() -> new RuntimeException("Source entity not found"));
-            reflectionService.removeAll(sourceEntity, manyToMany.referenceField(null), targetObjects);
+            var connected = (java.util.Collection<?>) reflectionService.getValue(sourceEntity, manyToMany.referenceField(null));
+            // They were read earlier, so they are other objects than the connected ones
+            var ids = targetObjects.stream().map(this::getObjectId).toList();
+            List<?> removed = connected == null ? List.of() : connected.stream().filter(target -> ids.contains(getObjectId(target))).toList();
+            reflectionService.removeAll(sourceEntity, manyToMany.referenceField(null), removed);
             repository.save(sourceEntity);
         });
     }

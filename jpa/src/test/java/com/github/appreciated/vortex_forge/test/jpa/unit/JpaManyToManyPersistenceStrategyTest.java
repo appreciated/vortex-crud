@@ -94,8 +94,15 @@ class JpaManyToManyPersistenceStrategyTest {
 
         Object source = new Object();
         when(repository.findById(1)).thenReturn(Optional.of(source));
-        strategy.deleteAll(1, List.of("A"), manyToMany);
-        verify(reflectionService).removeAll(source, "tags", List.of("A"));
+        Object connected = new Object();
+        Object other = new Object();
+        Object readEarlier = new Object();
+        when(reflectionService.getValue(source, "tags")).thenReturn(List.of(connected, other));
+        when(dataStoreUtil.getId(connected)).thenReturn("7");
+        when(dataStoreUtil.getId(readEarlier)).thenReturn("7");
+        when(dataStoreUtil.getId(other)).thenReturn("8");
+        strategy.deleteAll(1, List.of(readEarlier), manyToMany);
+        verify(reflectionService).removeAll(source, "tags", List.of(connected));
         verify(repository).save(source);
 
         when(repository.findById(99)).thenReturn(Optional.empty());

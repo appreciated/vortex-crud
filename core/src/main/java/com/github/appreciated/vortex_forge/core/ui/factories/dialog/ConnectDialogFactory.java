@@ -92,7 +92,9 @@ public class ConnectDialogFactory<ModelClass, FieldType, RepositoryType> impleme
         layout.setPadding(false);
         layout.setSpacing(false);
 
-        Map<String, Object> connected = byId(manyToManyPersistenceStrategy.resolveManyToMany(dataStore, manyToMany, entityId), dataStoreUtilStrategy);
+        // Also when adding, because connecting a record twice fails
+        Object owner = entityId != null ? entityId : foreignKeyValue;
+        Map<String, Object> connected = byId(manyToManyPersistenceStrategy.resolveManyToMany(dataStore, manyToMany, owner), dataStoreUtilStrategy);
 
         List<FieldType> children = collectionConfiguration.children();
         MultiSelectComboBox<Object> connections = new MultiSelectComboBox<>();

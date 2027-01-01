@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,6 +51,38 @@ public abstract class AbstractManyToManyFieldTest extends BaseUITest {
         page.keyboard().press("Escape");
         waitForButton("Link").click();
         waitForAnyElementContainingText("Item 3");
+    }
+
+    @Test
+    void testUncheckEntryInDialogRemovesTheConnection() {
+        navigateTo(getPath() + "/1");
+        Locator related = page.locator(".vortex-collection-primary:visible");
+        assertThat(related).hasCount(2);
+        // The button knows the existing connections as well
+        waitForElement("//vaadin-icon[@icon='vaadin:plus']/..").click();
+        page.locator("vaadin-multi-select-combo-box [part~=toggle-button]").click();
+        page.locator("vaadin-multi-select-combo-box-item").getByText("Item 3").click();
+        page.keyboard().press("Escape");
+        waitForButton("Link").click();
+        assertThat(related).hasCount(1);
+        assertThat(related).hasText("Item 2");
+    }
+
+    @Test
+    void testRemoveEntryFromChildCollectionKeepsTheRecord() {
+        navigateTo(getPath());
+        waitForAnyElementContainingText(getExistingItemName()).click();
+        waitForUrlToBe(getPath() + "/1");
+        Locator related = page.locator(".vortex-collection-primary:visible");
+        assertThat(related).hasCount(2);
+        String removed = related.first().textContent();
+        page.locator(".actions vaadin-button").first().click();
+        assertThat(related).hasCount(1);
+        navigateTo(getPath());
+        waitForAnyElementContainingText(removed);
+        navigateTo(getPath() + "/1");
+        assertThat(related).hasCount(1);
+        assertThat(related).not().hasText(removed);
     }
 
     @Test

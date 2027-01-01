@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.config.model;
 
+import com.github.appreciated.vortex_forge.core.ui.factories.dialog.ConnectDialogFactory;
+import com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.ui.factories.dialog.VortexDialogFactory;
@@ -34,6 +36,10 @@ public class Collection<ModelClass, FieldType, RepositoryType> implements Intern
 
     private VortexCollectionFactory<ModelClass, FieldType, RepositoryType> listFactory;
 
+    /**
+     * Opens and adds records. By default a dialog with the form, or one that chooses the connected record of a
+     * {@link #manyToMany}. Without a form, the records of a {@link #oneToMany} are only shown.
+     */
     private VortexDialogFactory<ModelClass, FieldType, RepositoryType> dialogFactory;
 
     @I18nKey
@@ -57,6 +63,11 @@ public class Collection<ModelClass, FieldType, RepositoryType> implements Intern
      */
     public static class CollectionBuilder<ModelClass, FieldType, RepositoryType> {
         public Collection<ModelClass, FieldType, RepositoryType> build() {
+            if (dialogFactory == null && manyToMany != null) {
+                dialogFactory = new ConnectDialogFactory<>();
+            } else if (dialogFactory == null && form != null) {
+                dialogFactory = new FormDialogFactory<>();
+            }
             Collection<ModelClass, FieldType, RepositoryType> instance = new Collection<>(
                     this.field, this.readOnly, this.readOnlyForRoles, this.label, this.span,
                     this.listFactory, this.dialogFactory, this.emptyMessage, this.form, this.titleField,

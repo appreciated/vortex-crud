@@ -11,7 +11,6 @@ import com.github.appreciated.vortex_forge.core.config.model.fields.NumericIdFie
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextField;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
-import com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_forge.jooq.service.JooqOneToMany;
@@ -77,7 +76,6 @@ public class JooqOneToManyVortexConfiguration implements VortexConfigurationProv
                                 .field(ONE_TO_MANY_CHILD.NAME)
                                 .label("relations.labels.children")
                                 .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(childConfig)
                                 .oneToMany(new JooqOneToMany(ONE_TO_MANY_CHILD.PARENT_ID))
                                 .children(List.of(ONE_TO_MANY_CHILD.NAME, ONE_TO_MANY_CHILD.PARENT_ID))

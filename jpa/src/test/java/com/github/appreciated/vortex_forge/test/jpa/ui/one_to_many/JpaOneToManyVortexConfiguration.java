@@ -8,7 +8,6 @@ import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
-import com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_forge.jpa.service.JpaOneToMany;
@@ -76,7 +75,6 @@ public class JpaOneToManyVortexConfiguration implements VortexConfigurationProvi
                         JpaCollectionElement.builder("relations.labels.children")
                                 .field("children")
                                 .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new FormDialogFactory<>())
                                 .dataStoreConfig(childConfig)
                                 .oneToMany(new JpaOneToMany("parent"))
                                 .children(List.of("name", "parent"))

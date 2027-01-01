@@ -5,7 +5,6 @@ import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
-import com.github.appreciated.vortex_forge.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jpa.service.JpaFieldAnnotationRegistryService;
 import com.github.appreciated.vortex_forge.jpa.service.JpaManyToMany;
@@ -50,7 +49,6 @@ public class JpaManyToManyVortexConfiguration implements VortexConfigurationProv
                         JpaCollectionElement.builder("relations.labels.related")
                                 .field("relatedItems")
                                 .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
                                 .manyToMany(new JpaManyToMany<>(itemRepository, "relatedItems"))
                                 .dataStoreConfig(itemConfig)
                                 .emptyMessage("relations.related.empty")

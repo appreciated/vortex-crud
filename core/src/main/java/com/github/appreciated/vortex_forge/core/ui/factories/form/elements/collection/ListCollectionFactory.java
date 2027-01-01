@@ -72,7 +72,7 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         header.setWidthFull();
         header.add(new H4(items.getTranslation(collection.label())));
         // A new record has no id yet that its items could refer to
-        if (foreignKey != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
+        if (foreignKey != null && collection.dialogFactory() != null && context.canWrite(routeRenderer) && !context.isReadOnly(routeRenderer, collection)) {
             Button button = new Button(context.iconSet().create(VortexIcon.ADD));
             button.addThemeVariants(LUMO_PRIMARY);
             button.setAriaLabel(items.getTranslation("button.create.title"));
@@ -119,20 +119,25 @@ public class ListCollectionFactory<ModelClass, FieldType, RepositoryType> implem
         boolean isOneToMany = collection.oneToMany() != null;
 
         DefaultCollectionItem item = new DefaultCollectionItem();
-        if (canWrite || isOneToMany) {
+        if (collection.dialogFactory() != null && (canWrite || isOneToMany)) {
             Object entityId = isOneToMany ? reflectionService.getId(record) : foreignKey;
             item.getContent().addClickListener(event -> openDialog(entityId, foreignKey, parentRoute, collection, context, reload));
         }
         renderItemFields(item, record, collection, context, labels);
 
-        if (canWrite && canDelete(collection.form(), (ModelClass) record)) {
+        if (canWrite && (!isOneToMany || canDelete(collection.form(), (ModelClass) record))) {
             Button remove = new Button(context.iconSet().create(VortexIcon.CANCEL));
             remove.addThemeVariants(LUMO_TERTIARY_INLINE, LUMO_SMALL, LUMO_ICON);
             remove.getStyle().set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
             remove.setAriaLabel(item.getTranslation("button.delete.title"));
             remove.addClickListener(event -> {
                 try {
-                    collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
+                    if (isOneToMany) {
+                        collection.dataStoreInstance().deleteRecordById(context.dataStoreUtil().getId(record));
+                    } else {
+                        // Others may be connected to the record as well, so only the connection goes away
+                        context.manyToManyPersistenceStrategy().deleteAll(foreignKey, List.of(record), collection.manyToMany());
+                    }
                     reload.run();
                 } catch (HookValidationException rejected) {
                     rejected.show(remove);

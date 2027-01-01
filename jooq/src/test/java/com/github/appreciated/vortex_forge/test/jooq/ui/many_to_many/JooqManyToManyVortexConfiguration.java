@@ -5,7 +5,6 @@ import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.config.model.fields.TextField;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
-import com.github.appreciated.vortex_forge.core.ui.factories.dialog.ConnectDialogFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection.ListCollectionFactory;
 import com.github.appreciated.vortex_forge.jooq.models.tables.ManyToManyItemRelation;
 import com.github.appreciated.vortex_forge.jooq.models.tables.records.ManyToManyItemRecord;
@@ -53,7 +52,6 @@ public class JooqManyToManyVortexConfiguration implements VortexConfigurationPro
                                 .field(MANY_TO_MANY_ITEM.NAME)
                                 .label("relations.labels.related")
                                 .listFactory(new ListCollectionFactory<>())
-                                .dialogFactory(new ConnectDialogFactory<>())
                                 .dataStoreConfig(config)
                                 .manyToMany(new JooqManyToMany<>(
                                         ManyToManyItemRelation.MANY_TO_MANY_ITEM_RELATION.ITEM_ID,
