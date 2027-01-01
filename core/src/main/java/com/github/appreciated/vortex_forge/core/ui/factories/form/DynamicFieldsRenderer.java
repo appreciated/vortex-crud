@@ -24,6 +24,7 @@ import com.vaadin.flow.data.binder.Binder;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -195,6 +196,10 @@ public class DynamicFieldsRenderer<ModelClass, FieldType, RepositoryType> {
         builder.bind(
                 bean -> fromJson.apply(values.get(name)),
                 (bean, value) -> {
+                    Object stored = fromJson.apply(values.get(name));
+                    if (reflectionService.getId(bean) != null && (Objects.equals(stored, value) || stored == null && input.isEmpty())) {
+                        return;
+                    }
                     values.put(name, toJson.apply(value));
                     reflectionService.setValue(bean, configuration.storageField(), MAPPER.writeValueAsString(values));
                 });

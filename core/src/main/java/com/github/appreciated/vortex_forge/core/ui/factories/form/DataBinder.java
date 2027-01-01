@@ -65,6 +65,7 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                               ReflectionService<FieldType> reflectionService,
                               Class<?> modelFieldType) {
         HasValue<?, ?> hasValue = requireHasValue(component, fieldName);
+        var stored = new StoredValue<>(fieldName, hasValue, reflectionService);
         if (component instanceof NumericIdTextField) {
             Binder.BindingBuilder<Object, String> builder = binder.forField((HasValue<?, String>) hasValue);
 
@@ -111,8 +112,8 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 }
             };
             builder.withConverter(boolToIntConverter).bind(
-                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Integer.class, fieldName),
-                    (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
+                    entity1 -> requireValueType(stored.read(entity1), Integer.class, fieldName),
+                    stored::write
             );
         } else if (component instanceof SliderField.RangeSliderField && (modelFieldType == Integer.class || modelFieldType == int.class)) {
             Binder.BindingBuilder<Object, Double> builder = binder.forField((HasValue<?, Double>) hasValue);
@@ -128,8 +129,8 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                     value -> value == null ? (modelFieldType == int.class ? (Integer) 0 : null) : (Integer) (int) Math.round(value),
                     (Integer value) -> value == null ? null : value.doubleValue()
             ).bind(
-                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Integer.class, fieldName),
-                    (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
+                    entity1 -> requireValueType(stored.read(entity1), Integer.class, fieldName),
+                    stored::write
             );
         } else if (component instanceof NumberField && (modelFieldType == Float.class || modelFieldType == float.class)) {
             Binder.BindingBuilder<Object, Double> builder = binder.forField((HasValue<?, Double>) hasValue);
@@ -156,8 +157,8 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
                 }
             };
             builder.withConverter(doubleToFloatConverter).bind(
-                    entity1 -> requireValueType(reflectionService.getValue(entity1, fieldName), Float.class, fieldName),
-                    (entity1, val) -> reflectionService.setValue(entity1, fieldName, val)
+                    entity1 -> requireValueType(stored.read(entity1), Float.class, fieldName),
+                    stored::write
             );
         } else {
             Binder.BindingBuilder<Object, Object> builder = (Binder.BindingBuilder<Object, Object>) binder.forField(hasValue);
@@ -176,8 +177,8 @@ public class DataBinder<ModelClass, FieldType, RepositoryType> {
             }
 
             builder.bind(
-                    entity1 -> reflectionService.getValue(entity1, fieldName),
-                    (entity1, o) -> reflectionService.setValue(entity1, fieldName, o)
+                    stored::read,
+                    stored::write
             );
         }
     }

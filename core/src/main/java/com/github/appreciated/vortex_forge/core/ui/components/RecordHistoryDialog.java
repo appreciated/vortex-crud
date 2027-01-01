@@ -186,16 +186,20 @@ public class RecordHistoryDialog<ModelClass, FieldType, RepositoryType> extends 
         if (change.isEmpty() || shown.config() instanceof PasswordField<?, ?, ?>) {
             values.add(new Span(getTranslation("history.changed")));
         } else {
-            if (change.get("from") != null) {
+            if (!isBlank(change.get("from"))) {
                 Span old = new Span(text(shown, change.get("from")));
                 old.addClassName("vortex-history-old");
                 values.add(old, new Span(" → "));
             }
-            values.add(new Span(change.get("to") == null ? "–" : text(shown, change.get("to"))));
+            values.add(new Span(isBlank(change.get("to")) ? "–" : text(shown, change.get("to"))));
         }
         Div row = new Div(label, values);
         row.addClassName("vortex-history-change");
         return row;
+    }
+
+    private static boolean isBlank(Object value) {
+        return value == null || value instanceof String text && text.isBlank();
     }
 
     private String text(Shown<ModelClass, FieldType, RepositoryType> shown, Object value) {

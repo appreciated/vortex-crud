@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.core.config.model.RecordHistory;
 import com.github.appreciated.vortex_forge.test.BaseUITest;
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
 import com.microsoft.playwright.Locator;
@@ -13,12 +14,16 @@ import org.springframework.test.context.ContextConfiguration;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Set;
 
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.APPOINTMENT;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.APPOINTMENT_TYPE;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.CHANGE_LOG;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.CUSTOMER;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @ContextConfiguration(initializers = OwnDatabase.class)
 class AppointmentPanelTest extends BaseUITest {
@@ -79,6 +84,28 @@ class AppointmentPanelTest extends BaseUITest {
         assertEquals("Nora Winter", dsl.fetchValue(CUSTOMER.NAME, CUSTOMER.ID.eq(saved.getCustomerId())));
     }
 
+    /** The input shows a missing phone number as empty text, and its creation time without microseconds. */
+    @Test
+    void renamingACustomerChangesNothingElse() {
+        var createdAt = LocalDateTime.of(2026, 12, 29, 23, 29, 38, 639_748_000);
+        int id = dsl.insertInto(CUSTOMER)
+                .set(CUSTOMER.COMPANY_ID, Staff.HARBOR).set(CUSTOMER.NAME, "Aaa Scott").set(CUSTOMER.EMAIL, "aaa.scott@example.com")
+                .set(CUSTOMER.CREATED_AT, createdAt).returning(CUSTOMER.ID).fetchSingle().getId();
+        signIn("manager@example.com");
+        navigateTo("customers/" + id);
+        page.getByLabel("Name").first().fill("Aaa Scotts");
+        page.getByLabel("Name").first().blur();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
+        page.waitForCondition(() -> "Aaa Scotts".equals(dsl.fetchValue(CUSTOMER.NAME, CUSTOMER.ID.eq(id))));
+
+        var saved = dsl.fetchSingle(CUSTOMER, CUSTOMER.ID.eq(id));
+        assertNull(saved.getPhone());
+        assertNull(saved.getNotes());
+        assertEquals(createdAt, saved.getCreatedAt());
+        var changes = dsl.fetchValue(CHANGE_LOG.CHANGES, CHANGE_LOG.TABLE_NAME.eq("customers").and(CHANGE_LOG.RECORD_ID.eq(String.valueOf(id))));
+        assertEquals(Set.of("name"), RecordHistory.changes(changes).keySet());
+    }
+
     private void openAppointment() {
         Staff.clearCalendars(dsl);
         var start = LocalDate.now().atTime(9, 0);
@@ -88,14 +115,18 @@ class AppointmentPanelTest extends BaseUITest {
                 .set(APPOINTMENT.START_TIME, start).set(APPOINTMENT.END_TIME, start.plusHours(1))
                 .set(APPOINTMENT.CUSTOMER_NAME, "Panel Guest")
                 .returning(APPOINTMENT.ID).fetchSingle().getId();
+        signIn("staff1@example.com");
+        navigateTo("appointments");
+        page.getByText("Panel Guest").first().click();
+    }
+
+    private void signIn(String email) {
         page.setViewportSize(1400, 900);
         page.context().clearCookies();
         page.navigate("http://127.0.0.1:" + port + "/login");
-        page.locator("input[name=username]").fill("staff1@example.com");
+        page.locator("input[name=username]").fill(email);
         page.locator("input[name=password]").fill("password");
         page.locator("input[name=password]").press("Enter");
         page.waitForURL(url -> !url.endsWith("/login"));
-        navigateTo("appointments");
-        page.getByText("Panel Guest").first().click();
     }
 }
