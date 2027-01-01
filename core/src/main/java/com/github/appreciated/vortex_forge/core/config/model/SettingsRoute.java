@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_forge.core.config.model;
 
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
+import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.ui.factories.route.VortexRouteFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.route.settings.SettingsRouteFactory;
 import com.vaadin.flow.component.Component;
@@ -21,6 +22,7 @@ import java.util.Map;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
+@UsesI18nKeys("settings.read-only")
 public class SettingsRoute<ModelClass, FieldType, RepositoryType>
         implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType>, AccessControlled {
 
@@ -31,6 +33,7 @@ public class SettingsRoute<ModelClass, FieldType, RepositoryType>
     @lombok.NonNull
     private String title;
 
+    /** Users who can only view the settings are told that instead. */
     @I18nKey
     private String subtitle;
 

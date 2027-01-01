@@ -1,5 +1,10 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.settings;
 
+import com.github.appreciated.vortex_forge.core.config.model.fields.MarkDownField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.MultiSelectValueField;
+import com.github.appreciated.vortex_forge.core.config.model.fields.TextAreaField;
+import com.vaadin.flow.component.HasPlaceholder;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.github.appreciated.vortex_forge.core.config.model.fields.SwitchField;
 import com.github.appreciated.vortex_forge.core.config.model.fields.CheckboxField;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
@@ -29,9 +34,6 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import jakarta.annotation.Nullable;
@@ -42,6 +44,7 @@ import java.util.List;
  * Renders a {@link SettingsRoute} as categorized Android Preference-style rows with inline controls
  * or nested sub-screen navigation.
  */
+@CssImport("./vortex-settings.css")
 public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         implements VortexRouteFactory<ModelClass, FieldType, RepositoryType> {
 
@@ -62,18 +65,14 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         ModelClass entity = loadSettingsEntity(route, dataStore, routeResolver, currentPathIndex);
         boolean routeWritable = entity != null && context.canWrite(route, entity);
 
-        VerticalLayout root = new VerticalLayout();
-        root.setMaxWidth("820px");
-        root.setWidthFull();
-        root.setPadding(true);
-        root.setSpacing(true);
+        Div root = new Div();
+        root.addClassName("vortex-settings");
 
         RouteHeader header = new RouteHeader(route);
         Binder<Object> binder = new Binder<>();
 
-        HorizontalLayout headerBar = new HorizontalLayout(header);
-        headerBar.setWidthFull();
-        headerBar.setAlignItems(FlexComponent.Alignment.CENTER);
+        Div headerBar = new Div(header);
+        headerBar.addClassName("vortex-settings-header");
 
         if (!route.instantSave() && routeWritable) {
             Button saveBtn = new Button(root.getTranslation("button.save.title"), e -> {
@@ -90,62 +89,42 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 }
             });
             saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            saveBtn.getStyle().set("margin-inline-start", "auto");
             headerBar.add(saveBtn);
         }
 
         root.add(headerBar);
 
-        if (route.subtitle() != null && !route.subtitle().isBlank()) {
-            Paragraph sub = new Paragraph(root.getTranslation(route.subtitle()));
-            sub.getStyle().set("margin", "0").set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
-            root.add(sub);
+        String subtitle = routeWritable ? route.subtitle() : "settings.read-only";
+        if (subtitle != null && !subtitle.isBlank()) {
+            Paragraph sub = new Paragraph(root.getTranslation(subtitle));
+            sub.addClassName("vortex-settings-subtitle");
+            headerBar.add(sub);
         }
 
         for (SettingsSection<FieldType> section : route.sections()) {
             Div sectionBox = new Div();
-            sectionBox.setWidthFull();
 
             H3 sectionTitle = new H3(root.getTranslation(section.title()));
-            sectionTitle.getStyle()
-                    .set("margin", "0 0 4px 0")
-                    .set("font-size", "var(--aura-font-size-s, 0.875rem)")
-                    .set("text-transform", "uppercase")
-                    .set("letter-spacing", "0.04em")
-                    .set("color", "var(--aura-accent-text-color, var(--lumo-primary-text-color))");
+            sectionTitle.addClassName("vortex-settings-section-title");
             sectionBox.add(sectionTitle);
 
             if (section.description() != null && !section.description().isBlank()) {
                 Paragraph desc = new Paragraph(root.getTranslation(section.description()));
-                desc.getStyle()
-                        .set("margin", "0 0 8px 0")
-                        .set("font-size", "var(--aura-font-size-xs, 0.75rem)")
-                        .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
+                desc.addClassName("vortex-settings-section-description");
                 sectionBox.add(desc);
             }
 
             Div card = new Div();
-            card.setWidthFull();
-            card.getStyle()
-                    .set("background", "var(--vaadin-background-container, var(--lumo-base-color))")
-                    .set("border", "1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct))")
-                    .set("border-radius", "var(--vaadin-radius-m, 8px)")
-                    .set("overflow", "hidden");
+            card.addClassName("vortex-settings-card");
 
-            int visibleItems = 0;
             for (SettingsItem<FieldType> item : section.items()) {
                 if (!context.canRead(item)) {
                     continue;
                 }
-                Div row = renderRow(item, entity, route, config, dataStore, reflection, binder, routeWritable, context, routeResolver, currentPathIndex, root);
-                if (visibleItems > 0) {
-                    row.getStyle().set("border-top", "1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct))");
-                }
-                card.add(row);
-                visibleItems++;
+                card.add(renderRow(item, entity, route, config, dataStore, reflection, binder, routeWritable, context, routeResolver, currentPathIndex, root));
             }
 
-            if (visibleItems > 0) {
+            if (card.getComponentCount() > 0) {
                 sectionBox.add(card);
                 root.add(sectionBox);
             }
@@ -158,10 +137,16 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
         return root;
     }
 
-    /** Checkboxes and switches stay beside their text, wider inputs move below it when there is no space. */
+    /** Checkboxes and switches stay beside their text, other inputs move below it when there is no space. */
     private boolean isToggle(DataStoreConfig<ModelClass, FieldType, RepositoryType> config, SettingsItem<FieldType> item) {
         Field<ModelClass, FieldType, RepositoryType> field = config.fields().get(item.field());
         return field instanceof CheckboxField || field instanceof SwitchField;
+    }
+
+    /** Long texts and groups of options are always below their text. */
+    private boolean isWide(DataStoreConfig<ModelClass, FieldType, RepositoryType> config, SettingsItem<FieldType> item) {
+        Field<ModelClass, FieldType, RepositoryType> field = config.fields().get(item.field());
+        return field instanceof TextAreaField || field instanceof MarkDownField || field instanceof MultiSelectValueField;
     }
 
     @SuppressWarnings("unchecked")
@@ -178,29 +163,22 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                           Integer currentPathIndex,
                           Component i18nHost) {
         Div row = new Div();
-        row.getStyle()
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "space-between")
-                .set("flex-wrap", item.field() != null && !isToggle(config, item) ? "wrap" : "nowrap")
-                .set("gap", "var(--vaadin-gap-s, 8px) var(--vaadin-gap-m, 16px)")
-                .set("padding", "var(--vaadin-padding-s, 12px) var(--vaadin-padding-m, 16px)");
+        row.addClassName("vortex-setting");
 
         Div textCol = new Div();
-        textCol.getStyle().set("display", "flex").set("flex-direction", "column").set("flex", "1 1 12rem").set("min-width", "0");
+        textCol.addClassName("vortex-setting-text");
         Span title = new Span(i18nHost.getTranslation(item.title()));
-        title.getStyle().set("font-weight", "600").set("font-size", "var(--aura-font-size-s, 0.9rem)");
+        title.addClassName("vortex-setting-title");
         textCol.add(title);
         if (item.summary() != null && !item.summary().isBlank()) {
             Span summary = new Span(i18nHost.getTranslation(item.summary()));
-            summary.getStyle()
-                    .set("font-size", "var(--aura-font-size-xs, 0.8rem)")
-                    .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))");
+            summary.addClassName("vortex-setting-summary");
             textCol.add(summary);
         }
         row.add(textCol);
 
         if (item.subRoute() != null && !item.subRoute().isBlank()) {
+            row.addClassName("vortex-setting--link");
             Component chevron = context.iconSet().create(VortexIcon.NEXT);
             row.add(chevron);
             String target = routeResolver.buildPathUpToIndex(currentPathIndex, item.subRoute());
@@ -216,8 +194,8 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                 if (input instanceof HasValue<?, ?> hasValue) {
                     HasValue<?, Object> typed = (HasValue<?, Object>) hasValue;
                     typed.setReadOnly(!editable);
-                    if (!isToggle(config, item)) {
-                        input.getElement().getStyle().set("min-width", "240px").set("max-width", "320px").set("flex-shrink", "0");
+                    if (!editable && input instanceof HasPlaceholder empty) {
+                        empty.setPlaceholder("–");
                     }
                     Class<?> modelFieldType = context.fieldTypeValidator() != null
                             ? context.fieldTypeValidator().getFieldType(entity, item.field())
@@ -244,6 +222,12 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                     }
                 } else if (input instanceof HasEnabled enabled) {
                     enabled.setEnabled(editable);
+                }
+                input.addClassName("vortex-setting-input");
+                if (isToggle(config, item)) {
+                    row.addClassName("vortex-setting--toggle");
+                } else if (isWide(config, item)) {
+                    row.addClassName("vortex-setting--wide");
                 }
                 row.add(input);
             }

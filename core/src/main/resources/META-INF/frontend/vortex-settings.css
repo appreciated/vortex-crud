@@ -1,0 +1,131 @@
+.vortex-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 820px;
+    padding: var(--vaadin-padding-m, 16px);
+    container-type: inline-size;
+}
+.vortex-settings-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--vaadin-gap-m, 16px);
+}
+.vortex-settings-subtitle {
+    flex-basis: 100%;
+    margin: 0;
+}
+.vortex-settings-subtitle,
+.vortex-settings-section-description,
+.vortex-setting-summary,
+.vortex-setting--link > :last-child {
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+}
+.vortex-settings-section-title {
+    margin: 0;
+    font-size: var(--aura-font-size-l, 1.0625rem);
+    font-weight: 600;
+}
+.vortex-settings-section-description {
+    margin: 0.125rem 0 0;
+    font-size: var(--aura-font-size-s, 0.875rem);
+}
+.vortex-settings-card {
+    margin-top: 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
+    border-radius: var(--vaadin-radius-l, 12px);
+    background: var(--vaadin-background-container, var(--lumo-base-color));
+}
+.vortex-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 0.875rem 1rem;
+}
+.vortex-setting + .vortex-setting {
+    border-top: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
+}
+.vortex-setting-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+.vortex-setting-title {
+    font-weight: 600;
+}
+.vortex-setting-summary {
+    font-size: var(--aura-font-size-s, 0.875rem);
+}
+.vortex-setting--link {
+    cursor: pointer;
+}
+.vortex-setting--link:hover {
+    background: var(--vaadin-background-container-strong, var(--lumo-contrast-5pct));
+}
+.vortex-setting-input {
+    flex: none;
+    box-sizing: border-box;
+    width: 18rem;
+    padding: 0;
+}
+.vortex-setting--toggle .vortex-setting-input {
+    width: auto;
+}
+/* Long texts and groups of options get the whole width below their name */
+.vortex-setting--wide {
+    flex-direction: column;
+    align-items: stretch;
+}
+.vortex-setting--wide .vortex-setting-input {
+    width: 100%;
+}
+.vortex-setting vaadin-checkbox-group::part(group-field) {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 0.5rem 1.25rem;
+}
+/* Values that can't be changed look like text instead of an input */
+.vortex-setting-input[readonly]::part(input-field),
+.vortex-setting-input [readonly]::part(input-field) {
+    padding-inline: 0;
+    border: none;
+    outline: none;
+    background: none;
+    box-shadow: none;
+}
+.vortex-setting-input[readonly]::part(toggle-button),
+.vortex-setting-input [readonly]::part(toggle-button) {
+    display: none;
+}
+.vortex-setting:not(.vortex-setting--wide) .vortex-setting-input[readonly],
+.vortex-setting:not(.vortex-setting--wide) .vortex-setting-input [readonly] {
+    text-align: end;
+    --vaadin-input-field-value-text-align: end;
+}
+.vortex-setting vaadin-checkbox-group[readonly] vaadin-checkbox:not([checked]) {
+    display: none;
+}
+.vortex-setting vaadin-checkbox-group[readonly] vaadin-checkbox {
+    column-gap: 0;
+}
+.vortex-setting vaadin-checkbox-group[readonly] vaadin-checkbox::before,
+.vortex-setting vaadin-checkbox-group[readonly] vaadin-checkbox::part(checkbox) {
+    display: none;
+}
+@container (max-width: 36rem) {
+    .vortex-setting:not(.vortex-setting--toggle, .vortex-setting--link) {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .vortex-setting:not(.vortex-setting--toggle) .vortex-setting-input {
+        width: 100%;
+    }
+}
