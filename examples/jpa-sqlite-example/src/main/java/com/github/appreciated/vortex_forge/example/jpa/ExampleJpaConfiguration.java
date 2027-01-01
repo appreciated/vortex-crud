@@ -587,6 +587,7 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                         .messageParametersField("messageParameters")
                         .timestampField("createdAt")
                         .readStatusField("read")
+                        .linkField("link")
                         .build())
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();

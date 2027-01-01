@@ -655,6 +655,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         .messageField(NOTIFICATION.MESSAGE)
                         .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
+                        .linkField(NOTIFICATION.LINK)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
                         .build())
@@ -697,6 +698,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         warning.setUserId(user);
         warning.setMessage("notification.absence");
         warning.setMessageParameters(NotificationParameters.of(absence.getReason(), absence.getFirstDay(), absence.getLastDay(), affected));
+        warning.setLink("/absences/" + absence.getId());
         warning.setIsRead(0);
         warning.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(warning);

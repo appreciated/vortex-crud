@@ -62,7 +62,19 @@ public class NotificationEntries<ModelClass, FieldType> {
         }
         String user = config.userNameField() != null ? reflection.getString(entity, config.userNameField()) : null;
         String avatar = config.userAvatarField() != null ? reflection.getString(entity, config.userAvatarField()) : null;
-        return new MessageListItem(message != null ? message : "", instant(reflection.getValue(entity, config.timestampField())), user != null ? user : "", avatar);
+        var item = new MessageListItem(message != null ? message : "", instant(reflection.getValue(entity, config.timestampField())), user != null ? user : "", avatar);
+        if (link(entity).isPresent()) {
+            item.addClassNames("vortex-notification-link");
+        }
+        return item;
+    }
+
+    /** What the notification is about, as a path that the UI can navigate to. */
+    public Optional<String> link(ModelClass entity) {
+        return Optional.ofNullable(config.linkField())
+                .map(field -> reflection.getString(entity, field))
+                .filter(link -> !link.isBlank())
+                .map(link -> link.startsWith("/") ? link.substring(1) : link);
     }
 
     private VortexDataStore<FieldType, ModelClass> dataStore() {

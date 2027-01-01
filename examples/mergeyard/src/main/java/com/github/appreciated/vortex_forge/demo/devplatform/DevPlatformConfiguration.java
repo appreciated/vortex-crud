@@ -160,6 +160,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                                 notif.setUserId(assigneeId);
                                 notif.setMessage("notification.issue-assigned");
                                 notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
+                                notif.setLink("/repositories/" + repoId + "/issues/" + record.getId());
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -170,6 +171,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                                 notif.setUserId(ownerId);
                                 notif.setMessage("notification.issue-created");
                                 notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
+                                notif.setLink("/repositories/" + repoId + "/issues/" + record.getId());
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -201,6 +203,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                                 notif.setUserId(assigneeId);
                                 notif.setMessage("notification.pull-request-assigned");
                                 notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
+                                notif.setLink("/repositories/" + repoId + "/pull-requests/" + record.getId());
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -211,6 +214,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                                 notif.setUserId(ownerId);
                                 notif.setMessage("notification.pull-request-created");
                                 notif.setMessageParameters(NotificationParameters.of(title, repo.getName()));
+                                notif.setLink("/repositories/" + repoId + "/pull-requests/" + record.getId());
                                 notif.setIsRead(0);
                                 notif.setCreatedAt(LocalDateTime.now());
                                 notif.store();
@@ -1144,6 +1148,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         .messageField(NOTIFICATION.MESSAGE)
                         .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
+                        .linkField(NOTIFICATION.LINK)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
                         .build())

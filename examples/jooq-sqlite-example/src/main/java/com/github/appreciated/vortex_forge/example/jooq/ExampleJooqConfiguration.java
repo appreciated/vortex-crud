@@ -655,6 +655,7 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .timestampField(NOTIFICATION.CREATED_AT)
                         .readStatusField(NOTIFICATION.IS_READ)
+                        .linkField(NOTIFICATION.LINK)
                         .build())
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();

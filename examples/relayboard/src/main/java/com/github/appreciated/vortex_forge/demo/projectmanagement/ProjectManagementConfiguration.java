@@ -89,6 +89,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                             notif.setUserId(assigneeId);
                             notif.setMessage("notification.task-assigned");
                             notif.setMessageParameters(NotificationParameters.of(title, project.getName()));
+                            notif.setLink(TaskWorkflow.link(record));
                             notif.setIsRead(0);
                             notif.setCreatedAt(java.time.LocalDateTime.now());
                             notif.store();
@@ -136,6 +137,13 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
+        var rolesConfig = JooqDataStoreConfig.of(ROLES)
+                .dataStoreInstance(rolesStore)
+                .fields(Map.of(
+                        ROLES.ID, JooqNumericIdField.builder().build(),
+                        ROLES.NAME, JooqTextField.builder().build()))
                 .build();
 
         var projectMemberConfig = JooqDataStoreConfig.of(PROJECT_MEMBER)
@@ -313,7 +321,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
 
         // Form Configurations
         RelayboardForms forms = new RelayboardForms(
-                currentUser, projectConfig, projectMemberConfig, taskConfig,
+                currentUser, rolesConfig, projectConfig, projectMemberConfig, taskConfig,
                 timeEntryConfig, attachmentConfig, taskCommentConfig, labelConfig, customFieldDefinitionConfig);
         var projectForm = forms.projectForm;
         var userForm = forms.userForm;
@@ -418,6 +426,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                 .descriptionField(TASK.DESCRIPTION)
                 .columnField(TASK.STATUS)
                 .searchField(TASK.TITLE)
+                .writeRoles(List.of("admin", "manager", "developer"))
                 .filter(DynamicRouteFilter.<TableField<?, ?>>builder()
                         .field(TASK.ASSIGNEE_ID)
                         .valueProvider(currentUser::id)
@@ -584,6 +593,16 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                 .build();
 
         LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> settingsRoutes = new LinkedHashMap<>();
+        settingsRoutes.put("users", JooqGridRoute.builder()
+                .dataStoreConfig(usersConfig)
+                .iconFactory(LucideIcon.USERS::create)
+                .title("route.users.title")
+                .titleField(USERS.USERNAME)
+                .searchField(USERS.USERNAME)
+                .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
+                .form(userForm)
+                .build());
         settingsRoutes.put("labels", labelsRoute);
         settingsRoutes.put("workflow", workflowRoute);
         settingsRoutes.put("custom-fields", customFieldsRoute);
@@ -646,16 +665,6 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .writeRoles(List.of("admin"))
                 .form(customFieldDefinitionForm)
-                .build());
-
-        routes.put("users", JooqGridRoute.builder()
-                .dataStoreConfig(usersConfig)
-                .iconFactory(LucideIcon.USERS::create)
-                .title("route.users.title")
-                .titleField(USERS.USERNAME)
-                .hiddenInMenu(true)  // Hidden from menu - only accessible by admins for managing user permissions
-                .writeRoles(List.of("admin"))
-                .form(userForm)
                 .build());
 
         routes.put("profile", JooqSingleFormRoute.builder()
@@ -788,6 +797,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         .messageField(NOTIFICATION.MESSAGE)
                         .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
                         .readStatusField(NOTIFICATION.IS_READ)
+                        .linkField(NOTIFICATION.LINK)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
                         .build())

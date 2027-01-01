@@ -58,6 +58,7 @@ public final class PipelineWorkflow {
         notification.setUserId(pipeline.getTriggeredBy());
         notification.setMessage(pipeline.getStatus() == SUCCESS ? "notification.pipeline-succeeded" : "notification.pipeline-failed");
         notification.setMessageParameters(NotificationParameters.of(pipeline.getName(), pipeline.getTriggerBranch()));
+        notification.setLink("/repositories/" + pipeline.getRepositoryId() + "/pipelines/" + pipeline.getId());
         notification.setIsRead(0);
         notification.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(notification);

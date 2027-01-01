@@ -40,7 +40,8 @@ public class JooqNotificationPanelVortexConfiguration implements VortexConfigura
                         NOTIFICATION_PANEL_TEST.ID, JooqNumericIdField.builder().build(),
                         NOTIFICATION_PANEL_TEST.MESSAGE, JooqTextField.builder().build(),
                         NOTIFICATION_PANEL_TEST.TIMESTAMP, JooqDateTimePickerField.builder().build(),
-                        NOTIFICATION_PANEL_TEST.READ, JooqCheckboxField.builder().build()
+                        NOTIFICATION_PANEL_TEST.READ, JooqCheckboxField.builder().build(),
+                        NOTIFICATION_PANEL_TEST.LINK, JooqTextField.builder().build()
                 ))
                 .build();
 
@@ -60,6 +61,7 @@ public class JooqNotificationPanelVortexConfiguration implements VortexConfigura
                         .messageField(NOTIFICATION_PANEL_TEST.MESSAGE)
                         .timestampField(NOTIFICATION_PANEL_TEST.TIMESTAMP)
                         .readStatusField(NOTIFICATION_PANEL_TEST.READ)
+                        .linkField(NOTIFICATION_PANEL_TEST.LINK)
                         .build())
                 .routes(Map.of("home", gridRoute, "messages", JooqNotificationsRoute.builder().pageSize(1).build()))
                 .build();

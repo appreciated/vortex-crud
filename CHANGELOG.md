@@ -13,7 +13,7 @@ Back to the [main README](README.md).
 - **References:** inputs configure their order, search fields, minimum length and search, and can create a missing record.
 - **Calendars:** open today or on a configured date, and show whole days and labels of references.
 - **Settings:** a title and a way back on nested pages, plain values for users who can't change them, and optionally one button that saves everything.
-- **Notifications:** `NotificationsRoute` is a page with all notifications of the user. The bell links to it, whatever path it has.
+- **Notifications:** `NotificationsRoute` is a page with all notifications of the user. The bell links to it, whatever path it has. With `linkField`, choosing a notification opens what it is about and marks it as read.
 - **Slotwell:** several companies, a REST and GraphQL API, a public booking page that only offers free times, opening hours and absences.
 
 ### Fixed

@@ -766,3 +766,16 @@ UPDATE issue SET milestone_id = (SELECT CASE issue.milestone_id WHEN 1 THEN min(
 WHERE milestone_id IN (SELECT id FROM milestone WHERE repository_id <> issue.repository_id);
 UPDATE pull_request SET milestone_id = (SELECT CASE pull_request.milestone_id WHEN 1 THEN min(id) ELSE max(id) END FROM milestone WHERE repository_id = pull_request.repository_id)
 WHERE milestone_id IN (SELECT id FROM milestone WHERE repository_id <> pull_request.repository_id);
+
+-- changeset mergeyard:links-of-notifications
+-- The sample notifications linked to pages that don't exist
+UPDATE notification SET link = sample.link
+FROM (VALUES
+    ('/repository/1/issue/3', '/repositories/1/issues/3'),
+    ('/repository/1/pr/2', '/repositories/1/pull-requests/2'),
+    ('/repository/1/issue/1', '/repositories/1/issues/1'),
+    ('/repository/1/build/42', '/repositories/1/pipelines'),
+    ('/repository/2', '/repositories/2'),
+    ('/repository/1/pr/3', '/repositories/1/pull-requests/3')
+) AS sample (old_link, link)
+WHERE notification.link = sample.old_link;

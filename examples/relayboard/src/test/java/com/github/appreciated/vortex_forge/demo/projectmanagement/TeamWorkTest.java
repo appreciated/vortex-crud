@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_forge.demo.projectmanagement.jooq.tables.re
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
 import com.github.appreciated.vortex_forge.core.config.model.FormRouteProvider;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.junit.jupiter.api.AfterEach;
@@ -118,6 +119,22 @@ class TeamWorkTest {
         task.setMilestoneId(null);
         task.setSprintId(dsl.fetchValue(SPRINT.ID, SPRINT.NAME.eq("Sprint 7")));
         assertThrows(HookValidationException.class, () -> store("my-tasks").updateRecordById(task));
+    }
+
+    @Test
+    void notificationsLinkToTheTaskTheyAreAbout() {
+        var task = new TaskRecord();
+        task.setTitle("Translate the shop");
+        task.setProjectId(3);
+        task.setAssigneeId(ERIKA);
+        store("my-tasks").insertRecord(task);
+        assertEquals("/projects/3/tasks/" + task.getId(), dsl.fetchValue(NOTIFICATION.LINK,
+                NOTIFICATION.MESSAGE_PARAMETERS.contains("Translate the shop")));
+
+        var links = dsl.select(DSL.concat(DSL.val("/projects/"), TASK.PROJECT_ID, DSL.val("/tasks/"), TASK.ID)).from(TASK).fetchSet(0, String.class);
+        for (var link : dsl.select(NOTIFICATION.LINK).from(NOTIFICATION).where(NOTIFICATION.MESSAGE.like("notification.task-%")).fetch(NOTIFICATION.LINK)) {
+            assertTrue(links.contains(link), link);
+        }
     }
 
     private TaskRecord task(String title, Integer project, Integer parent) {

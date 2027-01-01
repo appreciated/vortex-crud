@@ -24,6 +24,8 @@ public class UserNotification {
 
     private LocalDateTime createdAt;
 
+    private String link;
+
     public Integer getId() {
         return id;
     }
@@ -70,5 +72,13 @@ public class UserNotification {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getLink() {
+        return link;
+    }
+
+    public void setLink(String link) {
+        this.link = link;
     }
 }

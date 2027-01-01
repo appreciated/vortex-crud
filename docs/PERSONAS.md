@@ -34,15 +34,16 @@ The password of all accounts is `password`, except for passwords that a persona 
 | **Sabine**, client who may only read | Create a user with the role `viewer` | Find out whether the project finishes in time and what is delayed. Should see no settings and no other users |
 | **Max**, administrator | `max@mustermann.de` | Create an account for the new colleague Lena, give her a role and a project. Lena signs in and finds her first task |
 
-Open findings of the run on 2027-01-01:
+Findings of the run on 2027-01-01. Jonas and Max repeated their goals after the first three were fixed:
 
-- [ ] Jonas can't change his tasks in **My Tasks**, only in the project
-- [ ] Nothing links to the users. Lena can't sign in, because the form has neither roles nor a way to unlock her account
-- [ ] Notifications don't open what they are about
+- [x] Jonas can't change his tasks in **My Tasks**, only in the project
+- [x] Nothing links to the users. Lena can't sign in, because the form has neither roles nor a way to unlock her account
+- [ ] Max can only choose the roles of a new user after saving and opening the user again. Until then the field is grayed out without an explanation
+- [x] Notifications don't open what they are about
 - [ ] Cards on the board show neither due date, priority nor project
 - [ ] **Overdue** on the project page opens all tasks. **Needs attention** lists only blocked ones and not who is responsible
 - [ ] The progress of a project is set by hand and doesn't follow its tasks
-- [ ] Sabine starts on an empty board without an explanation, and sees **Edit project**, the workflow and all users
+- [ ] Sabine starts on an empty board without an explanation, and sees **Edit project** and the workflow
 - [ ] Upcoming milestones are in the past without a hint that they are late
 - [ ] The search lists the same task once for each page that shows it
 - [ ] The project page shows status and priority in English when the language is German

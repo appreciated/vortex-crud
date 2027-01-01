@@ -93,6 +93,32 @@ public abstract class AbstractNotificationPanelTest extends BaseUITest {
     }
 
     @Test
+    void choosingANotificationOpensItsLinkAndMarksItAsRead() {
+        navigateTo("");
+        page.getByLabel("Notifications").click();
+        page.locator("vaadin-message.vortex-notification-link").getByText("New task assigned").first().click();
+
+        page.waitForURL("**/home");
+        assertThat(page.locator("vaadin-popover-overlay")).isHidden();
+        navigateTo("messages");
+        Locator view = page.locator(".vortex-notifications");
+        view.getByRole(AriaRole.TAB, new Locator.GetByRoleOptions().setName("Unread")).click();
+        assertThat(view.getByText("No new notifications")).isVisible();
+    }
+
+    @Test
+    void theKeyboardOpensNotificationsToo() {
+        navigateTo("messages");
+        Locator view = page.locator(".vortex-notifications");
+        view.getByText("Show more").click();
+        view.locator("vaadin-message.vortex-notification-link").press("Enter");
+        page.waitForURL("**/home");
+        navigateTo("messages");
+        view.getByRole(AriaRole.TAB, new Locator.GetByRoleOptions().setName("Unread")).click();
+        assertThat(view.getByText("No new notifications")).isVisible();
+    }
+
+    @Test
     void longLabelsDoNotMakeThePanelScrollSideways() {
         navigateTo("");
         page.getByLabel("Notifications").click();

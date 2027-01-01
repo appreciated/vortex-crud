@@ -27,4 +27,6 @@ public class JpaNotificationPanelEntity {
     private LocalDateTime timestamp;
     @CheckboxField
     private boolean read;
+    @TextField
+    private String link;
 }

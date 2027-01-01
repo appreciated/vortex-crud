@@ -33,6 +33,9 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
     /** The values for the i18n key in {@link #messageField}, written with {@link NotificationParameters#of}. */
     private FieldType messageParametersField;
 
+    /** What a notification is about, as a path in the application such as {@code projects/2/tasks/10}. Choosing the notification opens it. */
+    private FieldType linkField;
+
     @lombok.NonNull
     private FieldType timestampField;
 

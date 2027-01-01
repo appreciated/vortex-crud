@@ -32,6 +32,14 @@
     padding: 16px 0;
 }
 
+.vortex-notification-link {
+    cursor: pointer;
+}
+
+.vortex-notification-link:hover {
+    background: var(--vaadin-background-container, var(--lumo-contrast-5pct));
+}
+
 /* Long labels, such as the German ones, move below the title instead of widening the panel */
 .vortex-notification-panel-header {
     flex-wrap: wrap;

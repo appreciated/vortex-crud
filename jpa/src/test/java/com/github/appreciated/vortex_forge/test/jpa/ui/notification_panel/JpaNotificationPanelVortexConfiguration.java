@@ -56,6 +56,7 @@ public class JpaNotificationPanelVortexConfiguration implements VortexConfigurat
                         .messageField("message")
                         .timestampField("timestamp")
                         .readStatusField("read")
+                        .linkField("link")
                         .build())
                 .routes(Map.of("home", gridRoute, "messages", JpaNotificationsRoute.builder().pageSize(1).build()))
                 .build();

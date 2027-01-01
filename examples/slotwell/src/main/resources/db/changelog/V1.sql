@@ -778,3 +778,9 @@ ALTER TABLE appointment DROP COLUMN user_agreement_accepted;
 -- changeset slotwell:appointment-search
 -- The global search finds appointments by a part of the customer's name
 CREATE INDEX idx_appointment_customer_search ON appointment USING gin (company_id, customer_name gin_trgm_ops);
+
+
+-- changeset slotwell:links-of-notifications
+-- The sample notifications linked to pages that don't exist
+UPDATE notification SET link = '/appointments' WHERE link = '/schedule';
+UPDATE notification SET link = '/load' WHERE link = '/reports';

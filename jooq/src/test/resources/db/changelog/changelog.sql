@@ -542,3 +542,6 @@ CREATE TABLE history_log
 
 -- changeset Add the API key to the audit log:49
 ALTER TABLE history_log ADD COLUMN api_key VARCHAR(200);
+
+-- changeset Add a link to the notifications:50
+ALTER TABLE notification_panel_test ADD COLUMN link VARCHAR(255);

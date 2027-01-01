@@ -42,6 +42,7 @@ final class RelayboardForms {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     RelayboardForms(CurrentUser currentUser,
+                    DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> rolesConfig,
                     DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectConfig,
                     DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> projectMemberConfig,
                     DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> taskConfig,
@@ -106,6 +107,16 @@ final class RelayboardForms {
                 .fields(List.of(
                         JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build(),
                         JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build(),
+                        JooqCollection.builder()
+                                .label("route.users.labels.roles")
+                                .field(ROLES.NAME)
+                                .listFactory(new ChipCollectionFactory<>(ROLES.NAME, null))
+                                .dataStoreConfig(rolesConfig)
+                                .manyToMany(new JooqManyToMany(USER_ROLES.USER_ID, USER_ROLES.ROLE_ID, ROLES.ID, USER_ROLES))
+                                .children(List.of(ROLES.NAME))
+                                .emptyMessage("route.users.labels.roles-empty-message")
+                                .titleField(ROLES.NAME)
+                                .build(),
                         JooqCollection.builder()
                                 .label("route.users.labels.projects")
                                 .field(PROJECT_MEMBER.PROJECT_ID)

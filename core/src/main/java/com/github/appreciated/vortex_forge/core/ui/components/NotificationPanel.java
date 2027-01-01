@@ -14,7 +14,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.messages.MessageList;
-import com.vaadin.flow.component.messages.MessageListItem;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.popover.Popover;
@@ -54,8 +53,8 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     private final String showAllRoute;
     private final VortexIconSet iconSet;
 
-    private final MessageList unreadList = new MessageList();
-    private final MessageList allList = new MessageList();
+    private final NotificationList<ModelClass, FieldType> unreadList;
+    private final NotificationList<ModelClass, FieldType> allList;
     private final Div unreadContent = new Div();
     private final Popover popover = new Popover();
     private Button bellBtn;
@@ -82,6 +81,8 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
                              @Nullable String notificationsPath) {
         this.config = config;
         this.entries = new NotificationEntries<>(config, reflection, permissionChecker);
+        this.unreadList = new NotificationList<>(entries, popover::close);
+        this.allList = new NotificationList<>(entries, popover::close);
         this.showAllRoute = config.showAllRoute() != null ? config.showAllRoute() : notificationsPath;
         this.iconSet = iconSet != null ? iconSet : VortexIconSet.vaadinDefaults();
         buildUI();
@@ -145,12 +146,9 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
     }
 
     public void setData(List<ModelClass> items) {
-        allList.setItems(items.stream().map(this::mapToItem).toList());
+        allList.show(items, this::getTranslation);
 
-        List<MessageListItem> unreadItems = items.stream()
-                .filter(entries::isUnread)
-                .map(this::mapToItem)
-                .toList();
+        List<ModelClass> unreadItems = items.stream().filter(entries::isUnread).toList();
 
         markReadBtn.setEnabled(!unreadItems.isEmpty());
         updateUnreadTab(unreadItems);
@@ -160,20 +158,16 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         return allList;
     }
 
-    private void updateUnreadTab(List<MessageListItem> items) {
+    private void updateUnreadTab(List<ModelClass> items) {
         unreadContent.removeAll();
         if (items.isEmpty()) {
             Span noNotifications = new Span(getTranslation(config.noNewNotificationsKey()));
             noNotifications.addClassName("no-notifications-msg");
             unreadContent.add(noNotifications);
         } else {
-            unreadList.setItems(items);
+            unreadList.show(items, this::getTranslation);
             unreadContent.add(unreadList);
         }
-    }
-
-    private MessageListItem mapToItem(ModelClass entity) {
-        return entries.item(entity, this::getTranslation);
     }
 
     @Override

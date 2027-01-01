@@ -35,6 +35,10 @@ final class TaskWorkflow {
                 .build();
     }
 
+    static String link(TaskRecord task) {
+        return "/projects/" + task.getProjectId() + "/tasks/" + task.getId();
+    }
+
     private static void requireAssignee(Transition<String, TaskRecord> transition) {
         if (transition.context().getAssigneeId() == null) {
             throw HookValidationException.forFieldKey(TASK.ASSIGNEE_ID, "route.tasks.errors.assignee-required");
@@ -49,6 +53,7 @@ final class TaskWorkflow {
         notification.setUserId(task.getAssigneeId());
         notification.setMessage("notification.task-moved." + transition.to());
         notification.setMessageParameters(NotificationParameters.of(task.getTitle()));
+        notification.setLink(link(task));
         notification.setIsRead(0);
         notification.setCreatedAt(LocalDateTime.now());
         notifications.insertRecord(notification);

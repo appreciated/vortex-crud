@@ -600,3 +600,11 @@ DELETE FROM notification WHERE message_parameters IS NULL;
 ALTER TABLE notification ALTER COLUMN message SET NOT NULL;
 ALTER TABLE notification ALTER COLUMN message_parameters SET NOT NULL;
 ALTER TABLE notification DROP COLUMN title;
+
+-- changeset relayboard:links-of-notifications
+-- The sample notifications linked to other records than the ones they are about
+UPDATE notification SET link = '/projects/' || task.project_id || '/tasks/' || task.id
+FROM task WHERE notification.link IN ('/projects/2/tasks/10', '/projects/2/tasks/6', '/projects/2/tasks/4', '/projects/3/tasks/7')
+    AND task.title = CASE WHEN notification.message = 'notification.task-commented' THEN 'Create shopping cart' ELSE notification.message_parameters::json ->> 0 END;
+UPDATE notification SET link = '/projects/' || milestone.project_id || '/milestones/' || milestone.id
+FROM milestone WHERE notification.message = 'notification.milestone-completed' AND notification.link = '/projects/6/milestones/9' AND milestone.title = 'Service Architecture';

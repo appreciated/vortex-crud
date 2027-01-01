@@ -352,3 +352,7 @@ CREATE TABLE notification (
 CREATE INDEX idx_notification_user ON notification(user_id, created_at);
 INSERT INTO notification (user_id, message, message_parameters, is_read, created_at) VALUES (1, 'notification.task-assigned', '["Write the release notes"]', TRUE, '2026-01-01 09:00:00.000');
 INSERT INTO notification (user_id, message, message_parameters, is_read, created_at) VALUES (1, 'notification.task-due', '["Write the release notes","3"]', FALSE, '2026-01-02 09:00:00.000');
+
+-- changeset jpa-sqlite-example:links-of-notifications
+ALTER TABLE notification ADD COLUMN link VARCHAR(255);
+UPDATE notification SET link = '/tasks-list';
