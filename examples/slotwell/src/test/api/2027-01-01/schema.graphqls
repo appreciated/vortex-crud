@@ -1,0 +1,186 @@
+"This directive allows results to be deferred during execution"
+directive @defer(
+    "Deferred behaviour is controlled by this argument"
+    if: Boolean! = true,
+    "A unique label that represents the fragment being deferred"
+    label: String
+  ) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Marks the field, argument, input field or enum value as deprecated"
+directive @deprecated(
+    "The reason for the deprecation"
+    reason: String! = "No longer supported"
+  ) on FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM_VALUE | INPUT_FIELD_DEFINITION
+
+"This directive disables error propagation when a non nullable field returns null for the given operation."
+directive @experimental_disableErrorPropagation on QUERY | MUTATION | SUBSCRIPTION
+
+"Directs the executor to include this field or fragment only when the `if` argument is true"
+directive @include(
+    "Included when true."
+    if: Boolean!
+  ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Indicates an Input Object is a OneOf Input Object."
+directive @oneOf on INPUT_OBJECT
+
+"Directs the executor to skip this field or fragment when the `if` argument is true."
+directive @skip(
+    "Skipped when true."
+    if: Boolean!
+  ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"Exposes a URL that specifies the behaviour of this scalar."
+directive @specifiedBy(
+    "The URL that specifies the behaviour of this scalar."
+    url: String!
+  ) on SCALAR
+
+type Appointments {
+  customer: ID
+  customerEmail: String
+  customerName: String
+  end: String
+  id: ID!
+  room: ID
+  service: ID
+  specialist: ID
+  start: String
+  status: String
+}
+
+type AppointmentsPage {
+  items: [Appointments!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Customers {
+  email: String
+  id: ID!
+  name: String
+}
+
+type CustomersPage {
+  items: [Customers!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Mutation {
+  createAppointments(input: AppointmentsInput!): Appointments
+  createCustomers(input: CustomersInput!): Customers
+  updateAppointments(id: ID!, input: AppointmentsInput!): Appointments
+  updateCustomers(id: ID!, input: CustomersInput!): Customers
+}
+
+type Query {
+  appointments(filter: AppointmentsFilter, page: Int! = 0, size: Int! = 50): AppointmentsPage!
+  appointmentsById(id: ID!): Appointments
+  customers(filter: CustomersFilter, page: Int! = 0, size: Int! = 50): CustomersPage!
+  customersById(id: ID!): Customers
+  rooms(filter: RoomsFilter, page: Int! = 0, size: Int! = 50): RoomsPage!
+  roomsById(id: ID!): Rooms
+  services(filter: ServicesFilter, page: Int! = 0, size: Int! = 50): ServicesPage!
+  servicesById(id: ID!): Services
+  specialists(filter: SpecialistsFilter, page: Int! = 0, size: Int! = 50): SpecialistsPage!
+  specialistsById(id: ID!): Specialists
+}
+
+type Rooms {
+  active: Boolean
+  capacity: Int
+  id: ID!
+  name: String
+}
+
+type RoomsPage {
+  items: [Rooms!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Services {
+  active: Boolean
+  description: String
+  id: ID!
+  name: String
+}
+
+type ServicesPage {
+  items: [Services!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+type Specialists {
+  active: Boolean
+  email: String
+  id: ID!
+  name: String
+  title: String
+}
+
+type SpecialistsPage {
+  items: [Specialists!]!
+  page: Int!
+  size: Int!
+  total: Int!
+}
+
+input AppointmentsFilter {
+  customer: ID
+  customerEmail: String
+  customerName: String
+  end: String
+  room: ID
+  service: ID
+  specialist: ID
+  start: String
+  status: String
+}
+
+input AppointmentsInput {
+  customer: ID
+  customerEmail: String
+  customerName: String
+  end: String
+  room: ID
+  service: ID
+  specialist: ID
+  start: String
+  status: String
+}
+
+input CustomersFilter {
+  email: String
+  name: String
+}
+
+input CustomersInput {
+  email: String
+  name: String
+}
+
+input RoomsFilter {
+  active: Boolean
+  capacity: Int
+  name: String
+}
+
+input ServicesFilter {
+  active: Boolean
+  description: String
+  name: String
+}
+
+input SpecialistsFilter {
+  active: Boolean
+  email: String
+  name: String
+  title: String
+}

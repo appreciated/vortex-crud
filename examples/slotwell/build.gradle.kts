@@ -17,6 +17,8 @@ dependencies {
     implementation(libs.vaadin.dev.server)
     implementation(libs.lucide.icons)
     implementation(project(":charts:vega-lite"))
+    implementation(project(":api:rest"))
+    implementation(project(":api:graphql"))
     implementation(project(":security:userstore-local"))
     implementation(libs.spring.boot.liquibase)
     implementation(libs.postgresql)

@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
 import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
@@ -19,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +38,17 @@ class AppointmentBusinessServiceTest {
 
     @Autowired
     private VortexConfigurationProvider<TableRecord<?>, TableField<?, ?>, TableImpl<?>> configuration;
+
+    @BeforeEach
+    void startAsStaff() {
+        Staff.clearCalendars(dsl);
+        Staff.signInAtHarbor();
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void onlyTheCustomerCanAcceptTheTerms() {
@@ -52,9 +67,9 @@ class AppointmentBusinessServiceTest {
         store.updateRecord(byStaff);
         assertFalse(accepted(byStaff));
 
-        var person = businessService.specialists(1).getFirst();
-        var slot = businessService.availableSlots(1, person.getId(), LocalDate.now().plusDays(40)).getFirst();
-        var byCustomer = businessService.bookGuest(1, person.getId(), slot, "Robin Hill", "robin@example.org");
+        var person = businessService.specialists(HARBOR, 1).getFirst();
+        var slot = businessService.availableSlots(HARBOR, 1, person.getId(), LocalDate.now().plusDays(40)).getFirst();
+        var byCustomer = businessService.bookGuest(HARBOR, 1, person.getId(), slot, "Robin Hill", "robin@example.org");
         assertTrue(accepted(byCustomer));
         byCustomer.setUserAgreementAccepted(false);
         store.updateRecord(byCustomer);
@@ -86,6 +101,7 @@ class AppointmentBusinessServiceTest {
         room.setWorkingHoursStart(LocalTime.of(9, 0));
         room.setWorkingHoursEnd(LocalTime.of(17, 0));
         room.setIsActive(true);
+        room.setCompanyId(HARBOR);
         room.store();
 
         AppointmentRecord record = dsl.newRecord(APPOINTMENT);
@@ -109,15 +125,18 @@ class AppointmentBusinessServiceTest {
         room.setWorkingHoursStart(LocalTime.of(8, 0));
         room.setWorkingHoursEnd(LocalTime.of(18, 0));
         room.setIsActive(true);
+        room.setCompanyId(HARBOR);
         room.store();
 
         var type = dsl.newRecord(APPOINTMENT_TYPE);
         type.setName("Consultation");
         type.setDurationMinutes(60);
         type.setIsActive(true);
+        type.setCompanyId(HARBOR);
         type.store();
 
         AppointmentRecord existing = dsl.newRecord(APPOINTMENT);
+        existing.setCompanyId(HARBOR);
         existing.setAppointmentTypeId(type.getId());
         existing.setRoomId(room.getId());
         existing.setStartTime(LocalDateTime.of(2026, 5, 11, 10, 0));
@@ -137,6 +156,7 @@ class AppointmentBusinessServiceTest {
         );
         assertTrue(ex.getFieldErrors().containsKey(APPOINTMENT.ROOM_ID));
 
+        overlapping.setCompanyId(HARBOR);
         overlapping.setAppointmentTypeId(type.getId());
         var databaseRejection = assertThrows(org.springframework.dao.DataIntegrityViolationException.class, overlapping::store);
         assertTrue(databaseRejection.getMessage().contains("slotwell_room_overlap"));

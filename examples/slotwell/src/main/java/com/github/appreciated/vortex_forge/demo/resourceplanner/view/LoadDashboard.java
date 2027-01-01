@@ -3,6 +3,7 @@ package com.github.appreciated.vortex_forge.demo.resourceplanner.view;
 import com.github.appreciated.vortex_forge.charts.vegalite.Dashboard;
 import com.github.appreciated.vortex_forge.core.security.CurrentUser;
 import com.github.appreciated.vortex_forge.core.ui.components.SelectChip;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.CurrentCompany;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -43,7 +44,7 @@ import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tabl
 public class LoadDashboard extends Div {
     record Appointment(Integer personId, LocalDateTime start, LocalDateTime end, String status) {
         boolean cancelled() { return "CANCELLED".equalsIgnoreCase(status); }
-        boolean pending() { return "PENDING".equalsIgnoreCase(status); }
+        boolean pending() { return "SCHEDULED".equalsIgnoreCase(status); }
     }
 
     record UpcomingRow(Integer id, LocalDateTime start, String customer, String service, String specialist, String status) {
@@ -58,13 +59,15 @@ public class LoadDashboard extends Div {
     private final Div report = new Div();
     private final Paragraph subtitle = new Paragraph();
     private final DSLContext dsl;
+    private final CurrentCompany company;
     private final Integer specialistId;
     private final boolean canViewTeam;
     private boolean personalScope;
     private LocalDate currentWeek;
 
-    public LoadDashboard(DSLContext dsl, CurrentUser currentUser) {
+    public LoadDashboard(DSLContext dsl, CurrentUser currentUser, CurrentCompany company) {
         this.dsl = dsl;
+        this.company = company;
         this.specialistId = resolveSpecialistId(dsl, currentUser);
         this.canViewTeam = hasTeamRole(dsl, currentUser) || specialistId == null;
         this.personalScope = specialistId != null && !canViewTeam;
@@ -122,7 +125,7 @@ public class LoadDashboard extends Div {
     }
 
     private void updateSubtitle() {
-        subtitle.setText(getTranslation(personalScope ? "dashboard.subtitle.personal" : "dashboard.subtitle.team"));
+        subtitle.setText(company.current().getName() + " · " + getTranslation(personalScope ? "dashboard.subtitle.personal" : "dashboard.subtitle.team"));
     }
 
     private static Integer resolveSpecialistId(DSLContext dsl, CurrentUser currentUser) {
@@ -158,7 +161,8 @@ public class LoadDashboard extends Div {
     }
 
     private Condition scopeCondition() {
-        return personalScope && specialistId != null ? APPOINTMENT.PERSON_ID.eq(specialistId) : DSL.noCondition();
+        Condition own = APPOINTMENT.COMPANY_ID.eq(company.id());
+        return personalScope && specialistId != null ? own.and(APPOINTMENT.PERSON_ID.eq(specialistId)) : own;
     }
 
     private List<Appointment> load(LocalDate first) {
@@ -178,7 +182,7 @@ public class LoadDashboard extends Div {
         return dsl.select(ABSENCE.ID, ABSENCE.PERSON_ID, PERSON.NAME, ABSENCE.FIRST_DAY, ABSENCE.LAST_DAY, ABSENCE.REASON)
                 .from(ABSENCE)
                 .leftJoin(PERSON).on(PERSON.ID.eq(ABSENCE.PERSON_ID))
-                .where(personScope,
+                .where(ABSENCE.COMPANY_ID.eq(company.id()), personScope,
                         ABSENCE.FIRST_DAY.le(last),
                         ABSENCE.LAST_DAY.ge(first))
                 .orderBy(ABSENCE.FIRST_DAY.asc())
@@ -189,7 +193,7 @@ public class LoadDashboard extends Div {
     private List<UtilizationRow> loadUtilization(List<Appointment> week) {
         var people = dsl.select(PERSON.ID, PERSON.NAME, PERSON.WORKING_HOURS_START, PERSON.WORKING_HOURS_END)
                 .from(PERSON)
-                .where(PERSON.IS_ACTIVE.isTrue())
+                .where(PERSON.COMPANY_ID.eq(company.id()), PERSON.IS_ACTIVE.isTrue())
                 .orderBy(PERSON.NAME.asc())
                 .fetch();
         List<UtilizationRow> rows = new ArrayList<>();
@@ -313,7 +317,11 @@ public class LoadDashboard extends Div {
             if (!utilization.isEmpty()) {
                 Grid<UtilizationRow> utilGrid = new Grid<>();
                 utilGrid.addThemeVariants(GridVariant.LUMO_COMPACT, GridVariant.LUMO_NO_BORDER);
-                utilGrid.setAllRowsVisible(true);
+                if (utilization.size() <= 20) {
+                    utilGrid.setAllRowsVisible(true);
+                } else {
+                    utilGrid.setHeight("600px");
+                }
                 utilGrid.addColumn(UtilizationRow::name).setHeader(getTranslation("dashboard.utilization.specialist")).setFlexGrow(1);
                 utilGrid.addColumn(UtilizationRow::workingHours).setHeader(getTranslation("dashboard.utilization.hours")).setAutoWidth(true);
                 utilGrid.addColumn(UtilizationRow::appointments).setHeader(getTranslation("dashboard.utilization.appointments")).setTextAlign(ColumnTextAlign.END).setAutoWidth(true);

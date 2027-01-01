@@ -1,30 +1,26 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner.view;
 
-import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
-import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentTypeRecord;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.PersonRecord;
-import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.SettingsRecord;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.CompanyRecord;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentBusinessService;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentBusinessService.Slot;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.CurrentCompany;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.*;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import io.github.dr0idbot.vlucide.LucideIcon;
-import org.jooq.TableField;
-import org.jooq.TableRecord;
-import org.jooq.impl.TableImpl;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -32,11 +28,16 @@ import java.time.*;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
-@Route("booking")
+/** The link names the company, because guests have no account. Without one it shows all companies. */
+@Route(":company/booking")
+@RouteAlias("booking")
 @AnonymousAllowed
 public class BookingView extends VerticalLayout implements BeforeEnterObserver, HasDynamicTitle {
     private final AppointmentBusinessService bookings;
+    private final CurrentCompany companies;
     private final ComboBox<AppointmentTypeRecord> service = new ComboBox<>(getTranslation("booking.service"));
     private final ComboBox<PersonRecord> person = new ComboBox<>(getTranslation("booking.specialist"));
     private final SlotPicker times = new SlotPicker(LocalDate.now().plusDays(1), this::available, this::select);
@@ -54,14 +55,15 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
     private final Div selectedSlotRow;
     private final Span selectedSlotValue = new Span();
 
+    private final Div brand = new Div();
+
+    private CompanyRecord company;
     private Slot selected;
     private boolean booked;
 
-    public BookingView(VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config,
-                       AppointmentBusinessService bookings) {
+    public BookingView(AppointmentBusinessService bookings, CurrentCompany companies) {
         this.bookings = bookings;
-        var settings = (SettingsRecord) config.configuration().routes().get("settings").dataStoreInstance().getRecordById(1);
-        consent.setLabel(settings == null ? getTranslation("booking.terms") : settings.getUserAgreementText());
+        this.companies = companies;
 
         setMaxWidth("960px");
         setPadding(false);
@@ -70,7 +72,6 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         getStyle().set("margin", "4vh auto");
 
         service.setItemLabelGenerator(type -> label(this, type));
-        service.setItems(query -> bookings.activeTypes(query.getFilter().orElse(""), query.getOffset(), query.getLimit()).stream());
         service.setRequired(true);
         service.setWidthFull();
 
@@ -113,7 +114,7 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         selectedSlotRow.setVisible(false);
         facts.add(selectedSlotRow);
 
-        Div summaryPanel = new Div(brand(), service, serviceTitle, serviceDescription, priceDisplay, facts);
+        Div summaryPanel = new Div(brand, service, serviceTitle, serviceDescription, priceDisplay, facts);
         summaryPanel.addClassName("booking-summary");
 
         Hr divider = new Hr();
@@ -181,8 +182,8 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         return getTranslation("booking.title");
     }
 
-    static Div brand() {
-        var brand = new Div(new Image("VAADIN/branding/logo.png", ""), new Span("Slotwell"));
+    static Div brand(String name) {
+        var brand = new Div(new Image("VAADIN/branding/logo.png", ""), new Span(name));
         brand.addClassName("slotwell-brand");
         return brand;
     }
@@ -199,63 +200,65 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         return type.getName() + " \u00b7 " + view.getTranslation("booking.minutes", type.getDurationMinutes());
     }
 
-    public static Component links(AppointmentBusinessService bookings) {
-        var list = new VerticalLayout(new H2(I18NProvider.translate("booking.links.title")),
-                new Paragraph(I18NProvider.translate("booking.links.hint")),
-                shareLink("booking", I18NProvider.translate("booking.links.all")));
-        var links = new Grid<AppointmentTypeRecord>();
-        links.addComponentColumn(type -> shareLink("booking?service=" + type.getId(), label(list, type)));
-        links.setItems(query -> bookings.activeTypes("", query.getOffset(), query.getLimit()).stream());
-        links.setSelectionMode(Grid.SelectionMode.NONE);
-        links.setHeight("60vh");
-        list.add(links);
-        return list;
-    }
-
-    private static Component shareLink(String href, String title) {
-        var link = new Anchor(href, title);
-        var copy = new Button(I18NProvider.translate("booking.links.copy"));
-        copy.getElement().executeJs("""
-                this.addEventListener('click', async () => {
-                    try {
-                        await navigator.clipboard.writeText($0.href);
-                        this.textContent = $2;
-                    } catch {
-                        this.textContent = $3;
-                    }
-                    setTimeout(() => this.textContent = $1, 2500);
-                });
-                """, link.getElement(), copy.getText(), I18NProvider.translate("booking.links.copied"), I18NProvider.translate("booking.links.copy-failed"));
-        var row = new HorizontalLayout(link, copy);
-        row.setWidthFull();
-        row.expand(link);
-        row.setAlignItems(Alignment.CENTER);
-        return row;
-    }
-
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        var query = event.getLocation().getQueryParameters();
-        var key = query.getSingleParameter("service");
-        var chosen = key.isEmpty() ? bookings.activeTypes("", 0, 1).stream().findFirst()
-                : key.filter(id -> id.matches("[0-9]{1,9}")).map(Integer::valueOf).flatMap(bookings::activeType);
-        if (chosen.isEmpty()) {
-            removeAll();
-            Div unavailable = new Div(brand(), new H2(getTranslation("booking.unavailable")),
-                    new Anchor("booking", getTranslation("booking.browse")));
-            unavailable.addClassName("booking-confirmation");
-            add(unavailable);
+        var slug = event.getRouteParameters().get("company");
+        if (slug.isEmpty()) {
+            showCompanies();
             return;
         }
+        company = companies.bySlug(slug.get()).orElse(null);
+        if (company == null) {
+            showUnavailable("Slotwell", "booking", "booking.browse-companies");
+            return;
+        }
+        var key = event.getLocation().getQueryParameters().getSingleParameter("service");
+        var chosen = key.isEmpty() ? bookings.activeTypes(company.getId(), "", 0, 1).stream().findFirst()
+                : key.filter(id -> id.matches("[0-9]{1,9}")).map(Integer::valueOf).flatMap(id -> bookings.activeType(company.getId(), id));
+        if (chosen.isEmpty()) {
+            showUnavailable(company.getName(), link(), "booking.browse");
+            return;
+        }
+        brand.removeAll();
+        brand.add(brand(company.getName()));
+        consent.setLabel(bookings.terms(company.getId()).orElseGet(() -> getTranslation("booking.terms")));
+        service.setItems(query -> bookings.activeTypes(company.getId(), query.getFilter().orElse(""), query.getOffset(), query.getLimit()).stream());
         service.setValue(chosen.get());
         service.setReadOnly(key.isPresent());
         service.setVisible(key.isEmpty());
         updateServiceSummary();
     }
 
+    private String link() {
+        return company.getSlug() + "/booking";
+    }
+
+    private void showCompanies() {
+        removeAll();
+        var list = new Grid<CompanyRecord>();
+        list.addComponentColumn(row -> new Anchor(row.getSlug() + "/booking", row.getName()));
+        list.setItems(query -> companies.page(query.getOffset(), query.getLimit()).stream());
+        list.setSelectionMode(Grid.SelectionMode.NONE);
+        list.addThemeVariants(GridVariant.LUMO_NO_BORDER);
+        list.setWidthFull();
+        list.setHeight("50vh");
+        list.getStyle().set("background", "transparent").set("--vaadin-grid-cell-background-color", "transparent");
+        Div choice = new Div(brand("Slotwell"), new H2(getTranslation("booking.choose-company")), list);
+        choice.addClassName("booking-confirmation");
+        choice.setWidthFull();
+        add(choice);
+    }
+
+    private void showUnavailable(String name, String link, String label) {
+        removeAll();
+        Div unavailable = new Div(brand(name), new H2(getTranslation("booking.unavailable")), new Anchor(link, getTranslation(label)));
+        unavailable.addClassName("booking-confirmation");
+        add(unavailable);
+    }
+
     private void updatePeople() {
         person.clear();
-        var choices = service.isEmpty() ? List.<PersonRecord>of() : bookings.specialists(service.getValue().getId());
+        var choices = service.isEmpty() ? List.<PersonRecord>of() : bookings.specialists(company.getId(), service.getValue().getId());
         person.setItems(choices);
         if (!choices.isEmpty()) person.setValue(choices.getFirst());
         else {
@@ -280,9 +283,9 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
         return start.toLocalTime() + " – " + end.toLocalTime();
     }
 
-    private List<Slot> available(LocalDate date) {
-        return service.isEmpty() || person.isEmpty() ? List.of()
-                : bookings.availableSlots(service.getValue().getId(), person.getValue().getId(), date);
+    private SortedMap<LocalDate, List<Slot>> available(LocalDate from) {
+        return service.isEmpty() || person.isEmpty() ? new TreeMap<>()
+                : bookings.nextAvailableDays(company.getId(), service.getValue().getId(), person.getValue().getId(), from, SlotPicker.DAYS);
     }
 
     private void book() {
@@ -294,19 +297,19 @@ public class BookingView extends VerticalLayout implements BeforeEnterObserver, 
             return;
         }
         try {
-            var appointment = bookings.bookGuest(service.getValue().getId(), person.getValue().getId(), selected,
+            var appointment = bookings.bookGuest(company.getId(), service.getValue().getId(), person.getValue().getId(), selected,
                     name.getValue(), email.getValue());
             booked = true;
             removeAll();
             Div confirmed = new Div(
-                    brand(),
+                    brand(company.getName()),
                     new H1(getTranslation("booking.confirmed")),
                     new H3(label(this, service.getValue())),
                     new Paragraph(person.getValue().getName() + " · " + selected.start().toLocalDate() + " · "
                             + time(selected.start(), selected.end()) + " " + ZoneId.systemDefault()),
                     new Paragraph(getTranslation("booking.keep-link")),
-                    new Anchor("my-appointment?token=" + appointment.getCancellationToken(), getTranslation("booking.change")),
-                    new Anchor("booking", getTranslation("booking.another"))
+                    new Anchor(company.getSlug() + "/my-appointment?token=" + appointment.getCancellationToken(), getTranslation("booking.change")),
+                    new Anchor(link(), getTranslation("booking.another"))
             );
             confirmed.addClassName("booking-confirmation");
             add(confirmed);

@@ -1,0 +1,1114 @@
+{
+  "components" : {
+    "schemas" : {
+      "Problem" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Messages by field name",
+            "type" : "object"
+          },
+          "status" : {
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "appointments" : {
+        "properties" : {
+          "customer" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "customerEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "customerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "end" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "room" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "service" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "specialist" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "start" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "SCHEDULED", "CONFIRMED", "COMPLETED", "CANCELLED", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "appointments-input" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "customer" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "customerEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "customerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "end" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          },
+          "room" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "service" : {
+            "type" : [ "integer", "string" ]
+          },
+          "specialist" : {
+            "type" : [ "integer", "string", "null" ]
+          },
+          "start" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          },
+          "status" : {
+            "enum" : [ "SCHEDULED", "CONFIRMED", "COMPLETED", "CANCELLED", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "customers" : {
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "customers-input" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string" ]
+          }
+        },
+        "type" : "object"
+      },
+      "rooms" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "capacity" : {
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "services" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "specialists" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "integer", "string" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "apiKey" : {
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "REST API",
+    "version" : "2027-01-01"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/appointments" : {
+      "get" : {
+        "operationId" : "list-appointments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.start",
+          "schema" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.end",
+          "schema" : {
+            "examples" : [ "2026-01-31T13:45:00" ],
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.service",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.specialist",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.room",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.customer",
+          "schema" : {
+            "type" : [ "integer", "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.customerName",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.customerEmail",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.status",
+          "schema" : {
+            "enum" : [ "SCHEDULED", "CONFIRMED", "COMPLETED", "CANCELLED" ],
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/appointments"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "appointments" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      } ],
+      "post" : {
+        "operationId" : "create-appointments",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "allOf" : [ {
+                  "$ref" : "#/components/schemas/appointments-input"
+                }, {
+                  "required" : [ "start", "end", "service" ]
+                } ]
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/appointments"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "appointments" ]
+      }
+    },
+    "/appointments/{id}" : {
+      "get" : {
+        "operationId" : "get-appointments",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/appointments"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "appointments" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ],
+      "patch" : {
+        "description" : "Changes the given fields and keeps all others.",
+        "operationId" : "update-appointments",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/appointments-input"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/appointments"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "appointments" ]
+      }
+    },
+    "/customers" : {
+      "get" : {
+        "operationId" : "list-customers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.email",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/customers"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "customers" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      } ],
+      "post" : {
+        "operationId" : "create-customers",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "allOf" : [ {
+                  "$ref" : "#/components/schemas/customers-input"
+                }, {
+                  "required" : [ "name" ]
+                } ]
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/customers"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "customers" ]
+      }
+    },
+    "/customers/{id}" : {
+      "get" : {
+        "operationId" : "get-customers",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/customers"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "customers" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ],
+      "patch" : {
+        "description" : "Changes the given fields and keeps all others.",
+        "operationId" : "update-customers",
+        "parameters" : [ ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/customers-input"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/customers"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "customers" ]
+      }
+    },
+    "/rooms" : {
+      "get" : {
+        "operationId" : "list-rooms",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.capacity",
+          "schema" : {
+            "type" : [ "integer" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.active",
+          "schema" : {
+            "type" : [ "boolean" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/rooms"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "rooms" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/rooms/{id}" : {
+      "get" : {
+        "operationId" : "get-rooms",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/rooms"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "rooms" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    },
+    "/services" : {
+      "get" : {
+        "operationId" : "list-services",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.description",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.active",
+          "schema" : {
+            "type" : [ "boolean" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/services"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "services" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/services/{id}" : {
+      "get" : {
+        "operationId" : "get-services",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/services"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "services" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    },
+    "/specialists" : {
+      "get" : {
+        "operationId" : "list-specialists",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.name",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.title",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.email",
+          "schema" : {
+            "type" : [ "string" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter.active",
+          "schema" : {
+            "type" : [ "boolean" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "properties" : {
+                    "items" : {
+                      "items" : {
+                        "$ref" : "#/components/schemas/specialists"
+                      },
+                      "type" : "array"
+                    },
+                    "page" : {
+                      "type" : "integer"
+                    },
+                    "size" : {
+                      "type" : "integer"
+                    },
+                    "total" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "specialists" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      } ]
+    },
+    "/specialists/{id}" : {
+      "get" : {
+        "operationId" : "get-specialists",
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/specialists"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "description" : "Not signed in"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Rejected"
+          }
+        },
+        "tags" : [ "specialists" ]
+      },
+      "parameters" : [ {
+        "in" : "header",
+        "name" : "Api-Version",
+        "required" : true,
+        "schema" : {
+          "enum" : [ "2027-01-01" ],
+          "type" : "string"
+        }
+      }, {
+        "in" : "path",
+        "name" : "id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    }
+  },
+  "security" : [ {
+    "apiKey" : [ ]
+  } ],
+  "servers" : [ {
+    "url" : "/api/rest"
+  } ]
+}

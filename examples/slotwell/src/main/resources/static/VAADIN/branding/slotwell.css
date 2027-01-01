@@ -103,12 +103,19 @@
     margin: 0;
     font-size: var(--aura-font-size-l, var(--lumo-font-size-l, 1.125rem));
 }
+.booking-days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--vaadin-gap-xs, 8px);
+    width: 100%;
+}
 .booking-slots-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
     gap: var(--vaadin-gap-xs, 8px);
     width: 100%;
 }
+.booking-days-grid vaadin-button,
 .booking-slots-grid vaadin-button {
     width: 100%;
     font-variant-numeric: tabular-nums;
@@ -121,6 +128,7 @@
     margin: var(--vaadin-gap-xs, 4px) 0;
 }
 .booking-confirmation {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: var(--vaadin-gap-m, 16px);

@@ -16,16 +16,19 @@ import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.field
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.*;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentBusinessService;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentDataStore;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.CurrentCompany;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransactions;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.view.BookingView;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.view.MyAppointmentView;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.view.LoadDashboard;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
+import com.github.appreciated.vortex_forge.jooq.service.JooqTenantDataStore;
 import com.github.appreciated.vortex_forge.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_forge.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.*;
 import com.github.appreciated.vortex_forge.security.core.strategy.JoinTableRoleResolutionStrategy;
+import com.github.appreciated.vortex_forge.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_forge.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_forge.security.core.view.LoginView;
 import com.vaadin.flow.component.Component;
@@ -46,6 +49,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.*;
 
@@ -56,6 +60,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
     private final AppointmentBusinessService appointmentBusinessService;
     private final VortexTransactions transactions;
     private final CurrentUser currentUser;
+    private final CurrentCompany company;
     private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
 
     public DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications() {
@@ -63,7 +68,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
     }
 
     public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService,
-                                 VortexTransactions transactions, CurrentUser currentUser) {
+                                 VortexTransactions transactions, CurrentUser currentUser, CurrentCompany company) {
+        this.company = company;
         this.currentUser = currentUser;
         this.dsl = dsl;
         this.appointmentBusinessService = appointmentBusinessService;
@@ -78,30 +84,37 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         // Hooks
         DataStoreHooks<AppointmentRecord> appointmentHooks = new DataStoreHooks<>();
         appointmentHooks.beforeCreates().add(appointmentBusinessService::availabilityCheck);
+        appointmentHooks.beforeCreates().add(appointmentBusinessService::linkCustomer);
         appointmentHooks.beforeCreates().add(appointmentBusinessService::addCancellationToken);
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::keepAcceptedTerms);
         appointmentHooks.beforeUpdates().add(appointmentBusinessService::availabilityCheck);
+        appointmentHooks.beforeUpdates().add(appointmentBusinessService::linkCustomer);
         appointmentHooks.afterCreates().add(appointmentBusinessService::onAppointmentCreated);
         appointmentHooks.afterUpdates().add(appointmentBusinessService::sendEmailNotification);
 
         // Data Stores
-        JooqDataStore<RoomRecord> roomStore = new JooqDataStore<>(ROOM.getRecordType(), dsl);
-        JooqDataStore<PersonRecord> personStore = new JooqDataStore<>(PERSON.getRecordType(), dsl);
-        JooqDataStore<AppointmentTypeRecord> typeStore = new JooqDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl);
-        JooqDataStore<CustomerRecord> customerStore = new JooqDataStore<>(CUSTOMER.getRecordType(), dsl);
-        var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions);
+        JooqTenantDataStore<RoomRecord> roomStore = new JooqTenantDataStore<>(ROOM.getRecordType(), dsl, ROOM.COMPANY_ID, company::id);
+        JooqTenantDataStore<PersonRecord> personStore = new JooqTenantDataStore<>(PERSON.getRecordType(), dsl, PERSON.COMPANY_ID, company::id);
+        JooqTenantDataStore<AppointmentTypeRecord> typeStore = new JooqTenantDataStore<>(APPOINTMENT_TYPE.getRecordType(), dsl, APPOINTMENT_TYPE.COMPANY_ID, company::id);
+        JooqTenantDataStore<CustomerRecord> customerStore = new JooqTenantDataStore<>(CUSTOMER.getRecordType(), dsl, DataStoreHooks.<CustomerRecord>builder()
+                .beforeCreate(appointmentBusinessService::normalizeEmail)
+                .beforeUpdate(appointmentBusinessService::normalizeEmail)
+                .build(), CUSTOMER.COMPANY_ID, company::id);
+        var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions, company);
+        // The login finds users of all companies, forms only offer those of the own one
+        JooqTenantDataStore<UsersRecord> colleagueStore = new JooqTenantDataStore<>(USERS.getRecordType(), dsl, USERS.COMPANY_ID, company::id);
         JooqDataStore<UsersRecord> usersStore = new JooqDataStore<>(USERS.getRecordType(), dsl);
         JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
         JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
-        JooqDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl);
-        JooqDataStore<SettingsRecord> settingsStore = new JooqDataStore<>(SETTINGS.getRecordType(), dsl);
+        JooqTenantDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqTenantDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl, EMAIL_TEMPLATES.COMPANY_ID, company::id);
+        JooqTenantDataStore<SettingsRecord> settingsStore = new JooqTenantDataStore<>(SETTINGS.getRecordType(), dsl, SETTINGS.COMPANY_ID, company::id);
         JooqDataStore<NotificationRecord> notificationStore = new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl);
-        JooqDataStore<AbsenceRecord> absenceStore = new JooqDataStore<>(ABSENCE.getRecordType(), dsl, DataStoreHooks.<AbsenceRecord>builder()
+        JooqTenantDataStore<AbsenceRecord> absenceStore = new JooqTenantDataStore<>(ABSENCE.getRecordType(), dsl, DataStoreHooks.<AbsenceRecord>builder()
                 .beforeCreate(appointmentBusinessService::checkDays)
                 .beforeUpdate(appointmentBusinessService::checkDays)
                 .afterCreate(absence -> warnAboutAppointments(absence, notificationStore))
                 .afterUpdate(absence -> warnAboutAppointments(absence, notificationStore))
-                .build());
+                .build(), ABSENCE.COMPANY_ID, company::id);
 
         // Configs
         var usersConfig = JooqDataStoreConfig.of(USERS)
@@ -132,7 +145,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         PERSON.NAME, JooqTextField.builder().required(true).build(),
                         PERSON.EMAIL, JooqEmailField.builder().build(),
                         PERSON.TITLE, JooqTextField.builder().build(),
-                        PERSON.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PERSON.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
+                        PERSON.USER_ID, JooqReferenceField.builder().dataStore(colleagueStore).field(PERSON.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         PERSON.WORKING_HOURS_START, workingHours(),
                         PERSON.WORKING_HOURS_END, workingHours(),
                         PERSON.IS_ACTIVE, JooqSwitchField.builder().build()))
@@ -219,19 +232,19 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                                 .dataStore(emailTemplatesStore)
                                 .field(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID)
                                 .searchField(EMAIL_TEMPLATES.NAME)
-                                .children(List.of(EMAIL_TEMPLATES.NAME, EMAIL_TEMPLATES.SUBJECT))
+                                .children(List.of(EMAIL_TEMPLATES.NAME))
                                 .build(),
                         SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, JooqReferenceField.builder()
                                 .dataStore(emailTemplatesStore)
                                 .field(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID)
                                 .searchField(EMAIL_TEMPLATES.NAME)
-                                .children(List.of(EMAIL_TEMPLATES.NAME, EMAIL_TEMPLATES.SUBJECT))
+                                .children(List.of(EMAIL_TEMPLATES.NAME))
                                 .build(),
                         SETTINGS.STAFF_EMAIL_TEMPLATE_ID, JooqReferenceField.builder()
                                 .dataStore(emailTemplatesStore)
                                 .field(SETTINGS.STAFF_EMAIL_TEMPLATE_ID)
                                 .searchField(EMAIL_TEMPLATES.NAME)
-                                .children(List.of(EMAIL_TEMPLATES.NAME, EMAIL_TEMPLATES.SUBJECT))
+                                .children(List.of(EMAIL_TEMPLATES.NAME))
                                 .build()))
                 .build();
 
@@ -246,8 +259,18 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
                 .build();
 
+        var apiKeyConfig = JooqDataStoreConfig.of(USER_API_KEY)
+                .dataStoreInstance(new JooqDataStore<>(USER_API_KEY.getRecordType(), dsl))
+                .fields(Map.of(
+                        USER_API_KEY.ID, JooqNumericIdField.builder().build(),
+                        USER_API_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_API_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
+                        USER_API_KEY.TITLE, JooqTextField.builder().required(true).build(),
+                        USER_API_KEY.KEY_HASH, JooqPasswordField.builder().build(),
+                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                .build();
+
         // Forms
-        SlotwellForms forms = new SlotwellForms(dsl, typeStore, appointmentConfig, typeConfig);
+        SlotwellForms forms = new SlotwellForms(dsl, company, typeStore, appointmentConfig, typeConfig);
         var roomForm = forms.roomForm;
         var appointmentForm = forms.appointmentForm;
         var roomDetailForm = forms.roomDetailForm;
@@ -323,7 +346,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .defaultRoute(true)
                 .title("route.load.title")
                 .iconFactory(LucideIcon.LAYOUT_DASHBOARD::create)
-                .section((context, query) -> new LoadDashboard(dsl, currentUser))
+                .section((context, query) -> new LoadDashboard(dsl, currentUser, company))
                 .build());
 
         routes.put("appointments", appointmentsRoute);
@@ -375,51 +398,56 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .form(typeForm)
                 .build());
 
-        var emailTemplatesRoute = JooqKanbanRoute.builder()
-                .dataStoreConfig(emailTemplatesConfig)
-                .iconFactory(LucideIcon.MAIL::create)
-                .title("route.email_templates.title")
-                .titleField(EMAIL_TEMPLATES.NAME)
-                .descriptionField(EMAIL_TEMPLATES.SUBJECT)
-                .columnField(EMAIL_TEMPLATES.TEMPLATE_TYPE)
-                .searchField(EMAIL_TEMPLATES.NAME)
-                .form(emailTemplatesForm)
-                .build();
-
-        routes.put("email-templates", JooqKanbanRoute.builder()
+        var emailTemplatesRoute = JooqListRoute.builder()
                 .dataStoreConfig(emailTemplatesConfig)
                 .iconFactory(LucideIcon.MAIL::create)
                 .title("route.email_templates.title")
                 .hiddenInMenu(true)
-                .titleField(EMAIL_TEMPLATES.NAME)
-                .descriptionField(EMAIL_TEMPLATES.SUBJECT)
-                .columnField(EMAIL_TEMPLATES.TEMPLATE_TYPE)
                 .searchField(EMAIL_TEMPLATES.NAME)
+                .columns(List.of(
+                        JooqFormElement.of(EMAIL_TEMPLATES.NAME, "route.email_templates.labels.name").build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.TEMPLATE_TYPE, "route.email_templates.labels.type").build(),
+                        JooqFormElement.of(EMAIL_TEMPLATES.SUBJECT, "route.email_templates.labels.subject").build()))
                 .form(emailTemplatesForm)
-                .build());
-
-        var generalSettingsRoute = JooqSingleFormRoute.builder()
-                .dataStoreConfig(settingsConfig)
-                .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
-                .title("route.settings.general")
-                .entityFilterField(SETTINGS.ID)
-                .entityFilterValueProvider(() -> 1)  // Always fetch the singleton settings record with ID 1
-                .fields(List.of(
-                        JooqFormElement.of(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text").build(),
-                        JooqFormElement.of(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, "route.settings.labels.default_email_template").build(),
-                        JooqFormElement.of(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template").build(),
-                        JooqFormElement.of(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template").helperText("route.settings.labels.staff_email_template.helper").build()))
                 .build();
+        routes.put("email-templates", emailTemplatesRoute);
 
-        LinkedHashMap<String, RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> settingsSubroutes = new LinkedHashMap<>();
-        settingsSubroutes.put("general", generalSettingsRoute);
-        settingsSubroutes.put("email-templates", emailTemplatesRoute);
-
-        routes.put("settings", SubmenuRoute.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+        routes.put("settings", JooqSettingsRoute.builder()
                 .dataStoreConfig(settingsConfig)
                 .iconFactory(LucideIcon.SETTINGS::create)
                 .title("route.settings.title")
-                .routes(settingsSubroutes)
+                .subtitle("route.settings.subtitle")
+                .sections(List.of(
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.booking")
+                                .items(List.of(setting(SETTINGS.USER_AGREEMENT_TEXT, "route.settings.labels.user_agreement_text", "route.settings.labels.user_agreement_text.summary")))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.emails")
+                                .description("route.settings.section.emails.description")
+                                .items(List.of(
+                                        setting(SETTINGS.DEFAULT_EMAIL_TEMPLATE_ID, "route.settings.labels.default_email_template", "route.settings.labels.default_email_template.summary"),
+                                        setting(SETTINGS.CANCELLATION_EMAIL_TEMPLATE_ID, "route.settings.labels.cancellation_email_template", "route.settings.labels.cancellation_email_template.summary"),
+                                        setting(SETTINGS.STAFF_EMAIL_TEMPLATE_ID, "route.settings.labels.staff_email_template", "route.settings.labels.staff_email_template.summary"),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.email_templates.title")
+                                                .summary("route.email_templates.summary")
+                                                .subRoute("email-templates").build()))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.integrations")
+                                .items(List.of(SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                        .title("api-keys.title")
+                                        .summary("route.settings.api-keys.summary")
+                                        .subRoute("api-keys").build()))
+                                .build()))
+                .routes(Map.of(
+                        "email-templates", emailTemplatesRoute,
+                        "api-keys", JooqPageRoute.builder()
+                                .title("api-keys.title")
+                                .iconFactory(LucideIcon.KEY::create)
+                                .section((context, query) -> new ApiKeysView<>(context))
+                                .build()))
                 .build());
 
         LinkedHashMap<String, String> recurrenceFrequencies = new LinkedHashMap<>();
@@ -481,8 +509,56 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         .loginView(DemoLoginView.class)
                         .username(JooqFormElement.of(USERS.USERNAME, "route.users.labels.username").build())
                         .password(JooqFormElement.of(USERS.PASSWORD_HASH, "route.users.labels.password").build())
+                        .apiKeys(new ApiKeys<>(apiKeyConfig, USER_API_KEY.USER_ID, USER_API_KEY.KEY_HASH, USER_API_KEY.TITLE, USER_API_KEY.CREATED_AT))
                         .build())
                 .routes(routes)
+                .apiVersions(ApiVersions.startingWith("2027-01-01"))
+                // A key belongs to a user, whose company the datastores apply here as well
+                .apiResources(Map.of(
+                        "appointments", JooqApiResource.builder()
+                                .dataStoreConfig(appointmentConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(APPOINTMENT.START_TIME, "start"),
+                                        ApiResourceField.of(APPOINTMENT.END_TIME, "end"),
+                                        ApiResourceField.of(APPOINTMENT.APPOINTMENT_TYPE_ID, "service"),
+                                        ApiResourceField.of(APPOINTMENT.PERSON_ID, "specialist"),
+                                        ApiResourceField.of(APPOINTMENT.ROOM_ID, "room"),
+                                        ApiResourceField.of(APPOINTMENT.CUSTOMER_ID, "customer"),
+                                        ApiResourceField.of(APPOINTMENT.CUSTOMER_NAME, "customerName"),
+                                        ApiResourceField.of(APPOINTMENT.CUSTOMER_EMAIL, "customerEmail"),
+                                        ApiResourceField.of(APPOINTMENT.STATUS)))
+                                .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE))
+                                .writeRoles(List.of("admin", "manager", "staff"))
+                                .build(),
+                        "customers", JooqApiResource.builder()
+                                .dataStoreConfig(customerConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(CUSTOMER.NAME),
+                                        ApiResourceField.of(CUSTOMER.EMAIL)))
+                                .operations(Set.of(ApiOperation.CREATE, ApiOperation.UPDATE))
+                                .build(),
+                        "services", JooqApiResource.builder()
+                                .dataStoreConfig(typeConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(APPOINTMENT_TYPE.NAME),
+                                        ApiResourceField.of(APPOINTMENT_TYPE.DESCRIPTION),
+                                        ApiResourceField.of(APPOINTMENT_TYPE.IS_ACTIVE, "active")))
+                                .build(),
+                        "specialists", JooqApiResource.builder()
+                                .dataStoreConfig(personConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(PERSON.NAME),
+                                        ApiResourceField.of(PERSON.TITLE),
+                                        ApiResourceField.of(PERSON.EMAIL),
+                                        ApiResourceField.of(PERSON.IS_ACTIVE, "active")))
+                                .build(),
+                        "rooms", JooqApiResource.builder()
+                                .dataStoreConfig(roomConfig)
+                                .fields(List.of(
+                                        ApiResourceField.of(ROOM.NAME),
+                                        ApiResourceField.of(ROOM.CAPACITY),
+                                        ApiResourceField.of(ROOM.IS_ACTIVE, "active")))
+                                .build()))
                 .selects(Selects.builder()
                         .configs(Map.of(
                                 "recurrence-frequency", recurrenceFrequencies,
@@ -500,6 +576,10 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         .readStatusValueForUnread(0)
                         .build())
                 .build();
+    }
+
+    private static SettingsRoute.SettingsItem<TableField<?, ?>> setting(TableField<?, ?> field, String title, String summary) {
+        return SettingsRoute.SettingsItem.<TableField<?, ?>>builder().field(field).title(title).summary(summary).build();
     }
 
     private void warnAboutAppointments(AbsenceRecord absence, JooqDataStore<NotificationRecord> notifications) {

@@ -1,5 +1,12 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner.view;
 
+import com.vaadin.flow.router.RouteParameters;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.jooq.DSLContext;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.Staff;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.CurrentCompany;
 import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
 import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
@@ -30,6 +37,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.ABSENCE;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.APPOINTMENT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -39,7 +48,20 @@ import static org.mockito.Mockito.*;
 class BookingViewTest {
     @Autowired VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>> config;
     @Autowired AppointmentBusinessService bookings;
+    @Autowired CurrentCompany companies;
+    @Autowired DSLContext dsl;
     @Autowired ReflectionService<TableField<?, ?>> fields;
+
+    @BeforeEach
+    void startAsStaff() {
+        Staff.clearCalendars(dsl);
+        Staff.signInAtHarbor();
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void sameSlotCanOnlyBeBookedOnce() {
@@ -65,25 +87,25 @@ class BookingViewTest {
     @Test
     void guestsCancelWithTheirLinkAndFreeTheSlot() {
         var date = LocalDate.now().plusDays(30);
-        var person = bookings.specialists(1).getFirst();
-        var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
-        String token = bookings.bookGuest(1, person.getId(), slot, "Guest", "guest-cancel@example.org").getCancellationToken();
-        assertFalse(bookings.availableSlots(1, person.getId(), date).contains(slot));
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        var slot = bookings.availableSlots(HARBOR, 1, person.getId(), date).getFirst();
+        String token = bookings.bookGuest(HARBOR, 1, person.getId(), slot, "Guest", "guest-cancel@example.org").getCancellationToken();
+        assertFalse(bookings.availableSlots(HARBOR, 1, person.getId(), date).contains(slot));
 
         assertFalse(bookings.cancel("another-token"));
         assertTrue(bookings.cancel(token));
-        assertTrue(bookings.availableSlots(1, person.getId(), date).contains(slot));
+        assertTrue(bookings.availableSlots(HARBOR, 1, person.getId(), date).contains(slot));
         assertFalse(bookings.cancel(token));
     }
 
     @Test
     void movingAnAppointmentFreesItsOldTimeAndRespectsOthers() {
         var date = LocalDate.now().plusDays(31);
-        var person = bookings.specialists(1).getFirst();
-        var slots = bookings.availableSlots(1, person.getId(), date);
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        var slots = bookings.availableSlots(HARBOR, 1, person.getId(), date);
         var first = slots.getFirst();
-        String token = bookings.bookGuest(1, person.getId(), first, "Guest", "guest-move@example.org").getCancellationToken();
-        bookings.bookGuest(1, person.getId(), slots.getLast(), "Other guest", "guest-other@example.org");
+        String token = bookings.bookGuest(HARBOR, 1, person.getId(), first, "Guest", "guest-move@example.org").getCancellationToken();
+        bookings.bookGuest(HARBOR, 1, person.getId(), slots.getLast(), "Other guest", "guest-other@example.org");
         assertThrows(HookValidationException.class, () -> bookings.reschedule(token, slots.getLast()));
 
         // Overlaps the own appointment, which doesn't block it
@@ -95,6 +117,24 @@ class BookingViewTest {
     }
 
     @Test
+    void onlyDaysWithFreeTimesAreShown() {
+        var holiday = LocalDate.now().plusDays(1);
+        var full = holiday.plusDays(1);
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        dsl.insertInto(ABSENCE).set(ABSENCE.COMPANY_ID, HARBOR).set(ABSENCE.FIRST_DAY, holiday).set(ABSENCE.LAST_DAY, holiday).set(ABSENCE.REASON, "Holiday").execute();
+        dsl.insertInto(APPOINTMENT).set(APPOINTMENT.COMPANY_ID, HARBOR).set(APPOINTMENT.APPOINTMENT_TYPE_ID, 1).set(APPOINTMENT.PERSON_ID, person.getId())
+                .set(APPOINTMENT.STATUS, "CONFIRMED").set(APPOINTMENT.START_TIME, full.atTime(0, 0)).set(APPOINTMENT.END_TIME, full.atTime(23, 0)).execute();
+
+        var days = bookings.nextAvailableDays(HARBOR, 1, person.getId(), holiday, 3);
+        assertEquals(java.util.List.of(full.plusDays(1), full.plusDays(2), full.plusDays(3)), java.util.List.copyOf(days.keySet()));
+        days.forEach((day, slots) -> assertEquals(bookings.availableSlots(HARBOR, 1, person.getId(), day), slots));
+
+        // The absence of everybody is longer than one query covers
+        dsl.update(ABSENCE).set(ABSENCE.LAST_DAY, holiday.plusDays(40)).execute();
+        assertEquals(holiday.plusDays(41), bookings.nextAvailableDays(HARBOR, 1, person.getId(), holiday, 1).firstKey());
+    }
+
+    @Test
     void unknownServiceDoesNotOfferSlots() {
         assertFalse(children(visitor("9999")).anyMatch(Button.class::isInstance));
     }
@@ -103,8 +143,8 @@ class BookingViewTest {
     @SuppressWarnings("unchecked")
     void guestAndStaffShareTheSameReservationRule() throws Exception {
         var date = LocalDate.now().plusDays(10);
-        var person = bookings.specialists(1).getFirst();
-        var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
+        var person = bookings.specialists(HARBOR, 1).getFirst();
+        var slot = bookings.availableSlots(HARBOR, 1, person.getId(), date).getFirst();
         var appointments = (com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore<TableField<?, ?>, TableRecord<?>>)
                 config.configuration().routes().get("appointments").dataStoreInstance();
         var staff = (AppointmentRecord) appointments.newInstance();
@@ -118,8 +158,8 @@ class BookingViewTest {
         var start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var guestResult = executor.submit(() -> tryBook(start,
-                    () -> bookings.bookGuest(1, person.getId(), slot, "Guest", "guest-race@example.org")));
-            var staffResult = executor.submit(() -> tryBook(start, () -> appointments.insertRecord(staff)));
+                    () -> bookings.bookGuest(HARBOR, 1, person.getId(), slot, "Guest", "guest-race@example.org")));
+            var staffResult = executor.submit(() -> tryBook(start, () -> companies.callFor(HARBOR, () -> appointments.insertRecord(staff))));
             start.countDown();
             assertTrue(guestResult.get(10, TimeUnit.SECONDS) ^ staffResult.get(10, TimeUnit.SECONDS));
         }
@@ -131,7 +171,7 @@ class BookingViewTest {
     @SuppressWarnings("unchecked")
     void aLateConflictRollsBackTheEntireSeries() {
         var date = LocalDate.now().plusDays(20);
-        var person = bookings.specialists(1).getFirst();
+        var person = bookings.specialists(HARBOR, 1).getFirst();
         var appointments = (com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore<TableField<?, ?>, TableRecord<?>>)
                 config.configuration().routes().get("appointments").dataStoreInstance();
         var blocked = (AppointmentRecord) appointments.newInstance();
@@ -174,9 +214,10 @@ class BookingViewTest {
     }
 
     private BookingView visitor(String service) {
-        var view = new BookingView(config, bookings);
+        var view = new BookingView(bookings, companies);
         var event = mock(BeforeEnterEvent.class);
-        when(event.getLocation()).thenReturn(new Location("booking", QueryParameters.simple(Map.of("service", service))));
+        when(event.getLocation()).thenReturn(new Location("harbor/booking", QueryParameters.simple(Map.of("service", service))));
+        when(event.getRouteParameters()).thenReturn(new RouteParameters("company", "harbor"));
         view.beforeEnter(event);
         return view;
     }

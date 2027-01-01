@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.PERSON;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,13 +35,14 @@ class AppointmentMailTest {
 
     @Test
     void guestsMoveAndCancelWithTheirLinkAndTheSpecialistIsTold() {
+        Staff.clearCalendars(dsl);
         String guest = UUID.randomUUID() + "@example.org";
         var date = LocalDate.now().plusDays(30);
-        var person = bookings.specialists(1).getFirst();
+        var person = bookings.specialists(HARBOR, 1).getFirst();
         String staff = UUID.randomUUID() + "@example.org";
         dsl.update(PERSON).set(PERSON.EMAIL, staff).where(PERSON.ID.eq(person.getId())).execute();
-        var slot = bookings.availableSlots(1, person.getId(), date).getFirst();
-        bookings.bookGuest(1, person.getId(), slot, "Robin <i>Hill</i>", guest);
+        var slot = bookings.availableSlots(HARBOR, 1, person.getId(), date).getFirst();
+        bookings.bookGuest(HARBOR, 1, person.getId(), slot, "Robin <i>Hill</i>", guest);
 
         assertEquals(List.of("Appointment Confirmed - " + date + " at " + slot.start().toLocalTime()), subjects(guest));
         String confirmation = newestText(guest);

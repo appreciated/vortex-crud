@@ -28,10 +28,11 @@ class AppointmentPanelTest extends BaseUITest {
 
     @Test
     void cancellingAnAppointmentIsInTheMenuOfThePanel() {
+        Staff.clearCalendars(dsl);
         var start = LocalDate.now().atTime(9, 0);
         dsl.update(APPOINTMENT)
                 .set(APPOINTMENT.START_TIME, start).set(APPOINTMENT.END_TIME, start.plusHours(1))
-                .set(APPOINTMENT.CUSTOMER_NAME, "Panel Guest").setNull(APPOINTMENT.CUSTOMER_EMAIL)
+                .set(APPOINTMENT.CUSTOMER_NAME, "Panel Guest").setNull(APPOINTMENT.CUSTOMER_EMAIL).setNull(APPOINTMENT.CUSTOMER_ID)
                 .where(APPOINTMENT.ID.eq(1)).execute();
         page.setViewportSize(1400, 900);
         page.navigate("http://127.0.0.1:" + port + "/login");

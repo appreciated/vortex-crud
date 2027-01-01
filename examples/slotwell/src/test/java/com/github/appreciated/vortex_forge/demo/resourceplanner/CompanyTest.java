@@ -1,0 +1,171 @@
+package com.github.appreciated.vortex_forge.demo.resourceplanner;
+
+import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
+import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.CustomerRecord;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.AppointmentBusinessService;
+import com.github.appreciated.vortex_forge.test.ApiContract;
+import com.github.appreciated.vortex_forge.test.OwnDatabase;
+import com.jayway.jsonpath.JsonPath;
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.ContextConfiguration;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.LINDENHOF;
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Nobody reaches the records of another company, neither in the datastores and links nor with an API key. */
+@ContextConfiguration(initializers = OwnDatabase.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class CompanyTest {
+    private static final List<String> STORES = List.of("appointments", "customers", "absences", "persons", "rooms", "types", "email-templates", "settings");
+    private static final String HARBOR_KEY = "slotwell-demo-key-harbor";
+    private static final String LINDENHOF_KEY = "slotwell-demo-key-lindenhof";
+
+    @Autowired VortexConfigService<?, ?, ?> config;
+    @Autowired AppointmentBusinessService bookings;
+    @Autowired DSLContext dsl;
+    @LocalServerPort int port;
+
+    @BeforeEach
+    void clearCalendars() {
+        Staff.clearCalendars(dsl);
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void staffOnlySeeTheirOwnCompany() {
+        for (String name : STORES) {
+            SecurityContextHolder.clearContext();
+            assertThrows(IllegalStateException.class, () -> store(name).count(), name);
+            Staff.signInAtHarbor();
+            int harbor = store(name).count();
+            Staff.signIn("staff@lindenhof.example");
+            int lindenhof = store(name).count();
+            Staff.signIn("staff@clipper.example");
+            int clipper = store(name).count();
+            assertEquals(dsl.fetchCount(store(name).newInstance().getTable()), harbor + lindenhof + clipper, name);
+        }
+    }
+
+    @Test
+    void referencesToOtherCompaniesAreRejected() {
+        Staff.signIn("staff@lindenhof.example");
+        var appointment = new AppointmentRecord();
+        appointment.setAppointmentTypeId(1);
+        appointment.setStartTime(LocalDate.now().plusDays(40).atTime(10, 0));
+        appointment.setEndTime(appointment.getStartTime().plusHours(1));
+        appointment.setStatus("CONFIRMED");
+        assertThrows(IllegalArgumentException.class, () -> store("appointments").insertRecord(appointment));
+        appointment.setAppointmentTypeId(bookings.activeTypes(LINDENHOF, "", 0, 1).getFirst().getId());
+        assertNotNull(store("appointments").insertRecord(appointment));
+        assertEquals(LINDENHOF, appointment.getCompanyId());
+    }
+
+    @Test
+    void guestsBecomeCustomersOfTheCompanyTheyBookAt() {
+        var service = bookings.activeTypes(LINDENHOF, "", 0, 1).getFirst();
+        assertTrue(bookings.activeType(HARBOR, service.getId()).isEmpty());
+        assertEquals(List.of(), bookings.specialists(HARBOR, service.getId()));
+        var person = bookings.specialists(LINDENHOF, service.getId()).getFirst();
+        var slots = bookings.availableSlots(LINDENHOF, service.getId(), person.getId(), LocalDate.now().plusDays(40));
+
+        // Somebody of another company may be signed in and use the link
+        Staff.signInAtHarbor();
+        var first = bookings.bookGuest(LINDENHOF, service.getId(), person.getId(), slots.getFirst(), "New Guest", "New.Guest@example.com");
+        var second = bookings.bookGuest(LINDENHOF, service.getId(), person.getId(), slots.getLast(), "New Guest", "new.guest@example.com");
+        assertEquals(first.getCustomerId(), second.getCustomerId());
+        assertNull(store("customers").getRecordById(first.getCustomerId()));
+        assertEquals(LINDENHOF, bookings.changeable(first.getCancellationToken()).orElseThrow().getCompanyId());
+
+        Staff.signIn("staff@lindenhof.example");
+        assertEquals("New Guest", ((CustomerRecord) store("customers").getRecordById(first.getCustomerId())).getName());
+        assertTrue(bookings.cancel(first.getCancellationToken()));
+    }
+
+    @Test
+    void allSampleAppointmentsHaveACustomer() {
+        assertEquals(0, dsl.fetchCount(APPOINTMENT, APPOINTMENT.CUSTOMER_ID.isNull().and(APPOINTMENT.CREATED_BY_USER_ID.isNotNull().or(APPOINTMENT.CANCELLATION_TOKEN.isNull()))));
+    }
+
+    @Test
+    void apiKeysOnlyReachTheCompanyOfTheirUser() throws Exception {
+        for (String resource : List.of("appointments", "customers", "services", "specialists", "rooms")) {
+            var harbor = send("GET", "/api/rest/" + resource, HARBOR_KEY, null);
+            assertEquals(200, harbor.statusCode(), harbor.body());
+            int id = JsonPath.read(harbor.body(), "$.items[0].id");
+            assertEquals(200, send("GET", "/api/rest/" + resource + "/" + id, HARBOR_KEY, null).statusCode());
+            assertEquals(404, send("GET", "/api/rest/" + resource + "/" + id, LINDENHOF_KEY, null).statusCode(), resource);
+            List<Integer> others = JsonPath.read(send("GET", "/api/rest/" + resource + "?size=200", LINDENHOF_KEY, null).body(), "$.items[*].id");
+            assertFalse(others.isEmpty());
+            assertFalse(others.contains(id), resource);
+        }
+        assertEquals(401, send("GET", "/api/rest/customers", "unknown", null).statusCode());
+
+        int customer = JsonPath.read(send("GET", "/api/rest/customers", HARBOR_KEY, null).body(), "$.items[0].id");
+        String rename = "{\"name\": \"Taken over\"}";
+        assertEquals(404, send("PATCH", "/api/rest/customers/" + customer, LINDENHOF_KEY, rename).statusCode());
+        var hidden = send("POST", "/api/graphql", LINDENHOF_KEY, "{\"query\": \"{ customersById(id: \\\"" + customer + "\\\") { name } }\"}");
+        assertFalse(hidden.body().contains("\"name\":\""), hidden.body());
+        assertNotEquals("Taken over", dsl.fetchValue(CUSTOMER.NAME, CUSTOMER.ID.eq(customer)));
+    }
+
+    @Test
+    void appointmentsOfTheApiFollowTheSameRules() throws Exception {
+        String day = LocalDate.now().plusDays(41).toString();
+        int lindenhofService = JsonPath.read(send("GET", "/api/rest/services", LINDENHOF_KEY, null).body(), "$.items[0].id");
+        String appointment = "{\"start\": \"" + day + "T10:00:00\", \"end\": \"" + day + "T11:00:00\", \"service\": %d, \"specialist\": 1, "
+                + "\"customerName\": \"Api Guest\", \"customerEmail\": \"api.guest@example.com\", \"status\": \"CONFIRMED\"}";
+        assertEquals(400, send("POST", "/api/rest/appointments", HARBOR_KEY, appointment.formatted(lindenhofService)).statusCode());
+        assertEquals(400, send("POST", "/api/rest/appointments", LINDENHOF_KEY, appointment.formatted(lindenhofService)).statusCode(), "The specialist is from another company");
+
+        var created = send("POST", "/api/rest/appointments", HARBOR_KEY, appointment.formatted(1));
+        assertEquals(201, created.statusCode(), created.body());
+        assertNotNull(JsonPath.read(created.body(), "$.customer"), "The guest becomes a customer");
+        assertEquals(400, send("POST", "/api/rest/appointments", HARBOR_KEY, appointment.formatted(1)).statusCode(), "The time is taken");
+    }
+
+    @Test
+    void apiOnlyChangesOnPurpose() throws Exception {
+        Path directory = Path.of("src/test/api/2027-01-01");
+        ApiContract.verifyJson(directory.resolve("openapi.json"), send("GET", "/api/rest/openapi.json", HARBOR_KEY, null).body());
+        ApiContract.verify(directory.resolve("schema.graphqls"), send("GET", "/api/graphql/schema.graphqls", HARBOR_KEY, null).body());
+    }
+
+    @SuppressWarnings("unchecked")
+    private VortexDataStore<TableField<?, ?>, TableRecord<?>> store(String route) {
+        return (VortexDataStore<TableField<?, ?>, TableRecord<?>>) config.configuration().routes().get(route).dataStoreInstance();
+    }
+
+    private HttpResponse<String> send(String method, String path, String key, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + key)
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+}

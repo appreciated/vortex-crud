@@ -13,48 +13,92 @@ import com.vaadin.flow.function.SerializableFunction;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.SortedMap;
 
-/** A date and its available times. */
+/** The next days that have free times, and the times of the chosen one. Days without any are not shown. */
 class SlotPicker extends VerticalLayout {
-    private final DatePicker date = new DatePicker(getTranslation("booking.date"));
-    private final Div slots = new Div();
-    private final SerializableFunction<LocalDate, List<Slot>> available;
-    private final SerializableConsumer<Slot> onSelect;
+    static final int DAYS = 6;
 
-    /** @param onSelect gets null when the times are loaded again and nothing is selected */
-    SlotPicker(LocalDate initial, SerializableFunction<LocalDate, List<Slot>> available, SerializableConsumer<Slot> onSelect) {
+    private final DatePicker from = new DatePicker(getTranslation("booking.from"));
+    private final Div days = new Div();
+    private final Button more = new Button(getTranslation("booking.more-days"));
+    private final Div slots = new Div();
+    private final SerializableFunction<LocalDate, SortedMap<LocalDate, List<Slot>>> available;
+    private final SerializableConsumer<Slot> onSelect;
+    private LocalDate nextDay;
+    private LocalDate day;
+
+    /**
+     * @param available the next {@link #DAYS} days with free times from a date on
+     * @param onSelect  gets null when other times are shown and nothing is selected
+     */
+    SlotPicker(LocalDate initial, SerializableFunction<LocalDate, SortedMap<LocalDate, List<Slot>>> available, SerializableConsumer<Slot> onSelect) {
         this.available = available;
         this.onSelect = onSelect;
         setPadding(false);
         setSpacing(true);
         setWidthFull();
-        date.setMin(LocalDate.now());
-        date.setValue(initial);
-        date.setRequired(true);
-        date.setWidthFull();
-        date.addValueChangeListener(e -> refresh());
+        from.setMin(LocalDate.now());
+        from.setValue(initial);
+        from.setRequired(true);
+        from.setWidthFull();
+        from.addValueChangeListener(e -> refresh());
+        days.addClassName("booking-days-grid");
         slots.addClassName("booking-slots-grid");
+        more.addClickListener(e -> load(nextDay));
+        more.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         H3 heading = new H3(getTranslation("booking.times", ZoneId.systemDefault().getId()));
         heading.getStyle()
                 .set("margin", "0")
                 .set("font-size", "var(--aura-font-size-s, var(--lumo-font-size-s, 0.875rem))")
                 .set("font-weight", "600");
-        add(date, heading, slots);
+        add(from, heading, days, more, slots);
     }
 
     void refresh() {
+        day = null;
+        days.removeAll();
+        slots.removeAll();
+        onSelect.accept(null);
+        more.setVisible(false);
+        if (!from.isEmpty() && !from.isInvalid()) load(from.getValue());
+        if (day == null) slots.add(new Span(getTranslation("booking.no-times")));
+    }
+
+    private void load(LocalDate first) {
+        var found = available.apply(first);
+        var format = DateTimeFormatter.ofLocalizedPattern("MMMEd").withLocale(getLocale());
+        found.forEach((date, times) -> {
+            var choice = new Button(format.format(date));
+            choice.addClickListener(e -> showTimes(choice, date, times));
+            days.add(choice);
+            if (day == null) showTimes(choice, date, times);
+        });
+        more.setVisible(found.size() == DAYS);
+        if (!found.isEmpty()) nextDay = found.lastKey().plusDays(1);
+    }
+
+    private void showTimes(Button choice, LocalDate date, List<Slot> times) {
+        day = date;
+        mark(days, choice);
         onSelect.accept(null);
         slots.removeAll();
-        for (var slot : date.isEmpty() || date.isInvalid() ? List.<Slot>of() : available.apply(date.getValue())) {
-            var choice = new Button(slot.start().toLocalTime().toString());
-            choice.addClickListener(e -> {
-                slots.getChildren().forEach(b -> ((Button) b).removeThemeVariants(ButtonVariant.LUMO_PRIMARY));
-                choice.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        for (var slot : times) {
+            var time = new Button(slot.start().toLocalTime().toString());
+            time.addClickListener(e -> {
+                mark(slots, time);
                 onSelect.accept(slot);
             });
-            slots.add(choice);
+            slots.add(time);
         }
-        if (slots.getComponentCount() == 0) slots.add(new Span(getTranslation("booking.no-times")));
+    }
+
+    private static void mark(Div choices, Button chosen) {
+        choices.getChildren().map(Button.class::cast).forEach(button -> {
+            button.setThemeVariant(ButtonVariant.LUMO_PRIMARY, button == chosen);
+            button.getElement().setAttribute("aria-pressed", String.valueOf(button == chosen));
+        });
     }
 }

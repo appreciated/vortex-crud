@@ -19,10 +19,13 @@ public class DemoLoginView<ModelClass, FieldType, RepositoryType> extends LoginV
     private record DemoAccount(String username, String password, String roles) {}
 
     private static final List<DemoAccount> DEMO_ACCOUNTS = List.of(
-            new DemoAccount("max@mustermann.de", "password", "Admin"),
-            new DemoAccount("manager@example.com", "password", "Manager"),
-            new DemoAccount("staff1@example.com", "password", "Staff"),
-            new DemoAccount("staff2@example.com", "password", "Staff")
+            new DemoAccount("max@mustermann.de", "password", "Admin · Harbor Consulting"),
+            new DemoAccount("manager@example.com", "password", "Manager · Harbor Consulting"),
+            new DemoAccount("staff1@example.com", "password", "Staff · Harbor Consulting"),
+            new DemoAccount("admin@lindenhof.example", "password", "Admin · Lindenhof Physiotherapy"),
+            new DemoAccount("staff@lindenhof.example", "password", "Staff · Lindenhof Physiotherapy"),
+            new DemoAccount("admin@clipper.example", "password", "Admin · Clipper Hair Studio"),
+            new DemoAccount("staff@clipper.example", "password", "Staff · Clipper Hair Studio")
     );
 
     public DemoLoginView(VortexConfigService<ModelClass, FieldType, RepositoryType> configService,

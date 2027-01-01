@@ -4,9 +4,9 @@ import jakarta.mail.MessagingException;
 import java.util.Locale;
 import com.vaadin.flow.i18n.I18NProvider;
 import java.util.Optional;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import com.github.appreciated.vortex_forge.core.config.model.StaticRouteFilter;
-import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
@@ -14,8 +14,11 @@ import com.github.appreciated.vortex_forge.core.entity.data_store.VortexTransact
 import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.ResourcePlannerConfig;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.*;
+import org.jooq.Condition;
+import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.jooq.TableRecord;
+import org.jooq.impl.DSL;
 import org.jooq.impl.TableImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,14 +52,19 @@ public class AppointmentBusinessService {
     private final ObjectProvider<JavaMailSender> emailSender;
     private final ObjectProvider<I18NProvider> translations;
     private final VortexTransactions transactions;
+    private final CurrentCompany company;
+    private final DSLContext dsl;
     private final String publicUrl;
     private final String sender;
 
     public AppointmentBusinessService(
             ObjectProvider<VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
             ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
-            ObjectProvider<I18NProvider> translations, VortexTransactions transactions, @Value("${slotwell.public-url}") String publicUrl,
+            ObjectProvider<I18NProvider> translations, VortexTransactions transactions,
+            CurrentCompany company, DSLContext dsl, @Value("${slotwell.public-url}") String publicUrl,
             @Value("${slotwell.mail-sender}") String sender) {
+        this.company = company;
+        this.dsl = dsl;
         this.sender = sender;
         this.publicUrl = publicUrl;
         this.config = config;
@@ -66,22 +74,36 @@ public class AppointmentBusinessService {
         this.transactions = transactions;
     }
 
-    private static final int ROOMS_PER_QUERY = 100;
+    private static final int DAYS_PER_QUERY = 14;
+    private static final int DAYS_SEARCHED = 6 * DAYS_PER_QUERY;
 
     public record Slot(LocalDateTime start, LocalDateTime end, Integer room) {}
 
-    public List<AppointmentTypeRecord> activeTypes(String name, int offset, int limit) {
-        return store("types").getRecordsFromTableWhereColumnLikeAndFiltersEqual(APPOINTMENT_TYPE.NAME, name,
+    public List<AppointmentTypeRecord> activeTypes(int companyId, String name, int offset, int limit) {
+        return company.callFor(companyId, () -> store("types").getRecordsFromTableWhereColumnLikeAndFiltersEqual(APPOINTMENT_TYPE.NAME, name,
                         List.of(new StaticRouteFilter<>(APPOINTMENT_TYPE.IS_ACTIVE, true)), offset, limit)
-                .stream().map(AppointmentTypeRecord.class::cast).toList();
+                .stream().map(AppointmentTypeRecord.class::cast).toList());
     }
 
-    public Optional<AppointmentTypeRecord> activeType(int typeId) {
+    /** What guests have to accept. */
+    public Optional<String> terms(int companyId) {
+        return company.callFor(companyId, this::settings).map(SettingsRecord::getUserAgreementText).filter(text -> !text.isBlank());
+    }
+
+    public Optional<AppointmentTypeRecord> activeType(int companyId, int typeId) {
+        return company.callFor(companyId, () -> activeType(typeId));
+    }
+
+    private Optional<AppointmentTypeRecord> activeType(int typeId) {
         return Optional.ofNullable((AppointmentTypeRecord) store("types").getRecordById(typeId))
                 .filter(type -> Boolean.TRUE.equals(type.getIsActive()));
     }
 
-    public List<PersonRecord> specialists(int typeId) {
+    public List<PersonRecord> specialists(int companyId, int typeId) {
+        return company.callFor(companyId, () -> specialists(typeId));
+    }
+
+    private List<PersonRecord> specialists(int typeId) {
         var ids = planner.getObject().qualifications().dataStoreInstance().getRecordsFromTableWhereColumnEquals(
                         PERSON_APPOINTMENT_TYPE.APPOINTMENT_TYPE_ID, typeId, 0, Integer.MAX_VALUE).stream()
                 .map(PersonAppointmentTypeRecord.class::cast).map(row -> row.getPersonId().toString()).distinct().toList();
@@ -89,63 +111,115 @@ public class AppointmentBusinessService {
                 .stream().map(PersonRecord.class::cast).filter(person -> Boolean.TRUE.equals(person.getIsActive())).toList();
     }
 
-    public List<Slot> availableSlots(int typeId, int personId, LocalDate date) {
-        return availableSlots(typeId, personId, date, null);
+    public List<Slot> availableSlots(int companyId, int typeId, int personId, LocalDate date) {
+        return company.callFor(companyId, () -> availableSlots(typeId, personId, date, null));
     }
 
     /** Other times for an appointment. Its own time doesn't block them. */
     public List<Slot> otherSlots(AppointmentRecord appointment, LocalDate date) {
         if (appointment.getPersonId() == null) return List.of();
-        return availableSlots(appointment.getAppointmentTypeId(), appointment.getPersonId(), date, appointment.getId()).stream()
+        return company.callFor(appointment.getCompanyId(),
+                        () -> availableSlots(appointment.getAppointmentTypeId(), appointment.getPersonId(), date, appointment.getId())).stream()
                 .filter(slot -> !slot.start().equals(appointment.getStartTime())).toList();
     }
 
+    /** The next days with free times from this day on, so that guests don't have to try one date after the other. */
+    public SortedMap<LocalDate, List<Slot>> nextAvailableDays(int companyId, int typeId, int personId, LocalDate from, int limit) {
+        return company.callFor(companyId, () -> nextAvailableDays(typeId, personId, from, limit, null));
+    }
+
+    /** The next days with other times for an appointment. */
+    public SortedMap<LocalDate, List<Slot>> nextOtherDays(AppointmentRecord appointment, LocalDate from, int limit) {
+        if (appointment.getPersonId() == null) return new TreeMap<>();
+        return company.callFor(appointment.getCompanyId(),
+                () -> nextAvailableDays(appointment.getAppointmentTypeId(), appointment.getPersonId(), from, limit, appointment));
+    }
+
+    private SortedMap<LocalDate, List<Slot>> nextAvailableDays(int typeId, int personId, LocalDate from, int limit, AppointmentRecord moved) {
+        var days = new TreeMap<LocalDate, List<Slot>>();
+        var offer = offer(typeId, personId).orElse(null);
+        if (offer == null) return days;
+        var end = from.plusDays(DAYS_SEARCHED);
+        for (var first = from; first.isBefore(end) && days.size() < limit; first = first.plusDays(DAYS_PER_QUERY)) {
+            days.putAll(freeSlots(offer, first, first.plusDays(DAYS_PER_QUERY - 1), moved == null ? null : moved.getId()));
+            if (moved != null) {
+                days.computeIfPresent(moved.getStartTime().toLocalDate(), (day, slots) -> {
+                    var others = slots.stream().filter(slot -> !slot.start().equals(moved.getStartTime())).toList();
+                    return others.isEmpty() ? null : others;
+                });
+            }
+        }
+        while (days.size() > limit) days.pollLastEntry();
+        return days;
+    }
+
     private List<Slot> availableSlots(int typeId, int personId, LocalDate date, Integer excludedId) {
+        return offer(typeId, personId).map(offer -> freeSlots(offer, date, date, excludedId).get(date)).orElse(List.of());
+    }
+
+    /** @param rooms null if the service needs none */
+    private record Offer(int minutes, PersonRecord person, List<RoomRecord> rooms) {}
+
+    private Optional<Offer> offer(int typeId, int personId) {
         var type = activeType(typeId).orElse(null);
         var person = specialists(typeId).stream().filter(p -> p.getId() == personId).findFirst().orElse(null);
-        if (type == null || person == null) return List.of();
+        if (type == null || person == null) return Optional.empty();
         Integer minutes = type.getDurationMinutes();
-        if (minutes == null || minutes <= 0 || minutes > 1440) return List.of();
+        if (minutes == null || minutes <= 0 || minutes > 1440) return Optional.empty();
+        return Optional.of(new Offer(minutes, person, !Boolean.TRUE.equals(type.getRequiresRoom()) ? null
+                : store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
+                .stream().map(RoomRecord.class::cast).toList()));
+    }
 
-        if (absence(personId, date, date).isPresent()) return List.of();
-
-        var open = date.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
-        var close = date.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
-        var booked = appointmentsWithin(open, close).stream().filter(row -> !row.getId().equals(excludedId)).toList();
-        var busy = booked.stream().filter(row -> Objects.equals(row.getPersonId(), personId)).toList();
-        var free = new ArrayList<Slot>();
+    /** Only contains days with free times. The number of queries doesn't depend on the number of days or rooms. */
+    private Map<LocalDate, List<Slot>> freeSlots(Offer offer, LocalDate from, LocalDate to, Integer excludedId) {
+        var person = offer.person();
+        var absences = absences(person.getId(), from, to);
+        var start = from.atStartOfDay();
+        var end = to.plusDays(1).atStartOfDay();
+        var busy = busy(APPOINTMENT.PERSON_ID.eq(person.getId()), start, end);
+        var busyRooms = offer.rooms() == null ? Map.<Integer, List<AppointmentRecord>>of()
+                : busy(APPOINTMENT.ROOM_ID.in(DSL.select(ROOM.ID).from(ROOM).where(ROOM.COMPANY_ID.eq(company.id()), ROOM.IS_ACTIVE.isTrue())), start, end)
+                .stream().collect(Collectors.groupingBy(AppointmentRecord::getRoomId));
         var now = LocalDateTime.now();
-        for (var start = open; !start.plusMinutes(minutes).isAfter(close); start = start.plusMinutes(30)) {
-            var end = start.plusMinutes(minutes);
-            if (start.isAfter(now) && !overlaps(busy, null, start, end)) free.add(new Slot(start, end, null));
-        }
-        return Boolean.TRUE.equals(type.getRequiresRoom()) ? withRooms(free, booked) : free;
-    }
-
-    /** The first available room for each slot. Slots without one are left out. */
-    private List<Slot> withRooms(List<Slot> slots, List<AppointmentRecord> booked) {
-        var roomBookings = booked.stream().filter(row -> row.getRoomId() != null)
-                .collect(Collectors.groupingBy(AppointmentRecord::getRoomId));
-        var result = new TreeMap<LocalDateTime, Slot>();
-        List<TableRecord<?>> rooms;
-        int offset = 0;
-        do {
-            rooms = store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, offset, ROOMS_PER_QUERY);
-            for (var slot : slots) {
-                if (result.containsKey(slot.start())) continue;
-                rooms.stream().map(RoomRecord.class::cast)
-                        .filter(room -> withinHours(slot.start(), slot.end(), room.getWorkingHoursStart(), room.getWorkingHoursEnd())
-                                && !overlaps(roomBookings.getOrDefault(room.getId(), List.of()), null, slot.start(), slot.end()))
-                        .findFirst().ifPresent(room -> result.put(slot.start(), new Slot(slot.start(), slot.end(), room.getId())));
+        var result = new HashMap<LocalDate, List<Slot>>();
+        for (var day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            var date = day;
+            if (absences.stream().anyMatch(absence -> !date.isBefore(absence.getFirstDay()) && !date.isAfter(absence.getLastDay()))) continue;
+            var close = day.atTime(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)));
+            var free = new ArrayList<Slot>();
+            for (var time = day.atTime(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)));
+                 !time.plusMinutes(offer.minutes()).isAfter(close); time = time.plusMinutes(30)) {
+                var slot = new Slot(time, time.plusMinutes(offer.minutes()), null);
+                if (!time.isAfter(now) || overlaps(busy, excludedId, slot.start(), slot.end())) continue;
+                if (offer.rooms() == null) {
+                    free.add(slot);
+                } else {
+                    offer.rooms().stream()
+                            .filter(room -> withinHours(slot.start(), slot.end(), room.getWorkingHoursStart(), room.getWorkingHoursEnd())
+                                    && !overlaps(busyRooms.getOrDefault(room.getId(), List.of()), excludedId, slot.start(), slot.end()))
+                            .findFirst().ifPresent(room -> free.add(new Slot(slot.start(), slot.end(), room.getId())));
+                }
             }
-            offset += ROOMS_PER_QUERY;
-        } while (rooms.size() == ROOMS_PER_QUERY && result.size() < slots.size());
-        return List.copyOf(result.values());
+            if (!free.isEmpty()) result.put(day, List.copyOf(free));
+        }
+        return result;
     }
 
-    public AppointmentRecord bookGuest(int typeId, int personId, Slot slot, String name, String email) {
-        return transactions.execute(() -> {
-            if (!availableSlots(typeId, personId, slot.start().toLocalDate()).contains(slot)) {
+    /**
+     * The times at which the person or rooms are taken. The condition is the one of the constraints slotwell_person_overlap
+     * and slotwell_room_overlap, whose indexes then answer it without reading earlier appointments.
+     */
+    private List<AppointmentRecord> busy(Condition resource, LocalDateTime from, LocalDateTime to) {
+        return dsl.select(APPOINTMENT.ID, APPOINTMENT.ROOM_ID, APPOINTMENT.START_TIME, APPOINTMENT.END_TIME).from(APPOINTMENT)
+                .where(resource, APPOINTMENT.COMPANY_ID.eq(company.id()), APPOINTMENT.STATUS.isDistinctFrom(DSL.inline("CANCELLED")),
+                        DSL.condition("tsrange({0}, {1}) && tsrange({2}, {3})", APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, DSL.val(from), DSL.val(to)))
+                .fetchInto(APPOINTMENT);
+    }
+
+    public AppointmentRecord bookGuest(int companyId, int typeId, int personId, Slot slot, String name, String email) {
+        return company.callFor(companyId, () -> transactions.execute(() -> {
+            if (!availableSlots(typeId, personId, slot.start().toLocalDate(), null).contains(slot)) {
                 throw HookValidationException.ofKey("booking.errors.taken");
             }
             var appointments = (AppointmentDataStore) (Object) store("appointments");
@@ -162,7 +236,7 @@ public class AppointmentBusinessService {
             appointments.insertAcceptedByCustomer(record);
             notifyStaff(record, text("mail.event.booked"), null);
             return record;
-        });
+        }));
     }
 
     /** Nobody can accept or withdraw the terms on behalf of the customer. */
@@ -171,12 +245,62 @@ public class AppointmentBusinessService {
         if (stored != null) record.setUserAgreementAccepted(stored.getUserAgreementAccepted());
     }
 
+    /** Everybody with an email address becomes a customer, so that the list of customers shows their appointments. */
+    public void linkCustomer(AppointmentRecord record) {
+        if (record.getCustomerId() != null) {
+            var stored = record.getId() == null ? null : (AppointmentRecord) store("appointments").getRecordById(record.getId());
+            boolean changed = stored == null || !record.getCustomerId().equals(stored.getCustomerId());
+            var customer = (CustomerRecord) store("customers").getRecordById(record.getCustomerId());
+            if (customer != null && (changed || isBlank(record.getCustomerName()))) {
+                record.setCustomerName(customer.getName());
+                record.setCustomerEmail(customer.getEmail());
+            }
+            return;
+        }
+        if (isBlank(record.getCustomerEmail())) return;
+        var customers = store("customers");
+        String email = normalized(record.getCustomerEmail());
+        var known = customers.getRecordsFromTableWhereColumnEquals(CUSTOMER.EMAIL, email, 0, 1);
+        if (!known.isEmpty()) {
+            record.setCustomerId(((CustomerRecord) known.getFirst()).getId());
+            return;
+        }
+        var customer = (CustomerRecord) customers.newInstance();
+        customer.setName(isBlank(record.getCustomerName()) ? email : record.getCustomerName());
+        customer.setEmail(email);
+        customer.setCreatedAt(LocalDateTime.now());
+        customers.insertRecord(customer);
+        record.setCustomerId(customer.getId());
+    }
+
+    /** Guests are recognized by their email address. */
+    public void normalizeEmail(CustomerRecord customer) {
+        if (customer.getEmail() != null) customer.setEmail(normalized(customer.getEmail()));
+    }
+
+    private static String normalized(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
+    }
+
     public void addCancellationToken(AppointmentRecord record) {
         record.setCancellationToken(UUID.randomUUID().toString());
     }
 
     /** The appointment of a guest's personal link, unless it is over or already cancelled. */
     public Optional<AppointmentRecord> changeable(String token) {
+        return companyOf(token).flatMap(id -> company.callFor(id, () -> changeableOfCompany(token)));
+    }
+
+    /** The token alone identifies the appointment, whoever opens the link. */
+    private Optional<Integer> companyOf(String token) {
+        return dsl.select(APPOINTMENT.COMPANY_ID).from(APPOINTMENT).where(APPOINTMENT.CANCELLATION_TOKEN.eq(token)).fetchOptional(APPOINTMENT.COMPANY_ID);
+    }
+
+    private Optional<AppointmentRecord> changeableOfCompany(String token) {
         return store("appointments").getRecordsFromTableWhereColumnEquals(APPOINTMENT.CANCELLATION_TOKEN, token, 0, 1).stream()
                 .map(AppointmentRecord.class::cast)
                 .filter(row -> !"CANCELLED".equals(row.getStatus()) && row.getStartTime().isAfter(LocalDateTime.now()))
@@ -184,21 +308,21 @@ public class AppointmentBusinessService {
     }
 
     public boolean cancel(String token) {
-        return transactions.execute(() -> {
-            var appointment = changeable(token);
+        return companyOf(token).map(id -> company.callFor(id, () -> transactions.execute(() -> {
+            var appointment = changeableOfCompany(token);
             appointment.ifPresent(record -> {
                 record.setStatus("CANCELLED");
                 store("appointments").updateRecordById(record);
                 notifyStaff(record, text("mail.event.cancelled"), null);
             });
             return appointment.isPresent();
-        });
+        }))).orElse(false);
     }
 
     /** Moves the appointment with its specialist and service. Empty if the link can't be used anymore. */
     public Optional<AppointmentRecord> reschedule(String token, Slot slot) {
-        return transactions.execute(() -> {
-            var appointment = changeable(token);
+        return companyOf(token).flatMap(id -> company.callFor(id, () -> transactions.execute(() -> {
+            var appointment = changeableOfCompany(token);
             appointment.ifPresent(record -> {
                 if (!otherSlots(record, slot.start().toLocalDate()).contains(slot)) {
                     throw HookValidationException.ofKey("booking.errors.taken");
@@ -211,7 +335,7 @@ public class AppointmentBusinessService {
                 notifyStaff(record, text("mail.event.moved"), previous);
             });
             return appointment;
-        });
+        })));
     }
 
     public void availabilityCheck(AppointmentRecord record) {
@@ -246,10 +370,14 @@ public class AppointmentBusinessService {
 
     /** The first absence of the person or holiday within these days. */
     private Optional<AbsenceRecord> absence(Integer personId, LocalDate from, LocalDate to) {
+        return absences(personId, from, to).stream().findFirst();
+    }
+
+    private List<AbsenceRecord> absences(Integer personId, LocalDate from, LocalDate to) {
         return store("absences").getRecordsFromTableWhereFiltersEqual(
                         List.of(new PeriodRouteFilter<>(ABSENCE.FIRST_DAY, ABSENCE.LAST_DAY, from.atStartOfDay(), to.atStartOfDay())), 0, Integer.MAX_VALUE)
                 .stream().map(AbsenceRecord.class::cast)
-                .filter(absence -> absence.getPersonId() == null || absence.getPersonId().equals(personId)).findFirst();
+                .filter(absence -> absence.getPersonId() == null || absence.getPersonId().equals(personId)).toList();
     }
 
     /** Appointments from before an absence was entered can still be completed or get another room. */
@@ -279,16 +407,14 @@ public class AppointmentBusinessService {
         if (!withinHours(record.getStartTime(), record.getEndTime(), open, close)) {
             errors.fieldErrorKey(field, "appointment.errors." + kind + "-closed",
                     open != null ? open.toString() : "", close != null ? close.toString() : "");
-        } else if (overlaps(appointmentsWithin(record.getStartTime(), record.getEndTime(), new StaticRouteFilter<>(field, id)), record.getId(), record.getStartTime(), record.getEndTime())) {
+        } else if (overlaps(busy(field.eq(id), record.getStartTime(), record.getEndTime()), record.getId(), record.getStartTime(), record.getEndTime())) {
             errors.fieldErrorKey(field, "appointment.errors." + kind + "-taken");
         }
     }
 
-    @SafeVarargs
-    private List<AppointmentRecord> appointmentsWithin(LocalDateTime from, LocalDateTime to, RouteFilter<TableField<?, ?>>... others) {
-        var filters = new ArrayList<RouteFilter<TableField<?, ?>>>(List.of(others));
-        filters.add(new PeriodRouteFilter<>(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, from, to));
-        return store("appointments").getRecordsFromTableWhereFiltersEqual(filters, 0, Integer.MAX_VALUE)
+    private List<AppointmentRecord> appointmentsWithin(LocalDateTime from, LocalDateTime to) {
+        return store("appointments").getRecordsFromTableWhereFiltersEqual(
+                        List.of(new PeriodRouteFilter<>(APPOINTMENT.START_TIME, APPOINTMENT.END_TIME, from, to)), 0, Integer.MAX_VALUE)
                 .stream().map(AppointmentRecord.class::cast).filter(row -> !"CANCELLED".equals(row.getStatus())).toList();
     }
 
@@ -425,10 +551,13 @@ public class AppointmentBusinessService {
         }
     }
 
+    /** Each company has one record. */
+    private Optional<SettingsRecord> settings() {
+        return store("settings").getRecordsFromTable(0, 1).stream().map(SettingsRecord.class::cast).findFirst();
+    }
+
     private EmailTemplatesRecord template(Function<SettingsRecord, Integer> setting) {
-        var settings = (SettingsRecord) store("settings").getRecordById(1);
-        if (settings == null) return null;
-        Integer id = setting.apply(settings);
+        Integer id = settings().map(setting).orElse(null);
         return id == null ? null : (EmailTemplatesRecord) store("email-templates").getRecordById(id);
     }
 
@@ -446,7 +575,7 @@ public class AppointmentBusinessService {
         values.put("appointment_type", type.getName());
         values.put("person_name", person == null ? null : person.getName());
         values.put("room_name", room == null ? null : room.getName());
-        values.put("manage_url", publicUrl + "/my-appointment?token=" + record.getCancellationToken());
+        values.put("manage_url", publicUrl + "/" + company.current().getSlug() + "/my-appointment?token=" + record.getCancellationToken());
         return values;
     }
 

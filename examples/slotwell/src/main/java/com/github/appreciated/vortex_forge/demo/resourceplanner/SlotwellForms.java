@@ -10,6 +10,7 @@ import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.colle
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component.EntityComboBoxWrapper;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentTypeRecord;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.CurrentCompany;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
 import com.github.appreciated.vortex_forge.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_forge.jooq.service.JooqOneToMany;
@@ -49,7 +50,7 @@ final class SlotwellForms {
     final FormRoute<TableRecord<?>, TableField<?, ?>, TableImpl<?>> emailTemplatesForm;
 
     @SuppressWarnings("unchecked")
-    SlotwellForms(DSLContext dsl,
+    SlotwellForms(DSLContext dsl, CurrentCompany company,
                   JooqDataStore<AppointmentTypeRecord> typeStore,
                   DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> appointmentConfig,
                   DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> typeConfig) {
@@ -126,7 +127,7 @@ final class SlotwellForms {
                             LocalDateTime start = startPicker.get().getValue();
                             LocalDateTime end = endPicker.get().getValue();
 
-                            Condition available = PERSON.IS_ACTIVE.eq(true);
+                            Condition available = PERSON.COMPANY_ID.eq(company.id()).and(PERSON.IS_ACTIVE.eq(true));
                             if (roomId != null && start != null && end != null) {
                                 available = available.andNotExists(DSL.selectOne()
                                         .from(APPOINTMENT)
@@ -228,12 +229,22 @@ final class SlotwellForms {
                         JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").build(),
                         JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
                         JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build(),
-                        JooqFormElement.of(CUSTOMER.CREATED_AT, "route.customers.labels.created_at").readOnly(true).build()))
+                        JooqFormElement.of(CUSTOMER.CREATED_AT, "route.customers.labels.created_at").readOnly(true).build(),
+                        JooqCollection.builder()
+                                .label("route.customers.labels.appointments")
+                                .field(APPOINTMENT.START_TIME)
+                                .listFactory(new ListCollectionFactory<>())
+                                .dataStoreConfig(appointmentConfig)
+                                .form(appointmentForm)
+                                .oneToMany(new JooqOneToMany(APPOINTMENT.CUSTOMER_ID))
+                                .children(List.of(APPOINTMENT.START_TIME, APPOINTMENT.APPOINTMENT_TYPE_ID, APPOINTMENT.STATUS))
+                                .titleField(APPOINTMENT.START_TIME)
+                                .build()))
                 .build();
 
         typeForm = JooqFormRoute.builder()
                 .titleField(APPOINTMENT_TYPE.NAME)
-                .actions(List.of(copyBookingLinkAction()))
+                .actions(List.of(copyBookingLinkAction(company)))
                 .fields(List.of(
                         JooqFormElement.of(APPOINTMENT_TYPE.NAME, "route.types.labels.name").build(),
                         JooqFormElement.of(APPOINTMENT_TYPE.DURATION_MINUTES, "route.types.labels.duration").build(),
@@ -252,7 +263,7 @@ final class SlotwellForms {
                 .build();
     }
 
-    private static RouteAction<TableField<?, ?>, TableRecord<?>> copyBookingLinkAction() {
+    private static RouteAction<TableField<?, ?>, TableRecord<?>> copyBookingLinkAction(CurrentCompany company) {
         return SingleEntityRouteAction.<TableField<?, ?>, TableRecord<?>>builder()
                 .componentFactory(() -> {
                     Button button = new Button(LucideIcon.LINK.create());
@@ -267,8 +278,8 @@ final class SlotwellForms {
                         if (ui != null) {
                             String copied = ui.getTranslation("booking.links.copied");
                             ui.getPage().executeJs(
-                                    "navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/booking?service=' + $0)",
-                                    service.getId());
+                                    "navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/' + $0 + '/booking?service=' + $1)",
+                                    company.current().getSlug(), service.getId());
                             com.vaadin.flow.component.notification.Notification.show(copied);
                         }
                     }

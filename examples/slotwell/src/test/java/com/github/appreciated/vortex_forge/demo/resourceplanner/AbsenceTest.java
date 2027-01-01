@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import org.junit.jupiter.api.BeforeEach;
 import com.github.appreciated.vortex_forge.core.config.model.NotificationParameters;
 import com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
@@ -15,13 +16,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.Staff.HARBOR;
 import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,28 +40,31 @@ class AbsenceTest {
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
-        dsl.deleteFrom(ABSENCE).execute();
-        dsl.deleteFrom(APPOINTMENT).where(APPOINTMENT.START_TIME.ge(day.atStartOfDay())).execute();
+    }
+
+    @BeforeEach
+    void startAsStaff() {
+        Staff.clearCalendars(dsl);
+        Staff.signInAtHarbor();
     }
 
     @Test
     void absencesBlockOnePersonAndHolidaysBlockEveryone() {
         absent(SARAH, day, day.plusDays(1));
-        assertTrue(bookings.availableSlots(1, SARAH, day).isEmpty());
-        assertTrue(bookings.availableSlots(1, SARAH, day.plusDays(1)).isEmpty());
-        assertFalse(bookings.availableSlots(1, SARAH, day.plusDays(2)).isEmpty());
-        assertFalse(bookings.availableSlots(1, MICHAEL, day).isEmpty());
+        assertTrue(bookings.availableSlots(HARBOR, 1, SARAH, day).isEmpty());
+        assertTrue(bookings.availableSlots(HARBOR, 1, SARAH, day.plusDays(1)).isEmpty());
+        assertFalse(bookings.availableSlots(HARBOR, 1, SARAH, day.plusDays(2)).isEmpty());
+        assertFalse(bookings.availableSlots(HARBOR, 1, MICHAEL, day).isEmpty());
         assertThrows(HookValidationException.class, () -> store("appointments").insertRecord(appointment(SARAH, day)));
 
         absent(null, day.plusDays(2), day.plusDays(2));
-        assertTrue(bookings.availableSlots(1, MICHAEL, day.plusDays(2)).isEmpty());
+        assertTrue(bookings.availableSlots(HARBOR, 1, MICHAEL, day.plusDays(2)).isEmpty());
         assertThrows(HookValidationException.class, () -> store("appointments").insertRecord(appointment(MICHAEL, day.plusDays(2))));
         assertThrows(HookValidationException.class, () -> absent(SARAH, day, day.minusDays(1)));
     }
 
     @Test
     void existingAppointmentsAreReportedAndCanBeCompletedOrCancelled() {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("max@mustermann.de", null, List.of()));
         var appointments = store("appointments");
         var booked = appointment(SARAH, day);
         appointments.insertRecord(booked);
