@@ -34,7 +34,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -57,6 +56,7 @@ public class AppointmentBusinessService {
     private final VortexTransactions transactions;
     private final CurrentCompany company;
     private final DSLContext dsl;
+    private final FreeTimes freeTimes;
     private final String publicUrl;
     private final String sender;
 
@@ -64,10 +64,11 @@ public class AppointmentBusinessService {
             ObjectProvider<VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
             ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
             ObjectProvider<I18NProvider> translations, VortexTransactions transactions,
-            CurrentCompany company, DSLContext dsl, @Value("${slotwell.public-url}") String publicUrl,
+            CurrentCompany company, DSLContext dsl, FreeTimes freeTimes, @Value("${slotwell.public-url}") String publicUrl,
             @Value("${slotwell.mail-sender}") String sender) {
         this.company = company;
         this.dsl = dsl;
+        this.freeTimes = freeTimes;
         this.sender = sender;
         this.publicUrl = publicUrl;
         this.config = config;
@@ -77,8 +78,7 @@ public class AppointmentBusinessService {
         this.transactions = transactions;
     }
 
-    private static final int DAYS_PER_QUERY = 14;
-    private static final int DAYS_SEARCHED = 6 * DAYS_PER_QUERY;
+    private static final int DAYS_SEARCHED = 84;
 
     public record Slot(LocalDateTime start, LocalDateTime end, Integer room) {}
 
@@ -115,103 +115,32 @@ public class AppointmentBusinessService {
     }
 
     public List<Slot> availableSlots(int companyId, int typeId, int personId, LocalDate date) {
-        return company.callFor(companyId, () -> availableSlots(typeId, personId, date, null));
+        return freeTimes.find(companyId, typeId, personId, date, date.plusDays(1), 1, null);
     }
 
     /** Other times for an appointment. Its own time doesn't block them. */
     public List<Slot> otherSlots(AppointmentRecord appointment, LocalDate date) {
-        if (appointment.getPersonId() == null) return List.of();
-        return company.callFor(appointment.getCompanyId(),
-                        () -> availableSlots(appointment.getAppointmentTypeId(), appointment.getPersonId(), date, appointment.getId())).stream()
-                .filter(slot -> !slot.start().equals(appointment.getStartTime())).toList();
+        return appointment.getPersonId() == null ? List.of() : freeTimes.find(appointment.getCompanyId(), appointment.getAppointmentTypeId(),
+                appointment.getPersonId(), date, date.plusDays(1), 1, appointment);
     }
 
     /** The next days with free times from this day on, so that guests don't have to try one date after the other. */
     public SortedMap<LocalDate, List<Slot>> nextAvailableDays(int companyId, int typeId, int personId, LocalDate from, int limit) {
-        return company.callFor(companyId, () -> nextAvailableDays(typeId, personId, from, limit, null));
+        return byDay(freeTimes.find(companyId, typeId, personId, from, from.plusDays(DAYS_SEARCHED), limit, null));
     }
 
     /** The next days with other times for an appointment. */
     public SortedMap<LocalDate, List<Slot>> nextOtherDays(AppointmentRecord appointment, LocalDate from, int limit) {
-        if (appointment.getPersonId() == null) return new TreeMap<>();
-        return company.callFor(appointment.getCompanyId(),
-                () -> nextAvailableDays(appointment.getAppointmentTypeId(), appointment.getPersonId(), from, limit, appointment));
+        return appointment.getPersonId() == null ? new TreeMap<>() : byDay(freeTimes.find(appointment.getCompanyId(),
+                appointment.getAppointmentTypeId(), appointment.getPersonId(), from, from.plusDays(DAYS_SEARCHED), limit, appointment));
     }
 
-    private SortedMap<LocalDate, List<Slot>> nextAvailableDays(int typeId, int personId, LocalDate from, int limit, AppointmentRecord moved) {
-        var days = new TreeMap<LocalDate, List<Slot>>();
-        var offer = offer(typeId, personId).orElse(null);
-        if (offer == null) return days;
-        var end = from.plusDays(DAYS_SEARCHED);
-        for (var first = from; first.isBefore(end) && days.size() < limit; first = first.plusDays(DAYS_PER_QUERY)) {
-            days.putAll(freeSlots(offer, first, first.plusDays(DAYS_PER_QUERY - 1), moved == null ? null : moved.getId()));
-            if (moved != null) {
-                days.computeIfPresent(moved.getStartTime().toLocalDate(), (day, slots) -> {
-                    var others = slots.stream().filter(slot -> !slot.start().equals(moved.getStartTime())).toList();
-                    return others.isEmpty() ? null : others;
-                });
-            }
-        }
-        while (days.size() > limit) days.pollLastEntry();
-        return days;
-    }
-
-    private List<Slot> availableSlots(int typeId, int personId, LocalDate date, Integer excludedId) {
-        return offer(typeId, personId).map(offer -> freeSlots(offer, date, date, excludedId).get(date)).orElse(List.of());
-    }
-
-    /** @param rooms null if the service needs none */
-    private record Offer(int minutes, PersonRecord person, List<RoomRecord> rooms, Opening opening) {}
-
-    private Optional<Offer> offer(int typeId, int personId) {
-        var type = activeType(typeId).orElse(null);
-        var person = specialists(typeId).stream().filter(p -> p.getId() == personId).findFirst().orElse(null);
-        if (type == null || person == null) return Optional.empty();
-        Integer minutes = type.getDurationMinutes();
-        if (minutes == null || minutes <= 0 || minutes > 1440) return Optional.empty();
-        return Optional.of(new Offer(minutes, person, !Boolean.TRUE.equals(type.getRequiresRoom()) ? null
-                : store("rooms").getRecordsFromTableWhereColumnEquals(ROOM.IS_ACTIVE, true, 0, Integer.MAX_VALUE)
-                .stream().map(RoomRecord.class::cast).toList(), opening()));
-    }
-
-    /** Only contains days with free times. The number of queries doesn't depend on the number of days or rooms. */
-    private Map<LocalDate, List<Slot>> freeSlots(Offer offer, LocalDate from, LocalDate to, Integer excludedId) {
-        var person = offer.person();
-        var absences = absences(person.getId(), from, to);
-        var start = from.atStartOfDay();
-        var end = to.plusDays(1).atStartOfDay();
-        var busy = busy(APPOINTMENT.PERSON_ID.eq(person.getId()), start, end);
-        var busyRooms = offer.rooms() == null ? Map.<Integer, List<AppointmentRecord>>of()
-                : busy(APPOINTMENT.ROOM_ID.in(DSL.select(ROOM.ID).from(ROOM).where(ROOM.COMPANY_ID.eq(company.id()), ROOM.IS_ACTIVE.isTrue())), start, end)
-                .stream().collect(Collectors.groupingBy(AppointmentRecord::getRoomId));
-        var now = LocalDateTime.now();
-        var result = new HashMap<LocalDate, List<Slot>>();
-        for (var day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            var date = day;
-            if (!offer.opening().days().contains(date.getDayOfWeek())) continue;
-            if (absences.stream().anyMatch(absence -> !date.isBefore(absence.getFirstDay()) && !date.isAfter(absence.getLastDay()))) continue;
-            var open = day.atTime(later(timeOrDefault(person.getWorkingHoursStart(), LocalTime.of(9, 0)), timeOrDefault(offer.opening().opensAt(), LocalTime.MIN)));
-            var close = day.atTime(earlier(timeOrDefault(person.getWorkingHoursEnd(), LocalTime.of(17, 0)), timeOrDefault(offer.opening().closesAt(), LocalTime.MAX)));
-            var free = new ArrayList<Slot>();
-            for (var time = open; !time.plusMinutes(offer.minutes()).isAfter(close); time = time.plusMinutes(30)) {
-                var slot = new Slot(time, time.plusMinutes(offer.minutes()), null);
-                if (!time.isAfter(now) || overlaps(busy, excludedId, slot.start(), slot.end())) continue;
-                if (offer.rooms() == null) {
-                    free.add(slot);
-                } else {
-                    offer.rooms().stream()
-                            .filter(room -> withinHours(slot.start(), slot.end(), room.getWorkingHoursStart(), room.getWorkingHoursEnd())
-                                    && !overlaps(busyRooms.getOrDefault(room.getId(), List.of()), excludedId, slot.start(), slot.end()))
-                            .findFirst().ifPresent(room -> free.add(new Slot(slot.start(), slot.end(), room.getId())));
-                }
-            }
-            if (!free.isEmpty()) result.put(day, List.copyOf(free));
-        }
-        return result;
+    private static SortedMap<LocalDate, List<Slot>> byDay(List<Slot> slots) {
+        return slots.stream().collect(Collectors.groupingBy(slot -> slot.start().toLocalDate(), TreeMap::new, Collectors.toList()));
     }
 
     /**
-     * The times at which the person or rooms are taken. The condition is the one of the constraints slotwell_person_overlap
+     * The times at which the person or room is taken. The condition is the one of the constraints slotwell_person_overlap
      * and slotwell_room_overlap, whose indexes then answer it without reading earlier appointments.
      */
     private List<AppointmentRecord> busy(Condition resource, LocalDateTime from, LocalDateTime to) {
@@ -223,7 +152,7 @@ public class AppointmentBusinessService {
 
     public AppointmentRecord bookGuest(int companyId, int typeId, int personId, Slot slot, String name, String email) {
         return company.callFor(companyId, () -> transactions.execute(() -> {
-            if (!availableSlots(typeId, personId, slot.start().toLocalDate(), null).contains(slot)) {
+            if (!availableSlots(companyId, typeId, personId, slot.start().toLocalDate()).contains(slot)) {
                 throw HookValidationException.ofKey("booking.errors.taken");
             }
             var appointments = (AppointmentDataStore) (Object) store("appointments");
@@ -396,14 +325,6 @@ public class AppointmentBusinessService {
         if (settings.getOpensAt() != null && settings.getClosesAt() != null && !settings.getClosesAt().isAfter(settings.getOpensAt())) {
             throw HookValidationException.forFieldKey(SETTINGS.CLOSES_AT, "route.settings.errors.closes-before-opening");
         }
-    }
-
-    private static LocalTime later(LocalTime a, LocalTime b) {
-        return a.isAfter(b) ? a : b;
-    }
-
-    private static LocalTime earlier(LocalTime a, LocalTime b) {
-        return a.isBefore(b) ? a : b;
     }
 
     /** The first absence of the person or holiday within these days. */

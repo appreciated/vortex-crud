@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
     @Test
     void captureBooking() {
-        capture("harbor/booking?service=1", "screenshot-booking.png", ".booking-slots-grid vaadin-button", false);
+        capture("harbor/booking?service=1", "screenshot-booking.png", ".booking-day vaadin-button", false);
     }
 
     @Test
