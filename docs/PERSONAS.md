@@ -1,0 +1,87 @@
+# Personas
+
+Automated tests show whether something works. A persona shows whether it makes sense: somebody with a goal, a role and no knowledge of the configuration uses the demo and says where they get stuck.
+
+Repeat a run after larger changes to a demo or to core. An AI agent can do it alone.
+
+## How to run
+
+1. **Start the demo with its own database**, so that nobody's data changes. Drop the database afterwards.
+   ```bash
+   podman exec vortex-forge-postgres psql -U postgres -c "create database relayboard_persona"
+   sh ./gradlew :examples:relayboard:bootJar
+   SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:54320/relayboard_persona SERVER_PORT=18090 \
+     java -jar examples/relayboard/build/libs/relayboard-1.0.0-SNAPSHOT.jar
+   ```
+2. **Make the conditions unfriendly.** German, 1366×768, visible scroll bars (Playwright hides them unless it ignores the default argument `--hide-scrollbars`), a few hundred records, long titles, entries that are overdue and many for the same user. Repeat the most important path at 390×844.
+3. **Work on the goal through the UI only.** Start on the page after the login. Opening a page by its address counts as a finding if nothing links to it, unless the persona tests access rights.
+4. **Look at a picture of every step** and answer as the persona:
+   - Do I know what to do next?
+   - What is missing for my decision, and what doesn't concern me?
+   - Did my click do what I expected?
+   - Who would change this field, and does it belong here?
+   - Can I undo a mistake?
+5. **Report before changing anything.** List the findings per persona, with those that block the goal first. Separate what was observed from what is a guess. Note whether the cause is in the demo or in core, and look for the same problem in the other demos.
+
+The password of all accounts is `password`, except for passwords that a persona sets.
+
+## Relayboard
+
+| Persona | Account | Goals |
+| --- | --- | --- |
+| **Jonas**, developer | `john@doe.com` | Find out what to start with today, start that task, book two hours, comment, hand it over for review. Open a task from a notification |
+| **Erika**, project lead | `erika@musterfrau.de` | See what is overdue and who has too much to do, give a task to somebody else, plan the next sprint |
+| **Sabine**, client who may only read | Create a user with the role `viewer` | Find out whether the project finishes in time and what is delayed. Should see no settings and no other users |
+| **Max**, administrator | `max@mustermann.de` | Create an account for the new colleague Lena, give her a role and a project. Lena signs in and finds her first task |
+
+Open findings of the run on 2027-01-01:
+
+- [ ] Jonas can't change his tasks in **My Tasks**, only in the project
+- [ ] Nothing links to the users. Lena can't sign in, because the form has neither roles nor a way to unlock her account
+- [ ] Notifications don't open what they are about
+- [ ] Cards on the board show neither due date, priority nor project
+- [ ] **Overdue** on the project page opens all tasks. **Needs attention** lists only blocked ones and not who is responsible
+- [ ] The progress of a project is set by hand and doesn't follow its tasks
+- [ ] Sabine starts on an empty board without an explanation, and sees **Edit project**, the workflow and all users
+- [ ] Upcoming milestones are in the past without a hint that they are late
+- [ ] The search lists the same task once for each page that shows it
+- [ ] The project page shows status and priority in English when the language is German
+- [ ] Core: the menu scrolls sideways by a few pixels
+
+## Slotwell
+
+Not run yet.
+
+| Persona | Account | Goals |
+| --- | --- | --- |
+| **Nora**, customer | None | Book a free appointment on a phone, move it with the link in the email, cancel it |
+| **Kim**, reception | `staff1@example.com` | Take a booking by phone while the caller waits: find the customer or create one, find a free time, book it |
+| **Robin**, specialist | `manager@example.com` | See the own appointments of today, report sick for tomorrow and find out what happens to the customers |
+| **Alex**, owner of another company | `admin@lindenhof.example` | Set the opening hours, add a service, and never see data of the other companies |
+
+## Mergeyard
+
+Not run yet.
+
+| Persona | Account | Goals |
+| --- | --- | --- |
+| **Erika**, developer | `erika@musterfrau.de` | Find the pull requests that wait for her review, review one, see why a pipeline failed |
+| **John**, outside contributor | `john@doe.com` | Report a bug, follow the answer, open a pull request |
+| **Max**, administrator | `max@mustermann.de` | Create a repository with labels and a secret, and give somebody access |
+
+## Ridgeline
+
+Not run yet.
+
+| Persona | Account | Goals |
+| --- | --- | --- |
+| **Ida**, shopper | None | Find a tent for the weekend on a phone, choose its options, pick it up at the station, cancel the order |
+| **Max**, staff | `max@mustermann.de` | Start the morning: which orders have to be ready today, what runs out of stock |
+
+## Fader
+
+Not run yet.
+
+| Persona | Account | Goals |
+| --- | --- | --- |
+| **Mika**, listener | None | Find a song with a misspelled name, build a playlist, delete it by accident and get it back |

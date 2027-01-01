@@ -179,6 +179,10 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 - Custom pages must not load whole tables. Check them with the performance test of the example after changing how they read data.
 - The API descriptions in `examples/*/src/test/api` are compared with the running application. Accept an intended change with `UPDATE_API_CONTRACT=true`.
 
+## Personas
+
+Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through it as the personas in [docs/PERSONAS.md](docs/PERSONAS.md), which also describes how to do it, and tick off or add findings there. Report findings before changing anything.
+
 ## Texts
 
 - When core shows a text by a fixed key, declare the key with `@UsesI18nKeys` on the configuration that leads to it. The startup check can't find it otherwise.
