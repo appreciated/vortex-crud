@@ -108,6 +108,9 @@ public class FormCreator<ModelClass, FieldType, RepositoryType> {
                                     Map<FieldType, Component> createdComponents) {
         int addedCount = 0;
         for (InternalFormElement<FieldType> element : fieldsViewConfig) {
+            if (element instanceof FormElement<?, ?, ?> hidden && hidden.onlyInHistory()) {
+                continue;
+            }
             if (element instanceof FormSection<FieldType> section) {
                 FormLayout innerForm = new FormLayout();
                 innerForm.setWidthFull();

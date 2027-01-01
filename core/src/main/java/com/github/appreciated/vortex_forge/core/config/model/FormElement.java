@@ -43,6 +43,9 @@ public class FormElement<ModelClass, FieldType, RepositoryType> implements Valid
 
     private com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider avatarResourceProvider;
 
+    /** The form has no input for the field, for example because actions change it, but its history shows the changes. */
+    private boolean onlyInHistory;
+
     /** Creates a missing record from the input of a reference. Set it with the datastore of the referenced records. */
     private FormRoute<ModelClass, FieldType, RepositoryType> createForm;
 

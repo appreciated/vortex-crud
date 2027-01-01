@@ -51,7 +51,15 @@ class AppointmentPanelTest extends BaseUITest {
         assertEquals("CANCELLED", dsl.fetchValue(APPOINTMENT.STATUS, APPOINTMENT.ID.eq(appointment)));
 
         page.getByText("Panel Guest").first().click();
-        assertThat(panel.locator("vaadin-select[readonly]")).hasCount(1);
+        assertThat(panel.getByText("Room", new Locator.GetByTextOptions().setExact(true))).isVisible();
+        assertThat(panel.getByText("Status", new Locator.GetByTextOptions().setExact(true))).hasCount(0);
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/appointment-cancelled.png")));
+        panel.locator(".vortex-history-button").click();
+        Locator change = page.locator(".vortex-history-change");
+        assertThat(change).hasCount(1);
+        assertThat(change).containsText("Status");
+        assertThat(change).containsText("Cancelled");
+        page.keyboard().press("Escape");
         page.locator("vaadin-button", new Page.LocatorOptions().setHasText("Reopen appointment")).click();
         assertThat(panel).isHidden();
         assertEquals("CONFIRMED", dsl.fetchValue(APPOINTMENT.STATUS, APPOINTMENT.ID.eq(appointment)));

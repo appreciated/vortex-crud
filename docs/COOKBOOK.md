@@ -90,7 +90,7 @@ The form shows the translated text of the key at its top. `HookValidationExcepti
 
 ## Record who changed what
 
-Add an `AuditLog` to the datastore. It saves every change with the old and new values in the same transaction, no matter whether it came from a form, a board, a workflow or the API. The form gets a button with the history of the record.
+Add an `AuditLog` to the datastore. It saves every change with the old and new values in the same transaction, no matter whether it came from a form, a board, a workflow or the API. The form gets a button with the history of the record. It shows the fields of the form; set `onlyInHistory(true)` on an element if the form should not have an input for it, such as a status that only actions change.
 
 ```java
 var auditLog = AuditLog.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()

@@ -97,7 +97,7 @@ final class SlotwellForms {
                         )).collapsible(true).opened(true).build()))
                 .contextFields(List.of(
                         JooqFormSection.of("route.appointments.sections.customer", List.of(
-                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").readOnly(true).build(),
+                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").onlyInHistory(true).build(),
                                 JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper")
                                         .createForm(customerConfig, JooqFormRoute.builder()
                                                 .titleField(CUSTOMER.NAME)
