@@ -12,6 +12,9 @@ public abstract class ReadmeScreenshots {
     @LocalServerPort
     private int port;
 
+    /** Who signs in for the pages of the staff. */
+    protected String account = "max@mustermann.de";
+
     protected void capture(String route, String file, String readySelector, boolean staff) {
         capture(route, file, readySelector, staff, page -> {});
     }
@@ -30,7 +33,7 @@ public abstract class ReadmeScreenshots {
                 page.navigate(base + "login");
                 page.waitForSelector("vaadin-app-layout, vaadin-login-form");
                 if (page.locator("vaadin-login-form").isVisible()) {
-                    page.locator("input[name=username]").fill("max@mustermann.de");
+                    page.locator("input[name=username]").fill(account);
                     page.locator("input[name=password]").fill("password");
                     page.locator("input[name=password]").press("Enter");
                     page.waitForSelector("vaadin-app-layout");

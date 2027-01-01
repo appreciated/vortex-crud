@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -81,6 +82,38 @@ public abstract class AbstractCalendarTest extends BaseUITest {
         }
         page.waitForTimeout(500);
         waitForAnyElementContainingText(absent);
+    }
+
+    @Test
+    void usersSwitchFiltersOnAndOff() {
+        navigateTo(getPath());
+        Locator a = page.locator(".fc-event").getByText("Event A").first();
+        Locator b = page.locator(".fc-event").getByText("Event B").first();
+        Locator mine = toggle("My events");
+        assertThat(a).isVisible();
+        assertThat(mine).hasAttribute("aria-pressed", "false");
+        assertThat(page.getByText("Unavailable")).hasCount(0);
+
+        toggle("Hide event A").click();
+        assertThat(a).isHidden();
+        assertThat(b).isVisible();
+
+        toggle("Hide event A").click();
+        mine.click();
+        assertThat(a).isVisible();
+        assertThat(b).isHidden();
+
+        // New records match the filter, and the choice survives opening the page again
+        page.locator("vaadin-button[theme~='primary']").first().click();
+        assertThat(page.locator("vaadin-dialog vaadin-text-field input")).hasValue("Event A");
+        navigateTo(getPath());
+        assertThat(mine).hasAttribute("aria-pressed", "true");
+        assertThat(a).isVisible();
+        assertThat(b).isHidden();
+    }
+
+    private Locator toggle(String label) {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(label));
     }
 
     @Test

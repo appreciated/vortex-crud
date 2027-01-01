@@ -69,6 +69,8 @@ Open [staff login](http://localhost:8083/login) with the local demo account `max
 
 ![Staff calendar](../../img/screenshot-calendar-view.png)
 
+**My appointments** shows only those of the signed-in specialist, and **Hide cancelled** leaves out cancelled ones. Users who are not linked to a specialist under **Staff** don't see the first one.
+
 Clicking any calendar entry opens the appointment form docked beside the calendar on desktop (and as a dialog on mobile), with quick status actions and auto-calculated end times.
 
 ![Docked appointment form beside the staff calendar](../../img/screenshot-slotwell-appointment-form.png)

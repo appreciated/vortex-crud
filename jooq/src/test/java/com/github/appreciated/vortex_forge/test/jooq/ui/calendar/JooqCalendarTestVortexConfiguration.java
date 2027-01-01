@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.test.jooq.ui.calendar;
 
+import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
+import com.github.appreciated.vortex_forge.core.config.model.DynamicRouteFilter;
+import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
@@ -80,6 +83,9 @@ public class JooqCalendarTestVortexConfiguration
                 .startDateField(CALENDAR_EVENTS.START_DATE)
                 .endDateField(CALENDAR_EVENTS.END_DATE)
                 .searchField(CALENDAR_EVENTS.TITLE)
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.mine", new DynamicRouteFilter<TableField<?, ?>>(CALENDAR_EVENTS.TITLE, () -> "Event A")))
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.without-a", new ComparisonRouteFilter<>(CALENDAR_EVENTS.TITLE, ComparisonRouteFilter.Operator.NOT_EQUALS, "Event A")))
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.unavailable", new DynamicRouteFilter<TableField<?, ?>>(CALENDAR_EVENTS.TITLE, () -> null)))
                 .form(eventForm)
                 .build());
 

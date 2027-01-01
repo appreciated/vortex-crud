@@ -2,6 +2,7 @@ package com.github.appreciated.vortex_forge.core.service.validation;
 
 import com.github.appreciated.vortex_forge.core.config.model.StoryMapRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
+import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.FormSection;
 import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement;
@@ -84,6 +85,8 @@ public class FieldValidationStrategy implements ValidationStrategy {
         for (Object item : items) {
             if (item instanceof RouteFilter<?> filter) {
                 validateFieldExists(model, filter.field(), context);
+            } else if (item instanceof FilterToggle<?> toggle) {
+                validateFieldExists(model, toggle.filter().field(), context);
             } else if (item instanceof FormSection<?> section) {
                 if (section.elements() != null) {
                     validateElementCollection(config, model, propertyName, section.elements(), context);

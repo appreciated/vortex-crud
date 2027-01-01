@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.calendar.component;
 
+import com.github.appreciated.vortex_forge.core.ui.components.FilterToggles;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_forge.core.config.VortexPathToRouteResolver;
 import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
@@ -57,6 +58,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private final EntryProvider<Entry> entries;
     private String searchText = "";
+    private final FilterToggles<FieldType> toggles;
 
     public CalendarView(CalendarRoute<ModelClass, FieldType, RepositoryType> calendarRoute,
                         VortexContext<ModelClass, FieldType, RepositoryType> context,
@@ -69,6 +71,8 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         this.reflectionService = context.reflectionService();
         this.dataStoreUtil = context.dataStoreUtil();
         this.routeResolver = routeResolver;
+        this.toggles = new FilterToggles<>(calendarRoute.filterToggles(),
+                routeResolver.buildPathUpToIndex(routeResolver.determineViewIndex(), null), this::refreshCalendar);
 
         FullCalendar calendar = new FullCalendar();
         calendar.options().setLocale(getLocale());
@@ -102,13 +106,14 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
                 showHeader ? new RouteHeader(calendarRoute) : new com.vaadin.flow.component.html.Div(),
                 context.iconSet());
         header.addClassName("calendar-heading");
+        header.add(toggles);
         if (calendarRoute.searchField() != null) {
             SearchField search = new SearchField(event -> applyFilter(event.getValue()), context.iconSet());
             search.setClearButtonVisible(true);
             search.setAriaLabel(search.getPlaceholder());
             header.add(search);
         }
-        if (showHeader || calendarRoute.searchField() != null) add(header);
+        if (showHeader || calendarRoute.searchField() != null || toggles.isVisible()) add(header);
         addClassName("vortex-calendar-view");
         add(toolbar, calendar);
         setFlexGrow(1, calendar);
@@ -171,9 +176,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
 
     private Stream<Entry> load(List<RouteFilter<FieldType>> period) {
         List<RouteFilter<FieldType>> filters = new ArrayList<>(period);
-        if (calendarRoute.filters() != null) {
-            filters.addAll(calendarRoute.filters());
-        }
+        filters.addAll(activeFilters());
         List<ModelClass> records = searchText.isBlank()
                 ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, MAX_ENTRIES)
                 : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, MAX_ENTRIES);
@@ -184,6 +187,14 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             }
         }
         return records.stream().map(entity -> createEntryFromEntity(entity, labels)).filter(Objects::nonNull);
+    }
+
+    private List<RouteFilter<FieldType>> activeFilters() {
+        List<RouteFilter<FieldType>> filters = new ArrayList<>(toggles.activeFilters());
+        if (calendarRoute.filters() != null) {
+            filters.addAll(calendarRoute.filters());
+        }
+        return filters;
     }
 
     private ReferenceLabels<FieldType> labels() {
@@ -319,7 +330,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
     private void onAdd(LocalDateTime defaultStart) {
         // A null entity ID signals the dialog factory to create a new instance
         if (calendarRoute.form() != null && calendarRoute.form().dialogFactory() != null) {
-            var payloadBuilder = com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(calendarRoute.filters());
+            var payloadBuilder = com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogPayload.<FieldType>builder().matching(activeFilters());
             if (defaultStart != null) {
                 if (calendarRoute.startDateField() != null) {
                     payloadBuilder.field(calendarRoute.startDateField(), isDay(calendarRoute.startDateField()) ? defaultStart.toLocalDate() : defaultStart);

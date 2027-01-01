@@ -92,6 +92,9 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private List<RouteFilter<FieldType>> filters;
 
+    /** Shown above the calendar. All are off at first, and a choice lasts until the user signs out. */
+    private List<FilterToggle<FieldType>> filterToggles;
+
     @Builder
     public CalendarRoute(
             @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
@@ -116,7 +119,8 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
             List<String> readOnlyRoles,
             FormRoute<ModelClass, FieldType, RepositoryType> form,
             List<RouteAction<FieldType, ModelClass>> actions,
-            @lombok.Singular List<RouteFilter<FieldType>> filters
+            @lombok.Singular List<RouteFilter<FieldType>> filters,
+            @lombok.Singular List<FilterToggle<FieldType>> filterToggles
     ) {
         this.dataStoreConfig = dataStoreConfig;
         this.title = title;
@@ -140,6 +144,7 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.readOnlyRoles = readOnlyRoles;
         this.actions = actions;
         this.filters = filters;
+        this.filterToggles = filterToggles;
 
         // Inject parent's dataStoreConfig and title into child form
         this.form = form != null ? form.inheritRoles(this) : null;

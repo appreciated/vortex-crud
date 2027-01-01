@@ -128,7 +128,8 @@ public class LoadDashboard extends Div {
         subtitle.setText(company.current().getName() + " · " + getTranslation(personalScope ? "dashboard.subtitle.personal" : "dashboard.subtitle.team"));
     }
 
-    private static Integer resolveSpecialistId(DSLContext dsl, CurrentUser currentUser) {
+    /** The specialist whose appointments belong to the user, or null if the user has none. */
+    public static Integer resolveSpecialistId(DSLContext dsl, CurrentUser currentUser) {
         if (currentUser == null) {
             return null;
         }

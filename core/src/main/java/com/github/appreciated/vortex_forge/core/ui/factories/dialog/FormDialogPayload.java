@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.dialog;
 
+import com.github.appreciated.vortex_forge.core.config.model.OrRouteFilter;
+import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.ContainsRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.PeriodRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
@@ -150,7 +152,8 @@ public class FormDialogPayload<FieldType> implements EntityDialogPayload<Object,
         public Builder<FieldType> matching(@Nullable List<RouteFilter<FieldType>> filters) {
             if (filters != null) {
                 filters.stream()
-                        .filter(filter -> !(filter instanceof ContainsRouteFilter<?> || filter instanceof PeriodRouteFilter<?>))
+                        .filter(filter -> !(filter instanceof ContainsRouteFilter<?> || filter instanceof PeriodRouteFilter<?> || filter instanceof OrRouteFilter<?>))
+                        .filter(filter -> !(filter instanceof ComparisonRouteFilter<?> comparison) || comparison.operator() == ComparisonRouteFilter.Operator.EQUALS)
                         .filter(filter -> filter.value() != null)
                         .forEach(filter -> defaultValues.put(filter.field(), filter.value()));
             }

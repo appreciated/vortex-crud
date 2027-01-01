@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigService;
 import com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.tables.records.AppointmentRecord;
@@ -69,6 +70,17 @@ class CompanyTest {
             int clipper = store(name).count();
             assertEquals(dsl.fetchCount(store(name).newInstance().getTable()), harbor + lindenhof + clipper, name);
         }
+    }
+
+    @Test
+    void specialistsCanShowOnlyTheirOwnAppointments() {
+        var calendar = (CalendarRoute<?, ?, ?>) config.configuration().routes().get("appointments");
+        var mine = calendar.filterToggles().getFirst();
+        Staff.signIn("staff1@example.com");
+        assertEquals(2, mine.filter().value());
+        assertTrue(mine.isAvailable());
+        Staff.signInAtHarbor();
+        assertFalse(mine.isAvailable(), "The admin is no specialist");
     }
 
     @Test

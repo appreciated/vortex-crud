@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar;
 
 import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
+import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
@@ -153,6 +154,11 @@ public class JooqCalendarRoute extends CalendarRoute<TableRecord<?>, TableField<
 
         public TypedBuilder<R> filter(RouteFilter<TableField<?, ?>> filter) {
             delegate.filter(filter);
+            return this;
+        }
+
+        public TypedBuilder<R> filterToggle(FilterToggle<TableField<?, ?>> toggle) {
+            delegate.filterToggle(toggle);
             return this;
         }
 

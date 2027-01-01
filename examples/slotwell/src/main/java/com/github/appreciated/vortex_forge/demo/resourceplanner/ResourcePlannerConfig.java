@@ -318,6 +318,10 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .startDateField(APPOINTMENT.START_TIME)
                 .endDateField(APPOINTMENT.END_TIME)
                 .writeRoles(List.of("admin", "manager", "staff"))
+                .filterToggle(new FilterToggle<>("route.appointments.toggles.mine", new DynamicRouteFilter<TableField<?, ?>>(
+                        APPOINTMENT.PERSON_ID, () -> LoadDashboard.resolveSpecialistId(dsl, currentUser))))
+                .filterToggle(new FilterToggle<>("route.appointments.toggles.hide-cancelled", new ComparisonRouteFilter<>(
+                        APPOINTMENT.STATUS, ComparisonRouteFilter.Operator.NOT_EQUALS, "CANCELLED")))
                 .form(appointmentForm)
                 .build()
                 .entryCustomizer((entry, row, fields) -> {

@@ -1,6 +1,7 @@
 package com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar;
 
 import com.github.appreciated.vortex_forge.core.config.model.CalendarRoute;
+import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
 import com.github.appreciated.vortex_forge.core.file_provider.VortexResourceProvider;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
@@ -147,6 +148,11 @@ public class JpaCalendarRoute extends CalendarRoute<JpaRepository<?, ?>, String,
 
         public TypedBuilder<T> filter(RouteFilter<String> filter) {
             delegate.filter(filter);
+            return this;
+        }
+
+        public TypedBuilder<T> filterToggle(FilterToggle<String> toggle) {
+            delegate.filterToggle(toggle);
             return this;
         }
 

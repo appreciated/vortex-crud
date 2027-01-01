@@ -23,11 +23,14 @@ class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
 
     @Test
     void captureCalendarScreenshot() {
+        // Is a specialist, so the filter for their own appointments is shown
+        account = "manager@example.com";
         capture("appointments", "screenshot-calendar-view.png", ".calendar-period:not(:empty)", true);
     }
 
     @Test
     void captureCalendarEntryFormScreenshot() {
+        account = "manager@example.com";
         capture("appointments", "screenshot-slotwell-appointment-form.png", ".fc-event", true, page -> {
             page.locator(".fc-event").first().click();
             page.locator("aside.vortex-right-dock").waitFor();

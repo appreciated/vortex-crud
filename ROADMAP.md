@@ -20,7 +20,7 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
   - [ ] **In the table:** a filter per column in its header, replacing the text inputs of `filterableColumns`; filtered columns are marked
   - [ ] **Sidebar:** facets beside the results, as in online shops, also for routes without columns such as grids of cards and Kanban boards; a full-screen dialog on phones
   - [ ] Show the sidebar in the shop of Ridgeline, and measure it with `performance-test`
-- [ ] The filter bar on all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`
+- [ ] The filter bar on all routes with several records (grid, Kanban, calendar, tree grid, story map, master-detail), not only `ListRoute`. Until then, calendars have `filterToggle` for quick filters
 - [ ] Filter by tags and other values in a table of their own
 - [ ] Search all values of a field in the database, not only the 300 most frequent ones
 - [ ] "Me" for the signed-in user, and is none of

@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.test.jpa.ui.calendar;
 
+import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
+import com.github.appreciated.vortex_forge.core.config.model.DynamicRouteFilter;
+import com.github.appreciated.vortex_forge.core.config.model.FilterToggle;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreHooks;
 import com.github.appreciated.vortex_forge.core.config.model.FormRoute;
@@ -76,6 +79,9 @@ public class JpaCalendarVortexConfiguration implements VortexConfigurationProvid
                 .startDateField("startDate")
                 .endDateField("endDate")
                 .searchField("title")
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.mine", new DynamicRouteFilter<String>("title", () -> "Event A")))
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.without-a", new ComparisonRouteFilter<>("title", ComparisonRouteFilter.Operator.NOT_EQUALS, "Event A")))
+                .filterToggle(new FilterToggle<>("calendar-test.toggles.unavailable", new DynamicRouteFilter<String>("title", () -> null)))
                 .form(eventForm)
                 .build());
 
