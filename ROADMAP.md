@@ -111,5 +111,9 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
   - [ ] Configured like the `NotificationPanel`; the feedback is handled with normal routes, such as a Kanban board with a `StateWorkflow`
 - [ ] Forms that users change at runtime, building on `DynamicFieldsConfiguration`
   - [ ] Layout stored in a table, optionally per tenant: reorder, hide, rename and group all fields, including those configured in Java. Java still decides which fields exist, their validation and permissions, and required fields can't be hidden
-  - [ ] Questionnaires that users build themselves, with the answers stored as JSON, for surveys, applications and checklists rather than core data; in Slotwell, an intake form per company that guests fill in when booking
+- [ ] `QuestionnaireRoute` for surveys, applications and checklists, not for core data
+  - [ ] Users build the questionnaire themselves: questions with the types of `DynamicFieldsConfiguration`, sections, required answers, and questions that depend on earlier answers
+  - [ ] One route to edit questionnaires, one to fill them in step by step, also for guests through `publicAccess`, and one for the answers with an evaluation per question
+  - [ ] Answers are stored as JSON with the version of the questionnaire they belong to, so later changes don't distort them
+  - [ ] Slotwell: an intake form per company that guests fill in when booking
 - [ ] Ready-made non-DB `VortexDataStore` adapters (in-memory, filesystem, REST)
