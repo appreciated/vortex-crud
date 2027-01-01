@@ -5,6 +5,11 @@ body.vortex-right-dock-open vaadin-app-layout {
     transition: width 180ms ease, margin-inline-end 180ms ease;
 }
 
+/* The header is fixed to the window, not to the layout. Its buttons would stay below the panel */
+body.vortex-right-dock-open vaadin-app-layout::part(navbar) {
+    inset-inline-end: var(--vortex-right-dock-width, 420px);
+}
+
 .vortex-right-dock {
     position: fixed;
     top: 0;

@@ -58,6 +58,8 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         Locator dock = page.locator("aside.vortex-right-dock");
         assertThat(dock).isVisible();
         assertThat(page.locator("body.vortex-right-dock-open")).isVisible();
+        // The buttons in the header stay reachable beside the dock
+        page.locator(".vortex-navbar-actions vaadin-button").last().click(new Locator.ClickOptions().setTrial(true));
 
         dock.locator("vaadin-text-field input").fill("Docked Image");
         dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save")).click();

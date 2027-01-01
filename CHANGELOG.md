@@ -24,6 +24,7 @@ Back to the [main README](README.md).
 - Adding to a many-to-many list ignored the existing connections.
 - Saving a form changed values that the user didn't touch, such as empty texts and fractions of seconds.
 - Permissions of routes below a base path were not checked correctly.
+- A docked form covered the buttons in the header, such as the logout.
 - Long labels, such as the German ones, made the notification panel scroll sideways.
 - Long texts made their input grow without a limit. It scrolls after ten lines.
 
