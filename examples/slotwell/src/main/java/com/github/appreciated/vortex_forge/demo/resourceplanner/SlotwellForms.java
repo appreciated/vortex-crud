@@ -96,20 +96,18 @@ final class SlotwellForms {
                                 JooqFormElement.of(APPOINTMENT.RECURRENCE_END_DATE, "route.appointments.labels.recurrence_end_date").helperText("route.appointments.labels.recurrence_end_date.helper").build()
                         )).collapsible(true).opened(true).build()))
                 .contextFields(List.of(
-                        JooqFormSection.of("route.appointments.sections.customer", List.of(
-                                JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").onlyInHistory(true).build(),
-                                JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper")
-                                        .createForm(customerConfig, JooqFormRoute.builder()
-                                                .titleField(CUSTOMER.NAME)
-                                                .writeRoles(List.of("admin", "manager", "staff"))
-                                                .fields(List.of(
-                                                        JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
-                                                        JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").helperText("route.appointments.labels.customer_email.helper").build(),
-                                                        JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
-                                                        JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build()))
-                                                .build())
-                                        .build()
-                        )).build()))
+                        JooqFormElement.of(APPOINTMENT.STATUS, "route.appointments.labels.status").onlyInHistory(true).build(),
+                        JooqFormElement.of(APPOINTMENT.CUSTOMER_ID, "route.appointments.labels.customer_id").helperText("route.appointments.labels.customer_id.helper")
+                                .createForm(customerConfig, JooqFormRoute.builder()
+                                        .titleField(CUSTOMER.NAME)
+                                        .writeRoles(List.of("admin", "manager", "staff"))
+                                        .fields(List.of(
+                                                JooqFormElement.of(CUSTOMER.NAME, "route.customers.labels.name").build(),
+                                                JooqFormElement.of(CUSTOMER.EMAIL, "route.customers.labels.email").helperText("route.appointments.labels.customer_email.helper").build(),
+                                                JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build(),
+                                                JooqFormElement.of(CUSTOMER.NOTES, "route.customers.labels.notes").build()))
+                                        .build())
+                                .build()))
                 .formLogic(FormLogic.typed((binder, fields, entity, context) -> {
                     var typeWrapper = fields.get(APPOINTMENT.APPOINTMENT_TYPE_ID, EntityComboBoxWrapper.class);
                     var startPicker = fields.get(APPOINTMENT.START_TIME, DateTimePicker.class);
