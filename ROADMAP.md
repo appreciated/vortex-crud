@@ -46,6 +46,12 @@ Lists already have a filter bar (`filterBuilderEnabled`) with suitable inputs, c
 - [ ] Publish releases to Maven Central (so consumers don't need a GitHub Packages token)
 
 ### Core UI
+- [ ] More polished many-to-many fields, with several looks chosen per field like the `listFactory` of a collection
+  - [ ] **Chips:** the connected records as removable chips, with an input beside them to add more
+  - [ ] **Checklist:** all options with checkboxes, for short lists such as the services of a person
+  - [ ] **Cards:** title, description and image of each record, for records that need more explanation
+  - [ ] **Two lists:** available and connected records side by side with a search, for long lists
+  - [ ] Labels with formatted values instead of `Follow-up Meeting,30`, and a title that names what is connected
 - [ ] `Avatar` columns: resolve avatar image from a referenced entity (e.g. `TASK.ASSIGNEE_ID` → `USER.AVATAR`) via batched `ReferenceLabels`
 
 ### Core Data & APIs

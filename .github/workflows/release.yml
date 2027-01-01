@@ -38,5 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes \
+          # The section of this version in CHANGELOG.md, up to the next version
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## /{found = ($2 == version); next} found' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
             $(find . -path ./examples -prune -o -path ./performance-test -prune -o -path '*/build/libs/vortex-forge-*.jar' -print)
