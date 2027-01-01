@@ -19,6 +19,7 @@ import org.jooq.impl.TableImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,14 @@ public class JooqCalendarTestVortexConfiguration
                 .endDateField(CALENDAR_EVENTS.END_DATE)
                 .searchField(CALENDAR_EVENTS.TITLE)
                 .form(eventForm)
+                .build());
+
+        routes.put("last-year", JooqCalendarRoute.builder()
+                .dataStoreConfig(config)
+                .title("Calendar")
+                .titleField(CALENDAR_EVENTS.TITLE)
+                .startDateField(CALENDAR_EVENTS.START_DATE)
+                .initialDate(() -> LocalDate.now().minusYears(1))
                 .build());
 
         return JooqApplication.builder()

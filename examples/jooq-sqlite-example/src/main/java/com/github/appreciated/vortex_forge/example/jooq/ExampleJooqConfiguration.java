@@ -42,6 +42,7 @@ import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -526,6 +527,8 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                 .startDateField(PROJECTS.START_DATE)
                 .endDateField(PROJECTS.END_DATE)
                 .descriptionField(PROJECTS.DESCRIPTION)
+                // The projects of the sample data are from this year
+                .initialDate(() -> LocalDate.of(2023, 1, 1))
                 .build());
 
         // Custom in-memory data store route

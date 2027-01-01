@@ -13,6 +13,7 @@ import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.TableImpl;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -122,6 +123,11 @@ public class JooqCalendarRoute extends CalendarRoute<TableRecord<?>, TableField<
 
         public TypedBuilder<R> iconFactory(SerializableSupplier<Component> iconFactory) {
             delegate.iconFactory(iconFactory);
+            return this;
+        }
+
+        public TypedBuilder<R> initialDate(SerializableSupplier<LocalDate> initialDate) {
+            delegate.initialDate(initialDate);
             return this;
         }
 

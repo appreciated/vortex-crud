@@ -11,6 +11,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.function.SerializableSupplier;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -116,6 +117,11 @@ public class JpaCalendarRoute extends CalendarRoute<JpaRepository<?, ?>, String,
 
         public TypedBuilder<T> iconFactory(SerializableSupplier<Component> iconFactory) {
             delegate.iconFactory(iconFactory);
+            return this;
+        }
+
+        public TypedBuilder<T> initialDate(SerializableSupplier<LocalDate> initialDate) {
+            delegate.initialDate(initialDate);
             return this;
         }
 

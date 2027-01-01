@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,14 @@ public class JpaCalendarVortexConfiguration implements VortexConfigurationProvid
                 .endDateField("endDate")
                 .searchField("title")
                 .form(eventForm)
+                .build());
+
+        routes.put("last-year", JpaCalendarRoute.builder()
+                .dataStoreConfig(config)
+                .title("Calendar")
+                .titleField("title")
+                .startDateField("startDate")
+                .initialDate(() -> LocalDate.now().minusYears(1))
                 .build());
 
         return JpaApplication.builder()

@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Accessors(fluent = true)
@@ -75,6 +76,9 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
 
     private SerializableSupplier<Component> iconFactory;
 
+    /** The calendar opens the month of this date. Asked for on each visit, by default today. */
+    private SerializableSupplier<LocalDate> initialDate;
+
     private List<String> writeRoles;
 
     private List<String> readOnlyRoles;
@@ -104,6 +108,7 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
             VortexResourceProvider resourceProvider,
             FieldType searchField,
             SerializableSupplier<Component> iconFactory,
+            SerializableSupplier<LocalDate> initialDate,
             List<String> writeRoles,
             List<String> readOnlyRoles,
             FormRoute<ModelClass, FieldType, RepositoryType> form,
@@ -127,6 +132,7 @@ public class CalendarRoute<ModelClass, FieldType, RepositoryType> implements Rou
         this.resourceProvider = resourceProvider;
         this.searchField = searchField;
         this.iconFactory = iconFactory;
+        this.initialDate = initialDate != null ? initialDate : LocalDate::now;
         this.writeRoles = writeRoles;
         this.readOnlyRoles = readOnlyRoles;
         this.actions = actions;

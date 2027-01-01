@@ -93,8 +93,7 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
             calendar.addTimeslotClickedListener(event -> onAdd(event.getDateTime()));
         }
 
-        // Jump to the first entry's date if present
-        load(List.of(), 1).findFirst().ifPresent(first -> calendar.gotoDate(first.getStart().toLocalDate()));
+        calendar.gotoDate(calendarRoute.initialDate().get());
 
         boolean showHeader = detailRouteSetting == null || !detailRouteSetting.isHeaderHidden();
         var header = new RouteHeaderBarWithSaveDeleteBack(false, false, null,
@@ -166,17 +165,17 @@ public class CalendarView<ModelClass, FieldType, RepositoryType> extends Vertica
         if (calendarRoute.startDateField() == null) {
             return Stream.empty();
         }
-        return load(List.of(new PeriodRouteFilter<>(calendarRoute.startDateField(), calendarRoute.endDateField(), from, to)), MAX_ENTRIES);
+        return load(List.of(new PeriodRouteFilter<>(calendarRoute.startDateField(), calendarRoute.endDateField(), from, to)));
     }
 
-    private Stream<Entry> load(List<RouteFilter<FieldType>> period, int limit) {
+    private Stream<Entry> load(List<RouteFilter<FieldType>> period) {
         List<RouteFilter<FieldType>> filters = new ArrayList<>(period);
         if (calendarRoute.filters() != null) {
             filters.addAll(calendarRoute.filters());
         }
         List<ModelClass> records = searchText.isBlank()
-                ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, limit)
-                : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, limit);
+                ? dataStore.getRecordsFromTableWhereFiltersEqual(filters, 0, MAX_ENTRIES)
+                : dataStore.getRecordsFromTableWhereColumnLikeAndFiltersEqual(calendarRoute.searchField(), searchText, filters, 0, MAX_ENTRIES);
         return records.stream().map(this::createEntryFromEntity).filter(Objects::nonNull);
     }
 

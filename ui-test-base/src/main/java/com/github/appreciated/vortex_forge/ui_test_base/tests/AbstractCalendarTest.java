@@ -97,6 +97,13 @@ public abstract class AbstractCalendarTest extends BaseUITest {
     }
 
     @Test
+    void opensTheConfiguredDate() {
+        navigateTo("last-year");
+        page.locator(".fc-event").getByText("Event of last year").first().waitFor();
+        assertEquals(0, page.locator(".fc-event").getByText("Event A").count());
+    }
+
+    @Test
     void testAddButtonVisible() {
         navigateTo(getPath());
         // Check if the add button is visible

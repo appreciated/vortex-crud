@@ -38,6 +38,7 @@ import com.vaadin.flow.component.notification.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -488,6 +489,8 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                 .startDateField("startDate")
                 .endDateField("endDate")
                 .descriptionField("description")
+                // The projects of the sample data are from this year
+                .initialDate(() -> LocalDate.of(2023, 1, 1))
                 .build());
 
         routes.put("custom", JpaCustomRoute.builder()

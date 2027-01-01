@@ -18,7 +18,7 @@ Back to the [main README](../README.md).
 | `KanbanRoute` | Drag-and-drop board with static/dynamic workflows, optional `parentRouteName`/`parentRouteField` scoping, and `rowIndexField` manual ordering. |
 | `StoryMapRoute` | 2D matrix (backbone columns × release slices) with drag-and-drop and per-cell quick creation. |
 | `TreeGridRoute` | Hierarchical tree table for self-referencing entities with per-row child creation. |
-| `CalendarRoute` | Period-loaded calendar with slot-click pre-filling (`FormDialogPayload`). Index the start field. |
+| `CalendarRoute` | Period-loaded calendar with slot-click pre-filling (`FormDialogPayload`). Opens the current month unless `initialDate(...)` supplies another date. Index the start field. |
 | `MasterDetailRoute` | Split view with master list on the left and detail panel on the right. |
 | `FormRoute` / `MultiFormRoute` / `SingleFormRoute` | Record editing, multi-section forms, or root-level single-record forms. Use `FormSlideFactory` for slide-out side panels. |
 | `SubmenuRoute` | Nested menu groups. Up to 1000px wide, it shows either the menu or the opened route, as `MasterDetailRoute` does with its list. |
