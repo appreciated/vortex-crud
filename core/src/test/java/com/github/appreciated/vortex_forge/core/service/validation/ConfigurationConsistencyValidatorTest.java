@@ -71,6 +71,17 @@ class ConfigurationConsistencyValidatorTest {
     }
 
     @Test
+    void notificationsRouteWithoutNotificationsFailsStartup() {
+        Application<Object, String, Object> application = Application.<Object, String, Object>builder()
+                .applicationName("application.name")
+                .routes(Map.of("inbox", com.github.appreciated.vortex_forge.core.config.model.NotificationsRoute.<Object, String, Object>builder().build()))
+                .build();
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> validator.validate(application));
+        assertTrue(exception.getMessage().contains("'inbox'"), exception.getMessage());
+    }
+
+    @Test
     void knownSelectKeyPasses() {
         Application<Object, String, Object> application = applicationWith(
                 Map.of("status", SelectField.<Object, String, Object>builder().values("task-status").build()),

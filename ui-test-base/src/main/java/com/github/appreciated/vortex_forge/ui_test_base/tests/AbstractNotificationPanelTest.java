@@ -71,4 +71,35 @@ public abstract class AbstractNotificationPanelTest extends BaseUITest {
         page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Unread")).click();
         assertThat(page.getByText("No new notifications").first()).isVisible();
     }
+
+    @Test
+    void theBellOpensThePageWithAllNotifications() {
+        navigateTo("");
+        assertThat(page.locator("vaadin-side-nav-item[path=messages]")).hasCount(0);
+        page.getByLabel("Notifications").click();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Show all")).click();
+
+        page.waitForURL("**/messages");
+        Locator view = page.locator(".vortex-notifications");
+        assertThat(view.locator("vaadin-message")).hasCount(1);
+        view.getByText("Show more").click();
+        assertThat(view.locator("vaadin-message")).hasCount(2);
+        assertThat(view.getByText("New task assigned")).isVisible();
+        assertThat(view.getByText("Welcome")).isVisible();
+        assertThat(view.getByText("Show more")).isHidden();
+
+        view.getByRole(AriaRole.TAB, new Locator.GetByRoleOptions().setName("Unread")).click();
+        assertThat(view.getByText("Welcome")).hasCount(0);
+    }
+
+    @Test
+    void longLabelsDoNotMakeThePanelScrollSideways() {
+        navigateTo("");
+        page.getByLabel("Notifications").click();
+        Locator markRead = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Mark all as read"));
+        assertThat(markRead).isVisible();
+        markRead.evaluate("button => button.textContent = 'Alle Benachrichtigungen als gelesen markieren'");
+        org.junit.jupiter.api.Assertions.assertEquals(true, page.locator("vaadin-popover-overlay [part=content]")
+                .evaluate("content => content.scrollWidth <= content.clientWidth"));
+    }
 }

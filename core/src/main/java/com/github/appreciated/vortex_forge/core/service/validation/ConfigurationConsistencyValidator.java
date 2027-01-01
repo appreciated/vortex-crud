@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.service.validation;
 
+import java.util.ArrayList;
+import com.github.appreciated.vortex_forge.core.config.model.NotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +33,14 @@ public class ConfigurationConsistencyValidator {
             }
         }
 
-        List<String> errors = strategy.errors();
+        List<String> errors = new ArrayList<>(strategy.errors());
+        if (application.notificationPanelConfiguration() == null) {
+            application.routes().forEach((path, route) -> {
+                if (route instanceof NotificationsRoute) {
+                    errors.add("The route '" + path + "' shows notifications, but Application.notificationPanelConfiguration() is missing");
+                }
+            });
+        }
         if (!errors.isEmpty()) {
             throw new IllegalStateException("Invalid vortex-forge configuration ("
                     + errors.size() + " error(s)):\n - "

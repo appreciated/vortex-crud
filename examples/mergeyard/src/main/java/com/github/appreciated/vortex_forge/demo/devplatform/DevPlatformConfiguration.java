@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.devplatform;
 
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import java.util.function.Consumer;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
@@ -728,6 +729,9 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                 .defaultRoute(true)
                 .section((context, query) -> new DashboardView(currentUser.id(), dsl, context.reflectionService()))
                 .build());
+
+        // Opened with the bell
+        routes.put("notifications", JooqNotificationsRoute.builder().iconFactory(LucideIcon.BELL::create).build());
 
         routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")

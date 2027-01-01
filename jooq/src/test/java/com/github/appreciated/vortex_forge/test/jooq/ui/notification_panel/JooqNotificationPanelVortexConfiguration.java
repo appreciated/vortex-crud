@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.test.jooq.ui.notification_panel;
 
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.*;
 import com.github.appreciated.vortex_forge.core.service.VortexConfigurationProvider;
 import com.github.appreciated.vortex_forge.jooq.service.JooqDataStore;
@@ -60,7 +61,7 @@ public class JooqNotificationPanelVortexConfiguration implements VortexConfigura
                         .timestampField(NOTIFICATION_PANEL_TEST.TIMESTAMP)
                         .readStatusField(NOTIFICATION_PANEL_TEST.READ)
                         .build())
-                .routes(Map.of("home", gridRoute))
+                .routes(Map.of("home", gridRoute, "messages", JooqNotificationsRoute.builder().pageSize(1).build()))
                 .build();
     }
 }

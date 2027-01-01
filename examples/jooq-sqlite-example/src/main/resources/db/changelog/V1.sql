@@ -339,3 +339,16 @@ CREATE INDEX idx_change_log_user ON change_log(user_id);
 -- changeset jooq-sqlite-example:api-key-of-changes
 -- The title, so that entries stay readable when the key is deleted
 ALTER TABLE change_log ADD COLUMN api_key VARCHAR(200);
+
+-- changeset jooq-sqlite-example:notifications
+CREATE TABLE notification (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message VARCHAR(255) NOT NULL,
+    message_parameters TEXT,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL
+);
+CREATE INDEX idx_notification_user ON notification(user_id, created_at);
+INSERT INTO notification (user_id, message, message_parameters, is_read, created_at) VALUES (1, 'notification.task-assigned', '["Write the release notes"]', TRUE, '2026-01-01 09:00:00.000');
+INSERT INTO notification (user_id, message, message_parameters, is_read, created_at) VALUES (1, 'notification.task-due', '["Write the release notes","3"]', FALSE, '2026-01-02 09:00:00.000');

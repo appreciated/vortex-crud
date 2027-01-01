@@ -23,6 +23,7 @@ Back to the [main README](../README.md).
 | `FormRoute` / `MultiFormRoute` / `SingleFormRoute` | Record editing, multi-section forms, or root-level single-record forms. Use `FormSlideFactory` for slide-out side panels. |
 | `SubmenuRoute` | Nested menu groups. Up to 1000px wide, it shows either the menu or the opened route, as `MasterDetailRoute` does with its list. |
 | `SearchRoute` | Global search across configured routes, opened in the header or with Ctrl+K. Results show the title field and, for lists, the next two columns. A `SearchTarget` chooses other fields or replaces the search; `minSearchLength` ignores shorter texts. |
+| `NotificationsRoute` | All notifications of the user, as `notificationPanelConfiguration(...)` describes them. The bell links to it under any path; it is hidden in the menu by default. |
 | `SingleComponentRoute` | Full-page single-field editor. |
 | `CustomRoute` / `CustomViewFactoryRoute` | Custom Vaadin views; set `form` on `CustomViewFactoryRoute` to enable the list's **Create** button, and `scopedSidebar(true)` to switch the left drawer to a record-scoped menu of its child `routes`. |
 | `PageRoute` | Composable custom sections created on each navigation; `publicAccess(true)` allows guest access. |

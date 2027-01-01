@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.example.jpa;
 
+import com.github.appreciated.vortex_forge.example.jpa.repository.UserNotificationRepository;
+import com.github.appreciated.vortex_forge.core.config.model.NotificationPanelConfiguration;
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaNotificationsRoute;
 import io.github.dr0idbot.vlucide.LucideIcon;
 import com.github.appreciated.vortex_forge.example.jpa.entity.Project;
 import com.github.appreciated.vortex_forge.example.jpa.entity.User;
@@ -71,6 +74,7 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
     private final ImageRepository imageRepository;
     private final ProjectRepository projectRepository;
     private final ChangeLogRepository changeLogRepository;
+    private final UserNotificationRepository notificationRepository;
     private final ReflectionService<String> reflectionService;
     private final ProjectTagRepository projectTagRepository;
     private final TaskCommentRepository taskCommentRepository;
@@ -112,9 +116,11 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
             JpaFieldService fieldService,
             CurrentUser currentUser,
             ChangeLogRepository changeLogRepository,
+            UserNotificationRepository notificationRepository,
             ReflectionService<String> reflectionService
     ) {
         this.changeLogRepository = changeLogRepository;
+        this.notificationRepository = notificationRepository;
         this.reflectionService = reflectionService;
         this.currentUser = currentUser;
         this.imageRepository = imageRepository;
@@ -370,6 +376,8 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
                         JpaFormElement.builder("startDate", "route.projects.labels.start_date").build()))
                 .writeRoles(roles(ADMIN, MANAGER))
                 .build());
+        // Opened with the bell
+        routes.put("notifications", JpaNotificationsRoute.builder().iconFactory(LucideIcon.BELL::create).build());
         routes.put("settings", JpaSettingsRoute.builder()
                 .dataStoreConfig(projectConfig)
                 .title("route.settings.title")
@@ -571,6 +579,15 @@ public class ExampleJpaConfiguration implements VortexConfigurationProvider<JpaR
         return JpaApplication.builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("some_i18n")
+                .notificationPanelConfiguration(NotificationPanelConfiguration.<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                        .dataStoreConfig(JpaDataStoreConfig.builder(notificationRepository, createStore(notificationRepository))
+                                .withServices(fieldService, Map.of()).build())
+                        .userField("userId")
+                        .messageField("message")
+                        .messageParametersField("messageParameters")
+                        .timestampField("createdAt")
+                        .readStatusField("read")
+                        .build())
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();
                     case BELL -> LucideIcon.BELL.create();

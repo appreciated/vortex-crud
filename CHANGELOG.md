@@ -13,6 +13,7 @@ Back to the [main README](README.md).
 - **References:** inputs configure their order, search fields, minimum length and search, and can create a missing record.
 - **Calendars:** open today or on a configured date, and show whole days and labels of references.
 - **Settings:** a title and a way back on nested pages, plain values for users who can't change them, and optionally one button that saves everything.
+- **Notifications:** `NotificationsRoute` is a page with all notifications of the user. The bell links to it, whatever path it has.
 - **Slotwell:** several companies, a REST and GraphQL API, a public booking page that only offers free times, opening hours and absences.
 
 ### Fixed
@@ -23,6 +24,7 @@ Back to the [main README](README.md).
 - Adding to a many-to-many list ignored the existing connections.
 - Saving a form changed values that the user didn't touch, such as empty texts and fractions of seconds.
 - Permissions of routes below a base path were not checked correctly.
+- Long labels, such as the German ones, made the notification panel scroll sideways.
 - Long texts made their input grow without a limit. It scrolls after ten lines.
 
 ### Upgrading

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.test.jpa.ui.notification_panel;
 
+import com.github.appreciated.vortex_forge.jpa.service.syntactic_sugar.JpaNotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.DataStoreConfig;
 import com.github.appreciated.vortex_forge.core.config.model.NotificationPanelConfiguration;
@@ -56,7 +57,7 @@ public class JpaNotificationPanelVortexConfiguration implements VortexConfigurat
                         .timestampField("timestamp")
                         .readStatusField("read")
                         .build())
-                .routes(Map.of("home", gridRoute))
+                .routes(Map.of("home", gridRoute, "messages", JpaNotificationsRoute.builder().pageSize(1).build()))
                 .build();
     }
 }

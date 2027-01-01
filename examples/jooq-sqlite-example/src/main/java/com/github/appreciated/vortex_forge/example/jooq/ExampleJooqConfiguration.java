@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.example.jooq;
 
+import com.github.appreciated.vortex_forge.core.config.model.NotificationPanelConfiguration;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
+import static com.github.appreciated.vortex_forge.jooq.models.tables.Notification.NOTIFICATION;
 import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import io.github.dr0idbot.vlucide.LucideIcon;
@@ -423,6 +426,8 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(PROJECTS.START_DATE, "route.projects.labels.start_date").build()))
                 .writeRoles(roles(ADMIN, MANAGER))
                 .build());
+        // Opened with the bell
+        routes.put("notifications", JooqNotificationsRoute.builder().iconFactory(LucideIcon.BELL::create).build());
         routes.put("settings", JooqSettingsRoute.builder()
                 .dataStoreConfig(projectsConfig)
                 .title("route.settings.title")
@@ -640,6 +645,17 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
         return JooqApplication.builder()
                 .applicationName("application.name")
                 .i18nBundlePrefix("some_i18n")
+                .notificationPanelConfiguration(NotificationPanelConfiguration.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
+                        .dataStoreConfig(JooqDataStoreConfig.of(NOTIFICATION)
+                                .dataStoreInstance(new JooqDataStore<>(NOTIFICATION.getRecordType(), dsl))
+                                .fields(Map.of(NOTIFICATION.ID, JooqNumericIdField.builder().build()))
+                                .build())
+                        .userField(NOTIFICATION.USER_ID)
+                        .messageField(NOTIFICATION.MESSAGE)
+                        .messageParametersField(NOTIFICATION.MESSAGE_PARAMETERS)
+                        .timestampField(NOTIFICATION.CREATED_AT)
+                        .readStatusField(NOTIFICATION.IS_READ)
+                        .build())
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();
                     case BELL -> LucideIcon.BELL.create();

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
 import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
@@ -369,6 +370,9 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         JooqFormElement.of(CUSTOMER.PHONE, "route.customers.labels.phone").build()))
                 .form(customerForm)
                 .build();
+
+        // Opened with the bell
+        routes.put("notifications", JooqNotificationsRoute.builder().iconFactory(LucideIcon.BELL::create).build());
 
         routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")

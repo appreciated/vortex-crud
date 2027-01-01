@@ -1,0 +1,43 @@
+.vortex-notifications {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 12px;
+}
+
+.vortex-notifications-toolbar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.vortex-notifications-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* The page scrolls, not the list in it */
+.vortex-notifications-content vaadin-message-list {
+    overflow: visible;
+}
+
+.vortex-notifications-content .no-notifications-msg {
+    display: block;
+    padding: 16px 0;
+}
+
+/* Long labels, such as the German ones, move below the title instead of widening the panel */
+.vortex-notification-panel-header {
+    flex-wrap: wrap;
+}
+
+/* Only the messages scroll, so that the title and the buttons stay in sight */
+.vortex-notification-panel-list {
+    max-height: min(24rem, 50vh);
+}

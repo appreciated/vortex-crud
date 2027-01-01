@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.router_layout;
 
+import com.github.appreciated.vortex_forge.core.config.model.NotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.VortexPathToRouteResolver;
 import com.github.appreciated.vortex_forge.core.config.model.NotificationPanelConfiguration;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
@@ -85,7 +86,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 configService.configuration().notificationPanelConfiguration();
         if (notificationConfig != null) {
             NotificationPanel<ModelClass, FieldType> notificationPanel =
-                    new NotificationPanel<>(notificationConfig, context.reflectionService(), context.rbacPermissionChecker(), context.iconSet());
+                    new NotificationPanel<>(notificationConfig, context.reflectionService(), context.rbacPermissionChecker(), context.iconSet(), notificationsPath());
             actionButtons.add(notificationPanel);
         }
 
@@ -127,6 +128,16 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
         horizontalLayout.setPadding(false);
         addToNavbar(horizontalLayout);
 
+    }
+
+    /** Where the page with all notifications is, or null if there is none for this user. */
+    private String notificationsPath() {
+        var application = configService.configuration();
+        return application.routes().entrySet().stream()
+                .filter(entry -> entry.getValue() instanceof NotificationsRoute && context.canOpen(entry.getValue()))
+                .findFirst()
+                .map(entry -> application.prefixedPath(entry.getKey()))
+                .orElse(null);
     }
 
     private void addGlobalSearch(HorizontalLayout actionButtons) {

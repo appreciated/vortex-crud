@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.demo.projectmanagement;
 
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
 import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
 import com.github.appreciated.vortex_forge.core.ui.actions.RouteAction;
 import com.github.appreciated.vortex_forge.core.security.CurrentUser;
@@ -423,6 +424,9 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         .build())
                 .form(taskForm)
                 .build());
+
+        // Opened with the bell
+        routes.put("notifications", JooqNotificationsRoute.builder().iconFactory(LucideIcon.BELL::create).build());
 
         routes.put("search", JooqSearchRoute.builder()
                 .title("route.search.title")
