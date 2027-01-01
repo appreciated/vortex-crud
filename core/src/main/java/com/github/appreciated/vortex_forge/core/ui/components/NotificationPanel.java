@@ -119,6 +119,7 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
 
         TabSheet tabs = new TabSheet();
+        tabs.addClassName("vortex-notification-panel-tabs");
         tabs.add(getTranslation(config.unreadTabKey()), unreadContent);
         tabs.add(getTranslation(config.allTabKey()), new Div(allList));
 
@@ -130,12 +131,12 @@ public class NotificationPanel<ModelClass, FieldType> extends Div {
                         popover.close();
                         com.vaadin.flow.component.UI.getCurrent().navigate(showAllRoute);
                     });
-            showAllBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            showAllBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             showAllBtn.setWidthFull();
 
             HorizontalLayout footer = new HorizontalLayout(showAllBtn);
+            footer.addClassName("vortex-notification-panel-footer");
             footer.setWidthFull();
-            footer.setPadding(true);
             footer.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
             popover.add(footer);
         }

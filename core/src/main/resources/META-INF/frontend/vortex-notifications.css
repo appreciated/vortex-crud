@@ -35,6 +35,31 @@
 /* Long labels, such as the German ones, move below the title instead of widening the panel */
 .vortex-notification-panel-header {
     flex-wrap: wrap;
+    padding: 10px 12px;
+}
+
+/* The panel has a border already, and the messages have their own padding */
+.vortex-notification-panel-tabs {
+    border: 0;
+    border-radius: 0;
+}
+
+.vortex-notification-panel-tabs::part(tabs-container) {
+    padding: 0 12px;
+}
+
+.vortex-notification-panel-tabs::part(content) {
+    padding: 4px 0;
+}
+
+.vortex-notification-panel-tabs .no-notifications-msg {
+    display: block;
+    padding: 8px 12px;
+}
+
+.vortex-notification-panel-footer {
+    padding: 2px;
+    border-top: 1px solid var(--vaadin-border-color-secondary, var(--lumo-contrast-10pct));
 }
 
 /* Only the messages scroll, so that the title and the buttons stay in sight */
