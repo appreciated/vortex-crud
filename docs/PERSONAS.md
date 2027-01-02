@@ -6,21 +6,38 @@ Repeat a run after larger changes to a demo or to core. An AI agent can do it al
 
 Use the [demo story maps](STORY_MAPS.md) to choose focused journeys and track coverage. The persona goals below also work as open-ended exploration prompts.
 
+## Target audience & guardrails
+
+Stay within these agreed boundaries so runs focus on real users and never waste time on unsupported environments:
+
+- **In scope — Demos:** All five PostgreSQL demos (`relayboard`, `slotwell`, `mergeyard`, `ridgeline`, `fader`).
+- **In scope — Devices & viewports:**
+  - Desktop / laptop (`1440×900` or `1920×1080`)
+  - Ultrawide (`2560×1080+`)
+  - Tablet (`820×1180` portrait and `1180×820` landscape, touch)
+  - Smartphone (`390×844`, touch)
+- **In scope — Input & accessibility:** Mouse + keyboard on desktop, touch on smartphone and tablet, keyboard-only navigation (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, visible focus rings, no keyboard traps), and screen-reader / ARIA labels & color contrast.
+- **In scope — Languages & time zones:** English (`en-US`, `America/New_York`), German (`de-DE`, `Europe/Berlin`), plus fallback to English for unsupported browser locales (e.g., `fr-FR`).
+- **Out of scope:**
+  - `jpa-sqlite-example` and `jooq-sqlite-example` (developer reference showcases, not end-user demos)
+  - Small HD-ready laptop displays (`1366×768`)
+  - Legacy browsers (modern Chromium desktop and mobile browsers only)
+
 ## How to run
 
-1. **Start the demo with its own database**, so that nobody's data changes. Drop the database afterwards.
+1. **Start the demo in isolation**, with its own disposable database so nobody's data changes. For Mergeyard and Fader, also run from a disposable working directory so local Git repositories and uploads stay isolated. Start Mailpit (`sh ./gradlew mailpit`) when testing flows that send email. Drop the database and delete the temporary directory afterwards.
    ```bash
    podman exec vortex-forge-postgres psql -U postgres -c "create database relayboard_persona"
    sh ./gradlew :examples:relayboard:bootJar
    SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:54320/relayboard_persona SERVER_PORT=18090 \
      java -jar examples/relayboard/build/libs/relayboard-1.0.0-SNAPSHOT.jar
    ```
-2. **Make the conditions unfriendly.** German, 1366×768, visible scroll bars (Playwright hides them unless it ignores the default argument `--hide-scrollbars`), a few hundred records, long titles, entries that are overdue and many for the same user. Repeat the most important path at 390×844.
+2. **Make the conditions unfriendly within the guardrails.** German, `1440×900` (smallest in-scope desktop viewport), visible scroll bars (Playwright hides them unless it ignores the default argument `--hide-scrollbars`), a few hundred records, long titles, entries that are overdue and many for the same user. Repeat the most important paths across the other in-scope viewports (`390×844`, `820×1180` / `1180×820`, `2560×1080+`) and with keyboard-only navigation.
 3. **Follow the goal from the user's starting point.** Start at the public landing page, the first page after sign-in, or a link the persona received as part of the story. Record a direct address used to get past a dead end as assistance. Use the other interfaces only where the story calls for them, such as an API access check.
 4. **Look at a picture of every step** and answer as the persona:
    - Do I know what to do next?
    - What is missing for my decision, and what doesn't concern me?
-   - Did my click do what I expected?
+   - Did my click or keystroke do what I expected?
    - Who would change this field, and does it belong here?
    - Can I undo a mistake?
 5. **Report before changing anything.** List the findings per persona, with those that block the goal first. Separate what was observed from what is a guess. Note whether the cause is in the demo or in core, and look for the same problem in the other demos.
@@ -36,6 +53,8 @@ These people have no goals of their own. Each repeats the most important goal of
 | **Toni**, clumsy | Presses F5 in the middle of a form, goes back by accident, clicks twice, closes a dialog next to its edge, drops a card in the wrong column, presses Enter too early | Is the input still there, or was there a warning? Was anything saved twice? Can the mistake be undone? |
 | **Mila**, always on a smartphone | 390×844 with touch, never sees a larger screen, types with one thumb while walking | Is everything reachable without hovering or scrolling sideways? Are targets large enough? Does the keyboard cover the input or the button to save? |
 | **Sam**, always on a tablet | 820×1180 and 1180×820 with touch, turns the device in the middle of a form | Does the layout use the space in both directions? Does the menu leave enough room? Does dragging work with a finger, and is the input still there after turning? |
+| **Kai**, on an ultrawide monitor | 2560×1080+ desktop window, keeps the browser maximized | Do forms, cards, tables, dialogs and docked panels keep readable widths and proportions instead of stretching awkwardly across the whole screen? |
+| **Nadia**, keyboard-only & assistive tech | Uses only `Tab`, `Shift+Tab`, `Enter`, `Space` and `Escape`; inspects ARIA names, roles, landmarks and contrast | Can every action be reached and triggered without a mouse? Is focus always visible, trapped inside open dialogs and restored on close? Are icon buttons, inputs and regions labeled in the active language with sufficient contrast? |
 
 ## One person per language and time zone
 

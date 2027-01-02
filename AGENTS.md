@@ -181,7 +181,7 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 ## Personas
 
-Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through it as the personas in [docs/PERSONAS.md](docs/PERSONAS.md), which also describes how to do it, and tick off or add findings there. Report findings before changing anything.
+Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through affected journeys using [docs/PERSONAS.md](docs/PERSONAS.md) and [docs/STORY_MAPS.md](docs/STORY_MAPS.md), respect the documented guardrails (in-scope demos, viewports, input/accessibility checks, locales, and explicit exclusions), and tick off or add findings in `docs/PERSONAS.md`. Report findings before changing anything.
 
 ## Texts
 
