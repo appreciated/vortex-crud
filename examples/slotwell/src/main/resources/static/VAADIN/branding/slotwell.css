@@ -21,6 +21,19 @@
 .demo-dashboard.planner {
     --dashboard-accent: light-dark(#086b52, #9af4c9);
 }
+.slotwell-company {
+    width: 100%;
+    padding: 8px 12px 12px;
+    border-bottom: 1px solid var(--vaadin-border-color-secondary, color-mix(in srgb, currentColor 12%, transparent));
+    margin-bottom: 4px;
+    box-sizing: border-box;
+}
+.slotwell-invitation {
+    width: min(520px, calc(100% - 24px));
+    margin: 4vh auto;
+    padding: clamp(18px, 4vw, 48px);
+    border-radius: 24px;
+}
 .slotwell-booking {
     --booking-edge: var(--vaadin-border-color-secondary, color-mix(in srgb, currentColor 14%, transparent));
     --booking-muted: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));

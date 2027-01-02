@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.kanban.component;
 
+import com.vaadin.flow.data.provider.Query;
 import com.github.appreciated.vortex_forge.core.ui.factories.dialog.FormDialogPayload;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_forge.core.config.VortexPathToRouteResolver;
@@ -68,6 +69,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     private ModelClass draggedItem;
     private Grid<Object> dragSource;
+
+    private final Span empty = new Span();
 
     public KanbanView(Object dataStoreIdentifier,
                       KanbanRoute<ModelClass, FieldType, RepositoryType> kanbanRoute,
@@ -148,6 +151,8 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
             VerticalLayout columnWrapper = createColumn(getTranslation(selectConfig.get(string)), string);
             kanbanBoard.add(columnWrapper);
         }
+        empty.setText(getTranslation("empty.no-items"));
+        empty.addClassName("kanban-empty");
         refreshColumns();
         kanbanBoard.setSizeFull();
 
@@ -182,7 +187,7 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
         }
 
         addClassName("vortex-kanban");
-        add(kanbanBoard);
+        add(empty, kanbanBoard);
         setSizeFull();
         setPadding(true);
     }
@@ -219,6 +224,13 @@ public class KanbanView<ModelClass, FieldType, RepositoryType> extends VerticalL
 
     private void refreshColumns() {
         columnProviders.values().forEach(ConfigurableFilterDataProvider::refreshAll);
+        var firstWithCards = columnProviders.entrySet().stream().filter(column -> column.getValue().size(new Query<>()) > 0).findFirst();
+        empty.setVisible(firstWithCards.isEmpty());
+        // A narrow screen shows one column at a time, which shouldn't be an empty one
+        firstWithCards.ifPresent(column -> columns.get(column.getKey()).getElement().executeJs("""
+                const board = this.closest('.kanban-board');
+                if (board && board.clientWidth < 600) board.scrollLeft = this.closest('.kanban-column').offsetLeft - board.offsetLeft;
+                """));
     }
 
     private void applyFilter(String filterText) {

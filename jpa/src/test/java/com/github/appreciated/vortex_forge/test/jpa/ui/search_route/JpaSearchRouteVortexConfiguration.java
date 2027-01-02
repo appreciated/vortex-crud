@@ -60,20 +60,31 @@ public class JpaSearchRouteVortexConfiguration implements VortexConfigurationPro
                 .form(formRoute)
                 .build();
 
+        // A second route on the same table, to verify search doesn't list records twice
+        RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>> duplicateRoute = JpaGridRoute.builder()
+                .dataStoreConfig(config)
+                .title("route.search-test.grid.title")
+                .titleField("name")
+                .searchField("name")
+                .form(formRoute)
+                .build();
+
         // Create search route with explicit searchable routes
         RouteRenderer<JpaRepository<?, ?>, String, JpaRepository<?, ?>> searchRoute = JpaSearchRoute.builder()
                 .title("route.search-test.search.title")
                 .defaultRoute(true)
-                .searchableRoutes(List.of(gridRoute))
+                .searchableRoutes(List.of(gridRoute, duplicateRoute))
                 .build();
+
+        var routes = new java.util.LinkedHashMap<String, RouteRenderer<?, ?, ?>>();
+        routes.put("grid", gridRoute);
+        routes.put("grid-copy", duplicateRoute);
+        routes.put("search", searchRoute);
 
         return JpaApplication.builder()
                 .applicationName("application.name.search-test")
                 .i18nBundlePrefix("ui_test_i18n")
-                .routes(Map.of(
-                        "grid", gridRoute,
-                        "search", searchRoute
-                ))
+                .routes(routes)
                 .build();
     }
 }

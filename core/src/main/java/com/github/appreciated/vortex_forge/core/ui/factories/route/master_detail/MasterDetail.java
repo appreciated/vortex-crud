@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.master_detail;
 
+import tools.jackson.databind.node.JsonNodeFactory;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
 import com.github.appreciated.vortex_forge.core.config.VortexPathToRouteResolver;
 import com.github.appreciated.vortex_forge.core.config.model.MasterDetailRoute;
@@ -118,6 +119,7 @@ public class MasterDetail<ModelClass, FieldType, RepositoryType> extends SplitLa
         setPrimaryStyle("flex", "1 0 400px");
         setSecondaryStyle("flex", "1 1 100%");
         addThemeVariants(SplitLayoutVariant.LUMO_SMALL);
+        getElement().setPropertyJson("i18n", JsonNodeFactory.instance.objectNode().put("separator", getTranslation("layout.resize")));
 
         addClassName("vortex-responsive-master-detail");
     }

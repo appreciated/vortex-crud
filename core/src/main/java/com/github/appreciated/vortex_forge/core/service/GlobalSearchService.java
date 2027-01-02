@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.service;
 
+import java.util.Set;
+import java.util.HashSet;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_forge.core.config.model.ListRoute;
@@ -71,9 +73,13 @@ public class GlobalSearchService<ModelClass, FieldType, RepositoryType> {
         @SuppressWarnings("unchecked")
         var routes = (Map<String, RouteRenderer<ModelClass, FieldType, RepositoryType>>) (Map<?, ?>) configService.configuration().routes();
         List<SearchResult> results = new ArrayList<>();
+        // Several pages can show the same record, which is found on the first of them
+        Set<List<Object>> found = new HashSet<>();
         for (var target : targets(searchRoute, routes)) {
             routes.entrySet().stream().filter(entry -> entry.getValue() == target.route()).findFirst()
-                    .ifPresent(entry -> results.addAll(search(query.strip(), entry.getKey(), target)));
+                    .ifPresent(entry -> search(query.strip(), entry.getKey(), target).stream()
+                            .filter(result -> found.add(List.of(target.route().dataStoreInstance().newInstance().getClass(), result.id())))
+                            .forEach(results::add));
         }
         return results;
     }

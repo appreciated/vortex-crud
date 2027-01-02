@@ -44,10 +44,10 @@ public class Project {
     @DateField
     private LocalDate endDate;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     private LocalDateTime createdAt;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     private LocalDateTime updatedAt;
 
     /** Set while the project is in the trash. */

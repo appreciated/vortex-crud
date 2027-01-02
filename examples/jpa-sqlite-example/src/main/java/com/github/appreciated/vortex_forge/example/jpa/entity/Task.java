@@ -40,10 +40,10 @@ public class Task {
     @DateField
     private LocalDate dueDate;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     private LocalDateTime createdAt;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     private LocalDateTime updatedAt;
 
     @ReferenceField

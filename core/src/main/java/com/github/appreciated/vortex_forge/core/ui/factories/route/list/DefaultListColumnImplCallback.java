@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.list;
 
+import com.github.appreciated.vortex_forge.core.config.model.fields.DateTimePickerField;
+import com.github.appreciated.vortex_forge.core.ui.UserTime;
 import com.github.appreciated.vortex_forge.core.entity.VortexDataStoreUtilStrategy;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.ReferenceFieldValueStrategy;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.ReferenceLabels;
@@ -213,7 +215,8 @@ public class DefaultListColumnImplCallback<ModelClass, FieldType, RepositoryType
             return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(loc).format(date);
         }
         if (value instanceof LocalDateTime dt) {
-            return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(loc).format(dt);
+            return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(loc)
+                    .format(field instanceof DateTimePickerField<?, ?, ?> picker && picker.moment() ? UserTime.shown(dt) : dt);
         }
         if (value instanceof LocalTime time) {
             return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(loc).format(time);

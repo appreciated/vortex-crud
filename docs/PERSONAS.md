@@ -56,6 +56,7 @@ For the time zones, create a record with both of them at the same moment, and co
 | **Erika**, project lead | `erika@musterfrau.de` | See what is overdue and who has too much to do, give a task to somebody else, plan the next sprint |
 | **Sabine**, client who may only read | Create a user with the role `viewer` | Find out whether the project finishes in time and what is delayed. Should see no settings and no other users |
 | **Max**, administrator | `max@mustermann.de` | Create an account for the new colleague Lena, give her a role and a project. Lena signs in and finds her first task |
+| **Yuna**, not registered | None | Create an account, find out why it can't be used yet, and sign in once Max has unlocked it |
 
 Findings of the run on 2027-01-01. Jonas and Max repeated their goals after the first three were fixed:
 
@@ -67,11 +68,11 @@ Findings of the run on 2027-01-01. Jonas and Max repeated their goals after the 
 - [x] **Overdue** on the project page opens all tasks. **Needs attention** lists only blocked ones and not who is responsible
 - [x] The progress of a project is set by hand and doesn't follow its tasks
 - [x] Sabine sees **Edit project** and the workflow
-- [ ] Sabine starts on an empty board without an explanation
+- [x] Sabine starts on an empty board without an explanation
 - [x] Upcoming milestones are in the past without a hint that they are late
-- [ ] The search lists the same task once for each page that shows it
+- [x] The search lists the same task once for each page that shows it
 - [x] The project page shows status and priority in English when the language is German
-- [ ] Core: the menu scrolls sideways by a few pixels
+- [x] Core: the menu scrolls sideways by a few pixels
 
 Found by Toni, Mila and Sam on the same day, all in core:
 
@@ -79,18 +80,18 @@ Found by Toni, Mila and Sam on the same day, all in core:
 - [x] Escape and a click next to the dialog discard the input of a new record without a warning
 - [x] After staying on a form with unsaved changes, the menu and the back button do nothing
 - [x] On a narrow screen, a form that docks on wide ones never showed a dialog on top of it, such as a question before deleting
-- [ ] The message about invalid input is partly in English: "Validation has failed for some fields"
-- [ ] A page without access is empty, or only says "Could not navigate to", without a way back
-- [ ] On a smartphone the board starts with an empty first column, and only the edge of the next one hints that there is more
+- [x] The message about invalid input is partly in English: "Validation has failed for some fields"
+- [x] A page without access is empty, or only says "Could not navigate to", without a way back
+- [x] On a smartphone the board starts with an empty first column, and only the edge of the next one hints that there is more
 
 What worked: a double click on **Save** creates one record, turning a tablet keeps the input, and nothing but boards and tables scrolls sideways on a smartphone. Not tried yet: dragging cards with a finger and the keyboard covering inputs.
 
 Found by Grace and Anton on 2027-01-02, all in core. No page shows a missing key, and a French browser gets English:
 
 - [x] Notifications show their time one hour ahead
-- [ ] Anton sees English in the input for comments ("Message", "Send"), the menus of the text editor, and the labels for screen readers of the menu button, the password button and the separator
-- [ ] An address that doesn't exist shows the English error page of Spring ("Whitelabel Error Page", 403) without a way back
-- [ ] Grace sees 4:35 AM at a comment but 10:35 AM in a form for the same moment. Comments and notifications use the time zone of the browser, date and time fields that of the server, and nothing says so
+- [x] Anton sees English in the input for comments ("Message", "Send"), the menus of the text editor, and the labels for screen readers of the menu button, the password button and the separator
+- [x] An address that doesn't exist shows the English error page of Spring ("Whitelabel Error Page", 403) without a way back
+- [x] Grace sees 4:35 AM at a comment but 10:35 AM in a form for the same moment. Comments and notifications use the time zone of the browser, date and time fields that of the server, and nothing says so
 
 ## Slotwell
 
@@ -101,7 +102,9 @@ Not run yet.
 | **Nora**, customer | None | Book a free appointment on a phone, move it with the link in the email, cancel it |
 | **Kim**, reception | `staff1@example.com` | Take a booking by phone while the caller waits: find the customer or create one, find a free time, book it |
 | **Robin**, specialist | `manager@example.com` | See the own appointments of today, report sick for tomorrow and find out what happens to the customers |
-| **Alex**, owner of another company | `admin@lindenhof.example` | Set the opening hours, add a service, and never see data of the other companies |
+| **Alex**, owner of another company | `admin@lindenhof.example` | Set the opening hours, add a service, and never see data of the other companies. Invite a new colleague by email |
+| **Yuna**, not registered | None | Look for a way to sign up and find out that she needs an invitation. Open the one from Alex, create the account and sign in. Open the link a second time |
+| **Max**, works for two companies | `max@mustermann.de` | Switch from Harbor Consulting to Lindenhof Physiotherapy and back, and always know which one is open. Is an admin in the first and a manager in the second |
 
 ## Mergeyard
 
@@ -112,6 +115,9 @@ Not run yet.
 | **Erika**, developer | `erika@musterfrau.de` | Find the pull requests that wait for her review, review one, see why a pipeline failed |
 | **John**, outside contributor | `john@doe.com` | Report a bug, follow the answer, open a pull request |
 | **Max**, administrator | `max@mustermann.de` | Create a repository with labels and a secret, and give somebody access |
+| **Priya**, CI/CD engineer | `erika@musterfrau.de` | Find out which pipelines failed since yesterday and why, tell a flaky job from a real failure, check that a secret is set without reading it, and see what was released when |
+| **Leo**, UI developer | `john@doe.com` | Pick up an issue with a screenshot, open a pull request that shows how the page looks before and after, and answer the comments of the review |
+| **Yuna**, not registered | None | See what Mergeyard is before signing up, create an account, and report a first bug |
 
 ## Ridgeline
 
@@ -120,7 +126,8 @@ Not run yet.
 | Persona | Account | Goals |
 | --- | --- | --- |
 | **Ida**, shopper | None | Find a tent for the weekend on a phone, choose its options, pick it up at the station, cancel the order |
-| **Max**, staff | `max@mustermann.de` | Start the morning: which orders have to be ready today, what runs out of stock |
+| **Max**, staff | `max@mustermann.de` | Start the morning: which orders have to be ready today, what runs out of stock. Approve the account of a new colleague |
+| **Yuna**, new colleague, not registered | None | Create an account, understand that a colleague has to approve it, and sign in afterwards. Must see no orders before |
 
 ## Fader
 

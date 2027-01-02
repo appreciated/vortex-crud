@@ -30,7 +30,7 @@ public class User {
     @TextField
     private String lastName;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

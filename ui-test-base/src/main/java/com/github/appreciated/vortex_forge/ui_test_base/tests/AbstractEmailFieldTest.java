@@ -37,7 +37,7 @@ public abstract class AbstractEmailFieldTest extends BaseUITest {
         waitForButton("Save").click();
 
         // Check for validation error message
-        Locator errorMessage = waitForAnyElementContainingText("Validation has failed for some fields");
+        Locator errorMessage = waitForAnyElementContainingText("Please check the marked fields");
         assertThat(errorMessage).isVisible();
 
         // Correct the email

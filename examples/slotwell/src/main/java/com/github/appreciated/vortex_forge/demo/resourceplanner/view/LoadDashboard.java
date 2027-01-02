@@ -69,7 +69,7 @@ public class LoadDashboard extends Div {
         this.dsl = dsl;
         this.company = company;
         this.specialistId = resolveSpecialistId(dsl, currentUser);
-        this.canViewTeam = hasTeamRole(dsl, currentUser) || specialistId == null;
+        this.canViewTeam = hasTeamRole(currentUser) || specialistId == null;
         this.personalScope = specialistId != null && !canViewTeam;
         addClassName("demo-dashboard");
         addClassName("planner");
@@ -144,7 +144,7 @@ public class LoadDashboard extends Div {
                 .fetchOne(PERSON.ID);
     }
 
-    private static boolean hasTeamRole(DSLContext dsl, CurrentUser currentUser) {
+    private static boolean hasTeamRole(CurrentUser currentUser) {
         if (currentUser == null) {
             return true;
         }
@@ -152,13 +152,7 @@ public class LoadDashboard extends Div {
         if (userId == null) {
             return true;
         }
-        return dsl.fetchExists(
-                dsl.selectOne()
-                        .from(USER_ROLES)
-                        .join(ROLES).on(ROLES.ID.eq(USER_ROLES.ROLE_ID))
-                        .where(USER_ROLES.USER_ID.eq(userId),
-                                DSL.lower(ROLES.NAME).in("admin", "manager"))
-        );
+        return currentUser.hasAnyRole("admin", "manager");
     }
 
     private Condition scopeCondition() {

@@ -131,7 +131,7 @@ public class MultiFormRouteFactory<ModelClass, FieldType, RepositoryType> implem
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 UI.getCurrent().getPage().getHistory().back();
             } catch (ValidationException e) {
-                error.show(layout.getTranslation("form.notification.failed-to-save", e.getMessage()));
+                error.show(layout.getTranslation("form.notification.invalid"));
             } catch (com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
                 error.show(e);

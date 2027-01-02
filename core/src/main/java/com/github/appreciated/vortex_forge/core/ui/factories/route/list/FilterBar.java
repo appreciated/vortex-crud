@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.list;
 
+import java.time.LocalDateTime;
+import com.github.appreciated.vortex_forge.core.ui.UserTime;
+import com.github.appreciated.vortex_forge.core.config.model.fields.DateTimePickerField;
+import com.github.appreciated.vortex_forge.core.config.model.ComparisonRouteFilter;
 import com.github.appreciated.vortex_forge.core.config.model.InternalFormElement;
 import com.github.appreciated.vortex_forge.core.config.model.ListRoute;
 import com.github.appreciated.vortex_forge.core.config.model.RouteFilter;
@@ -130,12 +134,20 @@ final class FilterBar<ModelClass, FieldType, RepositoryType> extends Div {
         });
     }
 
+    /** A day of the user starts and ends at another time than one of the server. */
+    private static <FieldType> RouteFilter<FieldType> inServerTime(RouteFilter<FieldType> filter) {
+        return filter instanceof ComparisonRouteFilter<FieldType> comparison && comparison.value() instanceof LocalDateTime time
+                ? new ComparisonRouteFilter<>(comparison.field(), comparison.operator(), UserTime.stored(time)) : filter;
+    }
+
     private void apply() {
         LocalDate today = LocalDate.now();
         var firstDayOfWeek = WeekFields.of(getLocale()).getFirstDayOfWeek();
         Map<FieldType, List<RouteFilter<FieldType>>> filters = new LinkedHashMap<>();
         choices.forEach((field, choice) -> {
-            filters.put(field, choice.filters(field, today, firstDayOfWeek));
+            var chosen = choice.filters(field, today, firstDayOfWeek);
+            filters.put(field, fields.get(field).config() instanceof DateTimePickerField<?, ?, ?> time && time.moment()
+                    ? chosen.stream().map(FilterBar::inServerTime).toList() : chosen);
             Chip chip = chips.get(field);
             if (chip == null) {
                 chip = new Chip(fields.get(field));

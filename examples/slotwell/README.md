@@ -33,8 +33,8 @@ Guests get an email when they book, and when their appointment is moved or cance
 
 All companies share the database, and everybody only sees the records of their own one:
 
-- **Staff** work for the company of their account.
-- **API keys** belong to a user, and so to the company of that user.
+- **Staff** are members of a company, with a role there. Whoever belongs to several chooses one above the menu. It stays until they sign out, and they start with the company they joined first.
+- **API keys** belong to a user and always use the company that user joined first.
 - **Guests** have no account. The link names the company, such as `/harbor/booking`, and the private link in the email identifies the appointment.
 
 | Company | Booking page | Administrator | Staff | Demo API key |
@@ -43,7 +43,17 @@ All companies share the database, and everybody only sees the records of their o
 | Lindenhof Physiotherapy | `/lindenhof/booking` | `admin@lindenhof.example` | `staff@lindenhof.example` | `slotwell-demo-key-lindenhof` |
 | Clipper Hair Studio | `/clipper/booking` | `admin@clipper.example` | `staff@clipper.example` | `slotwell-demo-key-clipper` |
 
+`max@mustermann.de` is also a manager of Lindenhof Physiotherapy, to try switching.
+
 The password is always `password`. `JooqTenantDataStore` applies the company to every read and write, and `CurrentCompany` tells it which one. `CompanyTest` checks that no company reaches the records of another.
+
+### Invitations
+
+Nobody can sign up on their own. An admin enters the email address and role of a colleague under **Settings > Invitations**, and Slotwell sends a link that is valid for seven days and works once. Whoever has no account yet chooses a password on that page. An existing account joins the company and keeps its password. Inviting the same address again replaces the earlier link, and deleting the invitation withdraws it. **Settings > Members** shows who works for the company, changes their role or removes them.
+
+![Invitation as a new colleague sees it](../../img/screenshot-slotwell-invitation.png)
+
+The database only stores a hash of the link. `Team` contains these rules, and `AppointmentMailTest` invites somebody with an email and accepts it.
 
 ## API
 

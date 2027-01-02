@@ -21,7 +21,7 @@ import java.util.List;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
-@UsesI18nKeys({"search.caption", "kanban.transition-not-allowed"})
+@UsesI18nKeys({"search.caption", "empty.no-items", "kanban.transition-not-allowed"})
 public class KanbanRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererSingleChild<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

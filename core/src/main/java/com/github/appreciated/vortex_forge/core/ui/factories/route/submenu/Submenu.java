@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.submenu;
 
+import tools.jackson.databind.node.JsonNodeFactory;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIcon;
 import com.vaadin.flow.router.AccessDeniedException;
 import com.github.appreciated.vortex_forge.core.config.DetailRouteSetting;
@@ -89,6 +90,7 @@ public class Submenu<ModelClass, FieldType, RepositoryType> extends SplitLayout 
         setPrimaryStyle("flex", "1 0 250px");
         setSecondaryStyle("flex", "1 1 100%");
         addThemeVariants(SplitLayoutVariant.LUMO_SMALL);
+        getElement().setPropertyJson("i18n", JsonNodeFactory.instance.objectNode().put("separator", getTranslation("layout.resize")));
     }
 
     private static <ModelClass, FieldType, RepositoryType> boolean hasActiveSubroute(Integer currentPathIndex,  VortexPathToRouteResolver routeResolver) {

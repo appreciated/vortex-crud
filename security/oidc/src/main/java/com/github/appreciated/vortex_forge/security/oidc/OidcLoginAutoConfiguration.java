@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
 import static com.vaadin.flow.spring.security.VaadinSecurityConfigurer.vaadin;
@@ -35,7 +36,9 @@ public class OidcLoginAutoConfiguration {
             throw new IllegalStateException("The OpenID Connect login needs user management with an externalLogin(...)");
         }
         SecurityConfig.permitPublicResources(http);
-        http.with(vaadin(), login -> login.oauth2LoginPage("/oauth2/authorization/" + properties.registration(), "{baseUrl}"));
+        http.with(vaadin(), login -> login
+                .oauth2LoginPage("/oauth2/authorization/" + properties.registration(), "{baseUrl}")
+                .anyRequest(AuthorizeHttpRequestsConfigurer.AuthorizedUrl::authenticated));
         http.oauth2Login(login -> login
                 .userInfoEndpoint(userInfo -> userInfo.oidcUserService(new LocalOidcUserService<>(userManagement, reflectionService, properties)))
                 // The default is a redirect to the login, which signs in again and never ends

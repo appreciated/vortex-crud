@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component;
 
+import tools.jackson.databind.node.JsonNodeFactory;
 import com.github.appreciated.vortex_forge.core.annotation.NoCoverage;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.service.VortexContext;
@@ -14,7 +15,9 @@ public class PasswordFieldFactory<ModelClass, FieldType, RepositoryType> impleme
 
     @Override
     public Component createComponent(RepositoryType table, FieldType field, Field<ModelClass, FieldType, RepositoryType> dataStoreField, VortexContext<ModelClass, FieldType, RepositoryType> context) {
-        return new PasswordField();
+        PasswordField input = new PasswordField();
+        input.getElement().setPropertyJson("i18n", JsonNodeFactory.instance.objectNode().put("reveal", input.getTranslation("form.password.show")));
+        return input;
     }
 
     @NoCoverage

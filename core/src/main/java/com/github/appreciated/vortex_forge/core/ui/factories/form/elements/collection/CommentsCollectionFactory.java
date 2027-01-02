@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.collection;
 
+import com.vaadin.flow.component.messages.MessageInputI18n;
+import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.config.model.Collection;
 import com.github.appreciated.vortex_forge.core.config.model.RouteRenderer;
 import com.github.appreciated.vortex_forge.core.config.model.StaticRouteFilter;
@@ -31,6 +33,7 @@ import java.util.Objects;
  * Renders a one-to-many child {@link Collection} as a chronological comment stream using Vaadin's
  * native {@link MessageList} and {@link MessageInput} components.
  */
+@UsesI18nKeys({"comments.message", "comments.send"})
 public class CommentsCollectionFactory<ModelClass, FieldType, RepositoryType>
         implements VortexCollectionFactory<ModelClass, FieldType, RepositoryType> {
 
@@ -112,6 +115,7 @@ public class CommentsCollectionFactory<ModelClass, FieldType, RepositoryType>
         if (canWrite) {
             MessageInput input = new MessageInput();
             input.setWidthFull();
+            input.setI18n(new MessageInputI18n().setMessage(root.getTranslation("comments.message")).setSend(root.getTranslation("comments.send")));
             input.addSubmitListener(event -> {
                 String text = event.getValue() != null ? event.getValue().trim() : "";
                 if (text.isEmpty()) {

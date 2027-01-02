@@ -22,7 +22,7 @@ import java.util.Map;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
-@UsesI18nKeys({"settings.read-only", "button.save.title", "form.notification.successfully-saved", "form.notification.failed-to-save",
+@UsesI18nKeys({"settings.read-only", "button.save.title", "form.notification.successfully-saved", "form.notification.failed-to-save", "form.notification.invalid",
         "form.unsaved-changes", "form.unsaved.confirm.title", "form.unsaved.confirm.message", "form.unsaved.confirm.stay", "form.unsaved.confirm.leave"})
 public class SettingsRoute<ModelClass, FieldType, RepositoryType>
         implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType>, AccessControlled {

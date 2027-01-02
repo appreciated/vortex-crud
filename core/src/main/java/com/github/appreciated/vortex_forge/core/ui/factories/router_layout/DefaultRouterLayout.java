@@ -62,6 +62,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
     private void initLayout() {
         DrawerToggle toggle = new DrawerToggle();
+        toggle.setAriaLabel(getTranslation("menu.toggle"));
 
         String applicationNameKey = configService.applicationName();
         Span title = new Span(applicationNameKey != null ? getTranslation(applicationNameKey) : "");
@@ -72,7 +73,8 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 .set("margin", "0");
 
         drawerScroller = new Scroller(getSideNav());
-        drawerScroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)");
+        drawerScroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)").set("box-sizing", "border-box");
+        drawerScroller.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
 
         addToDrawer(drawerScroller);
 

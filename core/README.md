@@ -30,7 +30,7 @@ Back to the [main README](../README.md).
 
 ## Input Types & UI Building Blocks
 
-- **Inputs**: `TextField`, `TextAreaField`, `PasswordField`, `EmailField`, `IntegerField`, `DoubleField`, `BigDecimalField`, `CheckboxField`, `DateField`, `DateTimePickerField`, `SelectField`, `MultiSelectField`, `MultiSelectValueField`, `MarkDownField`, `ImageField`, `VideoField`, `PdfField`, `FileField`, `NumericIdField`, `StringIdField`.
+- **Inputs**: `TextField`, `TextAreaField`, `PasswordField`, `EmailField`, `IntegerField`, `DoubleField`, `BigDecimalField`, `CheckboxField`, `DateField`, `DateTimePickerField` (set `moment(true)` for timestamps such as creation times that are shown in the browser's time zone), `SelectField`, `MultiSelectField`, `MultiSelectValueField`, `MarkDownField`, `ImageField`, `VideoField`, `PdfField`, `FileField`, `NumericIdField`, `StringIdField`.
 - **Relationships**:
   - `ReferenceField`: Many-to-One picker. Use `dependsOn` + `matching` to filter options by another form field (UI-only; enforce with hooks or DB constraints). Set `createForm` on its form element to let users create a missing record from the input. `orderField` sorts the offered records, `searchFields` adds fields to find the typed text in, `minSearchLength` spares the database searches for one or two letters, and `search` replaces the search, for example with a ranking of your database. Only the visible page is read.
   - `Collection`: Inline One-to-Many (lazy-loaded) or Many-to-Many lists with `form` and optional `listFactory`.

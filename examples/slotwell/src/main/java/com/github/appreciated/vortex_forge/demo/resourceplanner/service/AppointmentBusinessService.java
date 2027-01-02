@@ -1,6 +1,5 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner.service;
 
-import jakarta.mail.MessagingException;
 import java.util.Locale;
 import com.vaadin.flow.i18n.I18NProvider;
 import java.util.Optional;
@@ -20,12 +19,8 @@ import org.jooq.TableField;
 import org.jooq.TableRecord;
 import org.jooq.impl.DSL;
 import org.jooq.impl.TableImpl;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
@@ -48,32 +43,28 @@ import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tabl
 
 @Component
 public class AppointmentBusinessService {
-    private static final Logger log = LoggerFactory.getLogger(AppointmentBusinessService.class);
     private final ObjectProvider<VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config;
     private final ObjectProvider<ResourcePlannerConfig> planner;
-    private final ObjectProvider<JavaMailSender> emailSender;
+    private final Mails mails;
     private final ObjectProvider<I18NProvider> translations;
     private final VortexTransactions transactions;
     private final CurrentCompany company;
     private final DSLContext dsl;
     private final FreeTimes freeTimes;
     private final String publicUrl;
-    private final String sender;
 
     public AppointmentBusinessService(
             ObjectProvider<VortexConfigService<TableRecord<?>, TableField<?, ?>, TableImpl<?>>> config,
-            ObjectProvider<ResourcePlannerConfig> planner, ObjectProvider<JavaMailSender> emailSender,
+            ObjectProvider<ResourcePlannerConfig> planner, Mails mails,
             ObjectProvider<I18NProvider> translations, VortexTransactions transactions,
-            CurrentCompany company, DSLContext dsl, FreeTimes freeTimes, @Value("${slotwell.public-url}") String publicUrl,
-            @Value("${slotwell.mail-sender}") String sender) {
+            CurrentCompany company, DSLContext dsl, FreeTimes freeTimes, @Value("${slotwell.public-url}") String publicUrl) {
         this.company = company;
         this.dsl = dsl;
         this.freeTimes = freeTimes;
-        this.sender = sender;
         this.publicUrl = publicUrl;
         this.config = config;
         this.planner = planner;
-        this.emailSender = emailSender;
+        this.mails = mails;
         this.translations = translations;
         this.transactions = transactions;
     }
@@ -505,22 +496,7 @@ public class AppointmentBusinessService {
     }
 
     private void send(Mail mail) {
-        try {
-            var mailServer = emailSender.getIfAvailable();
-            if (mailServer != null) {
-                var message = mailServer.createMimeMessage();
-                var content = new MimeMessageHelper(message, "UTF-8");
-                content.setFrom(sender);
-                content.setTo(mail.recipient());
-                content.setSubject(mail.subject());
-                content.setText(mail.html(), true);
-                mailServer.send(message);
-            } else {
-                log.info("Mock appointment email: {}", mail.subject());
-            }
-        } catch (MessagingException | RuntimeException failure) {
-            log.error("Failed to send appointment email", failure);
-        }
+        mails.send(mail.recipient(), mail.subject(), mail.html());
     }
 
     /** Each company has one record. */

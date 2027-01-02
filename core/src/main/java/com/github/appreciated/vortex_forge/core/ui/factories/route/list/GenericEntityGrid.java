@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.route.list;
 
+import java.time.LocalDateTime;
+import java.util.function.UnaryOperator;
+import com.github.appreciated.vortex_forge.core.ui.UserTime;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import com.github.appreciated.vortex_forge.core.config.VortexPathToRouteResolver;
@@ -105,12 +108,14 @@ public class GenericEntityGrid<ModelClass, FieldType, RepositoryType> extends Gr
                         picker.setWidthFull();
                         picker.addThemeName("small");
                         boolean isDateTime = dataStoreField instanceof DateTimePickerField<?, ?, ?>;
+                        UnaryOperator<LocalDateTime> stored = dataStoreField instanceof DateTimePickerField<?, ?, ?> time && time.moment()
+                                ? UserTime::stored : UnaryOperator.identity();
                         picker.addValueChangeListener(event -> {
                             if (event.getValue() == null) {
                                 columnFilterValues.remove(fieldName);
                             } else if (isDateTime) {
                                 columnFilterValues.put(fieldName, new PeriodRouteFilter<>(
-                                        fieldName, null, event.getValue().atStartOfDay(), event.getValue().atTime(23, 59, 59)));
+                                        fieldName, null, stored.apply(event.getValue().atStartOfDay()), stored.apply(event.getValue().atTime(23, 59, 59))));
                             } else {
                                 columnFilterValues.put(fieldName, new StaticRouteFilter<>(fieldName, event.getValue()));
                             }

@@ -29,6 +29,14 @@ public abstract class AbstractLifecycleTest extends BaseUITest {
     }
 
     @Test
+    void unknownPagesAreExplained() {
+        for (String path : java.util.List.of("does-not-exist", getAdditionalFieldsPath() + "/4711")) {
+            navigateTo(path);
+            assertThat(page.getByText("Page not found")).isVisible();
+        }
+    }
+
+    @Test
     void testListingVisible() {
         navigateTo(getAdditionalFieldsPath());
         Locator webElement = page.getByText(getExpectedEntityName(), new Page.GetByTextOptions().setExact(true)).first();

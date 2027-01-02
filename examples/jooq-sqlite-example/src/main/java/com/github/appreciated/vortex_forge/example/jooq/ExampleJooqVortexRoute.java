@@ -44,8 +44,8 @@ public class ExampleJooqVortexRoute extends VortexRoute<TableRecord<?>, TableFie
                         PROJECTS.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
                         PROJECTS.START_DATE, JooqDateField.builder().build(),
                         PROJECTS.END_DATE, JooqDateField.builder().build(),
-                        PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        PROJECTS.UPDATED_AT, JooqDateTimePickerField.builder().build()))
+                        PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        PROJECTS.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         return JooqGridRoute.builder()

@@ -287,7 +287,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         USERS.DISABLED, JooqCheckboxField.builder().build()))
                 .build();
 
@@ -299,7 +299,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         USER_SSH_KEY.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
                         USER_SSH_KEY.PUBLIC_KEY, JooqTextAreaField.builder().required(true).build(),
                         USER_SSH_KEY.FINGERPRINT, JooqTextField.builder().build(),
-                        USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USER_SSH_KEY.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         JooqDataStore<UserApiKeyRecord> userApiKeyStore = new JooqDataStore<>(USER_API_KEY.getRecordType(), dsl);
@@ -310,7 +310,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         USER_API_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_API_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).required(true).build(),
                         USER_API_KEY.TITLE, JooqTextField.builder().required(true).build(),
                         USER_API_KEY.KEY_HASH, JooqPasswordField.builder().build(),
-                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var pipelineConfig = JooqDataStoreConfig.of(PIPELINE)
@@ -324,9 +324,9 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(PIPELINE.STATUS, JooqSelectField.builder().values("pipeline-status").build()),
                         Map.entry(PIPELINE.TRIGGERED_BY, JooqReferenceField.builder().dataStore(usersStore).field(PIPELINE.TRIGGERED_BY).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PIPELINE.DEFINITION_YAML, com.github.appreciated.vortex_forge.core.config.model.fields.CodeField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().language("yaml").build()),
-                        Map.entry(PIPELINE.STARTED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PIPELINE.FINISHED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PIPELINE.CREATED_AT, JooqDateTimePickerField.builder().build())))
+                        Map.entry(PIPELINE.STARTED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PIPELINE.FINISHED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PIPELINE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build())))
                 .build();
 
         var pipelineJobConfig = JooqDataStoreConfig.of(PIPELINE_JOB)
@@ -343,8 +343,8 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(PIPELINE_JOB.EXIT_CODE, JooqIntegerField.builder().build()),
                         Map.entry(PIPELINE_JOB.DURATION_MS, JooqIntegerField.builder().build()),
                         Map.entry(PIPELINE_JOB.LOG_OUTPUT, JooqTextAreaField.builder().build()),
-                        Map.entry(PIPELINE_JOB.STARTED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PIPELINE_JOB.FINISHED_AT, JooqDateTimePickerField.builder().build())))
+                        Map.entry(PIPELINE_JOB.STARTED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PIPELINE_JOB.FINISHED_AT, JooqDateTimePickerField.builder().moment(true).build())))
                 .build();
 
         var pipelineSecretConfig = JooqDataStoreConfig.of(PIPELINE_SECRET)
@@ -355,7 +355,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         PIPELINE_SECRET.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(128))).build(),
                         PIPELINE_SECRET.SECRET_VALUE, JooqPasswordField.builder().required(true).build(),
                         PIPELINE_SECRET.DESCRIPTION, JooqTextAreaField.builder().build(),
-                        PIPELINE_SECRET.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        PIPELINE_SECRET.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var notificationConfig = JooqDataStoreConfig.of(NOTIFICATION)
@@ -366,7 +366,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqSelectField.builder().values("yes-no").build(),
-                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var wikiPageConfig = JooqDataStoreConfig.of(WIKI_PAGE)
@@ -376,7 +376,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         WIKI_PAGE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(WIKI_PAGE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build(),
                         WIKI_PAGE.TITLE, JooqTextField.builder().required(true).build(),
                         WIKI_PAGE.CONTENT, JooqMarkDownField.builder().build(),
-                        WIKI_PAGE.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        WIKI_PAGE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var gitCommitConfig = JooqDataStoreConfig.of(GIT_COMMIT)
@@ -387,7 +387,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         GIT_COMMIT.HASH, JooqTextField.builder().build(),
                         GIT_COMMIT.MESSAGE, JooqTextAreaField.builder().build(),
                         GIT_COMMIT.AUTHOR_NAME, JooqTextField.builder().build(),
-                        GIT_COMMIT.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        GIT_COMMIT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var gitBranchConfig = JooqDataStoreConfig.of(GIT_BRANCH)
@@ -406,7 +406,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         ORGANIZATION_MEMBER.ORGANIZATION_ID, JooqReferenceField.builder().dataStore(organizationStore).field(ORGANIZATION_MEMBER.ORGANIZATION_ID).searchField(ORGANIZATION.NAME).children(List.of(ORGANIZATION.NAME)).build(),
                         ORGANIZATION_MEMBER.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(ORGANIZATION_MEMBER.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         ORGANIZATION_MEMBER.ROLE, JooqSelectField.builder().values("organization-roles").build(),
-                        ORGANIZATION_MEMBER.JOINED_AT, JooqDateTimePickerField.builder().build()))
+                        ORGANIZATION_MEMBER.JOINED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var repositoryCollaboratorConfig = JooqDataStoreConfig.of(REPOSITORY_COLLABORATOR)
@@ -416,7 +416,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         REPOSITORY_COLLABORATOR.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(REPOSITORY_COLLABORATOR.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build(),
                         REPOSITORY_COLLABORATOR.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(REPOSITORY_COLLABORATOR.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         REPOSITORY_COLLABORATOR.PERMISSION, JooqSelectField.builder().values("repository-permissions").build(),
-                        REPOSITORY_COLLABORATOR.INVITED_AT, JooqDateTimePickerField.builder().build()))
+                        REPOSITORY_COLLABORATOR.INVITED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var organizationConfig = JooqDataStoreConfig.of(ORGANIZATION)
@@ -427,7 +427,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         ORGANIZATION.DISPLAY_NAME, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(100))).build(),
                         ORGANIZATION.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
                         ORGANIZATION.WEBSITE, com.github.appreciated.vortex_forge.core.config.model.fields.UrlField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().validators(List.of(FieldValidator.maxLength(255))).build(),
-                        ORGANIZATION.CREATED_AT, JooqDateTimePickerField.builder().build(),
+                        ORGANIZATION.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         ORGANIZATION.IS_ACTIVE, JooqSwitchField.builder().build(),
                         ORGANIZATION.CUSTOM_FIELDS, JooqTextAreaField.builder().build()))
                 .build();
@@ -450,8 +450,8 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(REPOSITORY.LANGUAGE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(50))).build()),
                         Map.entry(REPOSITORY.TOPICS, JooqTextAreaField.builder().build()),
                         Map.entry(REPOSITORY.README_CONTENT, JooqMarkDownField.builder().build()),
-                        Map.entry(REPOSITORY.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(REPOSITORY.UPDATED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(REPOSITORY.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(REPOSITORY.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
                         Map.entry(REPOSITORY.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
                 .build();
 
@@ -464,8 +464,8 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
                         MILESTONE.STATE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(20))).build(),
                         MILESTONE.DUE_DATE, JooqDateField.builder().build(),
-                        MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        MILESTONE.CLOSED_AT, JooqDateTimePickerField.builder().build(),
+                        MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        MILESTONE.CLOSED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         MILESTONE.CUSTOM_FIELDS, JooqTextAreaField.builder().build()))
                 .build();
 
@@ -483,9 +483,9 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(ISSUE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(ISSUE.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(ISSUE.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(ISSUE.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(ISSUE.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).dependsOn(ISSUE.REPOSITORY_ID).matching(MILESTONE.REPOSITORY_ID).build()),
-                        Map.entry(ISSUE.CLOSED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(ISSUE.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(ISSUE.UPDATED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(ISSUE.CLOSED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(ISSUE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(ISSUE.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
                         Map.entry(ISSUE.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
                 .build();
 
@@ -504,10 +504,10 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(PULL_REQUEST.ASSIGNEE_ID, JooqReferenceField.builder().dataStore(usersStore).field(PULL_REQUEST.ASSIGNEE_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(PULL_REQUEST.MILESTONE_ID, JooqReferenceField.builder().dataStore(milestoneStore).field(PULL_REQUEST.MILESTONE_ID).searchField(MILESTONE.TITLE).children(List.of(MILESTONE.TITLE)).dependsOn(PULL_REQUEST.REPOSITORY_ID).matching(MILESTONE.REPOSITORY_ID).build()),
                         Map.entry(PULL_REQUEST.IS_DRAFT, JooqSelectField.builder().values("yes-no").build()),
-                        Map.entry(PULL_REQUEST.MERGED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PULL_REQUEST.CLOSED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PULL_REQUEST.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PULL_REQUEST.UPDATED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(PULL_REQUEST.MERGED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PULL_REQUEST.CLOSED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PULL_REQUEST.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PULL_REQUEST.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
                         Map.entry(PULL_REQUEST.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
                 .build();
 
@@ -519,7 +519,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
                         LABEL.COLOR, com.github.appreciated.vortex_forge.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().required(true).build(),
                         LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
-                        LABEL.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        LABEL.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var customFieldDefinitionConfig = JooqDataStoreConfig.of(CUSTOM_FIELD_DEFINITION)
@@ -545,7 +545,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         RELEASE_ASSET.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(255))).build(),
                         RELEASE_ASSET.FILE_PATH, JooqFileField.builder().resourceProvider(createReleaseAssetResourceProvider()).build(),
                         RELEASE_ASSET.DOWNLOAD_COUNT, JooqIntegerField.builder().build(),
-                        RELEASE_ASSET.UPLOADED_AT, JooqDateTimePickerField.builder().build()))
+                        RELEASE_ASSET.UPLOADED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var releaseConfig = JooqDataStoreConfig.of(RELEASE)
@@ -560,8 +560,8 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         Map.entry(RELEASE.IS_DRAFT, JooqSwitchField.builder().build()),
                         Map.entry(RELEASE.IS_PRERELEASE, JooqSwitchField.builder().build()),
                         Map.entry(RELEASE.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(RELEASE.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
-                        Map.entry(RELEASE.PUBLISHED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(RELEASE.CREATED_AT, JooqDateTimePickerField.builder().build())))
+                        Map.entry(RELEASE.PUBLISHED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(RELEASE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build())))
                 .build();
 
         var issueCommentConfig = commentConfig("issue", usersStore);
@@ -1260,7 +1260,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         COMMENT.ENTITY_ID, JooqIntegerField.builder().required(true).build(),
                         COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(FieldValidator.maxLength(5000))).build(),
-                        COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        COMMENT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
     }
 

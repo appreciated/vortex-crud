@@ -10,7 +10,7 @@ Field types are declared directly on JPA entity fields and discovered automatica
 
 - **Text**: `@TextField`, `@EmailField`, `@PasswordField`, `@TextAreaField`, `@MarkDownField`
 - **Numeric**: `@IntegerNumberField`, `@DoubleNumberField`, `@BigDecimalNumberField`
-- **Date/Time**: `@DateField`, `@DateTimePickerField`
+- **Date/Time**: `@DateField`, `@DateTimePickerField` (`moment = true` shows timestamps in the browser's time zone)
 - **Selection & Relations**: `@CheckboxField`, `@SelectField`, `@ReferenceField`, `@MultiSelectField`, `@MultiSelectValueField`
 - **Media & IDs**: `@ImageField`, `@VideoField`, `@PdfField`, `@FileField`, `@NumericIdField`, `@StringIdField`
 

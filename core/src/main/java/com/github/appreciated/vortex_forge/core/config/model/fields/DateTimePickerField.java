@@ -23,6 +23,11 @@ import java.util.List;
 public class DateTimePickerField<ModelClass, FieldType, RepositoryType> implements Field<ModelClass, FieldType, RepositoryType> {
     private List<Validator<?>> validators;
     private boolean required;
+    /**
+     * Whether the value is a moment, such as when a record was created. Forms, lists and the history show it in the time
+     * zone of the user's browser. Without it, everybody sees the same time, as needed for an appointment at a place.
+     */
+    private boolean moment;
     private List<String> writeRoles;
     private List<String> readOnlyRoles;
     @Builder.Default

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.ui.components;
 
+import com.github.appreciated.vortex_forge.core.ui.UserTime;
 import com.github.appreciated.vortex_forge.core.config.model.*;
 import com.github.appreciated.vortex_forge.core.config.model.fields.*;
 import com.github.appreciated.vortex_forge.core.entity.data_store.VortexDataStore;
@@ -151,7 +152,7 @@ public class RecordHistoryDialog<ModelClass, FieldType, RepositoryType> extends 
     private Component entry(String user, String apiKey, RecordChange.Type type, Object time, Map<String, Map<String, Object>> changes) {
         Span who = new Span(user);
         who.addClassName("vortex-history-user");
-        Span when = new Span(String.valueOf(DefaultListColumnImplCallback.formatValue(time, null)));
+        Span when = new Span(String.valueOf(DefaultListColumnImplCallback.formatValue(time instanceof LocalDateTime moment ? UserTime.shown(moment) : time, null)));
         when.addClassName("vortex-history-time");
         Div header = new Div(who);
         if (apiKey != null && !apiKey.isBlank()) {

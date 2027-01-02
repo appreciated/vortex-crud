@@ -20,7 +20,8 @@ The database runs in a PostgreSQL container that Gradle starts with Podman or Do
 5. The **Orders** page shows the exact prices and variants from checkout. **Cancel order** returns the items to the stock. Close the browser and come back later: the cart and the orders are still there.
    With a mail server, the shopper also gets a confirmation by email. The link in it opens the order in any browser, where the shopper follows its status or cancels it.
 6. Choose **Staff sign-in** at the bottom of the shop and sign in as `max@mustermann.de` with the password `password`. Under **Staff**, drag an order to **Ready for pickup**, which also tells the shopper by email, and then to **Picked up**. The shopper sees the new status under **Orders**. Click an order to see its items.
-7. Under **Products**, staff create products, change prices and keep the options with their stock. A product appears in the shop once **Show in the shop** is set and it has an option. **Low stock** lists the options of which three or fewer are left; open one to enter a delivery. Products and options that were ordered can't be deleted, but products can be taken out of the shop.
+7. New staff choose **Sign up** on the login page. Their account opens nothing until a colleague approves it under **Accounts**.
+8. Under **Products**, staff create products, change prices and keep the options with their stock. A product appears in the shop once **Show in the shop** is set and it has an option. **Low stock** lists the options of which three or fewer are left; open one to enter a delivery. Products and options that were ordered can't be deleted, but products can be taken out of the shop.
 
 ![Product page with its options, price and stock](../../img/screenshot-ridgeline-product.png)
 

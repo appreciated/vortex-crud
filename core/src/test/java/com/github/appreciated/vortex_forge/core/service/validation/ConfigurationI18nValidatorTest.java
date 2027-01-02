@@ -28,7 +28,7 @@ class ConfigurationI18nValidatorTest {
 
     @Test
     void reportsCoreTextsOnlyForConfiguredComponents() {
-        translate("app.name", "search.caption");
+        translate("app.name", "search.caption", "empty.no-items");
 
         assertEquals(List.of(), validator.validateAndCollectErrors(application(Map.of(), null)));
         assertEquals(List.of("Missing i18n key 'kanban.transition-not-allowed' for locale 'en' in context: core"),
@@ -55,7 +55,9 @@ class ConfigurationI18nValidatorTest {
 
     private void translate(String... keys) {
         when(translations.getProvidedLocales()).thenReturn(List.of(Locale.ENGLISH));
-        when(translations.containsKey(any(), any())).thenAnswer(call -> List.of(keys).contains(call.<String>getArgument(0)));
+        when(translations.containsKey(any(), any())).thenAnswer(call -> List.of(keys).contains(call.<String>getArgument(0))
+                // Every application shows these
+                || call.<String>getArgument(0).startsWith("not-found."));
     }
 
     private Application<Object, String, Object> application(Map<String, RouteRenderer<?, ?, ?>> routes, Selects selects) {

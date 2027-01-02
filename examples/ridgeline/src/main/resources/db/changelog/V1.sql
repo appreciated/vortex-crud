@@ -114,3 +114,8 @@ ALTER TABLE product ADD COLUMN offered BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE sku DROP CONSTRAINT sku_product_id_fkey, ADD FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE;
 ALTER TABLE cart_line DROP CONSTRAINT cart_line_sku_id_fkey, ADD FOREIGN KEY (sku_id) REFERENCES sku(id) ON DELETE CASCADE;
 CREATE INDEX idx_sku_stock ON sku(stock);
+
+-- changeset store:approve-staff
+-- Everybody can sign up, so a colleague has to approve new accounts
+ALTER TABLE staff ADD COLUMN approved BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE staff SET approved = TRUE;

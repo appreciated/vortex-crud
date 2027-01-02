@@ -136,7 +136,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var rolesConfig = JooqDataStoreConfig.of(ROLES)
@@ -153,7 +153,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         PROJECT_MEMBER.PROJECT_ID, JooqReferenceField.builder().dataStore(projectStore).field(PROJECT_MEMBER.PROJECT_ID).searchField(PROJECT.NAME).children(List.of(PROJECT.NAME)).build(),
                         PROJECT_MEMBER.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(PROJECT_MEMBER.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         PROJECT_MEMBER.ROLE, JooqSelectField.builder().values("project-roles").build(),
-                        PROJECT_MEMBER.JOINED_AT, JooqDateTimePickerField.builder().build()))
+                        PROJECT_MEMBER.JOINED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var projectConfig = JooqDataStoreConfig.of(PROJECT)
@@ -172,8 +172,8 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         Map.entry(PROJECT.PROGRESS_PERCENTAGE, com.github.appreciated.vortex_forge.core.config.model.fields.SliderField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().min(0).max(100).step(5).unit("%").build()),
                         Map.entry(PROJECT.COLOR, com.github.appreciated.vortex_forge.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build()),
                         Map.entry(PROJECT.IS_ARCHIVED, JooqSwitchField.builder().build()),
-                        Map.entry(PROJECT.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(PROJECT.UPDATED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(PROJECT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(PROJECT.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
                         Map.entry(PROJECT.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
                 .build();
 
@@ -187,7 +187,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         SPRINT.START_DATE, JooqDateField.builder().build(),
                         SPRINT.END_DATE, JooqDateField.builder().build(),
                         SPRINT.STATUS, JooqSelectField.builder().values("sprint-status").build(),
-                        SPRINT.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        SPRINT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var milestoneConfig = JooqDataStoreConfig.of(MILESTONE)
@@ -200,8 +200,8 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         MILESTONE.DUE_DATE, JooqDateField.builder().build(),
                         MILESTONE.STATUS, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(50))).build(),
                         MILESTONE.COMPLETION_PERCENTAGE, com.github.appreciated.vortex_forge.core.config.model.fields.SliderField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().min(0).max(100).step(5).unit("%").build(),
-                        MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        MILESTONE.COMPLETED_AT, JooqDateTimePickerField.builder().build(),
+                        MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        MILESTONE.COMPLETED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         MILESTONE.CUSTOM_FIELDS, JooqTextAreaField.builder().build()))
                 .build();
 
@@ -225,8 +225,8 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         Map.entry(TASK.REPORTER_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK.REPORTER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build()),
                         Map.entry(TASK.ESTIMATED_HOURS, JooqDoubleField.builder().build()),
                         Map.entry(TASK.DUE_DATE, JooqDateField.builder().build()),
-                        Map.entry(TASK.CREATED_AT, JooqDateTimePickerField.builder().build()),
-                        Map.entry(TASK.UPDATED_AT, JooqDateTimePickerField.builder().build()),
+                        Map.entry(TASK.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
+                        Map.entry(TASK.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()),
                         Map.entry(TASK.CUSTOM_FIELDS, JooqTextAreaField.builder().build())))
                 .build();
 
@@ -237,7 +237,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         LABEL.NAME, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(50))).build(),
                         LABEL.COLOR, com.github.appreciated.vortex_forge.core.config.model.fields.ColorField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().required(true).build(),
                         LABEL.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(500))).build(),
-                        LABEL.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        LABEL.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var taskCommentConfig = JooqDataStoreConfig.of(TASK_COMMENT)
@@ -247,7 +247,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         TASK_COMMENT.TASK_ID, JooqReferenceField.builder().dataStore(taskStore).field(TASK_COMMENT.TASK_ID).searchField(TASK.TITLE).children(List.of(TASK.TITLE)).build(),
                         TASK_COMMENT.AUTHOR_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK_COMMENT.AUTHOR_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         TASK_COMMENT.CONTENT, JooqTextAreaField.builder().required(true).validators(List.of(FieldValidator.maxLength(2000))).build(),
-                        TASK_COMMENT.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        TASK_COMMENT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var taskLabelConfig = JooqDataStoreConfig.of(TASK_LABEL)
@@ -267,7 +267,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         TIME_ENTRY.HOURS_SPENT, JooqDoubleField.builder().required(true).build(),
                         TIME_ENTRY.DESCRIPTION, JooqTextAreaField.builder().build(),
                         TIME_ENTRY.ENTRY_DATE, JooqDateField.builder().required(true).build(),
-                        TIME_ENTRY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        TIME_ENTRY.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var attachmentConfig = JooqDataStoreConfig.of(ATTACHMENT)
@@ -278,7 +278,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         ATTACHMENT.UPLOADER_ID, JooqReferenceField.builder().dataStore(usersStore).field(ATTACHMENT.UPLOADER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         ATTACHMENT.NAME, JooqTextField.builder().required(true).build(),
                         ATTACHMENT.PATH, JooqFileField.builder().resourceProvider(new LocalFileResourceProvider("attachments")).required(true).build(),
-                        ATTACHMENT.UPLOADED_AT, JooqDateTimePickerField.builder().build()))
+                        ATTACHMENT.UPLOADED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var customFieldDefinitionConfig = JooqDataStoreConfig.of(CUSTOM_FIELD_DEFINITION)
@@ -316,7 +316,7 @@ public class ProjectManagementConfiguration implements VortexConfigurationProvid
                         NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqCheckboxField.builder().build(),
-                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         // Form Configurations

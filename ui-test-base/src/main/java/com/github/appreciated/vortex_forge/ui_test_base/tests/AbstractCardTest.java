@@ -108,8 +108,7 @@ public abstract class AbstractCardTest extends BaseUITest {
 
         List<Locator> visibleElements = page.locator("//*[contains(text(), '" + getFilterValueAbsent() + "')]").all();
         visibleElements.forEach(locator -> locator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)));
-        List<Locator> elements = page.locator("//*[contains(text(), '" + getExpectedVisibleValue() + "')]").all();
-        assertTrue(elements.stream().noneMatch(Locator::isVisible));
+        assertThat(page.locator("//*[contains(text(), '" + getExpectedVisibleValue() + "')]")).hasCount(0);
     }
 
     @Test

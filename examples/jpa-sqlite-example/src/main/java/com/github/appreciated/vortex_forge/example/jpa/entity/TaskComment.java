@@ -30,7 +30,7 @@ public class TaskComment {
     @JoinColumn(name = "task_id")
     private Task task;
 
-    @DateTimePickerField
+    @DateTimePickerField(moment = true)
     private LocalDateTime createdAt;
 
     // Getters and Setters

@@ -64,3 +64,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.vortex-kanban .kanban-empty {
+    color: var(--kanban-muted);
+}
+
+@media (max-width: 600px) {
+    .vortex-kanban .kanban-board {
+        scroll-snap-type: x proximity;
+    }
+
+    .vortex-kanban .kanban-column {
+        flex-basis: 85%;
+        width: 85%;
+        scroll-snap-align: start;
+    }
+}

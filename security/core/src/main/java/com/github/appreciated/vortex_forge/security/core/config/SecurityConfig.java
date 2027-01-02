@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.Authentication;
@@ -42,7 +43,10 @@ public class SecurityConfig {
     @ConditionalOnMissingBean(name = "securityFilterChain")
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         permitPublicResources(http);
-        return http.with(vaadin(), configurer -> configurer.loginView(LoginView.class)).build();
+        return http.with(vaadin(), configurer -> configurer
+                .loginView(LoginView.class)
+                // Let unknown paths reach Vaadin's 404 view for signed-in users instead of Spring Security's 403
+                .anyRequest(AuthorizeHttpRequestsConfigurer.AuthorizedUrl::authenticated)).build();
     }
 
     /** For every login: icons, frontend files and error pages have to be visible before the sign-in. */

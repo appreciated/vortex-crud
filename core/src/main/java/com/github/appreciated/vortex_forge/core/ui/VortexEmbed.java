@@ -136,7 +136,7 @@ public final class VortexEmbed {
                         onSaved.accept(saved);
                     }
                 } catch (ValidationException ex) {
-                    Notification n = Notification.show(container.getTranslation("form.notification.failed-to-save", ex.getMessage()));
+                    Notification n = Notification.show(container.getTranslation("form.notification.invalid"));
                     n.addThemeVariants(NotificationVariant.LUMO_ERROR);
                 } catch (HookValidationException ex) {
                     ex.applyToComponents(components);

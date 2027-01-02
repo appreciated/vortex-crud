@@ -104,6 +104,7 @@ public class Storefront extends Div implements RouterLayout {
                 nav("staff", text("staff.title"), CLIPBOARD_LIST),
                 nav("products", text("route.products"), TAG),
                 nav("low-stock", text("route.low-stock"), TRIANGLE_ALERT),
+                nav("accounts", text("staff.accounts"), USERS),
                 new Button(text("staff.sign-out"), e -> logoutService.logout()));
         shopperLinks = box("links nav-group",
                 nav("saved", text("route.saved"), HEART),

@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.config.model;
 
+import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.annotation.I18nKey;
 import com.github.appreciated.vortex_forge.core.ui.icons.VortexIconSet;
 import com.vaadin.flow.component.Component;
@@ -17,6 +18,7 @@ import java.util.Set;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 @Getter
+@UsesI18nKeys({"not-found.title", "not-found.message", "not-found.home"})
 public class Application<ModelClass, FieldType, RepositoryType> implements ValidatableConfiguration {
 
     @I18nKey

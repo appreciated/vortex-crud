@@ -1,5 +1,9 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions;
 
+import com.vaadin.flow.component.UI;
+import java.util.Locale;
+import java.util.Arrays;
+import org.vaadin.hugerte.Language;
 import com.github.appreciated.vortex_forge.core.annotation.NoCoverage;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.config.model.fields.MarkDownField;
@@ -33,6 +37,12 @@ public class MarkDownFieldFactory<ModelClass, FieldType, RepositoryType> impleme
                 body { color: light-dark(#19202a, #e8ebf2); }
                 a { color: light-dark(#215ec9, #91baff); }
                 """);
+
+        UI ui = UI.getCurrent();
+        Locale locale = ui == null ? Locale.ENGLISH : ui.getLocale();
+        Arrays.stream(Language.values())
+                .filter(language -> language.name().equalsIgnoreCase(locale.getDisplayLanguage(Locale.ENGLISH)))
+                .findFirst().ifPresent(editor::configureLanguage);
 
         if (dataStoreField instanceof MarkDownField<?, ?, ?> markDownField) {
             if (markDownField.editorCustomizer() != null) {

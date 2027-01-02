@@ -182,7 +182,7 @@ public class SingleComponentRouteFactory<ModelClass, FieldType, RepositoryType> 
                 Notification.show(getTranslation("form.notification.successfully-saved")).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 setEditMode(false);
             } catch (ValidationException e) {
-                 Notification.show(getTranslation("form.notification.failed-to-save", e.getMessage())).addThemeVariants(NotificationVariant.LUMO_ERROR);
+                 Notification.show(getTranslation("form.notification.invalid")).addThemeVariants(NotificationVariant.LUMO_ERROR);
             } catch (Exception e) {
                  Notification.show(getTranslation("form.notification.failed-to-save", e.getMessage())).addThemeVariants(NotificationVariant.LUMO_ERROR);
                  log.error("Save failed", e);

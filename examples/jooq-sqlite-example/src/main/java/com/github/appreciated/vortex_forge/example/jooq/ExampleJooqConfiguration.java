@@ -143,8 +143,8 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         PROJECTS.ACTIVE, JooqSwitchField.builder().build(),
                         PROJECTS.START_DATE, JooqDateField.builder().build(),
                         PROJECTS.END_DATE, JooqDateField.builder().build(),
-                        PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        PROJECTS.UPDATED_AT, JooqDateTimePickerField.builder().build()))
+                        PROJECTS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        PROJECTS.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var userApiKeyConfig = JooqDataStoreConfig.of(USER_API_KEY)
@@ -161,7 +161,7 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
                         USERS.FIRST_NAME, JooqTextField.builder().build(),
                         USERS.LAST_NAME, JooqTextField.builder().build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build(),
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         USERS.DISABLED, JooqCheckboxField.builder().build()
                 ))
                 .build();
@@ -176,8 +176,8 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         TASKS.STATUS, JooqSelectField.builder().values("task-status").build(),
                         TASKS.DUE_DATE, JooqDateField.builder().build(),
                         TASKS.ROW_INDEX, JooqIntegerField.builder().build(),
-                        TASKS.CREATED_AT, JooqDateTimePickerField.builder().build(),
-                        TASKS.UPDATED_AT, JooqDateTimePickerField.builder().build()))
+                        TASKS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        TASKS.UPDATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var taskHasTaskConfig = JooqDataStoreConfig.of(TASK_HAS_TASK)
@@ -193,7 +193,7 @@ public class ExampleJooqConfiguration implements VortexConfigurationProvider<Tab
                         TASK_COMMENTS.ID, JooqNumericIdField.builder().build(),
                         TASK_COMMENTS.COMMENT_TEXT, JooqTextAreaField.builder().required(false).validators(List.of(FieldValidator.maxLength(1000))).build(),
                         TASK_COMMENTS.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(TASK_COMMENTS.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
-                        TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        TASK_COMMENTS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var imagesConfig = JooqDataStoreConfig.of(IMAGES)

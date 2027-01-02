@@ -34,7 +34,7 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         // Attempt to save without filling required fields
         waitForButton("Save").click();
 
-        Locator errorMessage = waitForAnyElementContainingText("Entry could not be saved");
+        Locator errorMessage = waitForAnyElementContainingText("Please check the marked fields.");
         assertThat(errorMessage).isVisible();
 
         // Fill required title field and save
@@ -70,7 +70,7 @@ public abstract class AbstractFormSlideTest extends BaseUITest {
         // The reason for a rejected save is shown inside the form
         waitForButton("Create").click();
         dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save")).click();
-        assertThat(dock.getByRole(com.microsoft.playwright.options.AriaRole.ALERT)).containsText("Entry could not be saved");
+        assertThat(dock.getByRole(com.microsoft.playwright.options.AriaRole.ALERT)).containsText("Please check the marked fields.");
         dock.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancel").setExact(true)).last().click();
         assertThat(dock).isHidden();
 

@@ -29,7 +29,7 @@ public abstract class AbstractTextFieldTest extends BaseUITest {
         waitForButton("Save").click();
 
         // Check for validation error message
-        Locator errorMessage = waitForAnyElementContainingText("Validation has failed for some fields");
+        Locator errorMessage = waitForAnyElementContainingText("Please check the marked fields");
         assertThat(errorMessage).isVisible();
 
         // Find the required field by label text

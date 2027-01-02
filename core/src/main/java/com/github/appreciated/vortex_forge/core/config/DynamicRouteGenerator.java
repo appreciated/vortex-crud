@@ -1,5 +1,14 @@
 package com.github.appreciated.vortex_forge.core.config;
 
+import com.github.appreciated.vortex_forge.core.ui.routes.PageNotFoundView;
+import com.vaadin.flow.router.AccessDeniedException;
+import com.vaadin.flow.router.RouteAccessDeniedError;
+import java.util.HashSet;
+import java.util.Set;
+import com.vaadin.flow.router.RouteNotFoundError;
+import com.vaadin.flow.router.NotFoundException;
+import com.vaadin.flow.server.VaadinService;
+import com.vaadin.flow.server.startup.ApplicationRouteRegistry;
 import com.github.appreciated.vortex_forge.core.config.model.Application;
 import com.github.appreciated.vortex_forge.core.config.model.CustomRoute;
 import com.github.appreciated.vortex_forge.core.config.model.IdentityAndAccessManagement;
@@ -43,10 +52,10 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener, SmartIn
         Application<?, ?, ?> configuration = configService.configuration();
         i18nValidator.validate(configuration);
         fieldValidator.validate(configuration);
-        processConfiguration(configuration);
+        processConfiguration(configuration, event.getSource());
     }
 
-    private <ModelClass, FieldType, RepositoryType> void processConfiguration(Application<ModelClass, FieldType, RepositoryType> application) {
+    private <ModelClass, FieldType, RepositoryType> void processConfiguration(Application<ModelClass, FieldType, RepositoryType> application, VaadinService service) {
         var routes = application.routes();
         RouteConfiguration configuration = RouteConfiguration.forApplicationScope();
 
@@ -58,6 +67,19 @@ public class DynamicRouteGenerator implements VaadinServiceInitListener, SmartIn
                 configuration.setRoute(fullPath + "/:path*", InternalDynamicRoute.class, ProxyRouterLayout.class);
             }
         });
+
+        // An application can bring its own pages for these
+        var registry = ApplicationRouteRegistry.getInstance(service.getContext());
+        Set<Class<? extends com.vaadin.flow.component.Component>> errorTargets = new HashSet<>();
+        if (registry.getErrorNavigationTarget(new NotFoundException()).filter(target -> target.getNavigationTarget() != RouteNotFoundError.class).isEmpty()) {
+            errorTargets.add(PageNotFoundView.class);
+        }
+        if (registry.getErrorNavigationTarget(new AccessDeniedException()).filter(target -> target.getNavigationTarget() != RouteAccessDeniedError.class).isEmpty()) {
+            errorTargets.add(PageNotFoundView.Forbidden.class);
+        }
+        if (!errorTargets.isEmpty()) {
+            registry.setErrorNavigationTargets(errorTargets);
+        }
 
         IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> userManagement = application.identityAndAccessManagement();
         if (userManagement != null && userManagement.externalLogin() == null) {

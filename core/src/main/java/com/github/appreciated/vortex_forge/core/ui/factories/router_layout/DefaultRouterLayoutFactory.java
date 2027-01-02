@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
-@UsesI18nKeys({"theme.toggle", "button.logout.title"})
+@UsesI18nKeys({"theme.toggle", "menu.toggle", "button.logout.title"})
 public class DefaultRouterLayoutFactory<ModelClass, FieldType, RepositoryType> implements VortexRouterLayoutFactory {
 
     private final VortexContext<ModelClass, FieldType, RepositoryType> context;

@@ -1,11 +1,20 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
-import org.springframework.test.context.ContextConfiguration;
 import com.github.appreciated.vortex_forge.test.OwnDatabase;
 import com.github.appreciated.vortex_forge.ui_test_base.ReadmeScreenshots;
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+
+import static com.github.appreciated.vortex_forge.demo.resourceplanner.jooq.Tables.INVITATION;
 
 @ContextConfiguration(initializers = OwnDatabase.class)
 @SpringBootTest(
@@ -16,6 +25,24 @@ import org.springframework.boot.test.context.SpringBootTest;
 )
 @EnabledIfSystemProperty(named = "captureScreenshots", matches = "true")
 class ReadmeScreenshotCaptureTest extends ReadmeScreenshots {
+    @Autowired
+    private DSLContext dsl;
+
+    @Test
+    void captureInvitation() throws Exception {
+        String token = "demo-invitation";
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+        dsl.insertInto(INVITATION)
+                .set(INVITATION.COMPANY_ID, Staff.HARBOR)
+                .set(INVITATION.EMAIL, "nina.berger@harbor.example")
+                .set(INVITATION.ROLE, "staff")
+                .set(INVITATION.TOKEN_HASH, hash)
+                .set(INVITATION.CREATED_AT, LocalDateTime.now())
+                .set(INVITATION.EXPIRES_AT, LocalDateTime.now().plusDays(7))
+                .execute();
+        capture("invitation?token=" + token, "screenshot-slotwell-invitation.png", "vaadin-button", false);
+    }
+
     @Test
     void captureBooking() {
         capture("harbor/booking?service=1", "screenshot-booking.png", ".booking-day vaadin-button", false);

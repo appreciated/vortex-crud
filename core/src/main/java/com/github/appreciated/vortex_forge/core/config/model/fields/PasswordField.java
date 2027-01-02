@@ -1,5 +1,6 @@
 package com.github.appreciated.vortex_forge.core.config.model.fields;
 
+import com.github.appreciated.vortex_forge.core.annotation.UsesI18nKeys;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.VortexFieldFactory;
 import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component.PasswordFieldFactory;
@@ -20,6 +21,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @Getter
+@UsesI18nKeys("form.password.show")
 public class PasswordField<ModelClass, FieldType, RepositoryType> implements Field<ModelClass, FieldType, RepositoryType> {
     private List<Validator<?>> validators;
     private boolean required;

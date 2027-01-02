@@ -31,7 +31,7 @@ class TestData {
 
     /** Copies of these would change the application, for example its forms, instead of its amount of data. */
     private static final Pattern DEFINITIONS = Pattern.compile(
-            "sqlite_.*|databasechangelog.*|roles|user_roles|custom_field_definition|workflow_transition|settings|email_templates", Pattern.CASE_INSENSITIVE);
+            "sqlite_.*|databasechangelog.*|roles|user_roles|membership|invitation|custom_field_definition|workflow_transition|settings|email_templates", Pattern.CASE_INSENSITIVE);
     private static final int DAYS = 4 * 365;
     /** More than that is unrealistic, even for a business with many employees. */
     private static final int CALENDAR_ENTRIES_PER_WEEK = 200;

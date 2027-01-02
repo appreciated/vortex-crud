@@ -19,7 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 @Getter
 @Builder
-@UsesI18nKeys({"form.notification.successfully-saved", "form.notification.failed-to-save",
+@UsesI18nKeys({"form.notification.successfully-saved", "form.notification.failed-to-save", "form.notification.invalid",
         "button.edit.title", "button.save.title", "button.cancel.title"})
 public class SingleComponentRoute<ModelClass, FieldType, RepositoryType> implements RouteRenderer<ModelClass, FieldType, RepositoryType> {
 

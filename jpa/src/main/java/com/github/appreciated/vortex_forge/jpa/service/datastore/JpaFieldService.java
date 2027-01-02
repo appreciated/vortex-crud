@@ -170,6 +170,7 @@ public class JpaFieldService {
                     )).or(() -> getAnnotation(entityField, DateTimePickerField.class).map(ann ->
                             (com.github.appreciated.vortex_forge.core.config.model.Field<JpaRepository<?, ?>, String, JpaRepository<?, ?>>) com.github.appreciated.vortex_forge.core.config.model.fields.DateTimePickerField
                                     .<JpaRepository<?, ?>, String, JpaRepository<?, ?>>builder()
+                                    .moment(ann.moment())
                                     .required(required)
                                     .build()
                     )).or(() -> getAnnotation(entityField, DoubleNumberField.class).map(ann ->

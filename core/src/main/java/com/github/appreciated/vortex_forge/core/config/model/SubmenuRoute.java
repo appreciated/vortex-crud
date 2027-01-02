@@ -21,7 +21,7 @@ import java.util.Map;
 @AllArgsConstructor
 @Builder
 @Getter
-@UsesI18nKeys("empty.select-item")
+@UsesI18nKeys({"empty.select-item", "layout.resize"})
 public class SubmenuRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType> {
 
     @lombok.NonNull

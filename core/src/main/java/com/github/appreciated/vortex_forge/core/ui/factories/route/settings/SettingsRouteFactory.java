@@ -93,7 +93,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                     Notification n = Notification.show(root.getTranslation("form.notification.successfully-saved"));
                     n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 } catch (ValidationException ex) {
-                    Notification n = Notification.show(root.getTranslation("form.notification.failed-to-save", ex.getMessage()));
+                    Notification n = Notification.show(root.getTranslation("form.notification.invalid"));
                     n.addThemeVariants(NotificationVariant.LUMO_ERROR);
                 } catch (HookValidationException ex) {
                     ex.applyToComponents(inputs);
@@ -228,7 +228,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                                 Notification n = Notification.show(i18nHost.getTranslation("form.notification.successfully-saved"));
                                 n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                             } catch (ValidationException ex) {
-                                Notification n = Notification.show(i18nHost.getTranslation("form.notification.failed-to-save", ex.getMessage()));
+                                Notification n = Notification.show(i18nHost.getTranslation("form.notification.invalid"));
                                 n.addThemeVariants(NotificationVariant.LUMO_ERROR);
                             } catch (HookValidationException rejected) {
                                 rejected.show(i18nHost);

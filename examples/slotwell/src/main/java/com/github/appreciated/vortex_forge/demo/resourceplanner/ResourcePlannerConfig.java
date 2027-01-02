@@ -1,5 +1,8 @@
 package com.github.appreciated.vortex_forge.demo.resourceplanner;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.view.InvitationView;
+import com.github.appreciated.vortex_forge.demo.resourceplanner.service.Team;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqNotificationsRoute;
 import com.vaadin.flow.i18n.I18NProvider;
 import com.github.appreciated.vortex_forge.core.entity.reflection.ReflectionService;
@@ -30,7 +33,6 @@ import com.github.appreciated.vortex_forge.jooq.service.JooqManyToMany;
 import com.github.appreciated.vortex_forge.jooq.service.JooqOneToMany;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.*;
 import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.*;
-import com.github.appreciated.vortex_forge.security.core.strategy.JoinTableRoleResolutionStrategy;
 import com.github.appreciated.vortex_forge.security.core.view.ApiKeysView;
 import com.github.appreciated.vortex_forge.security.core.view.LocalIdentityAndAccessManagement;
 import com.github.appreciated.vortex_forge.security.core.view.LoginView;
@@ -65,6 +67,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
     private final VortexTransactions transactions;
     private final CurrentUser currentUser;
     private final CurrentCompany company;
+    private final Team team;
     private final ReflectionService<TableField<?, ?>> reflectionService;
     private final DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> qualifications;
 
@@ -74,7 +77,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
 
     public ResourcePlannerConfig(DSLContext dsl, AppointmentBusinessService appointmentBusinessService,
                                  VortexTransactions transactions, CurrentUser currentUser, CurrentCompany company,
-                                 ReflectionService<TableField<?, ?>> reflectionService) {
+                                 ReflectionService<TableField<?, ?>> reflectionService, Team team) {
+        this.team = team;
         this.reflectionService = reflectionService;
         this.company = company;
         this.currentUser = currentUser;
@@ -131,9 +135,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 .build(), CUSTOMER.COMPANY_ID, company::id).withTrash(CUSTOMER.DELETED_AT);
         var appointmentStore = new AppointmentDataStore(dsl, appointmentHooks, transactions, company);
         // The login finds users of all companies, forms only offer those of the own one
-        JooqTenantDataStore<UsersRecord> colleagueStore = new JooqTenantDataStore<>(USERS.getRecordType(), dsl, USERS.COMPANY_ID, company::id);
-        JooqDataStore<RolesRecord> rolesStore = new JooqDataStore<>(ROLES.getRecordType(), dsl);
-        JooqDataStore<UserRolesRecord> userRolesStore = new JooqDataStore<>(USER_ROLES.getRecordType(), dsl);
+        JooqDataStore<UsersRecord> colleagueStore = new JooqDataStore<>(USERS.getRecordType(), dsl, new DataStoreHooks<>(), () ->
+                USERS.ID.in(dsl.select(MEMBERSHIP.USER_ID).from(MEMBERSHIP).where(MEMBERSHIP.COMPANY_ID.eq(company.id()))));
         JooqTenantDataStore<EmailTemplatesRecord> emailTemplatesStore = new JooqTenantDataStore<>(EMAIL_TEMPLATES.getRecordType(), dsl, EMAIL_TEMPLATES.COMPANY_ID, company::id);
         JooqTenantDataStore<SettingsRecord> settingsStore = new JooqTenantDataStore<>(SETTINGS.getRecordType(), dsl,
                 DataStoreHooks.<SettingsRecord>builder().beforeUpdate(appointmentBusinessService::checkOpeningHours).build(), SETTINGS.COMPANY_ID, company::id);
@@ -152,7 +155,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         USERS.ID, JooqNumericIdField.builder().build(),
                         USERS.USERNAME, JooqEmailField.builder().required(true).build(),
                         USERS.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
-                        USERS.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USERS.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var roomConfig = JooqDataStoreConfig.of(ROOM)
@@ -198,8 +201,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         CUSTOMER.EMAIL, JooqEmailField.builder().build(),
                         CUSTOMER.PHONE, com.github.appreciated.vortex_forge.core.config.model.fields.PhoneField.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder().build(),
                         CUSTOMER.NOTES, JooqTextAreaField.builder().build(),
-                        CUSTOMER.TERMS_ACCEPTED_AT, JooqDateTimePickerField.builder().build(),
-                        CUSTOMER.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        CUSTOMER.TERMS_ACCEPTED_AT, JooqDateTimePickerField.builder().moment(true).build(),
+                        CUSTOMER.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var typeConfig = JooqDataStoreConfig.of(APPOINTMENT_TYPE)
@@ -231,7 +234,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         Map.entry(APPOINTMENT.RECURRENCE_INTERVAL, JooqIntegerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_END_DATE, JooqDateTimePickerField.builder().build()),
                         Map.entry(APPOINTMENT.RECURRENCE_GROUP_ID, JooqIntegerField.builder().build()),
-                        Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().build())
+                        Map.entry(APPOINTMENT.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build())
                 ))
                 .build();
 
@@ -288,7 +291,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         NOTIFICATION.MESSAGE_PARAMETERS, JooqTextAreaField.builder().build(),
                         NOTIFICATION.LINK, JooqTextField.builder().build(),
                         NOTIFICATION.IS_READ, JooqCheckboxField.builder().build(),
-                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        NOTIFICATION.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         var apiKeyConfig = JooqDataStoreConfig.of(USER_API_KEY)
@@ -298,7 +301,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         USER_API_KEY.USER_ID, JooqReferenceField.builder().dataStore(usersStore).field(USER_API_KEY.USER_ID).searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
                         USER_API_KEY.TITLE, JooqTextField.builder().required(true).build(),
                         USER_API_KEY.KEY_HASH, JooqPasswordField.builder().build(),
-                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().build()))
+                        USER_API_KEY.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build()))
                 .build();
 
         // Forms
@@ -508,6 +511,16 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                                                 .subRoute("email-templates").build()))
                                 .build(),
                         SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.section.team")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.members.title").summary("route.members.summary").subRoute("members")
+                                                .writeRoles(List.of("admin")).readOnlyRoles(List.of("admin")).build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
+                                                .title("route.invitations.title").summary("route.invitations.summary").subRoute("invitations")
+                                                .writeRoles(List.of("admin")).readOnlyRoles(List.of("admin")).build()))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
                                 .title("route.settings.section.integrations")
                                 .items(List.of(SettingsRoute.SettingsItem.<TableField<?, ?>>builder()
                                         .title("api-keys.title")
@@ -516,6 +529,8 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                                 .build()))
                 .routes(Map.of(
                         "email-templates", emailTemplatesRoute,
+                        "members", membersRoute(colleagueStore),
+                        "invitations", invitationsRoute(),
                         "api-keys", JooqPageRoute.builder()
                                 .title("api-keys.title")
                                 .iconFactory(LucideIcon.KEY::create)
@@ -529,6 +544,11 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         recurrenceFrequencies.put("WEEKLY", "selects.recurrence-frequency.weekly");
         recurrenceFrequencies.put("MONTHLY", "selects.recurrence-frequency.monthly");
         recurrenceFrequencies.put("YEARLY", "selects.recurrence-frequency.yearly");
+
+        LinkedHashMap<String, String> roles = new LinkedHashMap<>();
+        roles.put("staff", "selects.role.staff");
+        roles.put("manager", "selects.role.manager");
+        roles.put("admin", "selects.role.admin");
 
         LinkedHashMap<DayOfWeek, String> days = new LinkedHashMap<>();
         days.put(DayOfWeek.MONDAY, "selects.days.monday");
@@ -554,7 +574,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
         return JooqApplication.builder()
                 .applicationName("application.name")
                 .applicationLogo("VAADIN/branding/logo.png")
-                .publicViews(java.util.Set.of(BookingView.class, MyAppointmentView.class))
+                .publicViews(java.util.Set.of(BookingView.class, MyAppointmentView.class, InvitationView.class))
                 .i18nBundlePrefix("rp_i18n")
                 .iconSet(icon -> switch (icon) {
                     case SEARCH -> LucideIcon.SEARCH.create();
@@ -577,14 +597,9 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                 })
                 .identityAndAccessManagement(LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
                         .dataStoreConfig(usersConfig)
-                        .roleResolutionStrategy(new JoinTableRoleResolutionStrategy<>(
-                                userRolesStore,
-                                rolesStore,
-                                USER_ROLES.USER_ID,
-                                USER_ROLES.ROLE_ID,
-                                ROLES.NAME,
-                                USERS.ID
-                        ))
+                        // Somebody can have another role in each company
+                        .roleResolutionStrategy((reflection, user, target) -> company.membership((UsersRecord) user).stream()
+                                .map(member -> new SimpleGrantedAuthority(member.getRole())).toList())
                         .availableRoles(com.github.appreciated.vortex_forge.core.config.model.Roles.builder().roles(List.of("admin", "manager", "staff")).build())
                         .defaultReadRoles(List.of("admin", "manager", "staff"))
                         .defaultWriteRoles(List.of("admin", "manager"))
@@ -643,6 +658,7 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                                 .build()))
                 .selects(Selects.builder()
                         .configs(Map.of(
+                                "role", roles,
                                 "recurrence-frequency", recurrenceFrequencies,
                                 "days", days,
                                 "appointment-status", appointmentStatuses,
@@ -658,6 +674,56 @@ public class ResourcePlannerConfig implements VortexConfigurationProvider<TableR
                         .linkField(NOTIFICATION.LINK)
                         .readStatusValueForRead(1)
                         .readStatusValueForUnread(0)
+                        .build())
+                .build();
+    }
+
+    private RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>> membersRoute(JooqDataStore<UsersRecord> colleagueStore) {
+        return JooqListRoute.builder()
+                .dataStoreConfig(JooqDataStoreConfig.of(MEMBERSHIP)
+                        .dataStoreInstance(team.members())
+                        .fields(Map.of(
+                                MEMBERSHIP.USER_ID, JooqReferenceField.builder().dataStore(colleagueStore).field(MEMBERSHIP.USER_ID)
+                                        .searchField(USERS.USERNAME).children(List.of(USERS.USERNAME)).build(),
+                                MEMBERSHIP.ROLE, JooqSelectField.builder().required(true).values("role").build()))
+                        .build())
+                .iconFactory(LucideIcon.USERS::create)
+                .title("route.members.title")
+                .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
+                .createButtonHidden(true)
+                .columns(List.of(
+                        JooqFormElement.of(MEMBERSHIP.USER_ID, "route.members.labels.user").build(),
+                        JooqFormElement.of(MEMBERSHIP.ROLE, "route.members.labels.role").build()))
+                .form(JooqFormRoute.builder()
+                        .titleField(MEMBERSHIP.USER_ID)
+                        .fields(List.of(JooqFormElement.of(MEMBERSHIP.ROLE, "route.members.labels.role").build()))
+                        .build())
+                .build();
+    }
+
+    private RouteRenderer<TableRecord<?>, TableField<?, ?>, TableImpl<?>> invitationsRoute() {
+        return JooqListRoute.builder()
+                .dataStoreConfig(JooqDataStoreConfig.of(INVITATION)
+                        .dataStoreInstance(team.invitations())
+                        .fields(Map.of(
+                                INVITATION.EMAIL, JooqEmailField.builder().required(true).build(),
+                                INVITATION.ROLE, JooqSelectField.builder().required(true).values("role").build(),
+                                INVITATION.EXPIRES_AT, JooqDateTimePickerField.builder().moment(true).build()))
+                        .build())
+                .iconFactory(LucideIcon.MAIL::create)
+                .title("route.invitations.title")
+                .writeRoles(List.of("admin"))
+                .readOnlyRoles(List.of("admin"))
+                .columns(List.of(
+                        JooqFormElement.of(INVITATION.EMAIL, "route.invitations.labels.email").build(),
+                        JooqFormElement.of(INVITATION.ROLE, "route.members.labels.role").build(),
+                        JooqFormElement.of(INVITATION.EXPIRES_AT, "route.invitations.labels.expires_at").build()))
+                .form(JooqFormRoute.builder()
+                        .titleField(INVITATION.EMAIL)
+                        .fields(List.of(
+                                JooqFormElement.of(INVITATION.EMAIL, "route.invitations.labels.email").helperText("route.invitations.labels.email.helper").build(),
+                                JooqFormElement.of(INVITATION.ROLE, "route.members.labels.role").build()))
                         .build())
                 .build();
     }

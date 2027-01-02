@@ -20,7 +20,7 @@ import java.util.List;
 @Accessors(fluent = true)
 @NoArgsConstructor
 @Getter
-@UsesI18nKeys({"search.caption", "empty.select-item"})
+@UsesI18nKeys({"search.caption", "empty.select-item", "layout.resize"})
 public class MasterDetailRoute<ModelClass, FieldType, RepositoryType> implements RouteRendererSingleChild<ModelClass, FieldType, RepositoryType>, FormRouteProvider<ModelClass, FieldType, RepositoryType> {
 
     @Setter

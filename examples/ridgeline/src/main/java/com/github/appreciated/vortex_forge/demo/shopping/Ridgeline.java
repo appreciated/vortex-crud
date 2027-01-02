@@ -1,5 +1,11 @@
 package com.github.appreciated.vortex_forge.demo.shopping;
 
+import com.github.appreciated.vortex_forge.security.core.view.SignUpView;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.fields.JooqSwitchField;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqFormRoute;
+import com.github.appreciated.vortex_forge.jooq.service.syntactic_sugar.JooqListRoute;
+import com.github.appreciated.vortex_forge.core.config.model.FieldValidator;
+import com.github.appreciated.vortex_forge.core.config.model.DataStoreConfig;
 import java.util.stream.Collectors;
 import java.util.Locale;
 import com.github.appreciated.vortex_forge.core.config.model.Roles;
@@ -86,6 +92,8 @@ public class Ridgeline implements AppShellConfigurator {
             var productAdmin = new ProductAdmin(tables, dsl);
             pages.put("products", productAdmin.productRoute());
             pages.put("low-stock", productAdmin.lowStockRoute());
+            var accounts = accounts(dsl);
+            pages.put("accounts", accountsRoute(accounts));
             return JooqApplication.builder().applicationName("application.name")
                     .applicationLogo("VAADIN/branding/logo.png")
                     .i18nBundlePrefix("shop")
@@ -108,7 +116,7 @@ public class Ridgeline implements AppShellConfigurator {
                         case ACCESS_DENIED -> io.github.dr0idbot.vlucide.LucideIcon.BAN.create();
                         case HOME -> io.github.dr0idbot.vlucide.LucideIcon.HOUSE.create();
                     })
-                    .identityAndAccessManagement(staffAccounts(dsl))
+                    .identityAndAccessManagement(staffAccounts(accounts))
                     .selects(Selects.builder().configs(Map.of(
                             "order-status", Selects.fromEnum(OrderStatus.class, "selects.order-status"),
                             "category", categories())).build())
@@ -122,21 +130,48 @@ public class Ridgeline implements AppShellConfigurator {
     }
 
     /** Shoppers have no account, so everyone who signs in works for the shop. */
-    private static LocalIdentityAndAccessManagement<TableRecord<?>, TableField<?, ?>, TableImpl<?>> staffAccounts(DSLContext dsl) {
+    private static LocalIdentityAndAccessManagement<TableRecord<?>, TableField<?, ?>, TableImpl<?>> staffAccounts(
+            DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> accounts) {
         return LocalIdentityAndAccessManagement.<TableRecord<?>, TableField<?, ?>, TableImpl<?>>builder()
-                .dataStoreConfig(JooqDataStoreConfig.of(STAFF)
-                        .dataStoreInstance(new JooqDataStore<>(StaffRecord.class, dsl))
-                        .fields(Map.of(
-                                STAFF.USERNAME, JooqEmailField.builder().required(true).build(),
-                                STAFF.PASSWORD_HASH, JooqPasswordField.builder().required(true).build()))
-                        .build())
+                .dataStoreConfig(accounts)
                 .username(JooqFormElement.of(STAFF.USERNAME, "staff.username").build())
                 .password(JooqFormElement.of(STAFF.PASSWORD_HASH, "staff.password").build())
-                .roleResolutionStrategy((reflection, user, target) -> List.of(new SimpleGrantedAuthority("staff")))
+                // Everybody can sign up, but sees nothing until a colleague approves the account
+                .roleResolutionStrategy((reflection, user, target) -> Boolean.TRUE.equals(((StaffRecord) user).getApproved())
+                        ? List.of(new SimpleGrantedAuthority("staff")) : List.of())
                 .availableRoles(Roles.builder().roles(List.of("staff")).build())
                 .defaultReadRoles(List.of("staff"))
                 .defaultWriteRoles(List.of("staff"))
                 .loginView(DemoLoginView.class)
+                .signUpEnabled(true)
+                .signUpView(SignUpView.class)
+                .signUpFields(List.of())
+                .build();
+    }
+
+    private static DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> accounts(DSLContext dsl) {
+        return JooqDataStoreConfig.of(STAFF)
+                .dataStoreInstance(new JooqDataStore<>(StaffRecord.class, dsl))
+                .fields(Map.of(
+                        STAFF.USERNAME, JooqEmailField.builder().required(true).build(),
+                        STAFF.PASSWORD_HASH, JooqPasswordField.builder().required(true).validators(List.of(FieldValidator.maxLength(72))).build(),
+                        STAFF.APPROVED, JooqSwitchField.builder().build()))
+                .build();
+    }
+
+    private static RouteRenderer<?, ?, ?> accountsRoute(DataStoreConfig<TableRecord<?>, TableField<?, ?>, TableImpl<?>> accounts) {
+        return JooqListRoute.builder()
+                .title("route.accounts")
+                .dataStoreConfig(accounts)
+                .searchField(STAFF.USERNAME)
+                .createButtonHidden(true)
+                .columns(List.of(
+                        JooqFormElement.of(STAFF.USERNAME, "staff.username").build(),
+                        JooqFormElement.of(STAFF.APPROVED, "staff.approved").build()))
+                .form(JooqFormRoute.builder()
+                        .titleField(STAFF.USERNAME)
+                        .fields(List.of(JooqFormElement.of(STAFF.APPROVED, "staff.approved").build()))
+                        .build())
                 .build();
     }
 }

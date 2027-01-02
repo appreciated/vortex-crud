@@ -1,5 +1,7 @@
 package com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions;
 
+import com.github.appreciated.vortex_forge.core.ui.factories.form.elements.fields.functions.component.MomentPicker;
+import com.github.appreciated.vortex_forge.core.config.model.fields.DateTimePickerField;
 import com.github.appreciated.vortex_forge.core.annotation.NoCoverage;
 import com.github.appreciated.vortex_forge.core.config.model.Field;
 import com.github.appreciated.vortex_forge.core.service.VortexContext;
@@ -15,7 +17,7 @@ public class DateTimePickerFactory<ModelClass, FieldType, RepositoryType> implem
 
     @Override
     public Component createComponent(RepositoryType table, FieldType field, Field<ModelClass, FieldType, RepositoryType> dataStoreField, VortexContext<ModelClass, FieldType, RepositoryType> context) {
-        return new DateTimePicker();
+        return dataStoreField instanceof DateTimePickerField<?, ?, ?> picker && picker.moment() ? new MomentPicker() : new DateTimePicker();
     }
 
     @NoCoverage

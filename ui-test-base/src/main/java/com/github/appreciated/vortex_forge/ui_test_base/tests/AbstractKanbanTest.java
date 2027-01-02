@@ -62,6 +62,19 @@ public abstract class AbstractKanbanTest extends BaseUITest {
     }
 
     @Test
+    void emptyBoardShowsNotice() {
+        navigateTo(getPath());
+        Locator notice = page.locator(".kanban-empty");
+        assertThat(notice).isHidden();
+        Locator filter = waitForElement("vaadin-text-field").locator("input");
+        filter.fill("No matching task");
+        assertThat(notice).isVisible();
+        assertThat(notice).hasText("No items found");
+        filter.fill("");
+        assertThat(notice).isHidden();
+    }
+
+    @Test
     void cardsShowDetails() {
         navigateTo(getPath());
         Locator card = page.locator(".kanban-card-wrapper").filter(new Locator.FilterOptions().setHasText("Task B"));

@@ -250,7 +250,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
                 dialog.close();
                 listener.onStore();
             } catch (ValidationException e) {
-                error.show(dialog.getTranslation("form.notification.failed-to-save", e.getMessage()));
+                error.show(dialog.getTranslation("form.notification.invalid"));
             } catch (com.github.appreciated.vortex_forge.core.entity.data_store.HookValidationException e) {
                 e.applyToComponents(components);
                 error.show(e);

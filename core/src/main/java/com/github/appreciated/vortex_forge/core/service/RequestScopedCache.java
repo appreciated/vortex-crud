@@ -40,4 +40,16 @@ public final class RequestScopedCache {
         cache.put(key, value);
         return value;
     }
+
+    @SuppressWarnings("unchecked")
+    public static void evict(Object key) {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes == null) {
+            return;
+        }
+        Map<Object, Object> cache = (Map<Object, Object>) attributes.getAttribute(ATTRIBUTE_KEY, RequestAttributes.SCOPE_REQUEST);
+        if (cache != null) {
+            cache.remove(key);
+        }
+    }
 }
