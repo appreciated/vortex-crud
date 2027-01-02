@@ -35,6 +35,19 @@ These people have no goals of their own. Each repeats the most important goal of
 | **Mila**, always on a smartphone | 390×844 with touch, never sees a larger screen, types with one thumb while walking | Is everything reachable without hovering or scrolling sideways? Are targets large enough? Does the keyboard cover the input or the button to save? |
 | **Sam**, always on a tablet | 820×1180 and 1180×820 with touch, turns the device in the middle of a form | Does the layout use the space in both directions? Does the menu leave enough room? Does dragging work with a finger, and is the input still there after turning? |
 
+## One person per language and time zone
+
+There is one persona for each language that the demos support. Add another one together with the text files of a new language. They open every page, form, dialog, notification and email of a demo, because a missing translation rarely shows on the main path.
+
+| Persona | Browser | What to look for |
+| --- | --- | --- |
+| **Grace**, speaks only English | `en-US`, `America/New_York` | Is any text German or a key such as `!{route.title}!`? Are dates and numbers in the English format, such as Mar 1, 2025 and 1,234.50? Does everything that just happened show the current time in New York? |
+| **Anton**, speaks only German | `de-DE`, `Europe/Berlin` | Is any text English, also in messages, calendars, editors and the empty state of a list? Does longer text still fit? Are dates and numbers in the German format, such as 01.03.2025 and 1.234,50? |
+
+Open each page in all languages and compare the visible texts. Whatever stays the same is either data, a name or not translated. Also open a demo once with a browser in a language it does not support, which should show English.
+
+For the time zones, create a record with both of them at the same moment, and compare its time in the list, form, comments, history, notifications and emails. A day without a time, such as a due date, must be the same day for both. Appointments take place at the location of the company, so they keep its time and say so.
+
 ## Relayboard
 
 | Persona | Account | Goals |
@@ -71,6 +84,13 @@ Found by Toni, Mila and Sam on the same day, all in core:
 - [ ] On a smartphone the board starts with an empty first column, and only the edge of the next one hints that there is more
 
 What worked: a double click on **Save** creates one record, turning a tablet keeps the input, and nothing but boards and tables scrolls sideways on a smartphone. Not tried yet: dragging cards with a finger and the keyboard covering inputs.
+
+Found by Grace and Anton on 2027-01-02, all in core. No page shows a missing key, and a French browser gets English:
+
+- [x] Notifications show their time one hour ahead
+- [ ] Anton sees English in the input for comments ("Message", "Send"), the menus of the text editor, and the labels for screen readers of the menu button, the password button and the separator
+- [ ] An address that doesn't exist shows the English error page of Spring ("Whitelabel Error Page", 403) without a way back
+- [ ] Grace sees 4:35 AM at a comment but 10:35 AM in a form for the same moment. Comments and notifications use the time zone of the browser, date and time fields that of the server, and nothing says so
 
 ## Slotwell
 

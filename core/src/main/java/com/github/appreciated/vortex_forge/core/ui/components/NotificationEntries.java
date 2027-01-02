@@ -12,7 +12,6 @@ import jakarta.annotation.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -97,10 +96,10 @@ public class NotificationEntries<ModelClass, FieldType> {
         return Optional.of(filters);
     }
 
-    private static Instant instant(Object value) {
+    private Instant instant(Object value) {
         return switch (value) {
             case Instant instant -> instant;
-            case LocalDateTime dateTime -> dateTime.toInstant(ZoneOffset.UTC);
+            case LocalDateTime dateTime -> dateTime.atZone(config.timeZone()).toInstant();
             case java.util.Date date -> date.toInstant();
             case Long millis -> Instant.ofEpochMilli(millis);
             case null, default -> Instant.now();

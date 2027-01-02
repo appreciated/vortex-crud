@@ -8,6 +8,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.time.ZoneId;
+
 /**
  * Configuration for a notification panel that displays notifications from a custom data store.
  * The notification panel appears as a bell icon in the application header with a popover containing notifications.
@@ -38,6 +40,10 @@ public class NotificationPanelConfiguration<ModelClass, FieldType, RepositoryTyp
 
     @lombok.NonNull
     private FieldType timestampField;
+
+    /** The time zone of a {@link #timestampField} that doesn't know its own, as with {@code LocalDateTime}. Browsers show the time in the zone of the user. */
+    @Builder.Default
+    private ZoneId timeZone = ZoneId.systemDefault();
 
     private FieldType userNameField;
 

@@ -56,6 +56,15 @@ class NotificationPanelTest {
     }
 
     @Test
+    void timesWithoutAZoneAreReadInTheConfiguredOne() {
+        when(config.timeZone()).thenReturn(java.time.ZoneId.of("Europe/Berlin"));
+        Object entity = new Object();
+        when(reflection.getValue(entity, "timestamp")).thenReturn(java.time.LocalDateTime.of(2027, 7, 1, 12, 0));
+        var item = new NotificationEntries<>(config, reflection, null).item(entity, (key, values) -> key);
+        assertEquals(java.time.Instant.parse("2027-07-01T10:00:00Z"), item.getTime());
+    }
+
+    @Test
     void testBellVisibilityWithUnread() {
         panel = new TestNotificationPanel(config, reflection);
 
