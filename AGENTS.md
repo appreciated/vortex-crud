@@ -181,7 +181,11 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 ## Personas
 
-Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through affected journeys using [docs/PERSONAS.md](docs/PERSONAS.md) and [docs/STORY_MAPS.md](docs/STORY_MAPS.md), respect the documented guardrails (in-scope demos, viewports, input/accessibility checks, locales, and explicit exclusions), and tick off or add findings in `docs/PERSONAS.md`. Report findings before changing anything. Not every finding is worth fixing — prioritize real blockers and friction over low-impact polish. For findings worth fixing, solve awkward defaults, missing adaptability, and recurring UX or accessibility friction in core first rather than working around them in individual demos; keep only domain-specific business rules in the demo.
+After larger UI, UX or workflow changes in a demo or core, run the affected journeys using [docs/PERSONAS.md](docs/PERSONAS.md) and [docs/STORY_MAPS.md](docs/STORY_MAPS.md). Follow the documented guardrails for demos, roles, viewports, inputs, accessibility, locales, and exclusions.
+
+Before setting up tools, inspect the affected code, entry points, fixtures, role configuration and existing tests. Trace the journey from its normal entry point to the implementation and record which files confirm the feature and mode exist. Identify what evidence the persona's outcome requires. Reuse the tools already available. Set up and preflight a new tool only when an in-scope story has a specific evidence gap. Vortex Forge generates no sound or audio cues. Fader playback stories use recorded or bundled tracks and may require listening evidence.
+
+Generate fresh evidence during the run, mark unverified checks and record findings by persona in the guide. Report findings before editing code unless fixes are already authorized. Prioritize blockers and recurring friction. Fix shared defaults and usability or accessibility issues in core first, and keep domain-specific business rules in the demos.
 
 ## Texts
 
