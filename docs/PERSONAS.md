@@ -114,7 +114,9 @@ Not run yet.
 | --- | --- | --- |
 | **Erika**, developer | `erika@musterfrau.de` | Find the pull requests that wait for her review, review one, see why a pipeline failed |
 | **John**, outside contributor | `john@doe.com` | Report a bug, follow the answer, open a pull request |
-| **Max**, administrator | `max@mustermann.de` | Create a repository with labels and a secret, and give somebody access |
+| **Max**, administrator | `max@mustermann.de` | Create a repository with labels, custom fields and a secret, and give somebody access |
+| **Hanna**, release manager | `erika@musterfrau.de` | Plan the next release with a milestone, see which open issues and pull requests still block it, merge an approved pull request (and see why a draft or requested changes block a merge), and publish a release |
+| **Omar**, security lead | `max@mustermann.de` | Check that a private repository stays hidden from outsiders in the UI and API, create an API key, disable the account of a departing colleague (blocking login, API and SSH), and re-enable an account with a new password |
 | **Priya**, CI/CD engineer | `erika@musterfrau.de` | Find out which pipelines failed since yesterday and why, tell a flaky job from a real failure, check that a secret is set without reading it, and see what was released when |
 | **Leo**, UI developer | `john@doe.com` | Pick up an issue with a screenshot, open a pull request that shows how the page looks before and after, and answer the comments of the review |
 | **Yuna**, not registered | None | See what Mergeyard is before signing up, create an account, and report a first bug |
@@ -126,7 +128,10 @@ Not run yet.
 | Persona | Account | Goals |
 | --- | --- | --- |
 | **Ida**, shopper | None | Find a tent for the weekend on a phone, choose its options, pick it up at the station, cancel the order |
-| **Max**, staff | `max@mustermann.de` | Start the morning: which orders have to be ready today, what runs out of stock. Approve the account of a new colleague |
+| **Noah**, comparison shopper | None | Filter by category, search by color, sort by price, save several items to compare later, adjust quantities in the cart, and return in another tab to see that cart and orders are kept |
+| **Sven**, shopper with a declined card | None | Try to buy an item with limited stock, recover from a declined test card without losing the cart, switch to paying at pickup, and follow the order via the link in the email. Also see what happens when another shopper claims the last piece first |
+| **Max**, store staff | `max@mustermann.de` | Start the morning: see which orders have to be ready today, move an order to **Ready for pickup** (triggering the email) and **Picked up**, cancel one and verify stock returns. Approve the account of a new colleague under **Accounts** |
+| **Klara**, merchandiser | `max@mustermann.de` | Check **Low stock** and record a delivery without overwriting a concurrent order, create a new product with photos and size options before showing it in the shop, and take a previously ordered product out of the shop when it cannot be deleted |
 | **Yuna**, new colleague, not registered | None | Create an account, understand that a colleague has to approve it, and sign in afterwards. Must see no orders before |
 
 ## Fader
@@ -135,4 +140,7 @@ Not run yet.
 
 | Persona | Account | Goals |
 | --- | --- | --- |
-| **Mika**, listener | None | Find a song with a misspelled name, build a playlist, delete it by accident and get it back |
+| **Mika**, casual listener | None | Browse Discover, play a track, follow the artist to their page while playback continues, pause, seek and skip in the bottom bar, and find a song with a misspelled name or by genre |
+| **Tessa**, playlist curator | None | Build a playlist across several artists, add the same track twice, reorder entries by dragging and with the arrow buttons, remove only one occurrence, rename the playlist, play it with **Shuffle**, and reload to check it stays |
+| **Dario**, returning listener | None | Like tracks and find them under **Liked tracks**, check **History** to replay recent tracks without duplicates, delete a playlist by accident and see whether the catalog stays intact and whether it can be recovered |
+| **Lina**, indie musician | None | Upload a new WAV or MP3 track to a release, test missing fields, wrong file types and oversized files, and play the uploaded track from the release page |
