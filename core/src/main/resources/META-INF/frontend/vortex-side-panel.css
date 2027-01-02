@@ -5,6 +5,44 @@ body.vortex-right-dock-open vaadin-app-layout {
     transition: width 180ms ease, margin-inline-end 180ms ease;
 }
 
+body.vortex-resizing,
+body.vortex-resizing vaadin-app-layout {
+    user-select: none;
+    transition: none !important;
+}
+
+/* Resizable drag handles for the navigation drawer and docked form */
+vaadin-app-layout::part(drawer) {
+    overflow-x: hidden;
+}
+
+.vortex-drawer-resize {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 5;
+    touch-action: none;
+}
+
+.vortex-drawer-resize:hover,
+.vortex-dock-resize:hover {
+    background: color-mix(in srgb, var(--aura-accent-color, var(--lumo-primary-color)) 35%, transparent);
+}
+
+.vortex-dock-resize {
+    position: absolute;
+    top: 0;
+    inset-inline-start: -3px;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 5;
+    touch-action: none;
+}
+
 /* The header is fixed to the window, not to the layout. Its buttons would stay below the panel */
 body.vortex-right-dock-open vaadin-app-layout::part(navbar) {
     inset-inline-end: var(--vortex-right-dock-width, 420px);

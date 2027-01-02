@@ -269,7 +269,7 @@ public class LoadDashboard extends Div {
         report.removeAll();
         report.add(row("dashboard-summary",
                 metric(getTranslation("dashboard.metric.appointments"), week.size() - cancelled, getTranslation("dashboard.metric.appointments.hint")),
-                metric(getTranslation("dashboard.metric.booked-hours"), String.format(Locale.ROOT, "%.1f", bookedMinutes / 60.0), getTranslation("dashboard.metric.booked-hours.hint")),
+                metric(getTranslation("dashboard.metric.booked-hours"), String.format(getLocale(), "%.1f", bookedMinutes / 60.0), getTranslation("dashboard.metric.booked-hours.hint")),
                 metric(getTranslation("dashboard.metric.pending"), pending, getTranslation("dashboard.metric.pending.hint")),
                 metric(getTranslation("dashboard.metric.cancellations"), cancelled, getTranslation("dashboard.metric.cancellations.hint"))));
 
@@ -284,7 +284,8 @@ public class LoadDashboard extends Div {
                 alert.getStyle().set("width", "fit-content");
                 list.add(alert);
             }
-            DateTimeFormatter dayFmt = DateTimeFormatter.ofPattern("MMM d", getLocale());
+            DateTimeFormatter dayFmt = DateTimeFormatter.ofPattern(
+                    Locale.GERMAN.getLanguage().equals(getLocale().getLanguage()) ? "d. MMM" : "MMM d", getLocale());
             for (AbsenceRow absence : absences) {
                 String who = absence.personName() != null ? absence.personName() : getTranslation("dashboard.absences.everyone");
                 String dates = absence.firstDay().equals(absence.lastDay())
@@ -320,7 +321,7 @@ public class LoadDashboard extends Div {
                 utilGrid.addColumn(UtilizationRow::name).setHeader(getTranslation("dashboard.utilization.specialist")).setFlexGrow(1);
                 utilGrid.addColumn(UtilizationRow::workingHours).setHeader(getTranslation("dashboard.utilization.hours")).setAutoWidth(true);
                 utilGrid.addColumn(UtilizationRow::appointments).setHeader(getTranslation("dashboard.utilization.appointments")).setTextAlign(ColumnTextAlign.END).setAutoWidth(true);
-                utilGrid.addColumn(r -> String.format(Locale.ROOT, "%.1f", r.bookedHours())).setHeader(getTranslation("dashboard.utilization.booked")).setTextAlign(ColumnTextAlign.END).setAutoWidth(true);
+                utilGrid.addColumn(r -> String.format(getLocale(), "%.1f", r.bookedHours())).setHeader(getTranslation("dashboard.utilization.booked")).setTextAlign(ColumnTextAlign.END).setAutoWidth(true);
                 utilGrid.addColumn(UtilizationRow::pending).setHeader(getTranslation("dashboard.utilization.pending")).setTextAlign(ColumnTextAlign.END).setAutoWidth(true);
                 utilGrid.setItems(utilization);
                 utilGrid.addItemClickListener(e -> UI.getCurrent().navigate("persons/" + e.getItem().personId()));
@@ -333,7 +334,8 @@ public class LoadDashboard extends Div {
         if (upcoming.isEmpty()) {
             report.add(panel(upcomingTitle, getTranslation("dashboard.upcoming.empty"), new Div()));
         } else {
-            DateTimeFormatter dt = DateTimeFormatter.ofPattern("EEE, MMM d · HH:mm", getLocale());
+            DateTimeFormatter dt = DateTimeFormatter.ofPattern(
+                    Locale.GERMAN.getLanguage().equals(getLocale().getLanguage()) ? "EEE, d. MMM · HH:mm" : "EEE, MMM d · HH:mm", getLocale());
             Grid<UpcomingRow> grid = new Grid<>();
             grid.addThemeVariants(GridVariant.LUMO_COMPACT, GridVariant.LUMO_NO_BORDER);
             grid.setAllRowsVisible(true);

@@ -89,7 +89,7 @@ final class CheckoutView {
         var pickup = new Select<PickupLocation>();
         pickup.setLabel(text("checkout.pickup-location"));
         pickup.setItems(PickupLocation.values());
-        pickup.setItemLabelGenerator(PickupLocation::label);
+        pickup.setItemLabelGenerator(CheckoutView::pickupLabel);
         pickup.setValue(PickupLocation.RIVERFRONT);
         var summary = box("paper summary", new H2(text("checkout.summary")));
         review.items().forEach(line -> summary.add(box("summary-line",
@@ -108,7 +108,7 @@ final class CheckoutView {
         payment.setItems(Payment.values());
         payment.setItemLabelGenerator(choice -> text(choice.key()));
         payment.setValue(Payment.TEST_CARD);
-        var reviewPickup = new Paragraph(pickup.getValue().label());
+        var reviewPickup = new Paragraph(pickupLabel(pickup.getValue()));
         var reviewPayment = new Paragraph(text(payment.getValue().key()));
         var reviewStep = box("summary", new H2(text("checkout.review-title")), reviewPickup, reviewPayment,
                 new Paragraph(text("checkout.review-note")), feedback);
@@ -124,7 +124,8 @@ final class CheckoutView {
         var stepper = new StepperForm(List.of(locationStep, contactStep, paymentStep, confirmation), text("checkout.back"), text("checkout.continue"), text("checkout.place-order"),
                 StepperForm.Validation::valid, () -> submit(review, new OrderDetails(pickup.getValue(), window.getValue(),
                         new Contact(name.getValue(), email.getValue()), payment.getValue(), UI.getCurrent().getLocale()), feedback));
-        Runnable updatePickup = () -> reviewPickup.setText(pickup.getValue().description(window.getValue()));
+        Runnable updatePickup = () -> reviewPickup.setText(window.getValue() == null || !pickup.getValue().requiresWindow()
+                ? pickupLabel(pickup.getValue()) : pickupLabel(pickup.getValue()) + " · " + window.getValue());
         pickup.addValueChangeListener(event -> {
             stepper.setSteps(event.getValue().requiresWindow() ? List.of(locationStep, windowStep, contactStep, paymentStep, confirmation)
                     : List.of(locationStep, contactStep, paymentStep, confirmation));
@@ -134,6 +135,10 @@ final class CheckoutView {
         payment.addValueChangeListener(event -> reviewPayment.setText(text(event.getValue().key())));
         return box("section", link("cart", "← " + text("checkout.back-to-cart"), "back"), new H1(text("route.checkout")),
                 box("split", box("paper", stepper), summary));
+    }
+
+    private static String pickupLabel(PickupLocation location) {
+        return text("checkout.pickup." + location.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     private void submit(Review review, OrderDetails details, Span feedback) {

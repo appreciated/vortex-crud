@@ -58,10 +58,21 @@ public class DashboardView extends Div {
                         point(getTranslation("selects.pull-request-state.open"), openRequests, 0), point(getTranslation("selects.pull-request-state.merged"), mergedRequests, 1),
                         point(getTranslation("selects.pull-request-state.closed"), requests.getOrDefault("CLOSED", 0), 2)),
                         "#44c6e4", true))));
+        var visibleRequests = RepositoryAccess.inVisibleRepository(PULL_REQUEST.REPOSITORY_ID);
+        var waitingForReview = PULL_REQUEST.STATE.eq(com.github.appreciated.vortex_forge.demo.devplatform.enums.PullRequestState.OPEN)
+                .and(PULL_REQUEST.AUTHOR_ID.ne(userId))
+                .and(PULL_REQUEST.IS_DRAFT.isNull().or(PULL_REQUEST.IS_DRAFT.eq(0)))
+                .and(visibleRequests);
         add(row("dashboard-panels",
                 panel(getTranslation("dashboard.recent-issues"), getTranslation("dashboard.open-row"), grid(dsl.selectFrom(ISSUE).where(myIssues).orderBy(ISSUE.ID.desc()).limit(RECENT).fetch(), fields, ISSUE.TITLE, ISSUE.STATE, ISSUE.REPOSITORY_ID, "issues", "issue-state")),
                 panel(getTranslation("route.pull-requests.title"), getTranslation("dashboard.open-row"), grid(dsl.selectFrom(PULL_REQUEST).where(myRequests).orderBy(PULL_REQUEST.ID.desc()).limit(RECENT).fetch(), fields, PULL_REQUEST.TITLE,
                         PULL_REQUEST.STATE, PULL_REQUEST.REPOSITORY_ID, "pull-requests", "pull-request-state"))));
+        var toReview = dsl.selectFrom(PULL_REQUEST).where(waitingForReview).orderBy(PULL_REQUEST.ID.desc()).limit(RECENT).fetch();
+        if (!toReview.isEmpty()) {
+            add(row("dashboard-panels",
+                    panel(getTranslation("dashboard.waiting-for-review"), getTranslation("dashboard.open-row"),
+                            grid(toReview, fields, PULL_REQUEST.TITLE, PULL_REQUEST.STATE, PULL_REQUEST.REPOSITORY_ID, "pull-requests", "pull-request-state"))));
+        }
     }
 
     private static Map<String, Integer> countByState(DSLContext dsl, TableField<?, ?> state, Condition condition) {

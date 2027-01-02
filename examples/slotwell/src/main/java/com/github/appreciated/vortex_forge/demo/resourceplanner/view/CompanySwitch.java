@@ -33,9 +33,12 @@ public class CompanySwitch<ModelClass, FieldType, RepositoryType> extends Defaul
             companies.stream().filter(own -> own.getId().equals(company.id())).findFirst().ifPresent(choice::setValue);
             choice.addClassName("slotwell-company");
             choice.addValueChangeListener(event -> {
+                if (!event.isFromClient() || event.getValue() == null) {
+                    return;
+                }
                 company.switchTo(event.getValue().getId());
                 // No page may keep showing records of the other company
-                choice.getUI().ifPresent(ui -> ui.getPage().setLocation(""));
+                choice.getUI().ifPresent(ui -> ui.getPage().setLocation("/"));
             });
             choice.getElement().setAttribute("slot", "drawer");
             layout.getElement().insertChild(0, choice.getElement());

@@ -25,6 +25,7 @@ import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -36,7 +37,10 @@ import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.NotFoundException;
+import com.vaadin.flow.server.VaadinRequest;
+import jakarta.servlet.http.Cookie;
 
+import java.util.Arrays;
 import java.util.Map;
 
 import static com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER;
@@ -73,10 +77,54 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
                 .set("margin", "0");
 
         drawerScroller = new Scroller(getSideNav());
-        drawerScroller.getStyle().set("padding", "calc(var(--lumo-space-xs) * 1.5)").set("box-sizing", "border-box");
+        drawerScroller.getStyle()
+                .set("padding", "calc(var(--lumo-space-xs) * 1.5)")
+                .set("box-sizing", "border-box")
+                .set("overflow-x", "hidden")
+                .set("width", "100%");
         drawerScroller.setScrollDirection(Scroller.ScrollDirection.VERTICAL);
 
-        addToDrawer(drawerScroller);
+        String savedMenuWidth = readWidthCookie("vortex-menu-width", 180, 480);
+        String initialMenuWidth = savedMenuWidth != null ? savedMenuWidth : configService.configuration().menuWidth();
+        if (initialMenuWidth != null && !initialMenuWidth.isBlank()) {
+            getElement().getStyle().set("--vaadin-app-layout-drawer-width", initialMenuWidth);
+        }
+
+        Div resizeHandle = new Div();
+        resizeHandle.addClassName("vortex-drawer-resize");
+        resizeHandle.getElement().setAttribute("role", "separator");
+        resizeHandle.getElement().setAttribute("aria-orientation", "vertical");
+        resizeHandle.getElement().setAttribute("aria-label", getTranslation("layout.resize"));
+        resizeHandle.getElement().executeJs("""
+                const handle = this;
+                const layout = $0;
+                let dragging = false;
+                let currentWidth = null;
+                handle.addEventListener('pointerdown', e => {
+                    dragging = true;
+                    handle.setPointerCapture(e.pointerId);
+                    document.body.classList.add('vortex-resizing');
+                    e.preventDefault();
+                });
+                handle.addEventListener('pointermove', e => {
+                    if (!dragging) return;
+                    const max = Math.min(480, Math.floor(window.innerWidth * 0.5));
+                    currentWidth = Math.max(180, Math.min(max, Math.round(e.clientX)));
+                    layout.style.setProperty('--vaadin-app-layout-drawer-width', currentWidth + 'px');
+                });
+                const finish = e => {
+                    if (!dragging) return;
+                    dragging = false;
+                    document.body.classList.remove('vortex-resizing');
+                    if (currentWidth !== null) {
+                        document.cookie = 'vortex-menu-width=' + currentWidth + 'px; path=/; max-age=31536000; SameSite=Lax';
+                    }
+                };
+                handle.addEventListener('pointerup', finish);
+                handle.addEventListener('pointercancel', finish);
+                """, getElement());
+
+        addToDrawer(drawerScroller, resizeHandle);
 
         HorizontalLayout actionButtons = new HorizontalLayout();
         actionButtons.setAlignItems(CENTER);
@@ -205,6 +253,7 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
 
     private SideNav getSideNav() {
         SideNav nav = new SideNav();
+        nav.setWidthFull();
         var application = configService.configuration();
         Map<String, RouteRenderer<?, ?, ?>> routes = application.routes();
         routes.forEach((path, value) -> {
@@ -213,6 +262,29 @@ public class DefaultRouterLayout<ModelClass, FieldType, RepositoryType> extends 
             }
         });
         return nav;
+    }
+
+    static String readWidthCookie(String name, int minPx, int maxPx) {
+        VaadinRequest request = VaadinRequest.getCurrent();
+        if (request == null || request.getCookies() == null) {
+            return null;
+        }
+        return Arrays.stream(request.getCookies())
+                .filter(c -> name.equals(c.getName()) && c.getValue() != null)
+                .map(Cookie::getValue)
+                .map(String::trim)
+                .filter(v -> v.endsWith("px"))
+                .map(v -> {
+                    try {
+                        int px = Integer.parseInt(v.substring(0, v.length() - 2).trim());
+                        return px >= minPx && px <= maxPx ? px + "px" : null;
+                    } catch (NumberFormatException ignored) {
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     private Component getScopedSideNav(VortexPathToRouteResolver resolver, int scopeIndex) {

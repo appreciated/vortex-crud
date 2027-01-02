@@ -39,7 +39,13 @@ public class DemoLoginView<ModelClass, FieldType, RepositoryType> extends LoginV
     public DemoLoginView(VortexConfigService<ModelClass, FieldType, RepositoryType> configService,
                          ReflectionService<FieldType> reflectionService, PasswordEncoder passwordEncoder) {
         super(configService, reflectionService, passwordEncoder);
-        add(buildDemoAccountsBox());
+        Span inviteNote = new Span(getTranslation("login.invite-only"));
+        inviteNote.getStyle()
+                .set("font-size", "0.85rem")
+                .set("color", "var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color))")
+                .set("text-align", "center")
+                .set("max-width", "360px");
+        add(inviteNote, buildDemoAccountsBox());
     }
 
     private Div buildDemoAccountsBox() {

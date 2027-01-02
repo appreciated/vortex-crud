@@ -46,7 +46,7 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         VortexDataStoreUtilStrategy dataStoreUtil = context.dataStoreUtil();
         FormCreator<ModelClass, FieldType, RepositoryType> formCreator = context.formCreator();
 
-        Dialog dialog = instantiateDialog();
+        Dialog dialog = instantiateDialog(context);
 
         Object entityId = resolveEntityId(payload);
         ModelClass recordById = dataStore.getRecordById(entityId);
@@ -214,6 +214,10 @@ public abstract class AbstractFormDialogFactory<ModelClass, FieldType, Repositor
         if (payload instanceof EntityDialogPayload<?, ?> entityPayload) {
             ((EntityDialogPayload<ModelClass, FieldType>) entityPayload).applyBeforeSave(entity, dataStore, context);
         }
+    }
+
+    protected Dialog instantiateDialog(VortexContext<ModelClass, FieldType, RepositoryType> context) {
+        return instantiateDialog();
     }
 
     protected abstract Dialog instantiateDialog();

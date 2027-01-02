@@ -19,6 +19,7 @@ import io.github.dr0idbot.vlucide.LucideIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
+import com.vaadin.flow.component.upload.UploadI18N;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.VaadinSession;
@@ -186,8 +187,11 @@ public class MusicShell extends Div implements RouterLayout {
         return box("shelf", new H2(heading), cards);
     }
 
+    private boolean recentFallback;
+
     Component recent() {
         recent = box("recent");
+        recentFallback = true;
         refreshRecent(0);
         return recent;
     }
@@ -205,7 +209,7 @@ public class MusicShell extends Div implements RouterLayout {
         if (recent == null) return;
         var history = db.history(listener, page * PAGE_SIZE, PAGE_SIZE + 1);
         recent.removeAll();
-        recent.add(history.isEmpty() ? tracks(getTranslation("music.all-tracks"), "all", "", DSL.noCondition(), 0)
+        recent.add(history.isEmpty() && recentFallback ? tracks(getTranslation("music.all-tracks"), "all", "", DSL.noCondition(), 0)
                 : tracks(getTranslation("music.recently-played"), "history", "", history, page));
     }
 
@@ -222,6 +226,7 @@ public class MusicShell extends Div implements RouterLayout {
             }
             case "history" -> {
                 recent = box("recent");
+                recentFallback = false;
                 refreshRecent(page);
                 yield recent;
             }
@@ -249,7 +254,12 @@ public class MusicShell extends Div implements RouterLayout {
 
     private Component results(String q, int page) {
         var result = box("results", new H1(getTranslation("music.search-results")));
+        boolean fuzzy = q.length() >= 3;
         var album = ALBUM.TITLE.containsIgnoreCase(q).or(ALBUM.GENRE.containsIgnoreCase(q));
+        if (fuzzy) {
+            album = album.or(DSL.condition("{0} <% {1}", DSL.val(q), ALBUM.TITLE))
+                    .or(DSL.condition("{0} <% {1}", DSL.val(q), ALBUM.GENRE));
+        }
         if (page == 0) {
             var artists = box("artists");
             db.artistsNamed(q, RELEASES).forEach((id, artist) -> artists.add(link("library?view=artist&q=" + id, artist, USER)));
@@ -257,8 +267,12 @@ public class MusicShell extends Div implements RouterLayout {
             var albums = db.releases(album, ALBUM.ID.asc(), 0, RELEASES);
             if (!albums.isEmpty()) result.add(albums(getTranslation("music.albums"), albums));
         }
-        var songs = db.songs(album.or(TRACK.TITLE.containsIgnoreCase(q)).or(ARTIST.NAME.containsIgnoreCase(q)),
-                page * PAGE_SIZE, PAGE_SIZE + 1);
+        var trackMatch = album.or(TRACK.TITLE.containsIgnoreCase(q)).or(ARTIST.NAME.containsIgnoreCase(q));
+        if (fuzzy) {
+            trackMatch = trackMatch.or(DSL.condition("{0} <% {1}", DSL.val(q), TRACK.TITLE))
+                    .or(DSL.condition("{0} <% {1}", DSL.val(q), ARTIST.NAME));
+        }
+        var songs = db.songs(trackMatch, page * PAGE_SIZE, PAGE_SIZE + 1);
         if (!songs.isEmpty()) result.add(tracks(getTranslation("music.tracks"), "search", q, songs, page));
         if (result.getComponentCount() == 1) result.add(new Paragraph(getTranslation("music.no-matches")));
         return result;
@@ -364,7 +378,7 @@ public class MusicShell extends Div implements RouterLayout {
             onConfirm.accept(name.getValue().strip());
         });
         save.addClickShortcut(Key.ENTER);
-        dialog.getFooter().add(save);
+        dialog.getFooter().add(new Button(getTranslation("button.cancel.title"), e -> dialog.close()), save);
         dialog.open();
     }
 
@@ -412,7 +426,9 @@ public class MusicShell extends Div implements RouterLayout {
         })), action(getTranslation("music.delete"), TRASH_2, () -> confirmDelete(playlist, name)));
         panel.add(new H1(name), controls);
         if (rows.isEmpty()) {
-            panel.add(new Paragraph(getTranslation("music.empty-playlist")), new Anchor("library", getTranslation("music.browse")));
+            var browse = new Anchor("library", getTranslation("music.browse"));
+            browse.addClassName("browse-link");
+            panel.add(new Paragraph(getTranslation("music.empty-playlist")), browse);
             return;
         }
         controls.addComponentAsFirst(action(getTranslation("music.shuffle"), SHUFFLE, () -> {
@@ -449,6 +465,7 @@ public class MusicShell extends Div implements RouterLayout {
             UI.getCurrent().navigate("library");
         });
         dialog.setCancelable(true);
+        dialog.setCancelText(getTranslation("button.cancel.title"));
         dialog.open();
     }
 
@@ -481,6 +498,10 @@ public class MusicShell extends Div implements RouterLayout {
         upload.setAcceptedFileTypes(".wav", ".mp3");
         upload.setMaxFileSize(AudioFiles.MAX_BYTES);
         upload.setMaxFiles(1);
+        var uploadI18n = new UploadI18N();
+        uploadI18n.setAddFiles(new UploadI18N.AddFiles().setOne(getTranslation("music.upload-choose")));
+        uploadI18n.setDropFiles(new UploadI18N.DropFiles().setOne(getTranslation("music.upload-drop")));
+        upload.setI18n(uploadI18n);
         upload.setEnabled(false);
         Runnable validate = () -> upload.setEnabled(!title.getValue().isBlank() && album.getValue() != null);
         title.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
@@ -488,6 +509,7 @@ public class MusicShell extends Div implements RouterLayout {
         album.addValueChangeListener(e -> validate.run());
         upload.addFileRejectedListener(e -> Notification.show(e.getErrorMessage()));
         dialog.add(box("choices", title, album, new Span(getTranslation("music.upload-hint")), upload));
+        dialog.getFooter().add(new Button(getTranslation("button.cancel.title"), e -> dialog.close()));
         dialog.open();
     }
 }

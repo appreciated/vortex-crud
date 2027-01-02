@@ -3,8 +3,12 @@ package com.github.appreciated.vortex_forge.core.ui.factories.dialog;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.shared.Registration;
+import jakarta.servlet.http.Cookie;
 
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.function.IntConsumer;
 
 /**
@@ -94,12 +98,37 @@ public final class RightSideDock {
 
     static void open(UI ui, DockedSideDialog owner, Component panel, String width) {
         closeActive(ui);
-        ui.getElement().getStyle().set("--vortex-right-dock-width", width);
+        String saved = readWidthCookie("vortex-dock-width", 300, 800);
+        String effective = saved != null ? saved : width;
+        ui.getElement().getStyle().set("--vortex-right-dock-width", effective);
         ui.getElement().getClassList().add("vortex-right-dock-open");
         ui.add(panel);
         Registration resizeListener = ui.getPage()
                 .addBrowserWindowResizeListener(event -> owner.viewportResized(ui, event.getWidth()));
         ComponentUtil.setData(ui, ACTIVE_DOCK_KEY, new ActiveDock(owner, panel, resizeListener));
+    }
+
+    private static String readWidthCookie(String name, int minPx, int maxPx) {
+        VaadinRequest request = VaadinRequest.getCurrent();
+        if (request == null || request.getCookies() == null) {
+            return null;
+        }
+        return Arrays.stream(request.getCookies())
+                .filter(c -> name.equals(c.getName()) && c.getValue() != null)
+                .map(Cookie::getValue)
+                .map(String::trim)
+                .filter(v -> v.endsWith("px"))
+                .map(v -> {
+                    try {
+                        int px = Integer.parseInt(v.substring(0, v.length() - 2).trim());
+                        return px >= minPx && px <= maxPx ? px + "px" : null;
+                    } catch (NumberFormatException ignored) {
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     static void close(UI ui, DockedSideDialog owner) {

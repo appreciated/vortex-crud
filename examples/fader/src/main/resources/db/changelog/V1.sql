@@ -75,3 +75,6 @@ BEGIN
         EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, ''id''), (SELECT coalesce(max(id), 0) + 1 FROM %I), false)', name, name);
     END LOOP;
 END $$;
+
+-- changeset music:trigram-search
+CREATE EXTENSION IF NOT EXISTS pg_trgm;

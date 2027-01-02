@@ -462,7 +462,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         MILESTONE.REPOSITORY_ID, JooqReferenceField.builder().dataStore(repositoryStore).field(MILESTONE.REPOSITORY_ID).searchField(REPOSITORY.NAME).children(List.of(REPOSITORY.NAME)).build(),
                         MILESTONE.TITLE, JooqTextField.builder().required(true).validators(List.of(FieldValidator.maxLength(200))).build(),
                         MILESTONE.DESCRIPTION, JooqTextAreaField.builder().validators(List.of(FieldValidator.maxLength(1000))).build(),
-                        MILESTONE.STATE, JooqTextField.builder().validators(List.of(FieldValidator.maxLength(20))).build(),
+                        MILESTONE.STATE, JooqSelectField.builder().values("milestone-state").build(),
                         MILESTONE.DUE_DATE, JooqDateField.builder().build(),
                         MILESTONE.CREATED_AT, JooqDateTimePickerField.builder().moment(true).build(),
                         MILESTONE.CLOSED_AT, JooqDateTimePickerField.builder().moment(true).build(),
@@ -720,6 +720,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").build(),
                         JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").build(),
                         JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").build()))
+                .filterBuilderEnabled(true)
                 .writeRoles(List.of("admin", "developer"))
                 .form(pipelineForm)
                 .build();
@@ -811,6 +812,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
         repositoryChildRoutes.put("milestones", repositoryMilestonesRoute);
         repositoryChildRoutes.put("releases", repositoryReleasesRoute);
         repositoryChildRoutes.put("pipelines", repositoryPipelinesRoute);
+        repositoryChildRoutes.put("secrets", repositorySecretsRoute);
         repositoryChildRoutes.put("labels", repositoryLabelsRoute);
         repositoryChildRoutes.put("settings", repositorySettingsRoute);
 
@@ -950,6 +952,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(PIPELINE.STATUS, "route.pipelines.labels.status").build(),
                         JooqFormElement.of(PIPELINE.STARTED_AT, "route.pipelines.labels.started_at").build(),
                         JooqFormElement.of(PIPELINE.FINISHED_AT, "route.pipelines.labels.finished_at").build()))
+                .filterBuilderEnabled(true)
                 .writeRoles(List.of("admin", "developer"))
                 .form(pipelineForm)
                 .build());
@@ -968,7 +971,7 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                 .form(pipelineSecretForm)
                 .build());
 
-        routes.put("ssh-keys", JooqListRoute.builder()
+        var sshKeysRoute = JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(userSshKeyConfig)
                 .iconFactory(LucideIcon.KEY::create)
@@ -980,16 +983,18 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(USER_SSH_KEY.CREATED_AT, "route.ssh-keys.labels.created_at").build()))
                 .writeRoles(List.of("admin", "developer"))
                 .form(userSshKeyForm)
-                .build());
+                .build();
+        routes.put("ssh-keys", sshKeysRoute);
 
-        routes.put("api-keys", JooqPageRoute.builder()
+        var apiKeysRoute = JooqPageRoute.builder()
                 .hiddenInMenu(true)
                 .iconFactory(LucideIcon.KEY::create)
                 .title("api-keys.title")
                 .section((context, query) -> new ApiKeysView<>(context))
-                .build());
+                .build();
+        routes.put("api-keys", apiKeysRoute);
 
-        routes.put("custom-fields", JooqListRoute.builder()
+        var customFieldsRoute = JooqListRoute.builder()
                 .hiddenInMenu(true)
                 .dataStoreConfig(customFieldDefinitionConfig)
                 .iconFactory(LucideIcon.SLIDERS_HORIZONTAL::create)
@@ -1003,9 +1008,10 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(CUSTOM_FIELD_DEFINITION.IS_ACTIVE, "route.custom-fields.labels.is_active").build()))
                 .writeRoles(List.of("admin"))
                 .form(customFieldDefinitionForm)
-                .build());
+                .build();
+        routes.put("custom-fields", customFieldsRoute);
 
-        routes.put("users", JooqGridRoute.builder()
+        var usersRoute = JooqGridRoute.builder()
                 .dataStoreConfig(usersConfig)
                 .iconFactory(LucideIcon.USERS::create)
                 .title("route.users.title")
@@ -1014,9 +1020,10 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                 .hiddenInMenu(true)  // Hidden from menu - only accessible by admins for managing user permissions
                 .writeRoles(List.of("admin"))  // Only global admins can manage users and assign permissions
                 .form(userForm)
-                .build());
+                .build();
+        routes.put("users", usersRoute);
 
-        routes.put("profile", JooqSingleFormRoute.builder()
+        var profileRoute = JooqSingleFormRoute.builder()
                 .iconFactory(LucideIcon.USER::create)
                 .dataStoreConfig(usersConfig)
                 .title("route.profile.title")
@@ -1028,24 +1035,35 @@ public class DevPlatformConfiguration implements VortexConfigurationProvider<Tab
                         JooqFormElement.of(USERS.USERNAME, "route.profile.labels.username").readOnly(true).build(),
                         JooqFormElement.of(USERS.PASSWORD_HASH, "route.profile.labels.password").build(),
                         JooqFormElement.of(USERS.CREATED_AT, "route.profile.labels.created_at").readOnly(true).build()))
-                .build());
+                .build();
+        routes.put("profile", profileRoute);
 
-        routes.put("settings", JooqPageRoute.builder()
+        routes.put("settings", JooqSettingsRoute.builder()
                 .title("route.settings.title")
                 .iconFactory(LucideIcon.SETTINGS::create)
-                .section((context, query) -> {
-                    var panel = new VerticalLayout();
-                    panel.add(new H2(panel.getTranslation("route.settings.account")),
-                            new Anchor("profile", panel.getTranslation("route.profile.title")),
-                            new Anchor("ssh-keys", panel.getTranslation("route.ssh-keys.title")),
-                            new Anchor("api-keys", panel.getTranslation("api-keys.title")));
-                    if (context.rbacPermissionChecker().hasUserWriteAccessToRoute(routes.get("users"))) {
-                        panel.add(new H2(panel.getTranslation("route.settings.admin")),
-                                new Anchor("users", panel.getTranslation("route.users.title")),
-                                new Anchor("custom-fields", panel.getTranslation("route.custom-fields.title")));
-                    }
-                    return panel;
-                }).build());
+                .sections(List.of(
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.account")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("route.profile.title").subRoute("profile").build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("route.ssh-keys.title").subRoute("ssh-keys").build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("api-keys.title").subRoute("api-keys").build()))
+                                .build(),
+                        SettingsRoute.SettingsSection.<TableField<?, ?>>builder()
+                                .title("route.settings.admin")
+                                .items(List.of(
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("route.users.title").subRoute("users")
+                                                .writeRoles(List.of("admin")).readOnlyRoles(List.of("admin")).build(),
+                                        SettingsRoute.SettingsItem.<TableField<?, ?>>builder().title("route.custom-fields.title").subRoute("custom-fields")
+                                                .writeRoles(List.of("admin")).readOnlyRoles(List.of("admin")).build()))
+                                .build()))
+                .routes(Map.of(
+                        "profile", profileRoute,
+                        "ssh-keys", sshKeysRoute,
+                        "api-keys", apiKeysRoute,
+                        "users", usersRoute,
+                        "custom-fields", customFieldsRoute))
+                .build());
 
         return JooqApplication.builder()
                 .applicationName("application.name")

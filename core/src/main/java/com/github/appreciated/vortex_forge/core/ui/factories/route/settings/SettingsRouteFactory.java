@@ -64,10 +64,10 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
                         routeResolver.getRouteForIndex(currentPathIndex), SettingsRoute.class, this);
 
         DataStoreConfig<ModelClass, FieldType, RepositoryType> config = route.dataStoreConfig();
-        VortexDataStore<FieldType, ModelClass> dataStore = config.dataStoreInstance();
+        VortexDataStore<FieldType, ModelClass> dataStore = config != null ? config.dataStoreInstance() : null;
         ReflectionService<FieldType> reflection = context.reflectionService();
 
-        ModelClass entity = loadSettingsEntity(route, dataStore, routeResolver, currentPathIndex);
+        ModelClass entity = dataStore != null ? loadSettingsEntity(route, dataStore, routeResolver, currentPathIndex) : null;
         boolean routeWritable = entity != null && context.canWrite(route, entity);
 
         var root = new FormRouteSupport.GuardedFormLayout();
@@ -108,7 +108,7 @@ public class SettingsRouteFactory<ModelClass, FieldType, RepositoryType>
 
         root.add(headerBar);
 
-        String subtitle = routeWritable ? route.subtitle() : "settings.read-only";
+        String subtitle = (dataStore == null || routeWritable) ? route.subtitle() : "settings.read-only";
         if (subtitle != null && !subtitle.isBlank()) {
             Paragraph sub = new Paragraph(root.getTranslation(subtitle));
             sub.addClassName("vortex-settings-subtitle");

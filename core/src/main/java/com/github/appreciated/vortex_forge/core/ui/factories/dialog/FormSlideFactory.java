@@ -16,23 +16,29 @@ public class FormSlideFactory<ModelClass, FieldType, RepositoryType>
 
     private final boolean docked;
     private final String width;
+    private final boolean explicitWidth;
     private final int minViewportWidthPx;
 
     public FormSlideFactory() {
-        this(false, "400px", RightSideDock.MOBILE_BREAKPOINT_PX);
+        this(false, "400px", false, RightSideDock.MOBILE_BREAKPOINT_PX);
     }
 
     public FormSlideFactory(boolean docked) {
-        this(docked, "420px", RightSideDock.MOBILE_BREAKPOINT_PX);
+        this(docked, "420px", false, RightSideDock.MOBILE_BREAKPOINT_PX);
     }
 
     public FormSlideFactory(boolean docked, String width) {
-        this(docked, width, RightSideDock.defaultBreakpointFor(width));
+        this(docked, width, width != null && !width.isBlank(), RightSideDock.defaultBreakpointFor(width));
     }
 
     public FormSlideFactory(boolean docked, String width, int minViewportWidthPx) {
+        this(docked, width, width != null && !width.isBlank(), minViewportWidthPx);
+    }
+
+    private FormSlideFactory(boolean docked, String width, boolean explicitWidth, int minViewportWidthPx) {
         this.docked = docked;
         this.width = width != null && !width.isBlank() ? width : "420px";
+        this.explicitWidth = explicitWidth;
         this.minViewportWidthPx = minViewportWidthPx > 0
                 ? minViewportWidthPx
                 : RightSideDock.defaultBreakpointFor(this.width);
@@ -60,6 +66,18 @@ public class FormSlideFactory<ModelClass, FieldType, RepositoryType>
 
     public int minViewportWidthPx() {
         return minViewportWidthPx;
+    }
+
+    @Override
+    protected Dialog instantiateDialog(com.github.appreciated.vortex_forge.core.service.VortexContext<ModelClass, FieldType, RepositoryType> context) {
+        if (docked && !explicitWidth && context != null && context.configService() != null
+                && context.configService().configuration() != null) {
+            String appDockWidth = context.configService().configuration().dockWidth();
+            if (appDockWidth != null && !appDockWidth.isBlank()) {
+                return new DockedSideDialog(appDockWidth);
+            }
+        }
+        return instantiateDialog();
     }
 
     @Override

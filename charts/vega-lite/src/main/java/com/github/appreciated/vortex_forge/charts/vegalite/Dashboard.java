@@ -35,8 +35,8 @@ public final class Dashboard {
             return row("dashboard-empty", empty);
         }
         var axis = units.equals("Hours")
-                ? Map.of("format", "~g")
-                : Map.of("format", "d", "tickCount", Math.min(5, (int) maximum + 1));
+                ? Map.of("format", "~f")
+                : Map.of("format", "d", "tickMinStep", 1, "tickCount", Math.min(5, (int) maximum + 1));
         var category = Map.of("field", "label", "type", "nominal", "title", "", "sort",
                 horizontal ? "-x" : Map.of("field", "order"), "axis", Map.of("labelAngle", 0));
         var value = Map.of("field", "value", "type", "quantitative", "title", "",

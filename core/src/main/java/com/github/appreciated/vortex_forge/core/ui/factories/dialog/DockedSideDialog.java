@@ -135,7 +135,40 @@ public class DockedSideDialog extends Dialog {
         footer.addClassName("vortex-right-dock-footer");
         footerComponents.forEach(footer::add);
 
-        aside.add(header, body, footer);
+        Div resizeHandle = new Div();
+        resizeHandle.addClassName("vortex-dock-resize");
+        resizeHandle.getElement().setAttribute("role", "separator");
+        resizeHandle.getElement().setAttribute("aria-orientation", "vertical");
+        resizeHandle.getElement().setAttribute("aria-label", getTranslation("layout.resize"));
+        resizeHandle.getElement().executeJs("""
+                const handle = this;
+                let dragging = false;
+                let currentWidth = null;
+                handle.addEventListener('pointerdown', e => {
+                    dragging = true;
+                    handle.setPointerCapture(e.pointerId);
+                    document.body.classList.add('vortex-resizing');
+                    e.preventDefault();
+                });
+                handle.addEventListener('pointermove', e => {
+                    if (!dragging) return;
+                    const max = Math.min(800, Math.max(300, window.innerWidth - 360));
+                    currentWidth = Math.max(300, Math.min(max, Math.round(window.innerWidth - e.clientX)));
+                    document.body.style.setProperty('--vortex-right-dock-width', currentWidth + 'px');
+                });
+                const finish = e => {
+                    if (!dragging) return;
+                    dragging = false;
+                    document.body.classList.remove('vortex-resizing');
+                    if (currentWidth !== null) {
+                        document.cookie = 'vortex-dock-width=' + currentWidth + 'px; path=/; max-age=31536000; SameSite=Lax';
+                    }
+                };
+                handle.addEventListener('pointerup', finish);
+                handle.addEventListener('pointercancel', finish);
+                """);
+
+        aside.add(resizeHandle, header, body, footer);
         RightSideDock.open(ui, this, aside, dockWidth);
     }
 

@@ -44,9 +44,11 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
             PasswordEncoder passwordEncoder
     ) {
         addClassName("login-view");
-        setSizeFull();
+        setWidthFull();
+        setMinHeight("100vh");
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
+        getStyle().set("box-sizing", "border-box");
 
         Application<ModelClass, FieldType, RepositoryType> configuration = configService.configuration();
         userManagement = configuration.identityAndAccessManagement();
@@ -57,6 +59,7 @@ public class LoginView<ModelClass, FieldType, RepositoryType> extends VerticalLa
         }
 
         login.setI18n(createLoginTexts());
+        login.setForgotPasswordButtonVisible(false);
 
         login.addLoginListener(event -> {
             String username = event.getUsername();

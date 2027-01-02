@@ -55,10 +55,15 @@ final class MergeyardSelects {
         customFieldTypes.put("multiselect", "selects.custom-field-types.multiselect");
         customFieldTypes.put("checkbox", "selects.custom-field-types.checkbox");
 
+        LinkedHashMap<String, String> milestoneStates = new LinkedHashMap<>();
+        milestoneStates.put("open", "selects.milestone-state.open");
+        milestoneStates.put("closed", "selects.milestone-state.closed");
+
         Map<String, LinkedHashMap<?, String>> all = new LinkedHashMap<>();
         all.put("repository-visibility", repositoryVisibilities);
         all.put("issue-state", issueStates);
         all.put("pull-request-state", pullRequestStates);
+        all.put("milestone-state", milestoneStates);
         all.put("priority", priorities);
         all.put("pipeline-status", pipelineStatuses);
         all.put("repository-permissions", repositoryPermissions);

@@ -73,7 +73,10 @@ class MusicCatalog {
     }
 
     Map<Integer, String> artistsNamed(String text, int limit) {
-        return dsl.select(ARTIST.ID, ARTIST.NAME).from(ARTIST).where(ARTIST.NAME.containsIgnoreCase(text))
+        var condition = text.length() >= 3
+                ? ARTIST.NAME.containsIgnoreCase(text).or(DSL.condition("{0} <% {1}", DSL.val(text), ARTIST.NAME))
+                : ARTIST.NAME.containsIgnoreCase(text);
+        return dsl.select(ARTIST.ID, ARTIST.NAME).from(ARTIST).where(condition)
                 .orderBy(ARTIST.ID).limit(limit).fetchMap(ARTIST.ID, ARTIST.NAME);
     }
 

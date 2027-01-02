@@ -27,7 +27,6 @@ import java.util.Map;
 public class SettingsRoute<ModelClass, FieldType, RepositoryType>
         implements RouteRendererMultipleChildren<ModelClass, FieldType, RepositoryType>, AccessControlled {
 
-    @lombok.NonNull
     private DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig;
 
     @I18nKey
@@ -61,7 +60,7 @@ public class SettingsRoute<ModelClass, FieldType, RepositoryType>
 
     @Builder
     public SettingsRoute(
-            @lombok.NonNull DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
+            DataStoreConfig<ModelClass, FieldType, RepositoryType> dataStoreConfig,
             @lombok.NonNull String title,
             String subtitle,
             Object recordId,

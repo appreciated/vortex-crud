@@ -68,6 +68,12 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
      */
     private String basePath;
 
+    /** Optional initial width of the navigation drawer (for example {@code "280px"}). Users can resize it and keep the width in a cookie. */
+    private String menuWidth;
+
+    /** Optional default width of docked side forms (for example {@code "480px"}). Users can resize it and keep the width in a cookie. */
+    private String dockWidth;
+
     /** Retain the constructor used by applications without guest views. */
     public Application(String applicationName, String i18nBundlePrefix,
                        IdentityAndAccessManagement<ModelClass, FieldType, RepositoryType> identityAndAccessManagement,
@@ -76,7 +82,7 @@ public class Application<ModelClass, FieldType, RepositoryType> implements Valid
                        NotificationPanelConfiguration<ModelClass, FieldType, RepositoryType> notificationPanelConfiguration) {
         this(applicationName, null, i18nBundlePrefix, identityAndAccessManagement, selects,
                 routes, Set.of(), notificationPanelConfiguration, Map.of(), ApiVersions.startingWith("1"),
-                VortexIconSet.vaadinDefaults(), null);
+                VortexIconSet.vaadinDefaults(), null, null, null);
     }
 
     /** Returns {@link #basePath} without leading or trailing slashes, or {@code ""} when unset. */

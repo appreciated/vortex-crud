@@ -131,6 +131,7 @@ public class Storefront extends Div implements RouterLayout {
 
     Component render(String page, QueryParameters query) {
         updateCount();
+        UI.getCurrent().getPage().executeJs("window.scrollTo(0, 0)");
         String term = query.getSingleParameter("q").orElse("");
         search.setValue("shop".equals(page) ? term : "");
         return box("shop-content", switch (page) {

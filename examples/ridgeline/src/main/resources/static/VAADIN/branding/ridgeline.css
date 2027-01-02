@@ -90,7 +90,7 @@ html, body { margin: 0; background: #f7f6f1; }
 .ridgeline .availability { font-weight: 700; color: var(--green); font-size: .9rem; }
 .ridgeline .detail-actions, .ridgeline .quantity { display: flex; align-items: center; gap: 10px; }
 .ridgeline .split { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
-.ridgeline .paper, .ridgeline .empty { border: 1px solid var(--line); border-radius: 12px; background: white; padding: 20px; }
+.ridgeline .paper, .ridgeline .empty { border: 1px solid var(--line); border-radius: 12px; background: white; padding: 20px; min-width: 0; box-sizing: border-box; }
 .ridgeline .summary, .ridgeline .empty, .ridgeline .receipt { display: grid; gap: 14px; justify-items: start; }
 .ridgeline .summary-line { display: flex; width: 100%; justify-content: space-between; gap: 12px; padding-block: 8px; }
 .ridgeline .line { display: flex; align-items: center; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
@@ -111,7 +111,7 @@ html, body { margin: 0; background: #f7f6f1; }
     .ridgeline .nav-link > span:not(.cart-count) { display: none; }
     .ridgeline > :not(.mast):not(.vortex-right-dock) { padding: 12px 12px 35px; }
     .ridgeline .products { grid-template-columns: repeat(2, minmax(0,1fr)); }
-    .ridgeline .detail, .ridgeline .split { grid-template-columns: 1fr; }
+    .ridgeline .detail, .ridgeline .split { grid-template-columns: minmax(0, 1fr); }
 }
 .photo-choice::part(group-field) { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
 .photo-choice .gear { width: 72px; border-radius: 8px; }
