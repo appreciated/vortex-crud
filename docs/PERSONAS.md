@@ -4,6 +4,8 @@ Automated tests show whether something works. A persona shows whether it makes s
 
 Repeat a run after larger changes to a demo or to core. An AI agent can do it alone.
 
+Use the [demo story maps](STORY_MAPS.md) to choose focused journeys and track coverage. The persona goals below also work as open-ended exploration prompts.
+
 ## How to run
 
 1. **Start the demo with its own database**, so that nobody's data changes. Drop the database afterwards.
@@ -14,7 +16,7 @@ Repeat a run after larger changes to a demo or to core. An AI agent can do it al
      java -jar examples/relayboard/build/libs/relayboard-1.0.0-SNAPSHOT.jar
    ```
 2. **Make the conditions unfriendly.** German, 1366×768, visible scroll bars (Playwright hides them unless it ignores the default argument `--hide-scrollbars`), a few hundred records, long titles, entries that are overdue and many for the same user. Repeat the most important path at 390×844.
-3. **Work on the goal through the UI only.** Start on the page after the login. Opening a page by its address counts as a finding if nothing links to it, unless the persona tests access rights.
+3. **Follow the goal from the user's starting point.** Start at the public landing page, the first page after sign-in, or a link the persona received as part of the story. Record a direct address used to get past a dead end as assistance. Use the other interfaces only where the story calls for them, such as an API access check.
 4. **Look at a picture of every step** and answer as the persona:
    - Do I know what to do next?
    - What is missing for my decision, and what doesn't concern me?
