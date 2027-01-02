@@ -71,13 +71,15 @@ Start shoppers at the public storefront and staff at its staff sign-in link. Use
 | Find gear | Filter, search by color, sort and save options to compare | Noah | The catalog reflects the selected filters and sort. Saved products can be revisited within the current session. |
 | Choose gear | Compare variants, change quantities and return in another tab | Ida, Noah | Availability is clear for each variant. Within the same browser session, Noah can reopen the cart and previous orders in another tab. |
 | Order | **Buy a tent on a phone for station pickup** | Ida | Checkout asks for a pickup window when required. The order shows the correct variant, quantity, price and pickup details. |
-| Recover at checkout | Retry after a declined test payment | Sven | Review explains the refusal and gives Sven a usable way back to Payment. The cart, stock and contact details are preserved, and no confirmation is sent. Review reflects the corrected payment choice and clears the old refusal. Paying at pickup produces one order and one confirmation. Sven can open the matching receipt from the email in a fresh context and see the next available action. [Pilot results and runner notes](PERSONAS.md#declined-payment-pilot-for-sven) |
+| Recover at checkout | Retry after a declined test payment | Sven | Review explains the refusal. Cart, stock and contact details survive and Review clears the old refusal after payment changes. The retry places one order and emails a receipt that opens in a fresh session. |
 | Recover at checkout | Compete for the last unit | Sven, Ida in separate sessions | One order claims the unit. The other shopper sees a useful availability message and keeps their cart. |
 | Fulfill | **Prepare the order and hand it over** | Max → Ida | Staff can identify today's orders and move one through ready and picked-up states. Ida receives the ready email and can see the new status. |
 | Cancel | Cancel a separate open order as shopper or staff | Ida, Max | The cancellation is visible and returns stock once. |
 | Manage stock | Receive a delivery while a shopper orders the same variant | Klara, Sven | A stale stock edit is surfaced, and the quantity after resolution accounts for both the order and the delivery. |
 | Manage the catalog | Prepare a product, publish it, then retire it after a sale | Klara | The draft stays out of the shop until ready. The retired product disappears from the shop and earlier orders retain their details. |
 | Onboard | Request and approve staff access | Yuna → Max → Yuna | Yuna understands the approval step and cannot see orders while pending. After approval, Yuna can sign in and open the staff board. |
+
+[Latest run notes](PERSONAS.md#ridgeline-story-run)
 
 ## Fader
 

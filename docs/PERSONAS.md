@@ -13,6 +13,8 @@ Automated tests verify behavior. Persona runs reveal whether someone with a goal
 | Critical journeys | Task and review handoffs, booking and tenant isolation, repository permissions and release workflow, checkout and stock consistency, catalog playback and session-scoped libraries. Watch for repeated submissions, stale state, and feedback that arrives too late to make the next decision. Use the [performance benchmarks](../performance-test/README.md) for measured scale checks. |
 | Exclusions | Production accounts and data, debug shortcuts as ordinary user entry points, real payments, and external services outside a selected demo mode. Vortex Forge generates no sound or audio cues. Fader plays bundled or uploaded tracks. Exercise its visible controls muted for accessibility and enable sound for playback stories. |
 
+When network delays affect a web journey, repeat it in a fresh context with browser throttling. Record latency, downlink and uplink, time until the next usable action, and feedback while waiting.
+
 ## Inspect the project before setting up tools
 
 For each run, read the affected demo README and check the route or view, role and permission configuration, seed migrations, locale bundles and build tasks at the revision under test. Check the [developer guide](../DEV_README.md), [architecture decisions](adr/README.md), [existing test helpers](../test/README.md), and the affected demo's tests for reusable fixtures and capture. Trace the story from its normal entry point to the implementation. Record the files that confirm the feature and mode exist and that the persona can reach them. If a missing guardrail would change the scope, propose a default and wait for confirmation before setting up the affected run.
@@ -224,38 +226,25 @@ Findings of the run on 2027-01-02:
 - [x] Pickup location options stayed in English in a German browser
 - [ ] Seeded product descriptions, colors and USD price format stay in English
 
-### Declined-payment pilot for Sven
+### Ridgeline story run
 
-Ran on 2027-01-02 at revision `a6f2deccc6d741588d7a1ab99ff1dea82b306511`. Sven started as a guest with an empty cart in a freshly seeded PostgreSQL database and one Meadow 2P Tent in stock (Moss, 2 person, $269.00). The only added data came from the storefront and checkout. See the [Ridgeline entry points and fixture](STORY_MAPS.md#ridgeline).
+Ran all ten stories on 2027-01-02 at `d349ae3ad`. Scripted Playwright Chromium 161 on Windows used a fresh PostgreSQL seed, Mailpit, desktop 1440 × 900 and phone touch emulation at 390 × 844. The browser requested `en-US` and `America/New_York`, the app displayed English, and the JVM used `Europe/Berlin`. See the [story map and fixtures](STORY_MAPS.md#ridgeline).
 
-The pilot used the production-mode jar with Java 25.0.5.1, Mailpit and Playwright 1.66.1 with headless Chromium 161.0.8219.4 on Windows. The requested and measured desktop viewport was 1440 × 900 CSS pixels, with 1440 × 900 PNGs at scale 1. Chromium requested `en-US` and `America/New_York`. The app displayed English (`en`), and the browser reported the requested zone while the JVM used `Europe/Berlin`. A preflight screenshot showed the rendered storefront. The run used scripted browser clicks and form input. Read-only SQL and Mailpit queries corroborated the results. The actual emailed link was opened in a separate context with no prior cookies.
+| Persona and story | Result |
+| --- | --- |
+| Sven · Declined payment | **Finding.** Cart, stock and contact details survived. Retry placed one order and the emailed receipt opened in a fresh session. Review still showed the old refusal after switching to **Pay at pickup**. |
+| Klara · Catalog | **Finding.** The new draft saved with **Show in the shop** on while Create showed it off. Saving the switch off before adding stock kept the draft hidden. After publishing, selling and retiring it, the old receipt retained the item and price. |
+| Noah · Find gear | **Passed.** Camp filter, descending price sort and Moss color search worked. The saved tent reopened in Saved. |
+| Ida and Noah · Compare variants | **Passed.** The sold-out L shell was labelled and disabled. A second tab showed the changed cart quantity and then the order. |
+| Ida · Station pickup | **Passed.** On the emulated phone, checkout required a pickup window and showed one tent for $269 with the chosen station and time. |
+| Sven and Ida · Last unit | **Passed.** Two separate sessions submitted for one tent. One got the order and the other got a stock warning and kept its cart. |
+| Max and Ida · Fulfill | **Passed.** Max dragged the dated order to Ready and Picked up. The ready email opened the receipt, which then reflected pickup. |
+| Ida · Cancel | **Passed.** The emailed receipt showed cancellation after reload, removed the cancel action and returned one unit to stock. |
+| Klara and Sven · Stock | **Passed.** The stale stock edit was rejected. Reopening let Klara account for both changes, from two units to three after one sale and a delivery of two. |
+| Yuna and Max · Onboard | **Passed.** Pending approval was explained and staff access was blocked. Yuna reopened the staff board after Max approved her in a separate session. |
+| Shopper · Slow connection | **One sample.** At 150 ms latency and 1.6/0.75 Mb/s, the catalog became usable in 6.9 s. Checkout showed loading feedback, then one receipt about 0.4 s after submission. |
 
-| Outcome | What Sven encountered | Evidence |
-| --- | --- | --- |
-| **Finding** | After Sven went back, chose **Pay at pickup** and returned to Review, the old message still said to go back and change payment. Review showed both the corrected payment method and the stale refusal, which could send Sven back again. The payment listener updates the review label, and the checkout retains the previous feedback text. [CheckoutView.java](../examples/ridgeline/src/main/java/com/github/appreciated/vortex_forge/demo/shopping/CheckoutView.java#L135) | `04-retry-review.png` |
-| **Passed** | After the refused card, Review told Sven how to recover and **Back** was usable. The payment choices reopened and the entered name and email were still present. Stock stayed at one, the cart kept its one item, there were zero order and order-line rows, and Mailpit held zero messages for Sven. | `01-review-before-decline.png`, `02-declined-and-back-ready.png`, `03-payment-options-restored.png`, `shopper.zip`, `observations.txt` |
-| **Passed** | The retry showed **Order placed**. Stock went from one to zero, the cart emptied, and exactly one order with one line and one confirmation email appeared. The link reopened that order after reload in the fresh context, showing **Placed**, one tent for $269.00, Riverfront store, **Pay at pickup**, and an enabled **Cancel order** as the next available action. | `05-order-placed.png`, `06-confirmation-redacted.txt`, `07-fresh-context-receipt.png`, `observations.txt` |
-
-Manual discovery, keyboard and screen-reader use, other viewports and locales, and timing against a performance budget remain unverified. Only this recovery story was run. Cancellation, the staff handoff, the last-unit race and the other stories were outside this pilot.
-
-#### Reproduce the pilot
-
-1. Follow [Launch a disposable demo](#launch-a-disposable-demo) with `$demo = 'ridgeline'` and `$port = 18090`. Use a fresh database and a unique `example.org` email address for each run. Set `-Duser.timezone=Europe/Berlin` before `-jar` to match the pilot. Use the [capture commands](#capture-and-evaluate) with `--viewport-size '1440,900' --lang en-US --timezone America/New_York`. For the preflight screenshot, wait for `text=Meadow 2P Tent` at the demo root and open the result before continuing.
-2. In a new guest context, open `http://localhost:18090/`. Choose **Meadow 2P Tent**, **Add to cart**, **Cart**, then **Checkout**. Keep **Riverfront store**, continue, enter a name and the run's email, and choose **Test card that is declined**. Capture Review before submission. Select **Place demo order** and capture the message, cart count and **Back** availability.
-3. Use **Back** to return to Payment, and go back once more to verify the retained contact fields. Return to Payment, choose **Pay at pickup**, and capture Review before retrying. Submit and capture **Order placed**.
-4. Search the local Mailpit inbox at `http://localhost:54326` for the run's address. Check it after the refusal and again after the successful retry. Open the confirmation's actual link in a new browser context, compare the order number and details, then reload and check that **Cancel order** remains available. Use a screenshot for the receipt and redact the token from any saved email excerpt.
-5. To corroborate storage, run this query from PowerShell with the disposable database name captured in `$db`. Run it before submitting, after the refusal and after the retry. Columns show stock, cart lines, cart quantity, orders and order lines.
-
-   ```powershell
-   podman exec vortex-forge-postgres psql -U postgres -d $db -At -c @'
-   SELECT stock, (SELECT count(*) FROM cart_line), (SELECT coalesce(sum(quantity), 0) FROM cart_line),
-          (SELECT count(*) FROM purchase), (SELECT count(*) FROM purchase_line)
-   FROM sku JOIN product ON sku.product_id = product.id
-   WHERE product.name = 'Meadow 2P Tent' AND sku.variant = '2 person';
-   '@
-   ```
-
-Raw evidence is local and Git-ignored under `build/persona/evidence/ridgeline-decline-20270102-8be3/`. Anyone with access to that workspace can open the PNGs, redacted email and timestamped observations, or use Playwright's `show-trace` on `shopper.zip`. Keep the raw trace local because browser traces can include session data. The local folder also contains the Java runner. A standalone runner using Playwright's Java assertions needs the cached `org.opentest4j/opentest4j` jar on the classpath in addition to the CLI jars. The run used the installed Chromium and required permission to launch it outside the workspace sandbox.
+Manual discovery, assistive technology and other locale and network profiles were unverified. Screenshots, traces, runners and detailed results are local to the workspace under `build/persona/evidence/ridgeline-stories-20270102-61af/`. The earlier declined-payment pilot at `a6f2deccc` found the same stale warning. Its evidence is under `build/persona/evidence/ridgeline-decline-20270102-8be3/`.
 
 ## Fader
 
