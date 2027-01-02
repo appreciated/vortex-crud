@@ -6,6 +6,8 @@ Before a run, verify the journey against the current demo code, seeds and permis
 
 For handoffs, leave each participant in a separate context and let them discover what the other participant left. If personas share a listed seed account, provision distinct users with equivalent roles for a handoff or a permission comparison. Keep one context only where the story depends on shared cookies. Open links from the actual notification or email in the receiving context.
 
+Run notes are in the persona guide. [Relayboard](PERSONAS.md#relayboard-story-results) · [Slotwell](PERSONAS.md#slotwell-story-results) · [Mergeyard](PERSONAS.md#mergeyard-story-results) · [Fader](PERSONAS.md#fader-story-results)
+
 ## Relayboard
 
 Open the demo root and sign in as the assigned persona. Use the seeded projects, sprints, tasks, notifications and shopper journey. Select a project with an open assigned task, overdue work and a milestone. Use fixture setup to give Sabine viewer access to that project and to add a task for Lena when she joins.

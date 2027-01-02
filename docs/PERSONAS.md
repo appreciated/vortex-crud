@@ -120,6 +120,8 @@ Lead with blockers. For each story, record commit, starting fixture and added da
 
 Say whether the issue appears local or shared. Report before editing code unless fixes are already authorized. Prioritize blockers and recurring friction. Fix shared defaults and access or usability problems in core when the evidence points there. Keep domain-specific changes in their demo. The entries below retain the results of earlier runs.
 
+The 2027-01-02 Relayboard, Slotwell, Mergeyard and Fader runs used revision `59ee4a73a`, disposable PostgreSQL seeds, and scripted Playwright Chromium 161 on Windows at 1440 × 900. Slotwell phone stories used 390 × 844 touch emulation and local Mailpit. The browser requested `en-US` and `America/New_York`, and the apps displayed English. Slow runs used 150 ms latency and 1.6/0.75 Mb/s. Screenshots, traces, runners and Fader audio captures are local under `build/persona/evidence/remaining-20270102-24cb/`. Other device and locale combinations were outside this run.
+
 ## Relayboard
 
 | Persona | Starting account or session | Goals |
@@ -166,6 +168,22 @@ Found by Grace and Anton on 2027-01-02, all in core. No page shows a missing key
 - [x] An address that doesn't exist shows the English error page of Spring ("Whitelabel Error Page", 403) without a way back
 - [x] Grace sees 4:35 AM at a comment but 10:35 AM in a form for the same moment. Comments and notifications use the time zone of the browser, date and time fields that of the server, and nothing says so
 
+### Relayboard story results
+
+| Persona and story | Result |
+| --- | --- |
+| Jonas · Find work | **Finding.** My Tasks started empty on the seed. After Max assigned a task, the card showed project, priority and due date. |
+| Jonas · Do work | **Passed.** Started the task, logged one two-hour entry, commented and moved it to In Review. |
+| Jonas · Notification | **Passed.** The assignment notification opened the matching task. |
+| Jonas and Erika · Review handoff | **Passed.** Erika found the task and handoff comment in her own session. |
+| Jonas with Toni · Recover an edit | **Passed.** Stay preserved the unsaved title. A repeated Save gesture left one saved task. |
+| Erika · Plan releases | **Passed.** The story moved to Next release, stayed there after reopen, and Enter opened it for editing. |
+| Erika · Plan delivery | **Passed.** Opened Overdue, reassigned a task and saved it to Sprint 4. |
+| Sabine · Follow delivery | **Passed.** Saw progress and delayed work without the edit action or settings menu. |
+| Max and Lena · Onboard | **Passed.** Max added Lena to the project. She signed in and found her first assigned task. |
+| Yuna and Max · Request access | **Passed.** Yuna saw the pending-approval explanation and signed in after Max granted the developer role. |
+| Jonas · Slow network | **One sample.** Sign-in through visible My Tasks took 8.4 s. |
+
 ## Slotwell
 
 | Persona | Starting account or session | Goals |
@@ -185,6 +203,21 @@ Findings of the run on 2027-01-02:
 - [x] Yuna saw no hint on `/login` that accounts are invitation-only
 - [x] Dashboard numbers (`125.5`), absence dates (`Jan. 1`), and hours y-axis (`1e+1`) were not formatted cleanly in German
 - [ ] Default confirmation and invitation emails are sent in English even when triggered from a German browser
+
+### Slotwell story results
+
+| Persona and story | Result |
+| --- | --- |
+| Nora · Phone booking | **Assisted.** Clicking Harbor in the directory left Nora there. Opening the listed URL worked. The phone confirmation, email and staff calendar agreed. |
+| Nora · Concurrent booking | **Passed from the service URL.** One guest booked. The other saw that the time was taken and could select another. |
+| Kim · Reception | **Passed.** Reused an existing customer and added a new caller within the appointment form. Both bookings appeared on the calendar. |
+| Nora · Move and cancel | **Passed from the service URL.** The emailed link moved the booking and freed the old slot. Cancellation freed the new slot and sent email. |
+| Robin · Schedule and sickness | **Passed.** Used My appointments, reported sick for tomorrow in a Sunday fixture, saw the affected-booking warning and confirmed the picker removed Sunday times. |
+| Alex · Opening hours and service | **Passed.** Lindenhof’s picker respected the new opening time and listed the new service. Harbor was unaffected. |
+| Alex and Yuna · Invitation | **Passed.** Yuna accepted Alex’s email, signed in to Lindenhof and could not reuse the link. |
+| Max · Switch companies | **Passed.** The dashboard followed both switches. Invitation controls matched the Harbor admin and Lindenhof manager roles. |
+| Alex · Tenant boundary | **Passed.** A seeded Harbor customer appeared to Harbor reception and was absent from Lindenhof’s customer search. |
+| Nora · Slow network | **One assisted sample.** The directory attempt and opening the listed URL took 11.5 s to usable times. Confirmation appeared 0.7 s after submission. |
 
 ## Mergeyard
 
@@ -207,6 +240,24 @@ Findings of the run on 2027-01-02:
 - [x] `/settings` rendered bare underlined links instead of `SettingsRoute` cards (core `SettingsRoute` now supports link-only hubs without a datastore)
 - [x] Login page gave Yuna no description of what Mergeyard is before signing up
 - [ ] No cross-repository pipelines view, and overdue milestones have no overdue badge or open issue count
+
+### Mergeyard story results
+
+| Persona and story | Result |
+| --- | --- |
+| Yuna · First bug | **Finding.** Signup succeeded and sign-in explained that approval was pending. Yuna could not reach issue filing. |
+| John · Track a bug | **Passed.** Filed the issue and found Erika’s reply after reopening it. |
+| Leo and John · Propose a change | **Finding.** Neither contributor session showed Create on the repository’s pull-request list after a Write grant. Leo’s before-and-after images remained unverified. |
+| Erika and Leo · Review | **Assisted.** Max supplied the pull request. Erika requested changes, and Leo saw the decision and replied in a separate session. |
+| Priya and Erika · Investigate CI | **Finding.** Both inspected runs with controlled failure and retry outcomes. The retry replaced the transient failure in the UI, so they could see the latest result but could not compare run history. |
+| Hanna · Release | **Passed.** Verified the draft and requested-changes merge gates, merged after approval, checked the milestone on an open issue and published the release. |
+| Priya · Version history | **Passed.** Opened a seeded release and inspected the version and publication date. |
+| Max · Configure a repository | **Passed.** Created a private repository, label, custom issue field and secret. John could open the repository after the grant. |
+| Priya · Check a secret | **Passed.** Identified a configured secret by name while its value stayed out of the list. |
+| Omar and John · Private access | **Passed.** The private repository was visible to Omar and absent for John in both the UI and REST API. |
+| Omar and John · Offboard and restore | **Partial.** Old login, session and API key were revoked. Reset restored login and left the old key invalid. John’s SSH Keys page offered no Create action, so SSH revocation remained unverified for this persona. |
+| Erika and Max · Keycloak | **Passed.** Both returned from the local provider. User administration was available to Max and absent for Erika. |
+| Erika · Slow network | **One sample.** Opening the seeded pull request reached Changed files in 0.5 s with the app already loaded. |
 
 ## Ridgeline
 
@@ -263,3 +314,18 @@ Findings of the run on 2027-01-02:
 - [x] On a 390×844 phone, the search input pushed the Upload button off-screen and the horizontal nav showed a scrollbar
 - [x] Empty playlist's "Browse library" link was styled as plain unstyled text
 - [ ] Deleting a playlist has no undo/trash recovery
+
+### Fader story results
+
+| Persona and story | Result |
+| --- | --- |
+| Dario · Recover from deletion | **Finding.** Confirmation and Cancel worked. Deletion kept the tracks in the catalog and offered no undo. |
+| Mika · Discover | **Passed.** The misspelled Overdrive and Jazz searches found the expected tracks. An unmatched query suggested ways to search. |
+| Mika · Listen | **Passed.** Playback continued across artist navigation. Pause silenced it, seek changed position, and Next started Side Street. Tab audio and event timestamps were captured. |
+| Mika with Nadia · Muted player | **Passed.** Keyboard input played, focused and paused the titled track while muted. |
+| Tessa · Playlist | **Passed.** Drag and arrow reorder worked with duplicates. Removing one kept the other, rename and order survived reload, and Shuffle played a playlist track. |
+| Dario · Return | **Passed.** Likes persisted after reload. History listed each track once, most recent first, and replay worked. |
+| Lina · Upload | **Passed.** A bundled WAV uploaded to Afterburn and played. Empty title disabled upload, and the wrong type and oversized file showed errors. |
+| Dario · Empty history | **Passed.** History started empty with Discover and Library available. After playback it showed the track. |
+| Tessa and Dario · Library access | **Passed.** A fresh session saw the public catalog, empty likes and history, and Playlist unavailable at the owner’s URL. |
+| Mika · Slow network | **One sample.** Play became usable in 6.9 s. Decoded playback began about 3.4 s after clicking. |
