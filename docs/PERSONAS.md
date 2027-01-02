@@ -97,8 +97,6 @@ Found by Grace and Anton on 2027-01-02, all in core. No page shows a missing key
 
 ## Slotwell
 
-Not run yet.
-
 | Persona | Account | Goals |
 | --- | --- | --- |
 | **Nora**, customer | None | Book a free appointment on a phone, move it with the link in the email, cancel it |
@@ -108,9 +106,16 @@ Not run yet.
 | **Yuna**, not registered | None | Look for a way to sign up and find out that she needs an invitation. Open the one from Alex, create the account and sign in. Open the link a second time |
 | **Max**, works for two companies | `max@mustermann.de` | Switch from Harbor Consulting to Lindenhof Physiotherapy and back, and always know which one is open. Is an admin in the first and a manager in the second |
 
-## Mergeyard
+Findings of the run on 2027-01-02:
 
-Not run yet.
+- [x] Switching companies on `/load` kept showing Harbor Consulting's dashboard until navigating away
+- [x] Core: the login page clipped at the top at 1366×768 when taller than the viewport, and showed a dead "Forgot password" link
+- [x] Core: the navigation drawer scrolled sideways by 12 px in German with visible scrollbars; both the menu and docked forms can now be configured and drag-resized (saved in cookies)
+- [x] Yuna saw no hint on `/login` that accounts are invitation-only
+- [x] Dashboard numbers (`125.5`), absence dates (`Jan. 1`), and hours y-axis (`1e+1`) were not formatted cleanly in German
+- [ ] Default confirmation and invitation emails are sent in English even when triggered from a German browser
+
+## Mergeyard
 
 | Persona | Account | Goals |
 | --- | --- | --- |
@@ -123,9 +128,16 @@ Not run yet.
 | **Leo**, UI developer | `john@doe.com` | Pick up an issue with a screenshot, open a pull request that shows how the page looks before and after, and answer the comments of the review |
 | **Yuna**, not registered | None | See what Mergeyard is before signing up, create an account, and report a first bug |
 
-## Ridgeline
+Findings of the run on 2027-01-02:
 
-Not run yet.
+- [x] Dashboard only showed pull requests opened by the user, not ones waiting for review, and bar chart integer ticks repeated (`0, 1, 1`)
+- [x] Milestones showed raw lowercase English status (`open`) in German
+- [x] Pipelines list had no status/date filter bar, and repository Secrets were hidden only under repository settings
+- [x] `/settings` rendered bare underlined links instead of `SettingsRoute` cards (core `SettingsRoute` now supports link-only hubs without a datastore)
+- [x] Login page gave Yuna no description of what Mergeyard is before signing up
+- [ ] No cross-repository pipelines view, and overdue milestones have no overdue badge or open issue count
+
+## Ridgeline
 
 | Persona | Account | Goals |
 | --- | --- | --- |
@@ -136,9 +148,14 @@ Not run yet.
 | **Klara**, merchandiser | `max@mustermann.de` | Check **Low stock** and record a delivery without overwriting a concurrent order, create a new product with photos and size options before showing it in the shop, and take a previously ordered product out of the shop when it cannot be deleted |
 | **Yuna**, new colleague, not registered | None | Create an account, understand that a colleague has to approve it, and sign in afterwards. Must see no orders before |
 
-## Fader
+Findings of the run on 2027-01-02:
 
-Not run yet.
+- [x] Core + demo: on a 390×844 phone, `/checkout` overflowed sideways by 30 px, clipping the stepper, the "Continue" button and the item price
+- [x] Navigating from a scrolled shop grid to a product page on a phone kept the previous scroll position
+- [x] Pickup location options stayed in English in a German browser
+- [ ] Seeded product descriptions, colors and USD price format stay in English
+
+## Fader
 
 | Persona | Account | Goals |
 | --- | --- | --- |
@@ -146,3 +163,12 @@ Not run yet.
 | **Tessa**, playlist curator | None | Build a playlist across several artists, add the same track twice, reorder entries by dragging and with the arrow buttons, remove only one occurrence, rename the playlist, play it with **Shuffle**, and reload to check it stays |
 | **Dario**, returning listener | None | Like tracks and find them under **Liked tracks**, check **History** to replay recent tracks without duplicates, delete a playlist by accident and see whether the catalog stays intact and whether it can be recovered |
 | **Lina**, indie musician | None | Upload a new WAV or MP3 track to a release, test missing fields, wrong file types and oversized files, and play the uploaded track from the release page |
+
+Findings of the run on 2027-01-02:
+
+- [x] Opening **History** (`/library?view=history`) before playing anything fell back to showing "All tracks" instead of an empty state
+- [x] Search did not forgive typos (such as `Overdrve` for `Overdrive`); added PostgreSQL `pg_trgm` fuzzy matching
+- [x] Upload dialog showed English Vaadin upload text (`Upload File...`, `Drop file here`) in German, and both Upload and New Playlist dialogs lacked a Cancel button
+- [x] On a 390×844 phone, the search input pushed the Upload button off-screen and the horizontal nav showed a scrollbar
+- [x] Empty playlist's "Browse library" link was styled as plain unstyled text
+- [ ] Deleting a playlist has no undo/trash recovery
