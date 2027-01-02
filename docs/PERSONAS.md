@@ -41,7 +41,7 @@ Stay within these agreed boundaries so runs focus on real users and never waste 
    - Who would change this field, and does it belong here?
    - Can I undo a mistake?
 5. **Report before changing anything.** List the findings per persona, with those that block the goal first. Separate what was observed from what is a guess. Note whether the cause is in the demo or in core, and look for the same problem in the other demos.
-6. **Fix in core first.** Vortex Forge is meant to make application developers' lives easier, not force workarounds in every app. When a finding reveals awkward defaults, missing adaptability, or recurring UX/accessibility friction, improve or extend **core** first so every demo and downstream app benefits. Keep changes in a demo only when they are strictly domain-specific business rules or copy.
+6. **Triage ruthlessly, and fix in core first.** Not every finding needs to be fixed — you can't make everybody happy. Prioritize blockers and real friction; mark low-impact nitpicks or changes that would bloat the API as deferred or won't-fix. When a finding is worth fixing and reveals awkward defaults, missing adaptability, or recurring UX/accessibility friction, improve or extend **core** first so every demo and downstream app benefits. Keep changes in a demo only when they are strictly domain-specific business rules or copy.
 
 The password of all accounts is `password`, except for passwords that a persona sets.
 

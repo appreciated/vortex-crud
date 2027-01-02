@@ -181,7 +181,7 @@ The examples run Liquibase and the jOOQ code generation before compiling. Never 
 
 ## Personas
 
-Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through affected journeys using [docs/PERSONAS.md](docs/PERSONAS.md) and [docs/STORY_MAPS.md](docs/STORY_MAPS.md), respect the documented guardrails (in-scope demos, viewports, input/accessibility checks, locales, and explicit exclusions), and tick off or add findings in `docs/PERSONAS.md`. Report findings before changing anything. When fixing findings, solve awkward defaults, missing adaptability, and recurring UX or accessibility friction in core first rather than working around them in individual demos; keep only domain-specific business rules in the demo.
+Tests show whether something works, personas whether it makes sense. After larger changes to a demo or its UI, walk through affected journeys using [docs/PERSONAS.md](docs/PERSONAS.md) and [docs/STORY_MAPS.md](docs/STORY_MAPS.md), respect the documented guardrails (in-scope demos, viewports, input/accessibility checks, locales, and explicit exclusions), and tick off or add findings in `docs/PERSONAS.md`. Report findings before changing anything. Not every finding is worth fixing — prioritize real blockers and friction over low-impact polish. For findings worth fixing, solve awkward defaults, missing adaptability, and recurring UX or accessibility friction in core first rather than working around them in individual demos; keep only domain-specific business rules in the demo.
 
 ## Texts
 
